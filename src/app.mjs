@@ -8,6 +8,7 @@ import {render} from './render.mjs';
 import {playEffect,LABELS} from './effects.mjs';
 import {positionContext} from './context-menu.mjs';
 import {installMapGestures} from './map-gestures.mjs';
+import {installMinimap,updateMinimapView} from './minimap.mjs';
 const $=id=>document.getElementById(id);
 let storage;try{storage=window.localStorage;}catch{storage={getItem:()=>null,setItem:()=>{throw Error();}};}
 const loaded=load(storage);let s=loaded.state,protectedSave=!!loaded.warning;
@@ -17,7 +18,7 @@ const validPoint=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x
 const ui={dir:DIRS[d?.dir]?d.dir:s.units[s.selected]?.facing||'E',target:validPoint(d?.target)?d.target:null,aimLocked:!!d?.aimLocked,
  hover:null,busy:false,inspect:null,focus:{x:s.units[s.selected]?.x??2,y:s.units[s.selected]?.y??4},message:'',hiddenUnit:null,displayState:null,
  menu:validPoint(d?.menu?.cell)&&['enemy','self','action'].includes(d.menu.kind)?d.menu:null,
- weaponHover:null,selectionEpoch:0,replayEpoch:0,replaySelection:null,lastActionAt:-Infinity,
+ weaponHover:null,selectionEpoch:0,cameraEpoch:0,replayEpoch:0,replaySelection:null,lastActionAt:-Infinity,
  cellSize:Number.isFinite(d?.camera?.cellSize)?Math.max(16,Math.min(88,d.camera.cellSize)):innerWidth<640?48:56};
 if(!ui.menu&&ui.target&&['attack','suppress'].includes(s.mode))ui.menu={kind:'enemy',cell:ui.target,stage:'choices'};
 if(!ui.menu&&s.units[s.selected]&&s.mode!=='move')ui.menu={kind:'action',cell:ui.target||s.units[s.selected],stage:'aim'};
@@ -40,7 +41,7 @@ function select(id){
 }
 async function present(result,before){
  if(result.state===s)return false;
- const replaySelection=s.selected,epoch=ui.selectionEpoch,automatic=automaticSelection(before,result.state);
+ const replaySelection=s.selected,epoch=ui.selectionEpoch,cameraEpoch=ui.cameraEpoch,automatic=automaticSelection(before,result.state);
  s=result.state;
  if(automatic){s.selected=automatic;s.mode='move';}
  ui.replaySelection=replaySelection;ui.replayEpoch=epoch;ui.busy=true;persist();
@@ -54,7 +55,7 @@ async function present(result,before){
    }
    ui.hiddenUnit=null;ui.displayState=frame.state;draw();
   }
- }finally{ui.hiddenUnit=null;ui.displayState=null;ui.replaySelection=null;ui.busy=false;draw();if(automatic&&ui.selectionEpoch===epoch)focusIfOutside(s.selected);}
+ }finally{ui.hiddenUnit=null;ui.displayState=null;ui.replaySelection=null;ui.busy=false;draw();if(automatic&&ui.selectionEpoch===epoch&&ui.cameraEpoch===cameraEpoch)focusIfOutside(s.selected);}
  return true;
 }
 async function moveTo(x,y){
@@ -239,6 +240,7 @@ function cycle(delta){const units=readyUnits(s);if(!units.length)return;let inde
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]'))return;
  if(e.repeat&&['Enter','1','2'].includes(e.key))return;
+ if(e.key.toLowerCase()==='m'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();$('minimap').focus({preventScroll:true});$('minimap').scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});return;}
  if(e.key==='Escape'){e.preventDefault();cancel();}
  if(e.key==='1')setMode('attack');
  if(e.key==='2'){const u=s.units[s.selected];if(u){if(u.type==='shield')fireWeapon('shield');else setMode({scout:'jump',line:'suppress',cannon:'beam'}[u.type]);}}
@@ -254,23 +256,30 @@ draw();
  v.scrollTop=(Number.isFinite(old?.top)?old.top:0)+(padded?0:v.clientHeight/2);
 }
 if(loaded.warning)notice(loaded.warning);else{persist();if(loaded.note)notice(loaded.note);}
+updateMinimapView(s,ui.cellSize);
 if(!d?.camera)requestAnimationFrame(()=>focusIfOutside(s.selected));
 window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(draw);});
-window.addEventListener('scroll',()=>positionContext(s,ui),{passive:true,capture:true});
-$('map-viewport').addEventListener('scroll',()=>{positionContext(s,ui);persist();},{passive:true});
+window.addEventListener('scroll',()=>{positionContext(s,ui);updateMinimapView(s,ui.cellSize);},{passive:true,capture:true});
+$('map-viewport').addEventListener('scroll',()=>{positionContext(s,ui);updateMinimapView(s,ui.cellSize);persist();},{passive:true});
 function zoom(action){
  const v=$('map-viewport'),m=mapOf(s);
  const size=action==='zoom-fit'?Math.floor(Math.min(v.clientWidth/m.width,v.clientHeight/m.height)):ui.cellSize+(action==='zoom-in'?8:-8);
  zoomTo(size);
- if(action==='zoom-fit'){v.scrollLeft=m.width*ui.cellSize/2;v.scrollTop=m.height*ui.cellSize/2;persist();}
+ if(action==='zoom-fit'){v.scrollLeft=m.width*ui.cellSize/2;v.scrollTop=m.height*ui.cellSize/2;updateMinimapView(s,ui.cellSize);persist();}
 }
 function zoomTo(size,anchor=null){
  if(ui.busy)return;const v=$('map-viewport'),r=board.getBoundingClientRect(),vr=v.getBoundingClientRect();
  const p=anchor||{x:vr.left+v.clientWidth/2,y:vr.top+v.clientHeight/2},x=(p.x-r.left)/r.width,y=(p.y-r.top)/r.height;
  const nextSize=Math.max(16,Math.min(88,size));if(Math.abs(nextSize-ui.cellSize)<.001)return;
  cancelAnimationFrame(hoverFrame);ui.cellSize=nextSize;draw();const next=board.getBoundingClientRect();
- v.scrollLeft+=next.left+x*next.width-p.x;v.scrollTop+=next.top+y*next.height-p.y;persist();positionContext(s,ui);
+ v.scrollLeft+=next.left+x*next.width-p.x;v.scrollTop+=next.top+y*next.height-p.y;updateMinimapView(s,ui.cellSize);persist();positionContext(s,ui);
 }
 installMapGestures({viewport:$('map-viewport'),canPan:event=>{const p=boardPoint(event);return !validPoint(p)||!at(ui.displayState||s,p.x,p.y);},
  onStart:()=>{cancelAnimationFrame(hoverFrame);ui.pointerHeld=true;ui.hover=null;draw();},
  onEnd:()=>{ui.pointerHeld=false;persist();},onZoom:(factor,anchor)=>zoomTo(ui.cellSize*factor,anchor)});
+installMinimap({getState:()=>s,getCellSize:()=>ui.cellSize,onNavigate:point=>{
+ ui.cameraEpoch++;cancelAnimationFrame(hoverFrame);ui.hover=null;draw();
+ const v=$('map-viewport');v.scrollLeft=point.x*ui.cellSize;v.scrollTop=point.y*ui.cellSize;
+ const r=v.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)v.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+ updateMinimapView(s,ui.cellSize);persist();
+}});

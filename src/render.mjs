@@ -4,6 +4,7 @@ import {preview,rangePreview} from './planning.mjs';
 import {icon,shieldArc} from './sprites.mjs';
 import {renderContext} from './context-menu.mjs';
 import {threatPreview,announcedBeams} from './threats.mjs';
+import {renderMinimap} from './minimap.mjs';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const same=(a,b)=>a&&b&&a.x===b.x&&a.y===b.y;
@@ -102,6 +103,7 @@ export function render(s,ui){
  if(s.outcome)$('result').innerHTML=`<span class="eyebrow">OPERATION REPORT</span><h2>${s.outcome==='victory'?'MISSION CLEAR':'MISSION FAILED'}</h2><p>${s.outcome==='victory'?'중계 기지 확보. 통신망이 연결되었습니다.':'다른 사선으로 접근해보세요.'}</p><p>${s.turn}턴 · 생존 ${alive(s).filter(v=>v.team==='ally').length}/4기</p><button data-new class="primary">다른 전술로 재도전</button>`;
  $('command').classList.add('compact-command');
  renderContext(s,ui);
+ renderMinimap(s,ui);
 }
 
 function command(s,ui,u){
