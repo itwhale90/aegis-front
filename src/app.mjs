@@ -1,5 +1,5 @@
 import {initial,flankDrill,DIRS,W,H} from './data.mjs';
-import {at,alive,moveOptions,reachable,shot,traceBeam,apply,undoMove,canControl} from './rules.mjs';
+import {at,alive,moveOptions,reachable,shot,traceBeam,apply,undoMove,canControl,executeTravel} from './rules.mjs';
 import {approachPlan,aimDirection,cancelLevel,beamDirectionTo} from './planning.mjs';
 import {readyUnits,nextReady,automaticSelection,focusIfOutside} from './selection.mjs';
 import {enemyTurn} from './ai.mjs';
@@ -34,7 +34,7 @@ function select(id){
  const u=s.units[id];if(!u||u.hp<=0)return;
  // Selection and inspection remain available during effects, but never submit an action.
  if(u.team==='enemy'&&canControl(s,s.units[s.selected])){ui.inspect=id;draw();return;}
- ui.selectionEpoch++;s.selected=id;s.mode='move';clearTarget();ui.dir=u.facing||(u.team==='enemy'?'W':'E');ui.focus={x:u.x,y:u.y};persist();draw();focusIfOutside(id);
+ ui.selectionEpoch++;s.selected=id;s.mode=u.type==='scout'&&u.moved&&u.travel!=='jump'&&!u.acted?'jump':'move';clearTarget();ui.dir=u.facing||(u.team==='enemy'?'W':'E');ui.focus={x:u.x,y:u.y};persist();draw();focusIfOutside(id);
 }
 async function present(result,before){
  if(result.state===s)return false;
@@ -58,14 +58,14 @@ async function present(result,before){
 async function moveTo(x,y){
  const before=s,result=apply(s,{id:s.selected,type:'move',x,y});
  if(result.state===s){ui.message='출발점 기준 이동 범위 밖이거나 길이 막혔습니다.';draw();return;}
- clearTarget();result.state.mode='move';await present(result,before);
+ clearTarget();result.state.mode=result.state.units[s.selected].type==='scout'?'jump':'move';await present(result,before);
 }
 async function targetEnemy(t){
  const u=s.units[s.selected];if(!canControl(s,u)||u.acted){ui.inspect=t.id;draw();return;}
  const mode=s.mode==='suppress'?'suppress':'attack';s.mode=mode;ui.inspect=null;ui.hover=null;ui.weaponHover=null;
  let result=null;
  const plan=approachPlan(s,u.id,t.id,mode);
- if(plan?.needsMove)result=apply(s,{id:u.id,type:plan.moveType||'move',x:plan.x,y:plan.y});
+ if(plan?.needsMove)result=executeTravel(s,u.id,plan.steps||[{type:plan.moveType||'move',x:plan.x,y:plan.y}]);
  ui.target={x:t.x,y:t.y};ui.aimLocked=false;
  ui.menu={kind:'enemy',cell:{x:t.x,y:t.y},stage:'choices'};
  ui.message='';
@@ -80,11 +80,12 @@ async function cell(x,y){
   s.mode='move';clearTarget();openSelf();return;
  }
  if(canControl(s,u)&&!u.acted){
-  if(['beam','shield'].includes(s.mode)){
+  if(s.mode==='beam'){
    if(x!==u.x||y!==u.y){ui.dir=aimDirection(u,{x,y});ui.aimLocked=true;ui.hover=null;ui.menu={kind:'action',cell:{x,y},stage:'confirm'};if(s.mode==='beam'){await commit();return;}persist();draw();}return;
   }
+  if(t?.team==='enemy'){await targetEnemy(t);return;}
   if(s.mode==='jump'){
-   if(reachable(s,u.id,true).some(p=>p.x===x&&p.y===y)){ui.target={x,y};ui.hover=null;ui.menu={kind:'action',cell:{x,y},stage:'confirm'};persist();draw();}
+   if(reachable(s,u.id,true).some(p=>p.x===x&&p.y===y)){ui.target={x,y};ui.hover=null;await commit();}
    else {ui.message='도약 착지 불가 · 빈칸 3칸 이내를 선택하세요.';draw();}return;
   }
   if(t?.team==='enemy'){await targetEnemy(t);return;}
@@ -98,7 +99,7 @@ async function cell(x,y){
 }
 function setMode(mode,context=true){
  const u=s.units[s.selected];if(ui.busy||!canControl(s,u)||u.acted)return;
- if(mode==='jump'&&u.moved){notice('이동을 이미 사용했습니다. 일반 이동은 취소한 뒤 도약할 수 있습니다.');return;}
+ if(mode==='jump'&&u.travel==='jump'){notice('이번 턴 도약을 이미 사용했습니다.');return;}
  const anchor=ui.menu?.cell||{x:u.x,y:u.y};
  const keep=['attack','suppress'].includes(mode)&&['attack','suppress'].includes(s.mode);
  s.mode=mode;if(!keep)ui.target=null;ui.inspect=null;ui.aimLocked=false;ui.hover=null;ui.weaponHover=null;ui.message='';
@@ -128,6 +129,7 @@ async function cancel(){
 }
 async function fireWeapon(mode){
  if(ui.busy)return;
+ if(mode==='shield'){setMode(mode,true);await commit();return;}
  if(ui.menu?.kind==='enemy'&&['attack','suppress'].includes(mode)){
   const t=ui.target&&at(s,ui.target.x,ui.target.y);if(!t||!shot(s,s.selected,t.id,mode==='suppress'))return;
   s.mode=mode;ui.weaponHover=null;await commit();return;
@@ -143,7 +145,7 @@ async function commit({confirmedFriendly=false}={}){
  if(ui.busy)return;const u=s.units[s.selected];if(!canControl(s,u)||u.acted)return;
  const cmd={id:u.id,type:s.mode,dir:ui.dir};
  if(s.mode==='move')return;
- if(['beam','shield'].includes(s.mode)&&!ui.aimLocked)return;
+ if(s.mode==='beam'&&!ui.aimLocked)return;
  if(s.mode==='jump'){if(!ui.target)return;Object.assign(cmd,ui.target);}
  if(['attack','suppress'].includes(s.mode)){if(!ui.target)return;const t=at(s,ui.target.x,ui.target.y);if(!t)return;cmd.target=t.id;}
  if(s.mode==='beam'&&!confirmedFriendly){
@@ -236,11 +238,12 @@ document.addEventListener('keydown',e=>{
  if(e.repeat&&['Enter','1','2'].includes(e.key))return;
  if(e.key==='Escape'){e.preventDefault();cancel();}
  if(e.key==='1')setMode('attack');
- if(e.key==='2'){const u=s.units[s.selected];if(u)setMode({shield:'shield',scout:'jump',line:'suppress',cannon:'beam'}[u.type]);}
+ if(e.key==='2'){const u=s.units[s.selected];if(u){if(u.type==='shield')fireWeapon('shield');else setMode({scout:'jump',line:'suppress',cannon:'beam'}[u.type]);}}
  if(e.key==='Enter'&&e.ctrlKey){e.preventDefault();if(ui.weaponHover&&ui.menu?.kind==='enemy')fireWeapon(ui.weaponHover);else commit({confirmedFriendly:s.mode==='beam'&&ui.menu?.stage==='warning'});}
 });
 const selected=s.units[s.selected];
 if(!selected||selected.team!=='ally'||selected.hp<=0||selected.acted){const next=nextReady(s,s.selected);if(next){s.selected=next;s.mode='move';clearTarget();}}
+if(s.mode==='move'&&!ui.menu&&s.units[s.selected]?.type==='scout'&&s.units[s.selected].moved&&s.units[s.selected].travel!=='jump'&&!s.units[s.selected].acted)s.mode='jump';
 draw();if(loaded.warning)notice(loaded.warning);else{persist();if(loaded.note)notice(loaded.note);}
 requestAnimationFrame(()=>focusIfOutside(s.selected));
 window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(draw);});

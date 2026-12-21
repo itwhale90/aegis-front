@@ -14,7 +14,7 @@ try{
  assert.equal(await saved(),original);assert.ok(await page.locator('.possible-threat').count()>0);
  assert.equal(await page.locator('.committed-beam').getAttribute('stroke-dasharray'),null);
  assert.ok(await page.locator('.possible-threat').first().getAttribute('stroke-dasharray'));
- assert.match(await page.locator('#risk-status').innerText(),/고정 빔 0 · 차단 1/);
+ assert.match(await page.locator('#risk-status').innerText(),/고정 빔 1 · 차단 1/);
  await page.screenshot({path:'test-output/threat-move-desktop.png',fullPage:true});
  await page.locator('.cell[data-x="1"][data-y="3"]').click();
  const before=await saved();await hover(8,2);
@@ -28,8 +28,8 @@ try{
  await page.locator('#context-menu [data-context-mode="suppress"]').hover();
  assert.match(await page.locator('#risk-status').innerText(),/현재 칸/);
  await page.locator('#context-menu [data-context-mode="suppress"]').click();await idle();
- assert.equal(JSON.parse(await saved()).units.e2.hp,31);
- await page.reload();await idle();assert.equal(JSON.parse(await saved()).units.e2.hp,31);
+ assert.equal(JSON.parse(await saved()).units.e2.hp,29);
+ await page.reload();await idle();assert.equal(JSON.parse(await saved()).units.e2.hp,29);
  console.log('PASS movement risk, fixed vs possible shape, immutable hover, exact approach destination, two-click attack and reload');
  for(const width of [546,390]){
   await page.setViewportSize({width,height:836});
@@ -45,7 +45,7 @@ try{
    for(const u of Object.values(s.units))u.hp=0;
    s.units.a3={...initial().units.a3,x:6,y:4};s.units.e3={...initial().units.e3,x:9,y:4};
    if(kind==='beam')s.units.e1={...initial().units.e1,x:11,y:4};
-   else s.units.e4={...initial().units.e4,x:6,y:0};
+   else s.units.e4={...initial().units.e4,x:6,y:0,type:'line',slow:2};
    localStorage.setItem('aegis-front:v1',JSON.stringify(s));
   },kind);await page.reload();await idle();const raw=await saved();await hover(9,4);
   await page.locator('.risk-destination').waitFor();

@@ -26,7 +26,7 @@ test('무장 호버는 체력·이동·저장 선택을 바꾸지 않고 기본/
  const s=initial();s.selected='a3';s.mode='attack';s.units.a3.x=4;s.units.a3.y=2;
  const raw=JSON.stringify(s),ui={dir:'E',target:{x:8,y:2},aimLocked:false};
  const basic=preview(s,ui),suppress=preview(s,{...ui,weaponHover:'suppress'});
- assert.equal(basic.hit.damage,4);assert.equal(suppress.hit.damage,3);assert.equal(suppress.hit.slow,2);
+ assert.equal(basic.hit.damage,7);assert.equal(suppress.hit.damage,5);assert.equal(suppress.hit.slow,2);
  assert.equal(JSON.stringify(s),raw);assert.deepEqual(suppress.hit,shot(s,'a3','e2',true));
 });
 test('붉은 실탄 사거리는 실제 사격과 같은 잔해·거리 판정을 사용한다',()=>{
@@ -37,10 +37,10 @@ test('붉은 실탄 사거리는 실제 사격과 같은 잔해·거리 판정�
  s.units.e2.x=6;s.units.e2.y=3;assert.equal(shot(s,'a3','e2'),null);
 });
 test('포격기 보조 사격과 빔 사거리의 차이를 표시하고 빔은 방패 뒤를 범위에서 제외한다',()=>{
- const s=initial();
+ const s=initial();s.units.a1.y=5;
  assert.ok(!weaponRange(s,'a4','attack').some(p=>p.x===10&&p.y===4));
  assert.ok(weaponRange(s,'a4','beam').some(p=>p.x===10&&p.y===4));
- s.units.a1.shield={dir:'W',charge:2};const cells=weaponRange(s,'a4','beam',null,'E');
+ s.units.a1.y=4;const cells=weaponRange(s,'a4','beam',null,'E');
  assert.ok(cells.some(p=>p.x===2&&p.y===4));assert.ok(!cells.some(p=>p.x===3&&p.y===4));
 });
 test('맵의 다른 기체 호버는 해당 사거리를 보여주되 아군 선택은 유지한다',()=>{
@@ -49,9 +49,9 @@ test('맵의 다른 기체 호버는 해당 사거리를 보여주되 아군 선
  assert.equal(range.owner,'e5');assert.ok(range.cells.length);assert.equal(s.selected,'a1');assert.equal(JSON.stringify(s),raw);
 });
 test('빔 대상 방향은 직선과 실제 경로를 확인하고 아군 피격 경고는 실제 명중 목록과 일치한다',()=>{
- const s=initial();assert.equal(beamDirectionTo(s,'a4','e1'),'E');assert.equal(beamDirectionTo(s,'a4','e2'),null);
+ const s=initial();s.units.a1.y=5;assert.equal(beamDirectionTo(s,'a4','e1'),'E');assert.equal(beamDirectionTo(s,'a4','e2'),null);
  const p=preview({...s,selected:'a4',mode:'attack'},{dir:'N',target:{x:10,y:4},weaponHover:'beam',aimLocked:false});
- assert.equal(p.dir,'E');assert.deepEqual(p.beam.hits,traceBeam(s,'a4','E').hits);assert.ok(p.beam.hits.some(h=>h.damage&&s.units[h.id].team==='ally'));
+ assert.equal(p.dir,'E');assert.deepEqual(p.beam.hits,traceBeam(s,'a4','E').hits);assert.ok(p.beam.hits.some(h=>h.id==='e1'));
  s.units.a4.moved=true;assert.equal(beamDirectionTo(s,'a4','e1'),'E');
 });
 test('화면 가장자리에 완전히 보이는 기체는 이동시키지 않고 일부가 화면 밖인 경우만 초점을 이동한다',()=>{

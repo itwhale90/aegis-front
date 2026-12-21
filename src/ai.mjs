@@ -1,4 +1,4 @@
-import {alive,reachable,shot,distance,apply,traceBeam,startSide,outcome} from './rules.mjs';
+import {alive,shot,distance,apply,traceBeam,startSide,outcome,travelPlans} from './rules.mjs';
 export function intention(s,u){
  if(u.type!=='cannon')return null;
  // 포격기는 서쪽 고정 사선: 예고한 공격은 표적 이동에 따라 바꾸지 않는다.
@@ -14,8 +14,8 @@ export function enemyTurn(s){
  for(const id of alive(n).filter(u=>u.team==='enemy').map(u=>u.id)){
   if(n.outcome)break;let u=n.units[id];if(u.type==='cannon'){perform({id,type:'beam',dir:intention(n,u).dir});continue;}
   let foes=alive(n).filter(v=>v.team==='ally').sort((a,b)=>distance(u,a)-distance(u,b));if(!foes.length)break;
-  if(u.type==='shield'){perform({id,type:'shield',dir:'W'});continue;}
-  if(!foes.some(t=>shot(n,id,t.id))){const positions=[...reachable(n,id).map(p=>({...p,travel:'move'})),...reachable(n,id,true).map(p=>({...p,travel:'jump'}))].sort((a,b)=>distance(a,foes[0])-distance(b,foes[0])||a.y-b.y||a.x-b.x);if(positions[0])perform({id,type:positions[0].travel,...positions[0]});}
+  if(u.type==='shield'){perform({id,type:'shield'});continue;}
+  if(!foes.some(t=>shot(n,id,t.id))){const positions=travelPlans(n,id).sort((a,b)=>distance(a,foes[0])-distance(b,foes[0])||a.d-b.d||a.y-b.y||a.x-b.x);if(positions[0])for(const step of positions[0].steps)perform({id,...step});}
   foes=alive(n).filter(v=>v.team==='ally');const target=foes.filter(t=>shot(n,id,t.id)).sort((a,b)=>a.hp-b.hp)[0];
   perform(target?{id,type:'attack',target:target.id}:{id,type:'wait'});
  }

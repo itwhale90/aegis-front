@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {initial} from '../src/data.mjs';
-import {apply,shot,reachable,startSide} from '../src/rules.mjs';
+import {apply,shot,reachable,startSide,travelPlans,executeTravel} from '../src/rules.mjs';
 import {approachPlan} from '../src/planning.mjs';
 import {threatAt,threatPreview,announcedBeams} from '../src/threats.mjs';
 import {enemyTurn} from '../src/ai.mjs';
@@ -10,13 +10,13 @@ test('이동 위험은 실제 이동 후 적의 합법 이동·사격과 일치�
  const s=initial(),raw=JSON.stringify(s),to={x:4,y:4},risk=threatAt(s,'a1',to);
  const projected=startSide(apply(s,{id:'a1',type:'move',...to}).state,'enemy');
  for(const e of Object.values(projected.units).filter(u=>u.team==='enemy'&&u.type!=='cannon')){
-  const positions=[e,...reachable(projected,e.id)];
+  const positions=travelPlans(projected,e.id);
   const possible=positions.some(p=>shot({...projected,units:{...projected.units,[e.id]:{...e,x:p.x,y:p.y}}},e.id,'a1'));
   assert.equal(risk.ordinary.some(t=>t.sourceId===e.id),possible);
  }
  for(const threat of risk.ordinary){
   let board=projected;
-  if(threat.d)board=apply(board,{id:threat.sourceId,type:'move',...threat.origin},true).state;
+  if(threat.d)board=executeTravel(board,threat.sourceId,threat.steps).state;
   assert.equal(shot(board,threat.sourceId,'a1').damage,threat.damage);
  }
  assert.equal(JSON.stringify(s),raw);assert.equal(new Set(risk.ordinary.map(t=>t.sourceId)).size,risk.ordinary.length);
@@ -27,10 +27,10 @@ test('정지 사거리 밖 적도 이동 후 사격 가능하면 표시하고 �
  s.units.e3.slow=2;assert.equal(threatAt(s,'a3',{x:0,y:4}).possibleCount,0);
  s.units.e3.hp=0;assert.equal(threatAt(s,'a3',{x:0,y:4}).possibleCount,0);
 });
-test('고정 빔과 일반 가능 위협은 중복되지 않고 이동한 방패는 방향을 바꾸며 기본 차단을 유지한다',()=>{
- const s=initial();s.units.a1.shield={dir:'E',charge:2};
+test('고정 빔과 일반 가능 위협은 중복되지 않고 이동한 방패는 피해를 받으면서 뒤를 보호한다',()=>{
+ const s=initial();
  const current=threatAt(s,'a4',{x:1,y:4});assert.equal(current.beamCount,0);assert.equal(current.blockedCount,1);
- const moving=threatAt(s,'a1',{x:3,y:4});assert.equal(moving.beamCount,0);assert.equal(moving.blockedCount,1);assert.ok(!moving.ordinary.some(t=>t.sourceId==='e1'));
+ const moving=threatAt(s,'a1',{x:3,y:4});assert.equal(moving.beamCount,1);assert.equal(moving.blockedCount,1);assert.ok(!moving.ordinary.some(t=>t.sourceId==='e1'));
  assert.equal(announcedBeams(s)[0].dir,'W');assert.equal(threatAt(s,'a1',{x:5,y:3}),null);
 });
 test('자동 접근 호버와 실제 클릭은 같은 도착 칸을 사용하며 비활성일 때 접근하지 않는다',()=>{
@@ -46,12 +46,9 @@ test('이동 재지정·도약 위험은 최초 이동 예산과 착지 가능 �
  s=initial();s.selected='a2';s.mode='jump';assert.equal(threatPreview(s,{hover:{x:4,y:6}}).kind,'jump');
  assert.equal(threatPreview(s,{hover:{x:8,y:6}}),null);assert.equal(threatPreview(s,{hover:{x:4,y:6},busy:true}),null);
 });
-test('예고 빔은 실제 적 턴의 첫 빔과 같고 방패 마지막 차단도 순서대로 반영한다',()=>{
- const s=initial();s.units.a1.shield={dir:'E',charge:1};
- s.units.extra={...s.units.e1,id:'extra',x:11};
+test('연속 빔은 방패 체력을 순서대로 소모하고 파괴되는 빔도 뒤를 보호한다',()=>{
+ const s=initial();s.units.a1.hp=8;s.units.extra={...s.units.e1,id:'extra',x:11};
  const raw=JSON.stringify(s),plans=announcedBeams(s),actual=enemyTurn(s).frames.find(f=>f.events.some(e=>e.kind==='beam'));
  assert.deepEqual(plans[0].hits,actual.events.find(e=>e.kind==='beam').hits);
- assert.equal(plans[0].hits.find(h=>h.id==='a1').blocked,true);
- assert.equal(plans[1].hits.find(h=>h.id==='a4').damage,14);
- assert.equal(JSON.stringify(s),raw);
+ assert.equal(plans[0].hits.find(h=>h.id==='a1').blocked,true);assert.equal(plans[1].hits.find(h=>h.id==='a4').damage,14);assert.equal(JSON.stringify(s),raw);
 });

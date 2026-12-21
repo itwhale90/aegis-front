@@ -39,19 +39,20 @@ export function render(s,ui){
   return `<path class="committed-beam" data-source="${e.id}" d="M${point(e)} L${point(last)}" fill="none" stroke="#ef92ee" stroke-width="4" opacity=".8"/>`;
  }).join('');
  const destination=risk?.approach?.needsMove?risk.position:hoveredMove;
- const autoJump=risk?.approach?.moveType==='jump',activePath=destination&&!autoJump?movePath(s,u.id,destination):null;
+ const autoJump=risk?.approach?.moveType==='jump',activePath=autoJump?risk.approach.path.slice(0,-1):destination?movePath(s,u.id,destination):null;
  let guides='';
  if(risk){
   guides+=risk.ordinary.map(t=>`<path class="possible-threat" data-source="${t.sourceId}" d="M${point(s.units[t.sourceId])} L${point(risk.position)}" fill="none" stroke="#ffbb72" stroke-width="2.5" stroke-dasharray="9 7" opacity=".85"/>`).join('');
   guides+=`<g class="risk-destination" data-risk-x="${risk.position.x}" data-risk-y="${risk.position.y}" transform="translate(${point(risk.position)})"><rect x="-36" y="-33" width="72" height="72" rx="7" fill="none" stroke="${risk.beamCount?'#ef92ee':risk.possibleCount?'#ffbb72':'#9de5d2'}" stroke-width="4"/><path d="M-7,-18 L7,-18 L0,-7 Z" fill="${risk.beamCount?'#ef92ee':risk.possibleCount?'#ffbb72':'#9de5d2'}"/></g>`;
  }
- if(u&&!ui.busy&&['beam','shield'].includes(s.mode)&&!ui.aimLocked){
+ if(u&&!ui.busy&&s.mode==='beam'&&!ui.aimLocked){
   guides+=`<g class="map-aim" transform="translate(${point(u)})" fill="#a1ffe0" opacity=".8"><path d="M0,-56 L-7,-45 L7,-45 Z M56,0 L45,-7 L45,7 Z M0,56 L-7,45 L7,45 Z M-56,0 L-45,-7 L-45,7 Z"/></g>`;
  }
  if(destination&&!same(destination,u))guides+=`<g class="destination-ghost" transform="translate(${point(destination)})" opacity=".3">${icon(u)}</g>`;
  if(activePath?.length>1)guides+=`<polyline class="move-path" points="${activePath.map(point).join(' ')}" fill="none" stroke="#a2ffe0" stroke-width="3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>`;
  const jumpEnd=autoJump?destination:s.mode==='jump'?(ui.target||ui.hover):null;
- if(u&&jumpEnd&&(autoJump||moves.some(v=>same(v,jumpEnd))))guides+=`<path class="jump-path" d="M${point(u)} Q${(u.x+jumpEnd.x+1)*40},${Math.min(u.y,jumpEnd.y)*80-20} ${point(jumpEnd)}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>`;
+ const jumpStart=autoJump?risk.approach.jumpFrom:u;
+ if(u&&jumpEnd&&(autoJump||moves.some(v=>same(v,jumpEnd))))guides+=`<path class="jump-path" d="M${point(jumpStart)} Q${(jumpStart.x+jumpEnd.x+1)*40},${Math.min(jumpStart.y,jumpEnd.y)*80-20} ${point(jumpEnd)}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>`;
  if(u&&beam?.cells.length)guides+=`<polyline class="beam-preview" points="${[u,...beam.cells].map(point).join(' ')}" fill="none" stroke="#dfb2ff" stroke-width="9" opacity=".55"/>`;
  const origin=u&&s.pendingMove?.id===u.id?s.pendingMove.origin:null;
  if(origin)guides+=`<g transform="translate(${point(origin)})"><rect x="-30" y="-28" width="60" height="60" rx="6" fill="none" stroke="#9edecf" stroke-dasharray="4 4"/><text y="8" text-anchor="middle" fill="#9edecf" font-size="13">출발</text></g>`;
@@ -73,7 +74,7 @@ export function render(s,ui){
    ${damage?`<rect class="hp-fill predicted-damage" data-after="${Math.max(0,v.hp-damage)}" x="${-27+54*Math.max(0,v.hp-damage)/c.hp}" y="29" width="${54*Math.min(v.hp,damage)/c.hp}" height="5" fill="url(#hp-loss)"/>`:''}
    <text class="unit-label" x="0" y="-29" text-anchor="middle">${v.type==='cannon'?`포격 ${beamDamage(v)}`:label}${v.team==='enemy'?' ▾':''}</text>
    <text class="hp-label" x="29" y="34">${v.hp}</text>
-   ${hit?`<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label ${v.team==='ally'&&damage?'friendly-warning':''}" x="0" text-anchor="middle">${hit.blocked?'◆ 차단':`${v.team==='ally'?'⚠ ':''}−${damage}`}</text></g>`:''}
+   ${hit?`<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label ${v.team==='ally'&&damage?'friendly-warning':''}" x="0" text-anchor="middle">${hit.blocked?`−${damage} ◆`:`${v.team==='ally'?'⚠ ':''}−${damage}`}</text></g>`:''}
    ${p.shield?.protectedIds.includes(v.id)?'<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label" x="0" text-anchor="middle" fill="#97ffe2">◆ 보호</text></g>':''}
    </g>`;
  }).join('');
@@ -85,7 +86,7 @@ export function render(s,ui){
  board.style.setProperty('--label-scale',Math.max(1,960/board.getBoundingClientRect().width));
  if(focusPosition)board.querySelector(`[data-x="${focusPosition.x}"][data-y="${focusPosition.y}"]`)?.focus({preventScroll:true});
  $('turn').innerHTML=`TURN ${String(s.turn).padStart(2,'0')} / ${MAX_TURN}<small>${s.outcome?'작전 종료':ui.busy?'행동 연출 중':'아군 행동 단계'}</small>`;
- $('status').textContent=ui.busy?'진행 중':s.outcome?'종료':range.owner&&range.owner!==s.selected?`${CLASSES[s.units[range.owner].type].name} 사거리`:({move:'',attack:'사격',suppress:'견제 사격',jump:'도약',beam:'빔 조준',shield:'방패 방향',wait:'대기'})[ui.weaponHover||s.mode]||'';
+ $('status').textContent=ui.busy?'진행 중':s.outcome?'종료':range.owner&&range.owner!==s.selected?`${CLASSES[s.units[range.owner].type].name} 사거리`:({move:'',attack:'사격',suppress:'견제 사격',jump:'도약',beam:'빔 조준',shield:'방어',wait:'대기'})[ui.weaponHover||s.mode]||'';
  $('end-turn').disabled=ui.busy||!!s.outcome;
  const focused=document.activeElement?.id;
  $('command').innerHTML=command(s,ui,u,p);
@@ -100,5 +101,5 @@ export function render(s,ui){
 
 function command(s,ui,u){
  if(!u)return '';
- return `<div class="selection-strip"><div><b>${CLASSES[u.type].name}</b> <span>HP ${u.hp}/${CLASSES[u.type].hp}${u.acted?' · ✓':''}</span><small>${u.type==='cannon'?`빔 ${beamDamage(u)} · 한 턴 제자리 유지 후 14`:u.type==='shield'?`정면 차단 ${u.shield?.charge||0}회 · 측후면 취약`:CLASSES[u.type].description}</small></div>${s.pendingMove?.id===u.id?`<button id="undo-move" ${ui.busy?'disabled':''}>↶</button>`:''}</div>`;
+ return `<div class="selection-strip"><div><b>${CLASSES[u.type].name}</b> <span>HP ${u.hp}/${CLASSES[u.type].hp}${u.acted?' · ✓':''}</span><small>${u.type==='cannon'?`빔 ${beamDamage(u)} · 한 턴 제자리 유지 후 14`:u.type==='shield'?`빔을 받아 뒤를 보호${u.guarding?' · 방어 중':''}`:CLASSES[u.type].description}</small></div>${s.pendingMove?.id===u.id?`<button id="undo-move" ${ui.busy?'disabled':''}>↶</button>`:''}</div>`;
 }

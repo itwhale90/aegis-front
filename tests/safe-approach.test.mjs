@@ -7,7 +7,7 @@ import {apply,shot,moveOptions,movePath} from '../src/rules.mjs';
 const fixture=kind=>{
  const s=initial();s.selected='a3';s.units={a3:{...s.units.a3,x:6,y:4},e3:{...s.units.e3,x:9,y:4}};
  if(kind==='beam')s.units.e1={...initial().units.e1,x:11,y:4};
- if(kind==='count')s.units.e4={...initial().units.e4,x:6,y:0};
+ if(kind==='count')s.units.e4={...initial().units.e4,x:6,y:0,type:'line',slow:2};
  return s;
 };
 test('현재 칸에서 사격 가능해도 고정 빔을 피하는 칸을 우선하고 미리보기·실행은 같다',()=>{
@@ -40,5 +40,5 @@ test('모든 합법 사격 후보보다 사전순 위험·거리 점수가 나�
 test('자동 접근 끄기·이동 소진·빔 유지에서 의도하지 않은 이동이 없다',()=>{
  const s=fixture('beam');s.autoApproach=false;assert.equal(approachPlan(s,'a3','e3').needsMove,false);
  s.autoApproach=true;s.units.a3.moved=true;assert.equal(approachPlan(s,'a3','e3').needsMove,false);
- const c=initial(),p=approachPlan(c,'a4','e1');assert.equal(p.needsMove,false);
+ const c=initial();c.units.a1.y=5;const p=approachPlan(c,'a4','e1');assert.equal(p.needsMove,false);
 });

@@ -3,7 +3,7 @@ const NS='http://www.w3.org/2000/svg';
 const xy=p=>({x:p.x*80+40,y:p.y*80+37});
 const el=(tag,attrs={})=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const animate=async(node,frames,duration)=>{try{await node.animate(frames,{duration,fill:'forwards',easing:'ease-out'}).finished;}catch{/* tab close or explicit cancellation only affects presentation */}};
-export const LABELS={move:'이동 경로 재생',jump:'도약 → 착지',melee:'접근 → 베기 → 명중',shot:'발사 → 명중',beam:'주포 충전 → 관통 / 차단',shield:'방패 강화',wait:'대기'};
+export const LABELS={move:'이동 경로 재생',jump:'도약 → 착지',melee:'접근 → 베기 → 명중',shot:'발사 → 명중',beam:'주포 충전 → 관통 / 차단',shield:'방어',wait:'대기'};
 
 export async function playEffect(event,before){
  const host=document.getElementById('fx');host.replaceChildren();host.dataset.kind=event.kind;
@@ -48,8 +48,8 @@ export async function playEffect(event,before){
    host.dataset.stage='afterglow';await animate(svg,[{opacity:1},{opacity:0}],140);
   }
  }else if(event.kind==='shield'){
-  const q=xy(event.to),g=el('g',{transform:`translate(${q.x} ${q.y}) rotate(${({N:0,E:90,S:180,W:270})[event.dir]})`});
-  g.append(el('path',{d:'M-32,-29 Q0,-48 32,-29',fill:'none',stroke:'#97ffe2','stroke-width':7}));svg.append(g);
+  const q=xy(event.to),g=el('g',{transform:`translate(${q.x} ${q.y})`});
+  g.append(el('rect',{x:-32,y:-28,width:64,height:55,rx:14,fill:'none',stroke:'#97ffe2','stroke-width':7}));svg.append(g);
   await animate(g,[{opacity:0},{opacity:1,offset:.4},{opacity:.3}],330);
  }
  host.replaceChildren();delete host.dataset.kind;delete host.dataset.stage;

@@ -10,17 +10,17 @@ test('목적지 반복 변경은 최초 출발점 범위를 사용하며 이동�
  let s=initial();const hp=Object.values(s.units).map(u=>u.hp);
  for(const [x,y] of [[4,6],[6,6],[7,6],[1,6]]){
   const r=apply(s,{id:'a2',type:'move',x,y});assert.notEqual(r.state,s);s=r.state;
-  assert.deepEqual(s.pendingMove.origin,{x:2,y:6,shield:null,facing:'E',charged:false});
+  assert.deepEqual(s.pendingMove.origin,{x:2,y:6,shield:null,facing:'E',charged:false,guarding:false});
  }
  s=apply(s,{id:'a2',type:'move',x:7,y:6}).state;
  assert.equal(apply(s,{id:'a2',type:'move',x:9,y:6}).state,s);
  assert.deepEqual(Object.values(s.units).map(u=>u.hp),hp);assert.equal(s.units.a2.acted,false);
 });
 test('출발점 클릭과 이동 취소는 원위치·이동권·방패를 복원한다',()=>{
- let s=initial();s.units.a1.shield={dir:'E',charge:1};
+ let s=initial();s.units.a1.guarding=true;
  s=apply(s,{id:'a1',type:'move',x:3,y:4}).state;
- assert.deepEqual(s.units.a1.shield,{dir:'E',charge:1});
- const n=undoMove(s,'a1').state;assert.equal(n.units.a1.x,2);assert.equal(n.units.a1.moved,false);assert.deepEqual(n.units.a1.shield,{dir:'E',charge:1});
+ assert.equal(s.units.a1.guarding,false);
+ const n=undoMove(s,'a1').state;assert.equal(n.units.a1.x,2);assert.equal(n.units.a1.moved,false);assert.equal(n.units.a1.guarding,true);
  s=apply(s,{id:'a1',type:'move',x:2,y:4}).state;assert.equal(s.pendingMove,undefined);assert.equal(s.units.a1.moved,false);
 });
 test('선택·조회는 이동 취소를 보존하고 다른 전투 행동은 이동을 확정한다',()=>{
@@ -50,13 +50,11 @@ test('단계별 취소는 정보·대상·행동·이동·선택 순서다',()=>
  ui.target=null;assert.equal(cancelLevel(s,ui),'mode');s.mode='move';assert.equal(cancelLevel(s,ui),'move');
  delete s.pendingMove;assert.equal(cancelLevel(s,ui),'selection');s.selected=null;assert.equal(cancelLevel(s,ui),null);
 });
-test('방패 미리보기는 실제 예고 빔 차단과 일치하고 상태를 변경하지 않는다',()=>{
+test('방패 방어 예측은 방향과 무관하며 실제 피해 차단과 일치한다',()=>{
  const s=initial(),raw=JSON.stringify(s),east=shieldForecast(s,'a1','E'),north=shieldForecast(s,'a1','N');
- assert.equal(east.blocks,1);assert.deepEqual(east.protectedIds,['a4']);assert.equal(east.charge,1);
- assert.equal(north.blocks,0);assert.deepEqual(north.protectedIds,[]);assert.equal(JSON.stringify(s),raw);
- const actual=enemyTurn(apply(s,{id:'a1',type:'shield',dir:'E'}).state);assert.equal(actual.state.units.a4.hp,16);
-});
-test('임시 이동·공격 대상·방향 잠금은 재열기 후 복원되고 이동 취소가 가능하다',()=>{
+ assert.equal(east.blocks,1);assert.deepEqual(east.protectedIds,['a4']);assert.deepEqual(east,north);assert.equal(JSON.stringify(s),raw);
+ const actual=enemyTurn(apply(s,{id:'a1',type:'shield'}).state);assert.equal(actual.state.units.a4.hp,16);assert.equal(actual.state.units.a1.hp,27);
+});test('임시 이동·공격 대상·방향 잠금은 재열기 후 복원되고 이동 취소가 가능하다',()=>{
  let raw;const memory={getItem:()=>raw,setItem:(k,v)=>raw=v};
  const s=apply(initial(),{id:'a3',type:'move',x:4,y:2}).state;s.mode='attack';
  save(memory,s,{target:{x:8,y:2},dir:'E',aimLocked:true});const n=load(memory).state;

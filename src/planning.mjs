@@ -1,5 +1,5 @@
 import {W,H,DIRS,terrain} from './data.mjs';
-import {alive,at,shot,inShotRange,traceBeam,moveOptions,moveBase,movePath,apply,reachable,distance} from './rules.mjs';
+import {at,shot,inShotRange,traceBeam,moveOptions,moveBase,travelPlans,executeTravel} from './rules.mjs';
 import {cachedThreat,announcedBeams} from './threat-rules.mjs';
 
 export function suggestAttack(s,id,targetId,suppress=false){
@@ -26,7 +26,7 @@ export function directionFor(s,ui){
 // Only announced beam attacks are forecast, in the same order as the enemy AI.
 export function shieldForecast(s,id,dir){
  const proposed=structuredClone(s),baseline=structuredClone(s);
- proposed.units[id].shield={dir,charge:2};baseline.units[id].shield=null;
+ proposed.units[id].guarding=true;baseline.units[id].hp=0;
  const protectedIds=new Set(),paths=[];let blocks=0;
  const beforePlans=announcedBeams(baseline);
  for(const after of announcedBeams(proposed)){
@@ -36,7 +36,7 @@ export function shieldForecast(s,id,dir){
   }
   paths.push({id:after.sourceId,...after});
  }
- return {blocks,charge:Math.max(0,2-blocks),protectedIds:[...protectedIds],paths};
+ return {blocks,protectedIds:[...protectedIds],paths};
 }
 export function preview(s,ui){
  const u=s.units[s.selected];if(!u||u.hp<=0)return {dir:ui.dir};
@@ -58,18 +58,15 @@ export function approachPlan(s,id,targetId,mode='attack'){
  const key=`${s.revision}:${id}:${targetId}:${mode}`;
  if(approachCache.state===s&&approachCache.plans.has(key))return approachCache.plans.get(key);
  if(approachCache.state!==s){approachCache.state=s;approachCache.plans=new Map();}
- const options=moveOptions(s,id).map(p=>({...p,moveType:'move'})),candidates=[];
- if(u.type==='scout')options.push(...reachable(s,id,true).map(p=>({...p,moveType:'jump'})));
- if(!options.some(p=>p.x===u.x&&p.y===u.y))options.push(current);
+ const options=travelPlans(s,id),candidates=[];
  for(const p of options){
   const needsMove=p.x!==u.x||p.y!==u.y;
-  const projected=needsMove?apply(s,{id,type:p.moveType||'move',x:p.x,y:p.y}).state:s;
+  const projected=needsMove?executeTravel(s,id,p.steps).state:s;
   if(needsMove&&projected===s)continue;
   const dir=beamDirectionTo(projected,id,targetId);
   const hit=shot(projected,id,targetId,mode==='suppress')||(dir&&traceBeam(projected,id,dir).hits.find(h=>h.id===targetId));if(!hit)continue;
-  const risk=cachedThreat(s,id,p,p.moveType||'move');if(!risk)continue;
-  const path=needsMove?p.moveType==='jump'?[{x:u.x,y:u.y},{x:p.x,y:p.y}]:movePath(s,id,p):current.path;
-  candidates.push({...p,path,d:p.moveType==='jump'?distance(u,p):path.length-1,hit,needsMove,beamCount:risk.beamCount,possibleCount:risk.possibleCount});
+  const risk=cachedThreat(s,id,p,p.steps);if(!risk)continue;
+  candidates.push({...p,hit,needsMove,beamCount:risk.beamCount,possibleCount:risk.possibleCount});
  }
  candidates.sort((a,b)=>a.beamCount-b.beamCount||a.possibleCount-b.possibleCount||a.d-b.d||a.y-b.y||a.x-b.x);
  const plan=candidates[0]||null;approachCache.plans.set(key,plan);return plan;

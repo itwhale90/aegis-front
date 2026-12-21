@@ -30,7 +30,7 @@ export function renderContext(s,ui){
   }else body='<p>대상을 다시 선택하세요.</p>';
  }else if(self){
   body=button('attack',u.type==='scout'?'근접 베기':'기본 사격',`피해 ${CLASSES[u.type].shotDamage??CLASSES[u.type].damage}`);
-  body+=button(skillMode[u.type],CLASSES[u.type].skill,{shield:'방향 지정 · 차단 2회',scout:u.moved?'이동 사용함':'최대 3칸 · 착지 후 공격',line:'피해 5 · 이동 −2',cannon:`관통 ${u.type==='cannon'?beamDamage(u):''} · 제자리 준비 후 14`}[u.type],u.type==='scout'&&u.moved);
+  body+=button(skillMode[u.type],CLASSES[u.type].skill,{shield:'받는 피해 절반 · 뒤의 기체 보호',scout:u.travel==='jump'?'도약 사용함':'최대 3칸 · 착지 후 공격',line:'피해 5 · 이동 −2',cannon:`관통 ${u.type==='cannon'?beamDamage(u):''} · 제자리 준비 후 14`}[u.type],u.type==='scout'&&u.travel==='jump');
   body+='<button data-context-wait class="context-choice"><b>대기</b></button>';
   if(s.pendingMove?.id===u.id)body+='<button data-context-undo class="context-link">↶ 이동 취소</button>';
  }else{
