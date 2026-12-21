@@ -5,6 +5,7 @@ import {pixelEffect} from './pixel-fx.mjs';
 import {pathSpriteSides} from './rules.mjs';
 import {createHitFeedback,hitResponse} from './hit-feedback.mjs';
 import {audio} from './audio.mjs';
+import {startBeamKick} from './beam-kick.mjs';
 const NS='http://www.w3.org/2000/svg';
 const xy=p=>({x:p.x*80+40,y:p.y*80+37});
 const el=(tag,attrs={})=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
@@ -23,7 +24,7 @@ function pushTarget(actors,event,hold=0){
 }
 
 export async function playEffect(event,before,{
- host=document.getElementById('fx'),actors=document,viewBox,allowMotion=false,feedback=true,onHealth=()=>{}
+ host=document.getElementById('fx'),actors=document,viewBox,allowMotion=false,feedback=true,onHealth=()=>{},recoil=true,worldRoot=actors===document?document.getElementById('board'):null
 }={}){
  host.replaceChildren();host.dataset.kind=event.kind;
  const soundHealth=new Map();
@@ -42,8 +43,8 @@ export async function playEffect(event,before,{
   delete host.dataset.kind;return;
  }
  const map=mapOf(before);
- const svg=el('svg',{viewBox:viewBox||`0 0 ${map.width*80} ${map.height*80}`,'aria-hidden':'true'});
- host.append(svg);
+ const surface=el('svg',{viewBox:viewBox||`0 0 ${map.width*80} ${map.height*80}`,'aria-hidden':'true'}),svg=el('g',{'class':'effect-world'});
+ surface.append(svg);host.append(surface);let cancelKick=()=>{};
  const response=feedback?createHitFeedback({before,actors,svg,kind:event.kind,onHealth}):null;
  const from=event.from&&xy(event.from),to=event.to&&xy(event.to);
  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -191,6 +192,7 @@ export async function playEffect(event,before,{
      await localEffect('spell-charge',{scale:.92,duration:265,start:3,end:23});
      if(last){
       host.dataset.stage='fire';
+      if(recoil)cancelKick=startBeamKick(worldRoot,svg,event,before);
       audio.play('beam');
       const [beamX,beamY]=DIRS[event.dir];
       const angle=Math.atan2(beamY,beamX)*180/Math.PI;
@@ -222,5 +224,5 @@ export async function playEffect(event,before,{
   const unit=before.units[event.id],p=xy(event.to);
   await pixelEffect(svg,'shield-block',p,{angle:0,stretch:unit.facing==='W'?-1:1,scale:.92,duration:360});
  }
- }finally{response?.dispose();host.replaceChildren();delete host.dataset.kind;delete host.dataset.stage;}
+ }finally{cancelKick();response?.dispose();host.replaceChildren();delete host.dataset.kind;delete host.dataset.stage;}
 }

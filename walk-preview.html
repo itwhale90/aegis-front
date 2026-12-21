@@ -9,7 +9,8 @@
  <link rel="preload" as="image" href="assets/mechs-retro-boost.png">
  <style>
   main{max-width:1080px;margin:28px auto}
-  .preview-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}
+  .preview-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:18px}
+  .preview-heading h1{flex-shrink:0}
   .preview-heading a{color:#a7f0d2}
   .controls,.card-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
   .controls [aria-pressed=true]{border-color:var(--mint);background:#20473f;color:#c7ffeb}
@@ -36,6 +37,7 @@
    <button id="walk-mode" aria-pressed="false">보행</button>
    <button id="preview-toggle">이동 일시 정지</button>
    <button id="hit-feedback" aria-pressed="true">피격 반응: 개선</button>
+   <button id="beam-recoil" aria-pressed="true">빔 반동: 켬</button>
    <div id="audio-controls"></div>
    <a href="./">게임으로 돌아가기</a>
   </div>
