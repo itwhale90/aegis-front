@@ -38,6 +38,27 @@ try{
   await page.screenshot({path:`test-output/threat-move-${width}.png`,fullPage:true});
  }
  assert.deepEqual(errors,[]);console.log('PASS 546/390 layouts without horizontal overflow or browser errors');
+ for(const kind of ['beam','count']){
+  await page.setViewportSize({width:1440,height:1080});
+  await page.evaluate(async kind=>{
+   const {initial}=await import('/src/data.mjs');const s=initial();s.selected='a3';
+   for(const u of Object.values(s.units))u.hp=0;
+   s.units.a3={...initial().units.a3,x:6,y:4};s.units.e3={...initial().units.e3,x:9,y:4};
+   if(kind==='beam')s.units.e1={...initial().units.e1,x:11,y:4};
+   else s.units.e4={...initial().units.e4,x:6,y:0};
+   localStorage.setItem('aegis-front:v1',JSON.stringify(s));
+  },kind);await page.reload();await idle();const raw=await saved();await hover(9,4);
+  await page.locator('.risk-destination').waitFor();
+  const x=Number(await destination.getAttribute('data-risk-x')),y=Number(await destination.getAttribute('data-risk-y'));
+  assert.deepEqual([x,y],kind==='beam'?[6,3]:[9,5]);assert.equal(await saved(),raw);
+  await page.screenshot({path:`test-output/safe-approach-${kind}.png`,fullPage:true});
+  await page.locator('.cell[data-x="9"][data-y="4"]').click();await idle();
+  const moved=JSON.parse(await saved());assert.deepEqual([moved.units.a3.x,moved.units.a3.y],[x,y]);
+  assert.equal(moved.units.e3.hp,28);
+  await page.locator('#context-menu [data-context-mode="attack"]').click();await idle();
+  assert.equal(JSON.parse(await saved()).units.e3.hp,21);
+ }
+ assert.deepEqual(errors,[]);console.log('PASS safer beam-free/fewer-enemy destination preview matches actual movement, immutable hover and instant shot');
  const timing=await page.evaluate(async()=>{
   const {threatAt,threatPreview}=await import('/src/threats.mjs');const {initial}=await import('/src/data.mjs');
   const measure=s=>{for(let i=0;i<5;i++)threatAt(s,'a1',{x:4,y:4});let begin=performance.now();for(let i=0;i<50;i++)threatAt(s,'a1',{x:4,y:4});const cold=(performance.now()-begin)/50;

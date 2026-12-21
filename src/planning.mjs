@@ -1,5 +1,6 @@
 import {W,H,DIRS,terrain} from './data.mjs';
-import {alive,at,shot,inShotRange,traceBeam,moveOptions,moveBase} from './rules.mjs';
+import {alive,at,shot,inShotRange,traceBeam,moveOptions,moveBase,movePath,apply} from './rules.mjs';
+import {cachedThreat} from './threat-rules.mjs';
 
 export function suggestAttack(s,id,targetId,suppress=false){
  const u=s.units[id],target=s.units[targetId];
@@ -52,11 +53,28 @@ export function beamDirectionTo(s,id,targetId){
 export function approachPlan(s,id,targetId,mode='attack'){
  const u=s.units[id],t=s.units[targetId];
  if(!u||u.hp<=0||u.acted||!t||t.hp<=0||u.team===t.team)return null;
- if(shot(s,id,targetId,mode==='suppress')||beamDirectionTo(s,id,targetId))return {x:u.x,y:u.y,d:0,path:[{x:u.x,y:u.y}],needsMove:false};
- if(s.autoApproach===false)return null;
- const plan=suggestAttack(s,id,targetId,mode==='suppress');
- return plan?{...plan,needsMove:plan.x!==u.x||plan.y!==u.y}:null;
+ const current={x:u.x,y:u.y,d:0,path:[{x:u.x,y:u.y}],needsMove:false};
+ // Keep a usable main beam: moving would remove this weapon from the menu.
+ if(beamDirectionTo(s,id,targetId))return current;
+ if(s.autoApproach===false)return shot(s,id,targetId,mode==='suppress')?current:null;
+ const key=`${s.revision}:${id}:${targetId}:${mode}`;
+ if(approachCache.state===s&&approachCache.plans.has(key))return approachCache.plans.get(key);
+ if(approachCache.state!==s){approachCache.state=s;approachCache.plans=new Map();}
+ const options=moveOptions(s,id),candidates=[];
+ if(!options.some(p=>p.x===u.x&&p.y===u.y))options.push(current);
+ for(const p of options){
+  const needsMove=p.x!==u.x||p.y!==u.y;
+  const projected=needsMove?apply(s,{id,type:'move',x:p.x,y:p.y}).state:s;
+  if(needsMove&&projected===s)continue;
+  const hit=shot(projected,id,targetId,mode==='suppress');if(!hit)continue;
+  const risk=cachedThreat(s,id,p,'move');if(!risk)continue;
+  const path=needsMove?movePath(s,id,p):current.path;
+  candidates.push({...p,path,d:path.length-1,hit,needsMove,beamCount:risk.beamCount,possibleCount:risk.possibleCount});
+ }
+ candidates.sort((a,b)=>a.beamCount-b.beamCount||a.possibleCount-b.possibleCount||a.d-b.d||a.y-b.y||a.x-b.x);
+ const plan=candidates[0]||null;approachCache.plans.set(key,plan);return plan;
 }
+const approachCache={state:null,plans:new Map()};
 export function weaponRange(s,id,mode='attack',from=null,dir=null){
  const unit=s.units[id];if(!unit||unit.hp<=0)return [];
  const u=from?{...unit,x:from.x,y:from.y}:unit;
