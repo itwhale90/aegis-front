@@ -9,19 +9,25 @@ import {positionContext} from './context-menu.mjs';
 const $=id=>document.getElementById(id);
 let storage;try{storage=window.localStorage;}catch{storage={getItem:()=>null,setItem:()=>{throw Error();}};}
 const loaded=load(storage);let s=loaded.state,protectedSave=!!loaded.warning;
+s.layout='dock';
 const d=s.draft;
 const validPoint=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<W&&p.y>=0&&p.y<H;
 const ui={dir:DIRS[d?.dir]?d.dir:'E',target:validPoint(d?.target)?d.target:null,aimLocked:!!d?.aimLocked,
  hover:null,busy:false,inspect:null,focus:{x:2,y:4},message:'',hiddenUnit:null,displayState:null,
- fullControls:!!d?.fullControls,menu:validPoint(d?.menu?.cell)&&['enemy','self','action'].includes(d.menu.kind)?d.menu:null};
+ menu:validPoint(d?.menu?.cell)&&['enemy','self','action'].includes(d.menu.kind)?d.menu:null};
 if(!ui.menu&&ui.target&&['attack','suppress'].includes(s.mode))ui.menu={kind:'enemy',cell:ui.target,stage:'choices'};
 if(!ui.menu&&s.units[s.selected]&&s.mode!=='move')ui.menu={kind:'action',cell:ui.target||s.units[s.selected],stage:'aim'};
 let noticeTimer,hoverFrame,resizeFrame;
 function notice(text){$('notice').textContent=text;$('notice').style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').style.display='none',4000);}
-function persist(){if(protectedSave)return;if(!save(storage,s,{dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,fullControls:ui.fullControls}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
+function persist(){if(protectedSave)return;if(!save(storage,s,{dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
 function draw(){render(ui.displayState?{...ui.displayState,selected:s.selected,mode:s.mode,layout:s.layout}:s,ui);}
 function clearTarget(){ui.target=null;ui.aimLocked=false;ui.hover=null;ui.inspect=null;ui.message='';ui.menu=null;}
 function openSelf(){const u=s.units[s.selected];if(!u)return;ui.menu={kind:'self',cell:{x:u.x,y:u.y},stage:'choices'};ui.hover=null;persist();draw();}
+function dismissMenu(){
+ ui.menu=null;ui.inspect=null;ui.hover=null;ui.target=null;ui.aimLocked=false;
+ if(!['beam','shield','jump'].includes(s.mode))s.mode='move';
+ persist();draw();
+}
 function select(id){
  const u=s.units[id];if(!u||u.hp<=0)return;
  // Selection and inspection remain available during effects, but never submit an action.
@@ -60,11 +66,12 @@ async function targetEnemy(t){
  }
  ui.target={x:t.x,y:t.y};ui.aimLocked=false;
  ui.menu={kind:'enemy',cell:{x:t.x,y:t.y},stage:explicitWeapon?'confirm':'choices'};
- ui.message=result?.state!==s&&result?'최소 이동 위치 제안 · 아직 공격하지 않았습니다.':'대상 선택 · 공격 확정 전까지 피해가 적용되지 않습니다.';
+ ui.message='';
  if(result&&result.state!==s)await present(result,s);else{persist();draw();}
 }
 async function cell(x,y){
  if(ui.busy||s.outcome)return;
+ if(!$('context-menu').hidden){dismissMenu();return;}
  const u=s.units[s.selected],t=at(s,x,y);ui.focus={x,y};
  if(t?.id===s.selected&&t.team==='ally'){
   s.mode='move';clearTarget();openSelf();return;
@@ -86,17 +93,15 @@ async function cell(x,y){
  }
  if(t)select(t.id);
 }
-function setMode(mode,context=!ui.fullControls){
+function setMode(mode,context=true){
  const u=s.units[s.selected];if(ui.busy||!canControl(s,u)||u.acted)return;
  if(mode==='beam'&&u.moved){notice('이동을 취소해야 초고출력 빔을 사용할 수 있습니다.');return;}
- const previousTarget=ui.target,anchor=ui.menu?.cell||{x:u.x,y:u.y};
+ const anchor=ui.menu?.cell||{x:u.x,y:u.y};
  const keep=['attack','suppress'].includes(mode)&&['attack','suppress'].includes(s.mode);
  s.mode=mode;if(!keep)ui.target=null;ui.inspect=null;ui.aimLocked=false;ui.hover=null;ui.message='';
  if(context){
   const enemy=!!ui.target&&['attack','suppress'].includes(mode);
   ui.menu={kind:enemy?'enemy':'action',cell:anchor,stage:enemy?'confirm':'aim'};
-  if(mode==='beam'&&previousTarget){ui.dir=aimDirection(u,previousTarget)||ui.dir;ui.aimLocked=true;ui.menu.stage='confirm';}
-  if(['attack','suppress','jump'].includes(mode)&&!ui.target)ui.message=mode==='jump'?'금색 범위의 착지 칸 클릭 · 우클릭으로 돌아가기':'공격할 적 클릭 · 우클릭으로 돌아가기';
  }
  persist();draw();
 }
@@ -138,18 +143,18 @@ function askEndTurn(){
 function reset(){if(ui.busy)return;if(!confirm('현재 전투 저장을 지우고 첫 턴부터 다시 시작할까요?'))return;s=initial();protectedSave=false;clearTarget();ui.dir='E';persist();draw();}
 
 document.addEventListener('click',async e=>{
+ const eventPath=e.composedPath();
+ if(!$('context-menu').hidden&&!eventPath.some(node=>['board','context-menu'].includes(node.id)))dismissMenu();
  const b=e.target.closest('button');
  if(!b){
   const inside=e.composedPath().some(node=>['board','context-menu','command'].includes(node.id));
-  if(ui.menu&&!inside){ui.menu=null;persist();draw();}return;
+  if(ui.menu&&!inside)dismissMenu();return;
  }
  if(b.disabled)return;
  if(b.id==='help'){$('help-dialog').showModal();return;}
  if(b.id==='close-help'){$('help-dialog').close();return;}
  if(b.id==='cancel-turn'){$('turn-dialog').close();return;}
  if(b.id==='confirm-turn'){$('turn-dialog').close();await endTurn();return;}
- if(b.id==='layout'){s.layout=s.layout==='side'?'dock':'side';persist();draw();return;}
- if(b.id==='toggle-controls'){ui.fullControls=!ui.fullControls;ui.menu=null;persist();draw();return;}
  if(b.id==='restart'||b.hasAttribute('data-new')){reset();return;}
  if(b.dataset.select){select(b.dataset.select);return;}
  if(b.id==='inspect-target'){const t=ui.target&&at(s,ui.target.x,ui.target.y);ui.inspect=t?.id;draw();return;}
@@ -169,7 +174,6 @@ document.addEventListener('click',async e=>{
  if(b.dataset.contextDir){ui.dir=b.dataset.contextDir;ui.aimLocked=true;ui.hover=null;persist();draw();return;}
  if(b.hasAttribute('data-context-execute')){await commit();return;}
  if(b.dataset.mode){setMode(b.dataset.mode);return;}
- if(b.dataset.dir){ui.dir=b.dataset.dir;ui.aimLocked=true;ui.hover=null;persist();draw();return;}
  if(b.id==='auto-approach'){s.autoApproach=s.autoApproach===false;persist();draw();return;}
  if(b.id==='cancel'){await cancel();return;}
  if(b.id==='undo-move'){clearTarget();s.mode='move';await present(undoMove(s,s.selected),s);return;}
@@ -207,4 +211,4 @@ document.addEventListener('keydown',e=>{
 });
 draw();if(loaded.warning)notice(loaded.warning);else persist();
 window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(draw);});
-window.addEventListener('scroll',()=>positionContext(ui),{passive:true,capture:true});
+window.addEventListener('scroll',()=>positionContext(s,ui),{passive:true,capture:true});

@@ -1,2 +1,2 @@
 // Main browser regression entry point.
-import './browser-context.mjs';
+import './browser-minimal.mjs';
