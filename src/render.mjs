@@ -14,6 +14,7 @@ export function render(s,ui){
  const {width:W,height:H}=mapOf(s);
  document.querySelector('h1').textContent=s.scenario==='flank'?'돌파 훈련 · 방패의 뒤편':s.mapId==='wide'?'광역 중계 기지':'침묵의 중계 기지';
  const size=ui.cellSize||56,wrap=$('board-wrap');wrap.style.width=`${W*size}px`;wrap.style.height=`${H*size}px`;
+ const viewport=$('map-viewport'),stage=$('map-stage');stage.style.width=`${W*size}px`;stage.style.height=`${H*size}px`;stage.style.padding=`${viewport.clientHeight/2}px ${viewport.clientWidth/2}px`;
  $('board').setAttribute('viewBox',`0 0 ${W*80} ${H*80}`);$('board').setAttribute('aria-label',`전술 전장 ${W}열 ${H}행`);
  $('map-size').textContent=`${W}×${H}`;
  const focusCell=document.activeElement?.closest?.('[data-x]');

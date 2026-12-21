@@ -7,6 +7,7 @@ page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());p
 const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('aegis-front:v1'))),idle=()=>page.waitForFunction(()=>document.body.dataset.busy==='false');
 const cell=(x,y)=>page.locator(`.cell[data-x="${x}"][data-y="${y}"]`),menu=page.locator('#context-menu');
 const battle=s=>{const copy=structuredClone(s);delete copy.draft;return copy;};
+const reveal=async locator=>{await locator.evaluate(e=>e.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'}));await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));};
 const fixture=async()=>{await page.evaluate(async()=>{const {wideInitial}=await import('/src/data.mjs');const s=wideInitial();s.selected='a3';Object.assign(s.units.a3,{x:14,y:4});localStorage.setItem('aegis-front:v1',JSON.stringify(s));});await page.reload();await idle();};
 try{
  await page.goto('http://127.0.0.1:4179');await idle();assert.equal((await state()).mapId,'wide');assert.equal(await page.locator('.cell').count(),300);assert.equal(await page.locator('#board').getAttribute('viewBox'),'0 0 1600 1200');
@@ -20,13 +21,13 @@ try{
  const camera=(await state()).draft.camera;assert.ok(camera.left>100);await page.reload();await idle();assert.deepEqual((await state()).draft.camera,camera);
  console.log('PASS 300-cell new battle, usable default cell size, overview, actual movement and zoom/pan restore without combat mutation');
 
- await page.setViewportSize({width:1440,height:1080});await fixture();const target=cell(17,4);await target.scrollIntoViewIfNeeded();const t=await target.boundingBox(),pointer={x:t.x+t.width*.7,y:t.y+t.height*.4};
+ await page.setViewportSize({width:1440,height:1080});await fixture();const target=cell(17,4);await reveal(target);const t=await target.boundingBox(),pointer={x:t.x+t.width*.7,y:t.y+t.height*.4};
  const saved=JSON.stringify(await state());await page.mouse.click(pointer.x,pointer.y);await idle();let m=await menu.boundingBox();assert.ok(Math.abs(m.x-pointer.x-12)<2);assert.ok(Math.abs(m.y-pointer.y)<2);
  assert.equal(await menu.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(19, 35, 48)');assert.equal(await menu.evaluate(e=>getComputedStyle(e).opacity),'1');
  const stable=await menu.locator('[data-context-mode="attack"]').elementHandle();await menu.locator('[data-context-mode="attack"]').hover();await menu.locator('[data-context-mode="suppress"]').hover();assert.deepEqual(await menu.boundingBox(),m);assert.equal(await stable.evaluate(e=>e.isConnected),true);
  assert.equal((await state()).units.e5.hp,28);await page.screenshot({path:'test-output/wide-cursor-right.png',fullPage:true});
  await menu.locator('[data-context-mode="attack"]').click();await page.waitForSelector('#fx[data-kind="shot"]');assert.equal(await page.locator('#fx svg').getAttribute('viewBox'),'0 0 1600 1200');await idle();assert.equal((await state()).units.e5.hp,21);
- await fixture();await page.setViewportSize({width:1024,height:768});await target.scrollIntoViewIfNeeded();const edge=await target.boundingBox(),p={x:edge.x+edge.width*.7,y:edge.y+edge.height*.4};await page.mouse.click(p.x,p.y);await idle();m=await menu.boundingBox();assert.ok(m.x+m.width<=p.x-10);assert.ok(m.x>=8&&m.y>=8&&m.x+m.width<=1016&&m.y+m.height<=760);await page.screenshot({path:'test-output/wide-cursor-left.png',fullPage:true});
+ await fixture();await page.setViewportSize({width:1024,height:768});await reveal(target);const edge=await target.boundingBox(),p={x:edge.x+edge.width*.7,y:edge.y+edge.height*.4};await page.mouse.click(p.x,p.y);await idle();m=await menu.boundingBox();assert.ok(m.x+m.width<=p.x-10);assert.ok(m.x>=8&&m.y>=8&&m.x+m.width<=1016&&m.y+m.height<=760);await page.screenshot({path:'test-output/wide-cursor-left.png',fullPage:true});
  await page.locator('h1').click();assert.equal((await state()).units.e5.hp,28);
  console.log('PASS exact click-point right anchor, opaque menu, stable weapon hover and instant shot; right edge flips left, outside click only closes');
 
