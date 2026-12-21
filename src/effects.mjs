@@ -4,6 +4,7 @@ import {DIRS,mapOf} from './data.mjs';
 import {pixelEffect} from './pixel-fx.mjs';
 import {pathSpriteSides} from './rules.mjs';
 import {createHitFeedback,hitResponse} from './hit-feedback.mjs';
+import {audio} from './audio.mjs';
 const NS='http://www.w3.org/2000/svg';
 const xy=p=>({x:p.x*80+40,y:p.y*80+37});
 const el=(tag,attrs={})=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
@@ -25,7 +26,21 @@ export async function playEffect(event,before,{
  host=document.getElementById('fx'),actors=document,viewBox,allowMotion=false,feedback=true,onHealth=()=>{}
 }={}){
  host.replaceChildren();host.dataset.kind=event.kind;
- if(!allowMotion&&matchMedia('(prefers-reduced-motion: reduce)').matches){delete host.dataset.kind;return;}
+ const soundHealth=new Map();
+ const soundImpact=(id,damage,blocked=false)=>{
+  const unit=before.units[id];if(!unit)return;
+  const response=hitResponse({...unit,...soundHealth.get(id)},damage,{kind:event.kind,blocked});soundHealth.set(id,response.after);audio.impact(response.type,{blocked});
+ };
+ if(!allowMotion&&matchMedia('(prefers-reduced-motion: reduce)').matches){
+  if(['shot','melee','bash','beam'].includes(event.kind)){
+   audio.play({shot:'shot',melee:'swing',bash:'ram',beam:'beam'}[event.kind]);
+   audio.schedule(()=>{
+    if(event.kind==='beam'){for(const h of event.hits)soundImpact(h.id,h.damage,h.blocked);if(event.stop?.kind==='wreck')audio.impact('blocked',{blocked:true});}
+    else{soundImpact(event.targetId,event.damage);if(event.collision?.targetId)soundImpact(event.collision.targetId,event.collision.damage);}
+   },60);
+  }
+  delete host.dataset.kind;return;
+ }
  const map=mapOf(before);
  const svg=el('svg',{viewBox:viewBox||`0 0 ${map.width*80} ${map.height*80}`,'aria-hidden':'true'});
  host.append(svg);
@@ -34,6 +49,7 @@ export async function playEffect(event,before,{
  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const impact=async(position,damage,angle,name='hit-spark',blocked=false,contact,caption)=>{
   const point=xy(position),target=Object.values(before.units).find(unit=>unit.x===position.x&&unit.y===position.y&&unit.hp>0);
+  if(target)soundImpact(target.id,damage,blocked);
   const shielded=blocked||(target&&response?response.healthOf(target.id):target)?.shieldHp>0;
   const clip=shielded?'shield-block':name;
   const reaction=target&&response?.hit(target.id,damage,angle,{blocked});
@@ -118,6 +134,7 @@ export async function playEffect(event,before,{
     const windup=bashing?6:9;
     if(actor)await animate(actor,[{transform:vector(0)},{transform:vector(-windup)}],bashing?110:78);
     attackPose();
+    audio.play(bashing?'ram':'swing');
     const reach=Math.min(bashing?42:46,distance*.57);
     if(actor)await animate(actor,[{transform:vector(-windup)},{transform:vector(reach)}],bashing?85:65);
     const angle=Math.atan2(dy,dx)*180/Math.PI;
@@ -151,6 +168,7 @@ export async function playEffect(event,before,{
      await Promise.all(Array.from({length:rounds},async(_,i)=>{
       if(i)await pause(i*rate);
       const lastRound=i===rounds-1;
+      audio.play('shot',{gain:lastRound?1:.65});
       const aim={x:end.x,y:end.y-8+(i-1)*4};
       const angle=angleTo(aim);
       const flash=localEffect('muzzle-pistol',{angle,scale:lastRound?.77:.61,duration:rate+45,end:9});
@@ -163,14 +181,17 @@ export async function playEffect(event,before,{
        {transform:`translate(${muzzle.x}px,${muzzle.y}px)`},{transform:`translate(${aim.x}px,${aim.y}px)`}
       ],Math.min(165,55+distance*.22),'linear');
       carrier.remove();
+      if(!lastRound)audio.impact('hit',{light:true});
       await Promise.all([flash,recoil,lastRound?impact(event.to,event.damage,angle,'bullet-impact'):
        Promise.all([response?.hit(event.targetId,0,angle,{emphasize:false}),pixelEffect(svg,'hit-spark',aim,{angle,scale:.42,duration:135,end:7})])]);
      }));
     }else{
      host.dataset.stage='charge';
+     audio.play('charge',{gain:.55});
      await localEffect('spell-charge',{scale:.92,duration:265,start:3,end:23});
      if(last){
       host.dataset.stage='fire';
+      audio.play('beam');
       const [beamX,beamY]=DIRS[event.dir];
       const angle=Math.atan2(beamY,beamX)*180/Math.PI;
       const project=point=>{
@@ -188,6 +209,7 @@ export async function playEffect(event,before,{
        const target=before.units[hit.id];
        return impact(target,hit.damage,angle,'hit-spark',hit.blocked,project(xy(target)));
       });
+      if(event.stop?.kind==='wreck')audio.impact('blocked',{blocked:true});
       if(event.stop?.kind==='wreck'||!event.hits.length)hits.push(pixelEffect(svg,'hit-spark',aim,{angle,scale:.75,duration:250}));
       await Promise.all([flare,beam,...hits]);
      }

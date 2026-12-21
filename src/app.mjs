@@ -10,7 +10,9 @@ import {preloadPixelFx} from './pixel-fx.mjs';
 import {positionContext} from './context-menu.mjs';
 import {installMapGestures} from './map-gestures.mjs';
 import {installMinimap,updateMinimapView} from './minimap.mjs';
+import {installAudioControls} from './audio-controls.mjs';
 const $=id=>document.getElementById(id);
+installAudioControls($('audio-controls'));
 preloadPixelFx();
 let storage;try{storage=window.localStorage;}catch{storage={getItem:()=>null,setItem:()=>{throw Error();}};}
 const loaded=load(storage);let s=loaded.state,protectedSave=!!loaded.warning;

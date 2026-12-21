@@ -3,6 +3,8 @@ import {playEffect} from './effects.mjs';
 import {preloadPixelFx} from './pixel-fx.mjs';
 import {icon,walkCycle} from './sprites.mjs';
 import {boosterPlume,boosterSpecs} from './boost.mjs';
+import {installAudioControls} from './audio-controls.mjs';
+installAudioControls(document.getElementById('audio-controls'));
 
 const grid=document.getElementById('walk-grid');
 const toggle=document.getElementById('preview-toggle');
