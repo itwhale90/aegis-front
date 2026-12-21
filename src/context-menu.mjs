@@ -28,7 +28,7 @@ export function renderContext(s,ui){
   if(t){
    const h=shot(s,u.id,t.id);
    const collision=h?.collision,blocker=s.units[collision?.targetId];
-   const bump=collision?` (충돌 +${collision.damage})`:'';
+   const bump=collision?` (기본 ${h.damage-collision.damage} + 충돌 ${collision.damage})`:'';
    const detail=h?`피해 ${h.damage}${bump} · ${damagePreview(t,h.damage)}${h.pushTo?' · 1칸 밀침':''}`:'사거리 밖 또는 잔해에 막힘';
    body+=button('attack',CLASSES[u.type].attackName??(u.type==='line'?'3연사':'기본 사격'),detail,!h);
    if(collision)body+=`<p class="context-forecast${blocker?.team==='ally'?' context-warning':''}">${blocker?

@@ -39,11 +39,11 @@ test('방패 밀치기는 인접한 생존 기체를 공격자 반대편 빈 칸
  assert.deepEqual([r.state.units.e3.x,r.state.units.e3.y],[7,2]);
 });
 test('방패 밀치기는 잔해·기체·경계나 격파로 이동이 막혀도 피해를 준다',()=>{
- for(const [ax,ay,tx,ty,blocker,defeated] of [
-  [3,3,4,3,false,false],
-  [7,4,7,3,true,false],
-  [2,1,2,0,false,false],
-  [7,4,7,3,false,true]
+ for(const [ax,ay,tx,ty,blocker,defeated,damage] of [
+  [3,3,4,3,false,false,3],
+  [7,4,7,3,true,false,3],
+  [2,1,2,0,false,false,2],
+  [7,4,7,3,false,true,2]
  ]){
   const s=initial();
   Object.assign(s.units.a1,{x:ax,y:ay});
@@ -51,7 +51,7 @@ test('방패 밀치기는 잔해·기체·경계나 격파로 이동이 막혀�
   if(blocker)Object.assign(s.units.e2,{x:7,y:2});
   const r=apply(s,{id:'a1',type:'attack',target:'e3'});
   assert.equal(r.events[0].pushTo,undefined);
-  assert.equal(r.state.units.e3.hp,defeated?0:4);
+  assert.equal(r.state.units.e3.hp,defeated?0:6-damage);
   assert.deepEqual([r.state.units.e3.x,r.state.units.e3.y],[tx,ty]);
  }
 });

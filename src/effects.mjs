@@ -29,7 +29,7 @@ export async function playEffect(event,before,{
  host.append(svg);
  const from=event.from&&xy(event.from),to=event.to&&xy(event.to);
  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
- const impact=async(position,damage,angle,name='hit-spark',blocked=false,contact)=>{
+ const impact=async(position,damage,angle,name='hit-spark',blocked=false,contact,caption)=>{
   const point=xy(position),target=Object.values(before.units).find(unit=>unit.x===position.x&&unit.y===position.y&&unit.hp>0);
   const shielded=blocked||target?.shieldHp>0;
   const clip=shielded?'shield-block':name;
@@ -38,9 +38,10 @@ export async function playEffect(event,before,{
    scale:shielded?.9:.65,duration:290
   });
   await pause(45);
-  const text=el('text',{x:point.x+13,y:point.y-12,fill:shielded?'#a5ffed':'#fff1b0','font-size':16,'font-weight':800,
+  const text=el('text',{x:caption?point.x:point.x+13,y:caption?point.y+12:point.y-12,'text-anchor':caption?'middle':'start',fill:shielded?'#a5ffed':'#fff1b0','font-size':caption?12:16,'font-weight':800,
    stroke:'#07111c','stroke-width':3,'paint-order':'stroke'});
-  text.textContent=blocked?`◆ −${damage}`:`−${damage}`;
+  text.textContent=caption||(blocked?`◆ −${damage}`:`−${damage}`);
+  if(caption)text.dataset.impact='collision';
   svg.append(text);
   await Promise.all([effect,animate(text,[{opacity:1,transform:'translateY(0px)'},{opacity:0,transform:'translateY(-14px)'}],245)]);
   text.remove();
@@ -117,8 +118,20 @@ export async function playEffect(event,before,{
     if(actor)await animate(actor,[{transform:vector(-windup)},{transform:vector(reach)}],bashing?85:65);
     const angle=Math.atan2(dy,dx)*180/Math.PI;
     const cut=bashing?null:pixelEffect(svg,'sword-slash',end,{angle,scale:1.02,duration:345});
+    const collision=event.collision;
+    const bump=collision&&(async()=>{
+     await pause(85);
+     const target=actors.querySelector(`[data-unit="${event.targetId}"] .unit-shape`);
+     const blocker=before.units[collision.targetId];
+     const contact={x:(end.x+xy(collision).x)/2,y:(end.y+xy(collision).y)/2};
+     await Promise.all([
+      impact(event.to,collision.damage,angle,'blunt-hit',false,contact,`충돌 −${collision.damage}`),
+      blocker&&impact(blocker,collision.damage,angle,'hit-spark',false,undefined,`충돌 −${collision.damage}`),
+      target&&animate(target,[{transform:vector(0)},{transform:vector(9),offset:.3},{transform:vector(-3),offset:.55},{transform:vector(0)}],235)
+     ]);
+    })();
     await Promise.all([
-     cut,impact(event.to,event.damage,angle,bashing?'blunt-hit':'hit-spark'),
+     cut,bump,impact(event.to,event.damage-(collision?.damage||0),angle,bashing?'blunt-hit':'hit-spark'),
      event.pushTo&&pushTarget(actors,event),
      actor&&animate(actor,[{transform:vector(reach)},{transform:vector(reach),offset:.23},{transform:vector(0)}],290)
     ]);
