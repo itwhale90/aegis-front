@@ -47,8 +47,8 @@ test('이동 재지정·도약 위험은 최초 이동 예산과 착지 가능 �
  assert.equal(threatPreview(s,{hover:{x:8,y:6}}),null);assert.equal(threatPreview(s,{hover:{x:4,y:6},busy:true}),null);
 });
 test('연속 빔은 방패 체력을 순서대로 소모하고 파괴되는 빔도 뒤를 보호한다',()=>{
- const s=initial();s.units.a1.hp=8;s.units.extra={...s.units.e1,id:'extra',x:11};
+ const s=initial();Object.assign(s.units.a1,{hp:1,shieldHp:2});s.units.e1.x=9;s.units.extra={...s.units.e1,id:'extra',x:10};
  const raw=JSON.stringify(s),plans=announcedBeams(s),actual=enemyTurn(s).frames.find(f=>f.events.some(e=>e.kind==='beam'));
  assert.deepEqual(plans[0].hits,actual.events.find(e=>e.kind==='beam').hits);
- assert.equal(plans[0].hits.find(h=>h.id==='a1').blocked,true);assert.equal(plans[1].hits.find(h=>h.id==='a4').damage,14);assert.equal(JSON.stringify(s),raw);
+ assert.equal(plans[0].hits.find(h=>h.id==='a1').blocked,true);assert.equal(plans[1].hits.find(h=>h.id==='a4').damage,3);assert.equal(JSON.stringify(s),raw);
 });

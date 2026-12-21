@@ -1,26 +1,28 @@
 import {wideInitial as initial,flankDrill,DIRS,mapOf} from './data.mjs';
-import {at,alive,moveOptions,reachable,shot,traceBeam,apply,undoMove,canControl,executeTravel} from './rules.mjs';
+import {at,alive,moveOptions,reachable,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTravel} from './rules.mjs';
 import {approachPlan,aimDirection,cancelLevel,beamDirectionTo} from './planning.mjs';
 import {readyUnits,nextReady,automaticSelection,focusIfOutside,focusNodeIfOutside} from './selection.mjs';
 import {enemyTurn} from './ai.mjs';
 import {load,save} from './storage.mjs';
 import {render} from './render.mjs';
 import {playEffect,LABELS} from './effects.mjs';
+import {preloadPixelFx} from './pixel-fx.mjs';
 import {positionContext} from './context-menu.mjs';
 import {installMapGestures} from './map-gestures.mjs';
 import {installMinimap,updateMinimapView} from './minimap.mjs';
 const $=id=>document.getElementById(id);
+preloadPixelFx();
 let storage;try{storage=window.localStorage;}catch{storage={getItem:()=>null,setItem:()=>{throw Error();}};}
 const loaded=load(storage);let s=loaded.state,protectedSave=!!loaded.warning;
 s.layout='dock';
 const d=s.draft;
 const validPoint=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<mapOf(s).width&&p.y<mapOf(s).height;
 const ui={dir:DIRS[d?.dir]?d.dir:s.units[s.selected]?.facing||'E',target:validPoint(d?.target)?d.target:null,aimLocked:!!d?.aimLocked,
- hover:null,busy:false,inspect:null,focus:{x:s.units[s.selected]?.x??2,y:s.units[s.selected]?.y??4},message:'',hiddenUnit:null,displayState:null,
+ hover:null,busy:false,inspect:null,focus:{x:s.units[s.selected]?.x??2,y:s.units[s.selected]?.y??4},message:'',hiddenUnit:null,displayState:null,attackFacing:null,
  menu:validPoint(d?.menu?.cell)&&['enemy','self','action'].includes(d.menu.kind)?d.menu:null,
  weaponHover:null,selectionEpoch:0,cameraEpoch:0,replayEpoch:0,replaySelection:null,lastActionAt:-Infinity,
  cellSize:Number.isFinite(d?.camera?.cellSize)?Math.max(16,Math.min(88,d.camera.cellSize)):innerWidth<640?48:56};
-if(!ui.menu&&ui.target&&['attack','suppress'].includes(s.mode))ui.menu={kind:'enemy',cell:ui.target,stage:'choices'};
+if(!ui.menu&&ui.target&&s.mode==='attack')ui.menu={kind:'enemy',cell:ui.target,stage:'choices'};
 if(!ui.menu&&s.units[s.selected]&&s.mode!=='move')ui.menu={kind:'action',cell:ui.target||s.units[s.selected],stage:'aim'};
 let noticeTimer,hoverFrame,resizeFrame;
 function notice(text){$('notice').textContent=text;$('notice').style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').style.display='none',4000);}
@@ -50,12 +52,17 @@ async function present(result,before){
   for(const frame of frames){
    ui.displayState=frame.before;
    for(const event of frame.events){
+    const attacker=frame.before.units[event.id];
+    const attack=['beam','shot','melee','bash'].includes(event.kind);
+    const dx=event.kind==='beam'?DIRS[event.dir][0]:attack?event.to.x-event.from.x:0;
+    const direction=attack?(dx?spriteSide(attacker,dx):restingSpriteSide(attacker,Object.values(frame.before.units))):null;
+    ui.attackFacing=direction?{id:event.id,direction}:null;
     ui.animLabel=LABELS[event.kind];ui.hiddenUnit=['move','jump'].includes(event.kind)?event.id:null;draw();
     await playEffect(event,frame.before);
    }
-   ui.hiddenUnit=null;ui.displayState=frame.state;draw();
+   ui.hiddenUnit=null;ui.attackFacing=null;ui.displayState=frame.state;draw();
   }
- }finally{ui.hiddenUnit=null;ui.displayState=null;ui.replaySelection=null;ui.busy=false;draw();if(automatic&&ui.selectionEpoch===epoch&&ui.cameraEpoch===cameraEpoch)focusIfOutside(s.selected);}
+ }finally{ui.hiddenUnit=null;ui.attackFacing=null;ui.displayState=null;ui.replaySelection=null;ui.busy=false;draw();if(automatic&&ui.selectionEpoch===epoch&&ui.cameraEpoch===cameraEpoch)focusIfOutside(s.selected);}
  return true;
 }
 async function moveTo(x,y){
@@ -65,7 +72,7 @@ async function moveTo(x,y){
 }
 async function targetEnemy(t,pointer=null){
  const u=s.units[s.selected];if(!canControl(s,u)||u.acted){ui.inspect=t.id;draw();return;}
- const mode=s.mode==='suppress'?'suppress':'attack';s.mode=mode;ui.inspect=null;ui.hover=null;ui.weaponHover=null;
+ const mode='attack';s.mode=mode;ui.inspect=null;ui.hover=null;ui.weaponHover=null;
  let result=null;
  const plan=approachPlan(s,u.id,t.id,mode);
  if(plan?.needsMove)result=executeTravel(s,u.id,plan.steps||[{type:plan.moveType||'move',x:plan.x,y:plan.y}]);
@@ -103,10 +110,10 @@ function setMode(mode,context=true){
  const u=s.units[s.selected];if(ui.busy||!canControl(s,u)||u.acted)return;
  if(mode==='jump'&&u.travel==='jump'){notice('이번 턴 도약을 이미 사용했습니다.');return;}
  const anchor=ui.menu?.cell||{x:u.x,y:u.y};
- const keep=['attack','suppress'].includes(mode)&&['attack','suppress'].includes(s.mode);
+ const keep=mode==='attack'&&s.mode==='attack';
  s.mode=mode;if(!keep)ui.target=null;ui.inspect=null;ui.aimLocked=false;ui.hover=null;ui.weaponHover=null;ui.message='';
  if(context){
-  const enemy=!!ui.target&&['attack','suppress'].includes(mode);
+  const enemy=!!ui.target&&mode==='attack';
   ui.menu={kind:enemy?'enemy':'action',cell:anchor,stage:enemy?'confirm':'aim'};
  }
  persist();draw();
@@ -132,8 +139,8 @@ async function cancel(){
 async function fireWeapon(mode){
  if(ui.busy)return;
  if(mode==='shield'){setMode(mode,true);await commit();return;}
- if(ui.menu?.kind==='enemy'&&['attack','suppress'].includes(mode)){
-  const t=ui.target&&at(s,ui.target.x,ui.target.y);if(!t||!shot(s,s.selected,t.id,mode==='suppress'))return;
+ if(ui.menu?.kind==='enemy'&&mode==='attack'){
+  const t=ui.target&&at(s,ui.target.x,ui.target.y);if(!t||!shot(s,s.selected,t.id))return;
   s.mode=mode;ui.weaponHover=null;await commit();return;
  }
  if(mode==='beam'){
@@ -149,7 +156,7 @@ async function commit({confirmedFriendly=false}={}){
  if(s.mode==='move')return;
  if(s.mode==='beam'&&!ui.aimLocked)return;
  if(s.mode==='jump'){if(!ui.target)return;Object.assign(cmd,ui.target);}
- if(['attack','suppress'].includes(s.mode)){if(!ui.target)return;const t=at(s,ui.target.x,ui.target.y);if(!t)return;cmd.target=t.id;}
+ if(s.mode==='attack'){if(!ui.target)return;const t=at(s,ui.target.x,ui.target.y);if(!t)return;cmd.target=t.id;}
  if(s.mode==='beam'&&!confirmedFriendly){
   if(traceBeam(s,u.id,ui.dir).hits.some(h=>h.damage&&s.units[h.id].team==='ally')){ui.weaponHover=null;ui.menu={kind:'action',cell:ui.menu?.cell||{x:u.x,y:u.y},stage:'warning',pointer:ui.menu?.pointer,cursorMenu:ui.menu?.kind==='enemy'||ui.menu?.cursorMenu};persist();draw();return;}
  }
@@ -216,7 +223,7 @@ board.addEventListener('click',e=>{if(e.detail>1&&(ui.menu?.stage==='warning'||p
 board.addEventListener('contextmenu',e=>{e.preventDefault();cancel();});
 $('context-menu').addEventListener('contextmenu',e=>{e.preventDefault();cancel();});
 const popup=$('context-menu');
-const hoverWeapon=target=>{const b=target?.closest?.('[data-context-mode]');return b&&!b.disabled&&['attack','suppress','beam'].includes(b.dataset.contextMode)?b.dataset.contextMode:null;};
+const hoverWeapon=target=>{const b=target?.closest?.('[data-context-mode]');return b&&!b.disabled&&['attack','beam'].includes(b.dataset.contextMode)?b.dataset.contextMode:null;};
 function weaponPreview(mode){if(ui.busy||ui.pointerHeld||ui.menuRendering||mode===ui.weaponHover)return;ui.weaponHover=mode;draw();}
 popup.addEventListener('pointerover',e=>{if(e.pointerType!=='touch')weaponPreview(hoverWeapon(e.target));});
 popup.addEventListener('pointerout',e=>{if(e.pointerType!=='touch')weaponPreview(hoverWeapon(e.relatedTarget));});
@@ -243,7 +250,7 @@ document.addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='m'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();$('minimap').focus({preventScroll:true});$('minimap').scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});return;}
  if(e.key==='Escape'){e.preventDefault();cancel();}
  if(e.key==='1')setMode('attack');
- if(e.key==='2'){const u=s.units[s.selected];if(u){if(u.type==='shield')fireWeapon('shield');else setMode({scout:'jump',line:'suppress',cannon:'beam'}[u.type]);}}
+ if(e.key==='2'){const u=s.units[s.selected];if(u){if(u.type==='shield')fireWeapon('shield');else if(u.type!=='line')setMode({scout:'jump',cannon:'beam'}[u.type]);}}
  if(e.key==='Enter'&&e.ctrlKey){e.preventDefault();if(ui.weaponHover&&ui.menu?.kind==='enemy')fireWeapon(ui.weaponHover);else commit({confirmedFriendly:s.mode==='beam'&&ui.menu?.stage==='warning'});}
 });
 const selected=s.units[s.selected];

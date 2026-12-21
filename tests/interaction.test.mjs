@@ -10,7 +10,7 @@ test('목적지 반복 변경은 최초 출발점 범위를 사용하며 이동�
  let s=initial();const hp=Object.values(s.units).map(u=>u.hp);
  for(const [x,y] of [[4,6],[6,6],[7,6],[1,6]]){
   const r=apply(s,{id:'a2',type:'move',x,y});assert.notEqual(r.state,s);s=r.state;
-  assert.deepEqual(s.pendingMove.origin,{x:2,y:6,shield:null,facing:'E',charged:false,guarding:false});
+  assert.deepEqual(s.pendingMove.origin,{x:2,y:6,shield:null,facing:'E',spriteSide:'E',charged:false,guarding:false});
  }
  s=apply(s,{id:'a2',type:'move',x:7,y:6}).state;
  assert.equal(apply(s,{id:'a2',type:'move',x:9,y:6}).state,s);
@@ -27,7 +27,7 @@ test('선택·조회는 이동 취소를 보존하고 다른 전투 행동은 �
  let s=apply(initial(),{id:'a2',type:'move',x:4,y:6}).state;
  s.selected='a3';shot(s,'a3','e2');assert.equal(s.pendingMove.id,'a2');
  s=apply(s,{id:'a3',type:'move',x:4,y:2}).state;assert.equal(undoMove(s,'a2').state,s);assert.deepEqual(moveOptions(s,'a2'),[]);
- s=apply(s,{id:'a3',type:'suppress',target:'e2'}).state;assert.equal(s.pendingMove,undefined);assert.deepEqual(moveOptions(s,'a3'),[]);
+ s=apply(s,{id:'a3',type:'attack',target:'e2'}).state;assert.equal(s.pendingMove,undefined);assert.deepEqual(moveOptions(s,'a3'),[]);
 });
 test('적 직접 클릭 제안은 장애물 포함 최소 이동 거리이며 계산만으로 상태가 변하지 않는다',()=>{
  const s=initial(),raw=JSON.stringify(s),p=suggestAttack(s,'a3','e2');
@@ -39,9 +39,9 @@ test('적 직접 클릭 제안은 장애물 포함 최소 이동 거리이며 �
 });
 test('접근은 이동만 적용하고 공격 확정 전까지 적 HP와 행동권을 유지한다',()=>{
  let s=initial();const p=suggestAttack(s,'a3','e2');s=apply(s,{id:'a3',type:'move',x:p.x,y:p.y}).state;
- assert.equal(s.units.e2.hp,34);assert.equal(s.units.a3.acted,false);assert.ok(shot(s,'a3','e2'));
- const expected=shot(s,'a3','e2',true);s=apply(s,{id:'a3',type:'suppress',target:'e2'}).state;
- assert.equal(s.units.e2.hp,34-expected.damage);assert.equal(s.pendingMove,undefined);
+ assert.equal(s.units.e2.hp,6);assert.equal(s.units.e2.shieldHp,2);assert.equal(s.units.a3.acted,false);assert.ok(shot(s,'a3','e2'));
+ const expected=shot(s,'a3','e2');s=apply(s,{id:'a3',type:'attack',target:'e2'}).state;
+ assert.equal(s.units.e2.hp,6);assert.equal(s.units.e2.shieldHp,2-expected.damage);assert.equal(s.pendingMove,undefined);
 });
 test('단계별 취소는 정보·대상·행동·이동·선택 순서다',()=>{
  const s=apply(initial(),{id:'a1',type:'move',x:3,y:4}).state;
@@ -53,7 +53,7 @@ test('단계별 취소는 정보·대상·행동·이동·선택 순서다',()=>
 test('방패 방어 예측은 방향과 무관하며 실제 피해 차단과 일치한다',()=>{
  const s=initial(),raw=JSON.stringify(s),east=shieldForecast(s,'a1','E'),north=shieldForecast(s,'a1','N');
  assert.equal(east.blocks,1);assert.deepEqual(east.protectedIds,['a4']);assert.deepEqual(east,north);assert.equal(JSON.stringify(s),raw);
- const actual=enemyTurn(apply(s,{id:'a1',type:'shield'}).state);assert.equal(actual.state.units.a4.hp,16);assert.equal(actual.state.units.a1.hp,27);
+ const actual=enemyTurn(apply(s,{id:'a1',type:'shield'}).state);assert.equal(actual.state.units.a4.hp,4);assert.equal(actual.state.units.a1.hp,6);
 });test('임시 이동·공격 대상·방향 잠금은 재열기 후 복원되고 이동 취소가 가능하다',()=>{
  let raw;const memory={getItem:()=>raw,setItem:(k,v)=>raw=v};
  const s=apply(initial(),{id:'a3',type:'move',x:4,y:2}).state;s.mode='attack';

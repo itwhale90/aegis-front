@@ -15,8 +15,42 @@ export function reachable(s,id,jump=false){
 export function blocksBeam(u){
  return u.type==='shield'&&u.hp>0;
 }
+export function healthAfterDamage(unit,damage){
+ const shieldHp=unit.shieldHp??0;
+ return {shieldHp:Math.max(0,shieldHp-damage),hp:Math.max(0,unit.hp-Math.max(0,damage-shieldHp))};
+}
+export const totalHealth=unit=>unit.hp+(unit.shieldHp??0);
+export const healthLabel=unit=>`HP ${unit.hp}/${CLASSES[unit.type].hp}${CLASSES[unit.type].shieldHp?` · 쉴드 ${unit.shieldHp}/${CLASSES[unit.type].shieldHp}`:''}`;
 export const beamDamage=u=>u.moved||!u.charged?CLASSES[u.type].weakDamage:CLASSES[u.type].damage;
-export function faceToward(u,p){const dx=p.x-u.x,dy=p.y-u.y;if(dx||dy)u.facing=Math.abs(dx)>=Math.abs(dy)?dx>0?'E':'W':dy>0?'S':'N';if(u.shield)u.shield.dir=u.facing;}
+export function directionTo(from,to){
+ const dx=to.x-from.x,dy=to.y-from.y;
+ if(!dx&&!dy)return null;
+ return Math.abs(dx)>=Math.abs(dy)?dx>0?'E':'W':dy>0?'S':'N';
+}
+export function spriteSide(unit,dx=0){
+ if(dx)return dx<0?'W':'E';
+ if(unit.spriteSide==='W'||unit.spriteSide==='E')return unit.spriteSide;
+ if(unit.facing==='W'||unit.facing==='E')return unit.facing;
+ return unit.team==='enemy'?'W':'E';
+}
+export function restingSpriteSide(unit,units){
+ if(unit.moved||unit.acted)return spriteSide(unit);
+ let nearest;
+ for(const candidate of units){
+  if(candidate.team===unit.team||candidate.hp<=0)continue;
+  if(!nearest||distance(unit,candidate)<distance(unit,nearest))nearest=candidate;
+ }
+ return spriteSide(unit,nearest?nearest.x-unit.x:0);
+}
+export function pathSpriteSides(unit,units,path){
+ let side=restingSpriteSide(unit,units);
+ return path.slice(1).map((step,i)=>{
+  const dx=step.x-path[i].x;
+  if(dx)side=dx<0?'W':'E';
+  return side;
+ });
+}
+export function faceToward(u,p){u.facing=directionTo(u,p)||u.facing;if(u.shield)u.shield.dir=u.facing;}
 export function traceBeam(s,id,dir){
  const u=s.units[id],d=DIRS[dir];if(!u||!d)return {cells:[],hits:[],stop:null};
  const cells=[],hits=[];let stop=null;
@@ -34,10 +68,21 @@ function lineClear(s,a,b){
 export function inShotRange(s,u,target){
  return distance(u,target)<=(CLASSES[u.type].shotRange??CLASSES[u.type].range)&&lineClear(s,u,target);
 }
-export function shot(s,id,targetId,suppress=false){
+export function shot(s,id,targetId){
  const u=s.units[id],t=s.units[targetId];if(!u||!t||t.hp<=0||u.team===t.team||!inShotRange(s,u,t))return null;
- let damage=suppress?5:(CLASSES[u.type].shotDamage??CLASSES[u.type].damage);if(u.type!=='scout'&&terrain(t.x,t.y,s)==='cover')damage-=2;if(t.guarding)damage=Math.ceil(damage/2);
- return {id:t.id,damage:Math.max(1,damage),slow:suppress?2:0};
+ let damage=CLASSES[u.type].shotDamage??CLASSES[u.type].damage;if(!CLASSES[u.type].attackKind&&terrain(t.x,t.y,s)==='cover')damage-=1;if(t.guarding)damage=Math.ceil(damage/2);
+ damage=Math.max(1,damage);
+ const hit={id:t.id,damage};
+ if(u.type==='shield'&&healthAfterDamage(t,damage).hp>0){
+  const x=t.x+(t.x-u.x),y=t.y+(t.y-u.y);
+  if(!inside(x,y,s))return hit;
+  const blocker=at(s,x,y);
+  if(terrain(x,y,s)==='wreck'||blocker){
+   hit.collision={x,y,kind:blocker?'unit':'wreck',damage:1,...(blocker?{targetId:blocker.id}:{})};
+   hit.damage+=hit.collision.damage;
+  }else hit.pushTo={x,y};
+ }
+ return hit;
 }
 export function canControl(s,u){return !s.outcome&&s.phase==='player'&&u?.team==='ally'&&u.hp>0;}
 export function outcome(s){
@@ -54,9 +99,10 @@ export function apply(s,cmd,enemy=false){
   const jump=cmd.type==='jump';
   const option=(jump?reachable(next,u.id,true):moveOptions(next,u.id)).find(p=>p.x===cmd.x&&p.y===cmd.y);
   if(u.acted||(jump&&u.type!=='scout')||!option||(u.x===cmd.x&&u.y===cmd.y))return {state:s,events:[]};
-  const origin=next.pendingMove?.id===u.id?next.pendingMove.origin:{x:u.x,y:u.y,shield:structuredClone(u.shield),facing:u.facing,charged:u.charged,guarding:!!u.guarding};
+  const origin=next.pendingMove?.id===u.id?next.pendingMove.origin:{x:u.x,y:u.y,shield:structuredClone(u.shield),facing:u.facing,spriteSide:spriteSide(u),charged:u.charged,guarding:!!u.guarding};
   const path=jump?[{x:u.x,y:u.y},{x:cmd.x,y:cmd.y}]:movePath(s,u.id,cmd);
   events.push({kind:jump?'jump':'move',id:u.id,from:{x:u.x,y:u.y},to:{x:cmd.x,y:cmd.y},path});
+  u.spriteSide=pathSpriteSides(u,Object.values(s.units),path).at(-1);
   const last=path.at(-1),previous=path.at(-2);faceToward(u,{x:u.x+last.x-previous.x,y:u.y+last.y-previous.y});u.x=cmd.x;u.y=cmd.y;u.moved=!(u.x===origin.x&&u.y===origin.y);u.guarding=false;if(u.type==='cannon')u.charged=false;
   if(jump){u.moved=true;u.travel='jump';delete next.pendingMove;}
   else if(u.moved)next.pendingMove={id:u.id,origin,path:option.path};
@@ -67,12 +113,20 @@ export function apply(s,cmd,enemy=false){
   if(cmd.type==='shield'){
    if(u.type!=='shield')return {state:s,events:[]};u.guarding=true;message=`${u.name} 방어 · 받는 피해 절반`;events.push({kind:'shield',id:u.id,to:{x:u.x,y:u.y}});
   }else if(cmd.type==='beam'){
-   if(u.type!=='cannon'||!DIRS[cmd.dir])return {state:s,events:[]};u.facing=cmd.dir;
-   const result=traceBeam(next,u.id,cmd.dir);events.push({kind:'beam',id:u.id,from:{x:u.x,y:u.y},...result});
-   for(const h of result.hits){const t=next.units[h.id];t.hp=Math.max(0,t.hp-h.damage);}
+   if(u.type!=='cannon'||!DIRS[cmd.dir])return {state:s,events:[]};u.spriteSide=DIRS[cmd.dir][0]?spriteSide(u,DIRS[cmd.dir][0]):restingSpriteSide(u,Object.values(s.units));u.facing=cmd.dir;
+   const result=traceBeam(next,u.id,cmd.dir);events.push({kind:'beam',id:u.id,from:{x:u.x,y:u.y},dir:cmd.dir,...result});
+   for(const h of result.hits){const t=next.units[h.id];Object.assign(t,healthAfterDamage(t,h.damage));}
    u.charged=false;message=`${u.name} 빔 발사 · ${result.hits.map(h=>`${next.units[h.id].name} ${h.blocked?'차단':`−${h.damage}`}`).join(' / ')||'피격 없음'}`;
-  }else if(cmd.type==='attack'||cmd.type==='suppress'){
-   if(cmd.type==='suppress'&&u.type!=='line')return {state:s,events:[]};const hit=shot(next,u.id,cmd.target,cmd.type==='suppress');if(!hit)return {state:s,events:[]};const t=next.units[hit.id];faceToward(u,t);t.hp=Math.max(0,t.hp-hit.damage);t.slow=Math.max(t.slow,hit.slow);events.push({kind:u.type==='scout'?'melee':'shot',id:u.id,suppress:cmd.type==='suppress',from:{x:u.x,y:u.y},to:{x:t.x,y:t.y},damage:hit.damage});message=`${u.name} → ${t.name} −${hit.damage}${hit.slow?' · 이동 −2':''}`;
+  }else if(cmd.type==='attack'){
+   const hit=shot(next,u.id,cmd.target);if(!hit)return {state:s,events:[]};
+   const t=next.units[hit.id],to={x:t.x,y:t.y};
+   u.spriteSide=t.x!==u.x?spriteSide(u,t.x-u.x):restingSpriteSide(u,Object.values(s.units));faceToward(u,t);
+   Object.assign(t,healthAfterDamage(t,hit.damage));
+   if(hit.pushTo)Object.assign(t,hit.pushTo);
+   const collisionTarget=next.units[hit.collision?.targetId];
+   if(collisionTarget)Object.assign(collisionTarget,healthAfterDamage(collisionTarget,hit.collision.damage));
+   events.push({kind:CLASSES[u.type].attackKind??'shot',id:u.id,targetId:t.id,from:{x:u.x,y:u.y},to,damage:hit.damage,...(hit.pushTo?{pushTo:hit.pushTo}:{}),...(hit.collision?{collision:hit.collision}:{})});
+   message=`${u.name} → ${t.name} −${hit.damage}${hit.pushTo?' · 1칸 밀침':''}${hit.collision?' · 충돌 포함':''}${collisionTarget?` / ${collisionTarget.name} −${hit.collision.damage}`:''}`;
   }else if(cmd.type==='wait'){message=`${u.name} 대기`;}else return {state:s,events:[]};
   u.acted=true;delete next.pendingMove;
  }

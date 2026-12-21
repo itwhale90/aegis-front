@@ -28,41 +28,43 @@ try{
  await wait('a1');assert.equal((await state()).selected,'a2');await wait('a2');assert.equal((await state()).selected,'a3');
  const initialScroll=await page.evaluate(()=>scrollY);await page.evaluate(()=>window.testClicks=0);
  await cell(8,2);await idle();assert.equal(await page.evaluate(()=>window.testClicks),1);
- assert.equal((await state()).units.a3.x,4);assert.equal((await state()).units.e2.hp,34);
+ assert.equal((await state()).units.a3.x,4);assert.equal((await state()).units.e2.hp,6);
  assert.equal(await menu.locator('[data-context-execute]').count(),0);
  const saved=JSON.stringify(await state()),position=await menu.boundingBox();
  const stableButton=await weapon('attack').elementHandle();
  await weapon('attack').hover();
- assert.equal(await page.locator('[data-unit="e2"] .predicted-damage').getAttribute('data-after'),'27');
- const basicWidth=Number(await page.locator('[data-unit="e2"] .predicted-damage').getAttribute('width'));
- await weapon('suppress').hover();
- assert.equal(await page.locator('[data-unit="e2"] .predicted-damage').getAttribute('data-after'),'29');
- assert.ok(Number(await page.locator('[data-unit="e2"] .predicted-damage').getAttribute('width'))<basicWidth);
- assert.equal(await page.locator('#board').getAttribute('data-range-weapon'),'suppress');
+ assert.equal(await page.locator('[data-unit="e2"] .predicted-damage').getAttribute('data-after'),'6');
+ assert.equal(await page.locator('[data-unit="e2"] .hp-slot.loss').count(),2);
+ assert.equal(await page.locator('[data-unit="e2"] .hp-slot.extra.loss').count(),2);
+ assert.equal(await menu.locator('[data-context-mode]').count(),1);
+ assert.equal(await page.locator('#board').getAttribute('data-range-weapon'),'attack');
  assert.ok(await page.locator('.attack-range').count()>0);assert.equal(JSON.stringify(await state()),saved);
  assert.deepEqual(await menu.boundingBox(),position,'hover must not move the action menu');
  assert.equal(await stableButton.evaluate(e=>e.isConnected),true,'hover must keep the input node alive');
  await page.screenshot({path:'test-output/quick-hover-infantry.png',fullPage:true});
- await weapon('suppress').click();await idle();
- assert.equal(await page.evaluate(()=>window.testClicks),2);assert.equal((await state()).units.e2.hp,29);assert.equal((await state()).selected,'a4');
+ await weapon('attack').click();await idle();
+ assert.equal(await page.evaluate(()=>window.testClicks),2);assert.equal((await state()).units.e2.hp,6);assert.equal((await state()).selected,'a4');
+ assert.equal(await page.locator('[data-unit="e2"] .hp-slot.empty').count(),2);
+ assert.equal(await page.locator('[data-unit="e2"] .hp-slot.extra.empty').count(),2);
+ assert.equal((await state()).units.e2.shieldHp,0);
+ assert.equal(await page.locator('[data-unit="e2"] .hp-slot.filled:not(.extra)').count(),6);
  assert.equal(await page.evaluate(()=>scrollY),initialScroll,'visible next unit should not recenter camera');
  console.log('PASS exact two-click attack after automatic selection, hover HP preview, red range, no state mutation, fixed menu, no visible-unit camera move');
 
  await infantryFixture();await cell(8,2);await idle();await weapon('attack').dblclick();await idle();
- assert.equal((await state()).units.e2.hp,27);assert.equal((await state()).selected,'a4');
+ assert.equal((await state()).units.e2.hp,6);assert.equal((await state()).selected,'a4');
  await infantryFixture();await cell(8,2);await idle();await weapon('attack').click();await page.waitForSelector('#fx[data-kind="shot"]');
  await cell(2,6);assert.equal((await state()).selected,'a2');await idle();assert.equal((await state()).selected,'a2');
- await page.reload();assert.equal((await state()).selected,'a2');assert.equal((await state()).units.e2.hp,27);
+ await page.reload();assert.equal((await state()).selected,'a2');assert.equal((await state()).units.e2.hp,6);
  console.log('PASS duplicate-safe instant attack and manual unit selection during animation overrides automatic choice and survives reload');
  await infantryFixture();await cell(8,2);await idle();await weapon('attack').focus();
- assert.equal(await page.locator('[data-unit="e2"] .predicted-damage').getAttribute('data-after'),'27');
- await weapon('suppress').focus();assert.equal(await page.locator('[data-unit="e2"] .predicted-damage').getAttribute('data-after'),'29');
- await page.keyboard.press('Enter');await idle();assert.equal((await state()).units.e2.hp,29);assert.equal((await state()).selected,'a4');
+ assert.equal(await page.locator('[data-unit="e2"] .predicted-damage').getAttribute('data-after'),'6');
+ await page.keyboard.press('Enter');await idle();assert.equal((await state()).units.e2.hp,6);assert.equal((await state()).selected,'a4');
  console.log('PASS keyboard focus forecasts and Enter attacks without focus/render recursion');
 
  await fresh();await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('aegis-front:v1'));s.units.a1.y=5;localStorage.setItem('aegis-front:v1',JSON.stringify(s));});await page.reload();await idle();await self('a4');const beforeRange=JSON.stringify(await state());
  await weapon('attack').hover();assert.equal(await page.locator('[data-x="10"][data-y="4"] .attack-range').count(),0);
- assert.equal(await page.locator('[data-x="3"][data-y="3"] .attack-range').count(),1);
+ assert.equal(await page.locator('[data-x="2"][data-y="3"] .attack-range').count(),1);
  await weapon('beam').hover();assert.equal(await page.locator('[data-x="10"][data-y="4"] .attack-range').count(),1);
  assert.equal(await page.locator('[data-x="3"][data-y="3"] .attack-range').count(),0);
  assert.equal(await page.locator('#board').getAttribute('data-range-weapon'),'beam');assert.equal(JSON.stringify(await state()),beforeRange);
@@ -72,19 +74,19 @@ try{
  assert.equal(await page.locator('#board').getAttribute('data-range-owner'),'e5');assert.equal((await state()).selected,original);
  console.log('PASS weapon-specific basic vs beam floor range and passive unit inspection without selection changes');
 
- await fresh();await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('aegis-front:v1'));s.units.a1.type='line';s.units.a1.hp=28;localStorage.setItem('aegis-front:v1',JSON.stringify(s));});await page.reload();await idle();await select('a4');await cell(10,4);await idle();
+ await fresh();await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('aegis-front:v1'));s.units.a1.type='line';s.units.a1.shieldHp=0;s.units.a1.hp=6;localStorage.setItem('aegis-front:v1',JSON.stringify(s));});await page.reload();await idle();await select('a4');await cell(10,4);await idle();
  assert.equal((await state()).units.a4.x,1);assert.equal((await state()).units.a4.moved,false);
  await weapon('beam').dblclick();
- assert.equal((await state()).units.a4.acted,false);assert.equal((await state()).units.a1.hp,28);assert.equal((await state()).units.e1.hp,16);
+ assert.equal((await state()).units.a4.acted,false);assert.equal((await state()).units.a1.hp,6);assert.equal((await state()).units.e1.hp,4);
  assert.equal((await state()).draft.menu.stage,'warning');assert.match(await menu.innerText(),/아군/);
  await page.screenshot({path:'test-output/quick-friendly-warning.png',fullPage:true});
  await page.reload();await idle();assert.match(await menu.innerText(),/아군/);await execute();
- assert.equal((await state()).units.a1.hp,14);assert.equal((await state()).units.e1.hp,2);assert.equal((await state()).selected,'a1');
+ assert.equal((await state()).units.a1.hp,3);assert.equal((await state()).units.e1.hp,1);assert.equal((await state()).selected,'a1');
  console.log('PASS friendly-fire beam requires extra confirmation, no cannon auto-move forfeits beam, warning restore and exact damage');
 
  await fresh();await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('aegis-front:v1'));s.selected='a4';s.units.a1.y=5;localStorage.setItem('aegis-front:v1',JSON.stringify(s));});await page.reload();await idle();
  await page.evaluate(()=>window.testClicks=0);await cell(10,4);await idle();await weapon('beam').click();await idle();
- assert.equal(await page.evaluate(()=>window.testClicks),2);assert.equal((await state()).units.e1.hp,2);assert.equal((await state()).units.a1.hp,34);assert.equal((await state()).units.a4.acted,true);
+ assert.equal(await page.evaluate(()=>window.testClicks),2);assert.equal((await state()).units.e1.hp,1);assert.equal((await state()).units.a1.hp,6);assert.equal((await state()).units.a4.acted,true);
  console.log('PASS safe aligned beam also uses two clicks with no extra confirmation');
 
  await page.setViewportSize({width:1440,height:340});await fresh();await page.evaluate(()=>{
@@ -104,9 +106,40 @@ try{
  await end();await select('a2');await move(10,4);await wait('a2');
  assert.equal((await state()).outcome,'victory');await page.reload();assert.match(await page.locator('#result').innerText(),/MISSION CLEAR/);
  console.log('PASS full battle victory and restore with auto-selection and instant weapon execution');
+ const directionPage=await browser.newPage({viewport:{width:1440,height:1080}});
+ const facingFixture=initial();
+ Object.assign(facingFixture.units.a3,{x:8,y:4});
+ facingFixture.selected='a3';facingFixture.autoApproach=false;
+ await directionPage.addInitScript(s=>{if(!localStorage.getItem('aegis-front:v1'))localStorage.setItem('aegis-front:v1',JSON.stringify(s));},facingFixture);
+ directionPage.on('pageerror',e=>errors.push(e.message));
+ await directionPage.goto('http://127.0.0.1:4179');
+ const directionCell=(x,y)=>directionPage.locator(`.cell[data-x="${x}"][data-y="${y}"]`);
+ const directionIdle=()=>directionPage.waitForFunction(()=>document.body.dataset.busy==='false');
+ const directionSprite=directionPage.locator('[data-unit="a3"] .mech-sprite');
+ await directionCell(7,5).click();
+ const motion=directionPage.locator('[data-fx-actor="a3"] .mech-sprite');
+ assert.deepEqual(await motion.evaluateAll(sprites=>sprites.map(sprite=>sprite.dataset.spriteFacing)),['right','left']);
+ assert.ok(await motion.evaluateAll(sprites=>sprites.every(sprite=>sprite.dataset.pose==='boost')));
+ assert.equal(await directionPage.locator('#fx [data-boost-trail]').count(),3);
+ assert.equal(await directionPage.locator('#fx [data-fx-actor="a3"] [data-boost-thrust]').count(),2);
+
+ await directionIdle();
+ assert.equal(await directionSprite.getAttribute('data-sprite-facing'),'left');
+ await directionCell(8,4).click();await directionIdle();
+ await directionCell(8,2).click();
+ assert.equal(await directionSprite.getAttribute('data-sprite-facing'),'right');
+ assert.match(await directionSprite.evaluate(sprite=>getComputedStyle(sprite).backgroundImage),/mechs-retro-boost\.png/);
+ await directionPage.locator('#context-menu [data-context-mode="attack"]').click();
+ await directionPage.waitForSelector('[data-unit="a3"] [data-pixel-fx="muzzle-pistol"]');
+ assert.equal(await directionSprite.getAttribute('data-sprite-facing'),'right');
+ await directionPage.waitForSelector('#fx [data-pixel-fx="shield-block"]');
+ await directionIdle();
+ assert.equal(await directionSprite.getAttribute('data-sprite-facing'),'right');
+ await directionPage.close();
+ console.log('PASS booster poses on a corner, three afterimages, thrust and vertical shot');
  await infantryFixture();await cell(8,2);await idle();
  for(const [width,height] of [[390,844],[457,836],[546,836],[768,900],[1280,720],[1440,1080]]){
-  await page.setViewportSize({width,height});await page.waitForTimeout(80);await weapon('suppress').hover();
+  await page.setViewportSize({width,height});await page.waitForTimeout(80);await weapon('attack').hover();
   const box=await menu.boundingBox();assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=width+1&&box.y+box.height<=height+1);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.screenshot({path:`test-output/quick-${width}.png`,fullPage:true});
@@ -116,8 +149,8 @@ try{
  tp.on('pageerror',e=>errors.push(e.message));await tp.goto('http://127.0.0.1:4179');
  await tp.evaluate(()=>{const s=JSON.parse(localStorage.getItem('aegis-front:v1'));s.selected='a3';localStorage.setItem('aegis-front:v1',JSON.stringify(s));});await tp.reload();
  await tp.locator('[data-x="8"][data-y="2"]').tap();await tp.waitForFunction(()=>document.body.dataset.busy==='false');
- assert.match(await tp.locator('[data-context-mode="suppress"]').innerText(),/34 → 29/);await tp.locator('[data-context-mode="suppress"]').tap();
- const ts=await tp.evaluate(()=>JSON.parse(localStorage.getItem('aegis-front:v1')));assert.equal(ts.units.e2.hp,29);assert.equal(ts.selected,'a4');await touch.close();
+ assert.match(await tp.locator('[data-context-mode="attack"]').innerText(),/쉴드 2 → 0/);await tp.locator('[data-context-mode="attack"]').tap();
+ const ts=await tp.evaluate(()=>JSON.parse(localStorage.getItem('aegis-front:v1')));assert.equal(ts.units.e2.hp,6);assert.equal(ts.selected,'a4');await touch.close();
  assert.deepEqual(errors,[]);console.log('PASS six viewport layouts, touch two-tap attack with always-visible forecasts, reduced motion, no browser errors');
 }catch(e){await page.screenshot({path:'test-output/quick-failure.png',fullPage:true});console.error('BROWSER ERRORS',errors);throw e;}
 finally{await browser.close();}

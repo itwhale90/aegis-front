@@ -21,15 +21,15 @@ test('중앙 통로·위/아래 우회로의 모든 빈칸은 연결되며 유�
 test('확장 영역의 이동·사거리·실제 공격과 빔 경계가 같은 맵 크기를 사용한다',()=>{
  const s=wideInitial();Object.assign(s.units.a3,{x:18,y:14});Object.assign(s.units.e5,{x:19,y:14});Object.assign(s.units.a4,{x:17,y:13});
  assert.ok(reachable(s,'a3').some(p=>p.x===19&&p.y===13));assert.ok(weaponRange(s,'a3','attack').some(p=>p.x===19&&p.y===14));
- const hit=shot(s,'a3','e5');assert.equal(apply(s,{id:'a3',type:'attack',target:'e5'}).state.units.e5.hp,28-hit.damage);
+ const hit=shot(s,'a3','e5');assert.equal(apply(s,{id:'a3',type:'attack',target:'e5'}).state.units.e5.hp,6-hit.damage);
  assert.deepEqual(traceBeam(s,'a4','E').cells,[{x:18,y:13},{x:19,y:13}]);
  assert.notEqual(apply(s,{id:'a3',type:'move',x:19,y:13}).state,s);assert.equal(apply(s,{id:'a3',type:'move',x:20,y:14}).state,s);
 });
-test('형식3 전투를 백업하고 기존 맵·전투 상태·메뉴·카메라를 보존해 형식4로 변환한다',()=>{
+test('형식3 전투를 백업하고 기존 맵·전투 상태·메뉴·카메라를 보존해 형식7로 변환한다',()=>{
  const old=apply(initial(),{id:'a3',type:'move',x:4,y:2}).state;old.version=3;delete old.mapId;old.units.a1.guarding=true;
  old.draft={menu:{kind:'enemy',cell:{x:8,y:2},stage:'choices'},camera:{cellSize:48,left:20,top:60}};
  const raw=JSON.stringify(old),m=new Map([[SAVE_KEY,raw]]),storage={getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)},r=load(storage);
- assert.equal(m.get('aegis-front:backup:rules-v3'),raw);assert.equal(m.get(SAVE_KEY),raw);assert.equal(r.state.mapId,'legacy');assert.equal(r.state.version,4);assert.equal(r.state.units.a1.guarding,true);assert.deepEqual(r.state.draft,old.draft);assert.deepEqual(r.state.pendingMove,old.pendingMove);
+ assert.equal(m.get('aegis-front:backup:rules-v3'),raw);assert.equal(m.get(SAVE_KEY),raw);assert.equal(r.state.mapId,'legacy');assert.equal(r.state.version,7);assert.equal(r.state.units.a1.guarding,true);assert.deepEqual(r.state.draft,old.draft);assert.deepEqual(r.state.pendingMove,old.pendingMove);
  save(storage,r.state);assert.deepEqual(load(storage).state,r.state);const wide=wideInitial();save(storage,wide);assert.deepEqual(load(storage).state,wide);
 });
 test('알 수 없는 맵과 맵에 맞지 않는 목표 저장은 원본을 덮어쓰지 않는다',()=>{
@@ -42,4 +42,18 @@ test('커서 메뉴는 오른쪽 12px을 우선하며 오른쪽 끝에서는 왼
 });
 test('페이지 안에 있어도 전장 스크롤 영역에 가려진 선택 기체만 초점 이동이 필요하다',()=>{
  const viewport={x:20,y:160,width:900,height:500};assert.equal(needsFocus({x:30,y:170,width:40,height:40},viewport),false);assert.equal(needsFocus({x:30,y:650,width:40,height:40},viewport),true);
+});
+
+for(const [version,oldHp,newHp] of [[4,13,3],[5,7,6],[6,6,6]])test(`형식${version} 광역전은 원본을 백업하고 체력 및 이동 상태를 보존한다`,()=>{
+ const old=apply(wideInitial(),{id:'a3',type:'move',x:3,y:6}).state;
+ old.version=version;old.selected='a3';old.mode='suppress';old.units.a1.hp=version===6?7:6;delete old.units.a1.shieldHp;old.units.a3.hp=oldHp;old.units.e1.hp=0;
+ const raw=JSON.stringify(old),m=new Map([[SAVE_KEY,raw]]);
+ const storage={getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)},r=load(storage);
+ assert.equal(m.get(`aegis-front:backup:rules-v${version}`),raw);
+ assert.equal(m.get(SAVE_KEY),raw);assert.equal(r.state.version,7);
+ assert.equal(r.state.mapId,'wide');assert.equal(r.state.mode,'attack');
+ if(version===6){assert.equal(r.state.units.a1.hp,6);assert.equal(r.state.units.a1.shieldHp,1);}
+ assert.equal(r.state.units.a3.hp,newHp);assert.equal(r.state.units.e1.hp,0);
+ assert.deepEqual(r.state.pendingMove,old.pendingMove);
+ save(storage,r.state);assert.deepEqual(load(storage).state,r.state);
 });

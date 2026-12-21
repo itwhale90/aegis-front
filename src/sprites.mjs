@@ -1,9 +1,93 @@
-import {CLASSES} from './data.mjs';
-export const icon=(u)=>{
- const spent=u.team==='ally'&&u.acted;
- const color=spent?'#65717d':u.team==='enemy'?'#e78983':CLASSES[u.type].color;
- const base=`fill="${color}" stroke="#101c27" stroke-width="3" stroke-linejoin="round"`;
- const torso=u.type==='scout'?'M-13,-8 L0,-18 L13,-8 L9,12 L-9,12 Z':'M-17,-10 L-10,-17 L10,-17 L17,-10 L14,13 L-14,13 Z';
- return `<g class="unit-shape ${spent?'unit-spent':''}"><path d="M-14,12 L-5,12 L-7,25 L-19,25 Z M5,12 L14,12 L19,25 L7,25 Z" ${base}/><path d="${torso}" ${base}/><path d="M-6,-22 L6,-22 L8,-13 L-8,-13 Z" ${base}/><path d="M-4,-18 H5" stroke="${spent?'#a2abb3':'#efffff'}" stroke-width="3"/>${u.type==='shield'?`<path d="M-28,-13 L-13,-17 L-12,10 L-20,22 L-29,10 Z" ${base}/><path d="M-23,-7 V9" stroke="${spent?'#a2abb3':'#edfff9'}" stroke-width="2"/>`:u.type==='cannon'?`<path d="M7,-10 L28,-25 L33,-17 L16,2 Z" ${base}/><path d="M26,-22 L31,-17" stroke="${spent?'#a2abb3':'#f7e6ff'}" stroke-width="4"/>`:u.type==='scout'?`<path d="M-17,9 L-30,-22 L-23,-17 L-12,5 Z M17,9 L30,-22 L23,-17 L12,5 Z" ${base}/>`:`<path d="M11,-2 H32 V6 H12 Z" ${base}/>`}</g>`;
+import {restingSpriteSide,spriteSide} from './rules.mjs';
+
+const atlasUrl=new URL('../assets/mechs-retro.png',import.meta.url).href;
+const atlasSize=1254;
+const walkUrl=new URL('../assets/mechs-retro-walk.png',import.meta.url).href;
+const boostUrl=new URL('../assets/mechs-retro-boost.png',import.meta.url).href;
+const attackUrl=new URL('../assets/mechs-retro-attack.png',import.meta.url).href;
+const cannonAttackUrl=new URL('../assets/mech-cannon-horizontal.png',import.meta.url).href;
+const attackFrames={
+ shield:[57,108,548,417],
+ scout:[659,122,581,403],
+ line:[93,711,473,451],
+ cannon:[87,230,1113,820]
 };
+const muzzlePixels={line:[555,835],cannon:[1157,384]};
+const boostFrames={
+ shield:[77,63,520,512],
+ scout:[692,81,434,488],
+ line:[141,671,393,484],
+ cannon:[638,676,543,476]
+};
+const stride={
+ shield:{beat:110,pace:168,frames:[[63,30,278,275],[369,23,592,272],[675,38,900,275],[996,21,1213,272]]},
+ scout:{beat:67,pace:99,frames:[[43,332,270,591],[359,328,580,585],[669,338,896,592],[985,328,1207,585]]},
+ line:{beat:86,pace:126,frames:[[58,645,267,904],[383,638,574,900],[690,652,887,900],[1009,637,1202,897]]},
+ cannon:{beat:118,pace:177,frames:[[46,974,288,1207],[366,963,597,1202],[660,983,912,1210],[989,959,1218,1195]]}
+};
+const walkWidth=64,walkHeight=57;
+const walkScale=type=>52/Math.max(...stride[type].frames.map(([,top,,bottom])=>bottom-top));
+
+function walkPosition(type,frame){
+ const [left,,right,bottom]=stride[type].frames[frame];
+ const scale=walkScale(type);
+ return `${walkWidth/2-(left+right)*scale/2}px ${walkHeight-3-bottom*scale}px`;
+}
+
+export function walkDuration(type,steps){
+ return Math.min(1050,Math.max(160,steps*stride[type].pace));
+}
+
+export function walkCycle(sprite,type,duration){
+ const count=duration?Math.max(2,Math.round(duration/stride[type].beat)):4;
+ const frames=Array.from({length:count+1},(_,i)=>({
+  backgroundPosition:walkPosition(type,i%4),offset:i/count,easing:'steps(1, end)'
+ }));
+ return sprite.animate(frames,{duration:duration||stride[type].beat*4,iterations:duration?1:Infinity,fill:'both'});
+}
+
+const frames={
+ shield:[82,68,500,493],
+ scout:[710,66,421,493],
+ line:[146,668,393,494],
+ cannon:[660,681,520,480]
+};
+
+function spriteDirection(unit,units,target){
+ if(target?.team!==unit.team&&target?.hp>0)return target.x!==unit.x?spriteSide(unit,target.x-unit.x):restingSpriteSide(unit,units);
+ return restingSpriteSide(unit,units);
+}
+
+const frameScale=(width,height)=>Math.min(66/width,53/height);
+const footLevel=type=>type==='shield'?18:24;
+
+export function attackMount(type,direction){
+ const [left,top,width,height]=attackFrames[type];
+ const [x,y]=muzzlePixels[type];
+ const scale=frameScale(width,height);
+ return {
+  x:(x-left-width/2)*scale*(direction==='W'?-1:1),
+  y:footLevel(type)+(y-top-height)*scale
+ };
+}
+
+export function spriteOrientation(unit,units,target,forcedDirection){
+ return (forcedDirection==='W'||forcedDirection==='E')?forcedDirection:forcedDirection?restingSpriteSide(unit,units):spriteDirection(unit,units,target);
+}
+
+export function icon(unit,units,target,forcedDirection,pose='idle'){
+ const direction=spriteOrientation(unit,units,target,forcedDirection);
+ const state=unit.team==='enemy'?'unit-enemy':unit.acted?'unit-spent':'';
+ const walking=pose==='walk';
+ const [left,top,width,height]=(pose==='attack'?attackFrames:pose==='boost'?boostFrames:frames)[unit.type];
+ const imageUrl=pose==='attack'?(unit.type==='cannon'?cannonAttackUrl:attackUrl):pose==='boost'?boostUrl:atlasUrl;
+ const scale=frameScale(width,height);
+ const w=walking?walkWidth:width*scale,h=walking?walkHeight:height*scale;
+ const baseline=footLevel(unit.type);
+ const atlasStyle=walking
+ ?`background-image:url('${walkUrl}');background-size:${atlasSize*walkScale(unit.type)}px;background-position:${walkPosition(unit.type,0)}`
+ :`background-image:url('${imageUrl}');background-size:${atlasSize*scale}px;background-position:${-left*scale}px ${-top*scale}px`;
+ return `<g class="unit-shape ${state}"><foreignObject x="${-w/2}" y="${baseline-h}" width="${w}" height="${h}" aria-hidden="true"><div xmlns="http://www.w3.org/1999/xhtml" class="mech-sprite" data-mech="${unit.type}" data-pose="${pose}"${walking?' data-walking="true"':''} data-sprite-facing="${direction==='W'?'left':'right'}" style="${atlasStyle}"></div></foreignObject></g>`;
+}
+
 export function shieldArc(u){if(u.type!=='shield')return '';return `<rect class="shield-barrier" x="-32" y="-28" width="64" height="55" rx="14" fill="none" stroke="#8ef6e4" stroke-width="${u.guarding?5:2}" stroke-dasharray="${u.guarding?'':'7 5'}" opacity=".8"/>`;}

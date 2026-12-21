@@ -22,12 +22,12 @@ test('새 아군 턴에는 첫 행동 가능 기체를 고르고 전투 종료 �
  const s=initial();s.units.a1.hp=0;s.selected='a4';s.units.a4.acted=true;
  const n=enemyTurn(s).state;assert.equal(automaticSelection(s,n),'a2');n.outcome='victory';assert.equal(automaticSelection(s,n),null);
 });
-test('무장 호버는 체력·이동·저장 선택을 바꾸지 않고 기본/견제 예상 피해를 즉시 바꾼다',()=>{
+test('무장 호버는 체력·이동·저장 선택을 바꾸지 않고 기본 사격 예상 피해를 보여준다',()=>{
  const s=initial();s.selected='a3';s.mode='attack';s.units.a3.x=4;s.units.a3.y=2;
  const raw=JSON.stringify(s),ui={dir:'E',target:{x:8,y:2},aimLocked:false};
- const basic=preview(s,ui),suppress=preview(s,{...ui,weaponHover:'suppress'});
- assert.equal(basic.hit.damage,7);assert.equal(suppress.hit.damage,5);assert.equal(suppress.hit.slow,2);
- assert.equal(JSON.stringify(s),raw);assert.deepEqual(suppress.hit,shot(s,'a3','e2',true));
+ const basic=preview(s,{...ui,weaponHover:'attack'});
+ assert.equal(basic.hit.damage,2);
+ assert.equal(JSON.stringify(s),raw);assert.deepEqual(basic.hit,shot(s,'a3','e2'));
 });
 test('붉은 실탄 사거리는 실제 사격과 같은 잔해·거리 판정을 사용한다',()=>{
  const s=initial();s.units.a3.x=4;s.units.a3.y=2;

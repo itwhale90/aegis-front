@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Aegis Front · 이동과 공격 시안</title>
+ <link rel="stylesheet" href="style.css">
+ <link rel="preload" as="image" href="assets/mechs-retro-walk.png">
+ <link rel="preload" as="image" href="assets/mechs-retro-boost.png">
+ <style>
+  main{max-width:1080px;margin:28px auto}
+  .preview-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}
+  .preview-heading a{color:#a7f0d2}
+  .controls,.card-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+  .controls [aria-pressed=true]{border-color:var(--mint);background:#20473f;color:#c7ffeb}
+  .studio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .studio-card{border:1px solid #384c5b;border-radius:8px;overflow:hidden;background:#101d28}
+  .studio-card h2{font-size:17px;margin:0;padding:11px 14px;border-bottom:1px solid #384c5b}
+  .stage{position:relative;overflow:hidden}
+  .stage>svg,.studio-effects>svg{display:block;width:100%;height:auto}
+  .stage>svg{background:#142633}
+  .studio-effects{position:absolute;inset:0;pointer-events:none}
+  .card-actions{min-height:51px;padding:7px 12px;border-top:1px solid #384c5b}
+  .card-actions button{padding:6px 11px;font-size:12px}
+  .card-status{margin-left:auto;color:#a9bccc;font-size:11px}
+  .booster-glow{filter:drop-shadow(0 0 3px #74ccff80)}
+  @media(max-width:650px){.studio-grid{grid-template-columns:1fr}.preview-heading{align-items:flex-start;flex-direction:column}}
+ </style>
+<link rel="preload" as="image" href="assets/mechs-retro-attack.png"><link rel="preload" as="image" href="assets/mech-cannon-horizontal.png"></head>
+<body>
+<main>
+ <div class="preview-heading">
+  <h1>기체 이동과 공격 시안</h1>
+  <div class="controls" aria-label="이동 방식">
+   <button id="boost-mode" aria-pressed="true">부스터 비행</button>
+   <button id="walk-mode" aria-pressed="false">보행</button>
+   <button id="preview-toggle">이동 일시 정지</button>
+   <a href="./">게임으로 돌아가기</a>
+  </div>
+ </div>
+ <section class="studio-grid" id="walk-grid" aria-label="네 기체의 이동과 공격 비교"></section>
+</main>
+<script type="module" src="src/preview.mjs"></script>
+</body>
+</html>

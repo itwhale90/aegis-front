@@ -1,10 +1,14 @@
 import {CLASSES,mapOf} from './data.mjs';
-import {alive,shot,reachable,canControl,beamDamage} from './rules.mjs';
+import {alive,shot,reachable,canControl,beamDamage,healthAfterDamage,healthLabel} from './rules.mjs';
 import {preview} from './planning.mjs';
 import {placeMenu,placeCursorMenu} from './menu-layout.mjs';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const name=u=>u.name.split(' / ').at(-1);
-const skillMode={shield:'shield',scout:'jump',line:'suppress',cannon:'beam'};
+function damagePreview(unit,damage){
+ const after=healthAfterDamage(unit,damage);
+ return `HP ${unit.hp} → ${after.hp}${unit.shieldHp?` · 쉴드 ${unit.shieldHp} → ${after.shieldHp}`:''}`;
+}
+const skillMode={shield:'shield',scout:'jump',cannon:'beam'};
 const renderedHTML=new WeakMap();
 
 export function renderContext(s,ui){
@@ -12,7 +16,7 @@ export function renderContext(s,ui){
  if(!host)return;
  if(!ui.menu||!u||ui.busy||s.outcome){host.hidden=true;return;}
  // Do not cover potential targets/landing tiles while the player is choosing one.
- if(ui.menu.kind==='action'&&(['attack','suppress','jump'].includes(s.mode)&&!ui.target||['beam','shield'].includes(s.mode)&&!ui.aimLocked)){host.hidden=true;return;}
+ if(ui.menu.kind==='action'&&(['attack','jump'].includes(s.mode)&&!ui.target||['beam','shield'].includes(s.mode)&&!ui.aimLocked)){host.hidden=true;return;}
  const p=preview(s,ui),enemy=ui.menu.kind==='enemy',self=ui.menu.kind==='self';
  const title=enemy&&p.target?name(p.target):name(u);
  const button=(mode,label,detail,off=false)=>`<button data-context-mode="${mode}" ${off?'disabled':''} class="context-choice ${s.mode===mode&&ui.menu.stage==='confirm'?'chosen':''}"><b>${label}</b><small>${esc(detail)}</small></button>`;
@@ -22,15 +26,19 @@ export function renderContext(s,ui){
  }else if(enemy){
   const t=p.target;
   if(t){
-   for(const mode of u.type==='line'?['attack','suppress']:['attack']){
-    const h=shot(s,u.id,t.id,mode==='suppress');
-    body+=button(mode,mode==='suppress'?'견제 사격':u.type==='scout'?'근접 베기':'기본 사격',h?`피해 ${h.damage} · HP ${t.hp} → ${Math.max(0,t.hp-h.damage)}${h.slow?' · 이동 −2':''}`:'사거리 밖 또는 잔해에 막힘',!h);
-   }
-   if(u.type==='cannon')body+=button('beam',beamDamage(u)===14?'고출력 빔':'기동 빔',`직선 관통 ${beamDamage(u)} · 아군도 피격`);
+   const h=shot(s,u.id,t.id);
+   const collision=h?.collision,blocker=s.units[collision?.targetId];
+   const bump=collision?` (충돌 +${collision.damage})`:'';
+   const detail=h?`피해 ${h.damage}${bump} · ${damagePreview(t,h.damage)}${h.pushTo?' · 1칸 밀침':''}`:'사거리 밖 또는 잔해에 막힘';
+   body+=button('attack',CLASSES[u.type].attackName??(u.type==='line'?'3연사':'기본 사격'),detail,!h);
+   if(collision)body+=`<p class="context-forecast${blocker?.team==='ally'?' context-warning':''}">${blocker?
+    `${blocker.team==='ally'?'⚠ 아군 ':''}${esc(name(blocker))} 충돌 피해 ${collision.damage} · ${damagePreview(blocker,collision.damage)}`:
+    '잔해 충돌 · 현재 칸에서 멈춤'}</p>`;
+   if(u.type==='cannon')body+=button('beam',beamDamage(u)===CLASSES.cannon.damage?'고출력 빔':'기동 빔',`직선 관통 ${beamDamage(u)} · 아군도 피격`);
   }else body='<p>대상을 다시 선택하세요.</p>';
  }else if(self){
-  body=button('attack',u.type==='scout'?'근접 베기':'기본 사격',`피해 ${CLASSES[u.type].shotDamage??CLASSES[u.type].damage}`);
-  body+=button(skillMode[u.type],CLASSES[u.type].skill,{shield:'받는 피해 절반 · 뒤의 기체 보호',scout:u.travel==='jump'?'도약 사용함':'최대 3칸 · 착지 후 공격',line:'피해 5 · 이동 −2',cannon:`관통 ${u.type==='cannon'?beamDamage(u):''} · 제자리 준비 후 14`}[u.type],u.type==='scout'&&u.travel==='jump');
+  body=button('attack',CLASSES[u.type].attackName??(u.type==='line'?'3연사':'기본 사격'),`피해 ${CLASSES[u.type].shotDamage??CLASSES[u.type].damage}`);
+  if(u.type!=='line')body+=button(skillMode[u.type],CLASSES[u.type].skill,{shield:'받는 피해 절반 · 뒤의 기체 보호',scout:u.travel==='jump'?'도약 사용함':'최대 3칸 · 착지 후 공격',cannon:`관통 ${u.type==='cannon'?beamDamage(u):''} · 제자리 준비 후 ${CLASSES.cannon.damage}`}[u.type],u.type==='scout'&&u.travel==='jump');
   body+='<button data-context-wait class="context-choice"><b>대기</b></button>';
   if(s.pendingMove?.id===u.id)body+='<button data-context-undo class="context-link">↶ 이동 취소</button>';
  }else{
@@ -49,12 +57,12 @@ export function renderContext(s,ui){
   }else if(s.mode==='jump'){
    ready=!!ui.target&&reachable(s,u.id,true).some(v=>v.x===ui.target.x&&v.y===ui.target.y);
    body+='<p>착지 후 근접 공격 가능</p>';confirm='도약';
-  }else if(['attack','suppress'].includes(s.mode))body+='<p>공격할 적을 클릭하세요.<br>선택한 아군은 유지됩니다.</p>';
+  }else if(s.mode==='attack')body+='<p>공격할 적을 클릭하세요.<br>선택한 아군은 유지됩니다.</p>';
   else if(s.mode==='wait'){ready=true;confirm='대기 / 점령 확정';body+='<p>현재 위치에서 행동을 종료합니다.</p>';}
   footer+=`<button id="ctx-execute" data-context-execute class="primary" ${ready?'':'disabled'}>${confirm}</button>`;
  }
  if(ui.inspect&&s.units[ui.inspect]){
-  const t=s.units[ui.inspect];body=`<p>${esc(t.name)}<br>HP ${t.hp}/${CLASSES[t.type].hp}</p><p>${CLASSES[t.type].description}</p><button data-context-info-close>정보 닫기</button>`;footer='';
+  const t=s.units[ui.inspect];body=`<p>${esc(t.name)}<br>${healthLabel(t)}</p><p>${CLASSES[t.type].description}</p><button data-context-info-close>정보 닫기</button>`;footer='';
  }
  const html=`<div class="context-heading"><strong>${esc(title)}</strong></div><div class="context-body">${body}</div>${footer?`<div class="context-footer">${footer}</div>`:''}`;
  const focused=host.contains(document.activeElement)?document.activeElement?.outerHTML:null;

@@ -1,0 +1,20 @@
+PixelFX by Patch, revision a841596
+https://github.com/BigTwoFly/PixelFx
+
+These PNG sprite sheets were rendered from the following PixelFX effect sources
+at 20 FPS, without the reference actor or backdrop.
+
+  arcane/arcane-beam
+  arcane/spell-charge
+  impacts/blunt-hit
+  impacts/bullet-impact
+  impacts/heavy-landing
+  impacts/hit-spark
+  impacts/shield-block
+  melee/sword-slash
+  projectiles/muzzle-pistol
+
+PixelFX credits Hugo Duprez's MIT-licensed Sprite Fusion pixel-art VFX.
+https://www.spritefusion.com/pixel-art-vfx
+
+See LICENSE.txt for the license and copyright notices.

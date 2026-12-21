@@ -1,57 +1,189 @@
-import {icon} from './sprites.mjs';
-import {mapOf} from './data.mjs';
+import {icon,attackMount} from './sprites.mjs';
+import {boosterPlume,boosterSpecs,hoverShadow} from './boost.mjs';
+import {DIRS,mapOf} from './data.mjs';
+import {pixelEffect} from './pixel-fx.mjs';
+import {pathSpriteSides} from './rules.mjs';
 const NS='http://www.w3.org/2000/svg';
 const xy=p=>({x:p.x*80+40,y:p.y*80+37});
 const el=(tag,attrs={})=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
-const animate=async(node,frames,duration)=>{try{await node.animate(frames,{duration,fill:'forwards',easing:'ease-out'}).finished;}catch{/* tab close or explicit cancellation only affects presentation */}};
-export const LABELS={move:'이동 경로 재생',jump:'도약 → 착지',melee:'접근 → 베기 → 명중',shot:'발사 → 명중',beam:'주포 충전 → 관통 / 차단',shield:'방어',wait:'대기'};
+const animate=async(node,frames,duration,easing='ease-out',delay=0)=>{try{await node.animate(frames,{duration,delay,fill:'both',easing}).finished;}catch{/* tab close or explicit cancellation only affects presentation */}};
+export const LABELS={move:'이동 경로 재생',jump:'도약 → 착지',melee:'접근 → 베기 → 명중',bash:'방패 밀치기',shot:'발사 → 명중',beam:'주포 충전 → 관통 / 차단',shield:'방어',wait:'대기'};
 
-export async function playEffect(event,before){
- const host=document.getElementById('fx');host.replaceChildren();host.dataset.kind=event.kind;
- if(matchMedia('(prefers-reduced-motion: reduce)').matches){delete host.dataset.kind;return;}
- const map=mapOf(before),svg=el('svg',{viewBox:`0 0 ${map.width*80} ${map.height*80}`,'aria-hidden':'true'});host.append(svg);
+function pushTarget(actors,event){
+ const target=actors.querySelector(`[data-unit="${event.targetId}"]`);
+ if(!target)return;
+ const from=xy(event.to),to=xy(event.pushTo);
+ return animate(target,[
+  {transform:`translate(${from.x}px,${from.y}px)`},
+  {transform:`translate(${to.x}px,${to.y}px)`}
+ ],235,'cubic-bezier(.18,.77,.32,1)');
+}
+
+export async function playEffect(event,before,{
+ host=document.getElementById('fx'),actors=document,viewBox,allowMotion=false
+}={}){
+ host.replaceChildren();host.dataset.kind=event.kind;
+ if(!allowMotion&&matchMedia('(prefers-reduced-motion: reduce)').matches){delete host.dataset.kind;return;}
+ const map=mapOf(before);
+ const svg=el('svg',{viewBox:viewBox||`0 0 ${map.width*80} ${map.height*80}`,'aria-hidden':'true'});
+ host.append(svg);
  const from=event.from&&xy(event.from),to=event.to&&xy(event.to);
- const ring=async(p,color='#a2ffe0',text='')=>{
-  const q=xy(p),g=el('g',{transform:`translate(${q.x} ${q.y})`});
-  g.append(el('path',{d:'M-22,0 L0,-22 L22,0 L0,22 Z',fill:'none',stroke:color,'stroke-width':3}));
-  if(text){const t=el('text',{x:17,y:5,fill:color,'font-size':18,'font-weight':800,stroke:'#07111c','stroke-width':3,'paint-order':'stroke'});t.textContent=text;g.append(t);}
-  svg.append(g);await animate(g,[{opacity:1},{opacity:0}],220);
+ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ const impact=async(position,damage,angle,name='hit-spark',blocked=false,contact)=>{
+  const point=xy(position),target=Object.values(before.units).find(unit=>unit.x===position.x&&unit.y===position.y&&unit.hp>0);
+  const shielded=blocked||target?.shieldHp>0;
+  const clip=shielded?'shield-block':name;
+  const effect=pixelEffect(svg,clip,contact||point,{
+   angle:shielded?0:angle,stretch:shielded&&Math.cos(angle*Math.PI/180)>0?-1:1,
+   scale:shielded?.9:.65,duration:290
+  });
+  await pause(45);
+  const text=el('text',{x:point.x+13,y:point.y-12,fill:shielded?'#a5ffed':'#fff1b0','font-size':16,'font-weight':800,
+   stroke:'#07111c','stroke-width':3,'paint-order':'stroke'});
+  text.textContent=blocked?`◆ −${damage}`:`−${damage}`;
+  svg.append(text);
+  await Promise.all([effect,animate(text,[{opacity:1,transform:'translateY(0px)'},{opacity:0,transform:'translateY(-14px)'}],245)]);
+  text.remove();
  };
  if(event.kind==='move'||event.kind==='jump'){
-  const actor=el('g',{'data-fx-actor':event.id,'data-from':`${event.from.x},${event.from.y}`});
-  actor.style.transform=`translate(${from.x}px,${from.y}px)`;
-  actor.innerHTML=icon(before.units[event.id]);svg.append(actor);
   const path=event.path?.length>1?event.path:[event.from,event.to];
-  const frames=event.kind==='jump'?[{transform:`translate(${from.x}px,${from.y}px) scale(1)`},{transform:`translate(${(from.x+to.x)/2}px,${(from.y+to.y)/2-65}px) scale(1.12)`,offset:.5},{transform:`translate(${to.x}px,${to.y}px) scale(1)`}]:path.map(p=>{const q=xy(p);return {transform:`translate(${q.x}px,${q.y}px)`};});
-  await animate(actor,frames,event.kind==='jump'?440:Math.min(430,120+path.length*30));
-  if(event.kind==='jump')await ring(event.to,'#ffd27a','착지');
- }else if(event.kind==='melee'){
-  const actor=document.querySelector(`[data-unit="${event.id}"] .unit-shape`),dx=Math.sign(to.x-from.x),dy=Math.sign(to.y-from.y);
-  if(actor)await animate(actor,[{transform:'translate(0,0)'},{transform:`translate(${dx*13}px,${dy*13}px)`,offset:.5},{transform:'translate(0,0)'}],160);
-  const slash=el('path',{d:`M${to.x-20},${to.y+20} L${to.x+20},${to.y-20}`,stroke:'#ffe0a0','stroke-width':7,'stroke-linecap':'round'});svg.append(slash);
-  await animate(slash,[{opacity:0,strokeWidth:2},{opacity:1,strokeWidth:9,offset:.4},{opacity:0,strokeWidth:3}],150);await ring(event.to,'#ffd27a',`−${event.damage}`);
- }else if(event.kind==='shot'){
-  const shooter=document.querySelector(`[data-unit="${event.id}"] .unit-shape`);
-  if(shooter)animate(shooter,[{transform:'translate(0,0)'},{transform:`translate(${-Math.sign(to.x-from.x)*5}px,${-Math.sign(to.y-from.y)*5}px)`,offset:.3},{transform:'translate(0,0)'}],180);
-  const muzzle=el('circle',{cx:from.x,cy:from.y,r:10,fill:event.suppress?'#9ab9ff':'#ffe3a1'});svg.append(muzzle);
-  await animate(muzzle,[{opacity:1,r:10},{opacity:0,r:22}],70);
-  const bullet=el('circle',{r:5,fill:event.suppress?'#9ab9ff':'#ffe3a1'});svg.append(bullet);
-  await animate(bullet,[{transform:`translate(${from.x}px,${from.y}px)`},{transform:`translate(${to.x}px,${to.y}px)`}],110);
-  bullet.remove();await ring(event.to,event.suppress?'#91baff':'#ffd27a',`−${event.damage}${event.suppress?' ↓':''}`);
- }else if(event.kind==='beam'){
-  const charge=el('circle',{cx:from.x,cy:from.y,r:20,fill:'none',stroke:'#e0b1ff','stroke-width':4});svg.append(charge);host.dataset.stage='charge';
-  await animate(charge,[{opacity:.2,strokeWidth:1},{opacity:1,strokeWidth:10}],190);
-  const last=event.cells.at(-1);if(last){
-   const end=xy(last),beam=el('line',{x1:from.x,y1:from.y,x2:end.x,y2:end.y,stroke:'#ebd6ff','stroke-width':12});svg.append(beam);host.dataset.stage='fire';
-   await animate(beam,[{opacity:0,strokeWidth:2},{opacity:1,strokeWidth:16,offset:.3},{opacity:.6,strokeWidth:5}],200);
-   host.dataset.stage='impact';await Promise.all(event.hits.map(h=>ring(before.units[h.id],h.blocked?'#97ffe2':'#e3b0ff',h.blocked?'◆ 차단':`−${h.damage}`)));
-   if(!event.hits.length)await ring(last,'#dcabff',event.stop?'차단':'');
-   host.dataset.stage='afterglow';await animate(svg,[{opacity:1},{opacity:0}],140);
+  const unit=before.units[event.id],jumping=event.kind==='jump';
+  const sides=pathSpriteSides(unit,Object.values(before.units),path);
+  const headings=path.slice(1).map((point,i)=>Math.atan2(point.y-path[i].y,point.x-path[i].x)*180/Math.PI);
+  const segments=sides.map((side,i)=>({side,heading:headings[i]}));
+  const duration=jumping?340:Math.max(175,Math.min(650,100+segments.length*boosterSpecs[unit.type].duration/30));
+  const easing='cubic-bezier(.47,.02,.35,1)';
+  const flight=jumping?[
+   {transform:`translate(${from.x}px,${from.y}px)`},
+   {transform:`translate(${(from.x+to.x)/2}px,${(from.y+to.y)/2-38}px)`,offset:.54},
+   {transform:`translate(${to.x}px,${to.y}px)`}
+  ]:path.map((p,i)=>{
+   const {x,y}=xy(p),lift=i&&i<path.length-1?4:0;
+   return {transform:`translate(${x}px,${y-lift}px)`};
+  });
+  const shadow=el('g');
+  shadow.innerHTML=hoverShadow;
+  svg.append(shadow);
+  const shadowFrames=path.map(p=>{const {x,y}=xy(p);return {transform:`translate(${x}px,${y}px)`};});
+  const motion=[animate(shadow,shadowFrames,duration,easing)];
+  for(const lag of [78,51,25,0]){
+   const actor=lag?el('g',{'data-boost-trail':lag}):el('g',{'data-fx-actor':event.id,'data-from':`${event.from.x},${event.from.y}`});
+   const groups=new Map();
+   for(const {side,heading} of segments){
+    const key=`${side}:${heading}`;
+    if(groups.has(key))continue;
+    const pose=el('g');
+    pose.innerHTML=(lag?'':boosterPlume(unit.type,side,heading,true))+icon(unit,[],null,side,'boost');
+    actor.append(pose);groups.set(key,pose);
+   }
+   svg.append(actor);
+   motion.push(animate(actor,flight,duration,easing,lag));
+   if(lag)motion.push(animate(actor,[
+    {opacity:0},{opacity:.34-lag*.002,offset:.2},{opacity:.27-lag*.001,offset:.66},{opacity:0}
+   ],duration,'linear',lag));
+   const visible=[...segments,segments.at(-1)];
+   for(const [key,pose] of groups)motion.push(animate(pose,visible.map(({side,heading},i)=>({
+    offset:i/segments.length,opacity:key===`${side}:${heading}`?1:0,easing:'steps(1,end)'
+   })),duration,easing,lag));
+   if(!lag)for(const thrust of actor.querySelectorAll('[data-boost-thrust]')){
+    const pulse=el('g');
+    thrust.before(pulse);pulse.append(thrust);
+    motion.push(animate(pulse,[{opacity:.55},{opacity:1,offset:.18},{opacity:.86,offset:.72},{opacity:.16}],duration));
+   }
+  }
+  await Promise.all(motion);
+ }else if(['melee','bash','shot','beam'].includes(event.kind)){
+  const unit=before.units[event.id],last=event.kind==='beam'?event.cells.at(-1):event.to;
+  const end=last?xy(last):from;
+  const dx=end.x-from.x,dy=end.y-from.y,distance=Math.hypot(dx,dy);
+  const heading=distance?{x:dx/distance,y:dy/distance}:{x:1,y:0};
+  const side=dx?dx<0?'W':'E':actors.querySelector(`[data-unit="${event.id}"] .mech-sprite`)?.dataset.spriteFacing==='left'?'W':'E';
+  const actor=actors.querySelector(`[data-unit="${event.id}"] .unit-shape`);
+  const saved=actor?.innerHTML;
+  const vector=amount=>`translate(${heading.x*amount}px,${heading.y*amount}px)`;
+  function attackPose(){
+   if(!actor)return;
+   const pose=document.createElementNS(NS,'g');
+   pose.innerHTML=icon(unit,[],null,side,'attack');
+   actor.replaceChildren(...pose.firstElementChild.childNodes);
+  }
+  try{
+   if(event.kind==='melee'||event.kind==='bash'){
+    const bashing=event.kind==='bash';
+    const windup=bashing?6:9;
+    if(actor)await animate(actor,[{transform:vector(0)},{transform:vector(-windup)}],bashing?110:78);
+    attackPose();
+    const reach=Math.min(bashing?42:46,distance*.57);
+    if(actor)await animate(actor,[{transform:vector(-windup)},{transform:vector(reach)}],bashing?85:65);
+    const angle=Math.atan2(dy,dx)*180/Math.PI;
+    const cut=bashing?null:pixelEffect(svg,'sword-slash',end,{angle,scale:1.02,duration:345});
+    await Promise.all([
+     cut,impact(event.to,event.damage,angle,bashing?'blunt-hit':'hit-spark'),
+     event.pushTo&&pushTarget(actors,event),
+     actor&&animate(actor,[{transform:vector(reach)},{transform:vector(reach),offset:.23},{transform:vector(0)}],290)
+    ]);
+   }else{
+    attackPose();
+    const mount=attackMount(unit.type,side);
+    const muzzle={x:from.x+mount.x,y:from.y+mount.y};
+    const localEffect=(name,options)=>pixelEffect(actor||svg,name,actor?mount:muzzle,options);
+    const angleTo=p=>Math.atan2(p.y-muzzle.y,p.x-muzzle.x)*180/Math.PI;
+    if(event.kind==='shot'){
+     const rounds=unit.type==='line'?3:2;
+     const rate=unit.type==='line'?82:115;
+     const tint=unit.type==='line'?'#ffc66e':'#dca3ff';
+     await pause(72);
+     await Promise.all(Array.from({length:rounds},async(_,i)=>{
+      if(i)await pause(i*rate);
+      const lastRound=i===rounds-1;
+      const aim={x:end.x,y:end.y-8+(i-1)*4};
+      const angle=angleTo(aim);
+      const flash=localEffect('muzzle-pistol',{angle,scale:lastRound?.77:.61,duration:rate+45,end:9});
+      const recoil=actor&&animate(actor,[{transform:vector(0)},{transform:vector(-5),offset:.26},{transform:vector(0)}],rate);
+      const carrier=el('g'),tracer=el('g',{transform:`rotate(${angle})`});
+      tracer.append(el('path',{d:'M-27,-1 H-17 V-3 H-7 V-5 H4 V-3 H8 V3 H4 V5 H-7 V3 H-17 V1 H-27 Z',fill:tint}));
+      tracer.append(el('path',{d:'M-13,-1 H6 V1 H-13 Z',fill:'#fff9dc'}));
+      carrier.append(tracer);svg.append(carrier);
+      await animate(carrier,[
+       {transform:`translate(${muzzle.x}px,${muzzle.y}px)`},{transform:`translate(${aim.x}px,${aim.y}px)`}
+      ],Math.min(165,55+distance*.22),'linear');
+      carrier.remove();
+      await Promise.all([flash,recoil,lastRound?impact(event.to,event.damage,angle,'bullet-impact'):
+       pixelEffect(svg,'hit-spark',aim,{angle,scale:.42,duration:135,end:7})]);
+     }));
+    }else{
+     host.dataset.stage='charge';
+     await localEffect('spell-charge',{scale:.92,duration:265,start:3,end:23});
+     if(last){
+      host.dataset.stage='fire';
+      const [beamX,beamY]=DIRS[event.dir];
+      const angle=Math.atan2(beamY,beamX)*180/Math.PI;
+      const project=point=>{
+       const length=(point.x-muzzle.x)*beamX+(point.y-muzzle.y)*beamY;
+       return {x:muzzle.x+length*beamX,y:muzzle.y+length*beamY};
+      };
+      const aim=project(end);
+      const length=Math.max(1,Math.hypot(aim.x-muzzle.x,aim.y-muzzle.y));
+      const scale=event.hits.some(hit=>hit.damage>=3)?1.15:.86;
+      const flare=localEffect('hit-spark',{angle,scale:.75,duration:210,end:9});
+      const beam=pixelEffect(svg,'arcane-beam',muzzle,{angle,scale,stretch:length/(168*scale),duration:380,clipBeam:true,fade:true});
+      await pause(75);
+      host.dataset.stage='impact';
+      const hits=event.hits.map(hit=>{
+       const target=before.units[hit.id];
+       return impact(target,hit.damage,angle,'hit-spark',hit.blocked,project(xy(target)));
+      });
+      if(event.stop?.kind==='wreck'||!event.hits.length)hits.push(pixelEffect(svg,'hit-spark',aim,{angle,scale:.75,duration:250}));
+      await Promise.all([flare,beam,...hits]);
+     }
+    }
+   }
+  }finally{
+   if(actor)actor.innerHTML=saved;
   }
  }else if(event.kind==='shield'){
-  const q=xy(event.to),g=el('g',{transform:`translate(${q.x} ${q.y})`});
-  g.append(el('rect',{x:-32,y:-28,width:64,height:55,rx:14,fill:'none',stroke:'#97ffe2','stroke-width':7}));svg.append(g);
-  await animate(g,[{opacity:0},{opacity:1,offset:.4},{opacity:.3}],330);
+  const unit=before.units[event.id],p=xy(event.to);
+  await pixelEffect(svg,'shield-block',p,{angle:0,stretch:unit.facing==='W'?-1:1,scale:.92,duration:360});
  }
  host.replaceChildren();delete host.dataset.kind;delete host.dataset.stage;
 }

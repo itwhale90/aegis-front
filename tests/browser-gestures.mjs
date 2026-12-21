@@ -13,7 +13,7 @@ const world=p=>page.evaluate(p=>{const r=document.getElementById('board').getBou
 const samePoint=(a,b)=>{assert.ok(Math.abs(a.x-b.x)<.04,JSON.stringify({a,b}));assert.ok(Math.abs(a.y-b.y)<.04,JSON.stringify({a,b}));};
 const drag=async(from,to)=>{await page.mouse.move(from.x,from.y);await page.mouse.down();await page.mouse.move(to.x,to.y,{steps:8});await page.mouse.up();await page.waitForTimeout(50);};
 const fixture=async()=>{
- await page.evaluate(async()=>{const {wideInitial}=await import('/src/data.mjs');const s=wideInitial();for(const u of Object.values(s.units))u.hp=0;Object.assign(s.units.a3,{x:3,y:7,hp:28});Object.assign(s.units.e5,{x:5,y:7,hp:28});s.selected='a3';s.draft={camera:{space:'padded',cellSize:64,left:0,top:480}};localStorage.setItem('aegis-front:v1',JSON.stringify(s));});await page.reload();await idle();
+ await page.evaluate(async()=>{const {wideInitial}=await import('/src/data.mjs');const s=wideInitial();for(const u of Object.values(s.units)){u.hp=0;u.shieldHp=0;}Object.assign(s.units.a3,{x:3,y:7,hp:6});Object.assign(s.units.e5,{x:5,y:7,hp:6});s.selected='a3';s.draft={camera:{space:'padded',cellSize:64,left:0,top:480}};localStorage.setItem('aegis-front:v1',JSON.stringify(s));});await page.reload();await idle();
 };
 try{
  await page.goto('http://127.0.0.1:4179');await idle();
@@ -36,12 +36,12 @@ try{
  await fixture();let raw=battle(await state());const start=await center(cell(4,7)),enemy=await center(cell(5,7));await drag(start,enemy);assert.equal((await camera()).left,0);assert.equal(battle(await state()),raw);assert.equal(await menu.isHidden(),true);
  await drag(await center(cell(3,7)),enemy);assert.equal(battle(await state()),raw);assert.equal(await menu.isHidden(),true);
  await cell(5,7).click();await idle();assert.equal(await menu.isVisible(),true);raw=battle(await state());
- const v=await page.locator('#map-viewport').boundingBox(),button=await center(menu.locator('[data-context-mode="attack"]'));await drag({x:v.x+30,y:v.y+30},button);assert.equal(battle(await state()),raw);assert.equal(await menu.isVisible(),true);assert.equal((await state()).units.e5.hp,28);
- await menu.locator('[data-context-mode="attack"]').click();await idle();assert.equal((await state()).units.e5.hp,21);
+ const v=await page.locator('#map-viewport').boundingBox(),button=await center(menu.locator('[data-context-mode="attack"]'));await drag({x:v.x+30,y:v.y+30},button);assert.equal(battle(await state()),raw);assert.equal(await menu.isVisible(),true);assert.equal((await state()).units.e5.hp,6);
+ await menu.locator('[data-context-mode="attack"]').click();await idle();assert.equal((await state()).units.e5.hp,4);
  console.log('PASS clamped drag ending on enemy, unit-start drag and release over an open attack button do not act; the next deliberate attack works');
 
  await fixture();raw=battle(await state());const outsideStart=await center(cell(4,7)),view=await page.locator('#map-viewport').boundingBox();await drag(outsideStart,{x:view.x+20,y:Math.max(2,view.y-30)});assert.equal(battle(await state()),raw);assert.equal(await page.locator('#map-viewport').evaluate(e=>e.classList.contains('map-dragging')),false);
- await fixture();const tiny=await center(cell(4,7));await drag(tiny,{x:tiny.x+3,y:tiny.y+2});await idle();assert.equal((await state()).units.a3.x,4);assert.equal((await state()).units.e5.hp,28);await page.locator('#undo-move').click();await idle();assert.equal((await state()).units.a3.x,3);
+ await fixture();const tiny=await center(cell(4,7));await drag(tiny,{x:tiny.x+3,y:tiny.y+2});await idle();assert.equal((await state()).units.a3.x,4);assert.equal((await state()).units.e5.hp,6);await page.locator('#undo-move').click();await idle();assert.equal((await state()).units.a3.x,3);
  await fixture();raw=battle(await state());const cancel=await center(cell(4,7));await page.mouse.move(cancel.x,cancel.y);await page.mouse.down();await page.mouse.move(cancel.x+40,cancel.y,{steps:4});
  await page.evaluate(()=>document.getElementById('map-viewport').dispatchEvent(new PointerEvent('pointercancel',{pointerId:1,pointerType:'mouse',isPrimary:true,bubbles:true})));await page.mouse.up();assert.equal(battle(await state()),raw);assert.equal(await page.locator('#map-viewport').evaluate(e=>e.classList.contains('map-dragging')),false);await cell(5,7).click();await idle();assert.equal(await menu.isVisible(),true);
  console.log('PASS release outside map, sub-threshold click/undo and pointer cancellation recover without a stuck drag or accidental action');

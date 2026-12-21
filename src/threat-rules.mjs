@@ -33,7 +33,7 @@ export function threatAt(s,id,to,type='move'){
  });
  const ordinary=[];
  for(const enemy of alive(view).filter(u=>u.team==='enemy'&&!intention(view,u))){
-  const positions=travelPlans(view,enemy.id);
+  const positions=enemy.type==='shield'?[{...enemy,path:[enemy],d:0,steps:[],moveType:'stay'}]:travelPlans(view,enemy.id);
   const options=[];
   for(const p of positions){
    const board={...view,units:{...view.units,[enemy.id]:{...enemy,x:p.x,y:p.y}}};

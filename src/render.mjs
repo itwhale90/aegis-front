@@ -1,7 +1,8 @@
 import {CLASSES,terrain,MAX_TURN,mapOf} from './data.mjs';
-import {alive,reachable,moveOptions,movePath,shot,canControl,beamDamage} from './rules.mjs';
+import {alive,reachable,moveOptions,movePath,shot,canControl,beamDamage,pathSpriteSides,healthAfterDamage,healthLabel,totalHealth} from './rules.mjs';
 import {preview,rangePreview} from './planning.mjs';
 import {icon,shieldArc} from './sprites.mjs';
+import {hoverSprite} from './boost.mjs';
 import {renderContext} from './context-menu.mjs';
 import {threatPreview,announcedBeams} from './threats.mjs';
 import {renderMinimap} from './minimap.mjs';
@@ -9,6 +10,21 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const same=(a,b)=>a&&b&&a.x===b.x&&a.y===b.y;
 const point=p=>`${p.x*80+40},${p.y*80+37}`;
+
+function healthMeter(unit,damage=0){
+ const max=CLASSES[unit.type],after=healthAfterDamage(unit,damage);
+ const x=-((max.hp*7.5-1.5)/2);
+ const row=(count,current,remaining,y,isShield=false)=>{
+  const width=count*7.5-1.5;
+  const slots=Array.from({length:count},(_,i)=>{
+   const status=i>=current?'empty':i>=remaining?'loss':'filled';
+   return `<rect class="hp-slot ${status}${isShield?' extra':''}" x="${x+i*7.5}" y="${y}" width="6" height="7" rx="1"/>`;
+  }).join('');
+  return `<rect class="hp-meter-bg" x="${x-1}" y="${y-1}" width="${width+2}" height="9" rx="2"/>${slots}`;
+ };
+ const shield=max.shieldHp?row(max.shieldHp,unit.shieldHp,after.shieldHp,-12,true):'';
+ return `<g class="hp-meter hp-${unit.team}${damage?' predicted-damage':''}"${damage?` data-after="${totalHealth(after)}"`:''}>${shield}${row(max.hp,unit.hp,after.hp,-3)}</g>`;
+}
 
 export function render(s,ui){
  document.body.dataset.busy=String(ui.busy);
@@ -44,9 +60,19 @@ export function render(s,ui){
   const e=s.units[plan.sourceId],forecast=p.shield?.paths.find(v=>v.id===e.id)||plan,last=forecast.cells.at(-1)||e;
   return `<path class="committed-beam" data-source="${e.id}" d="M${point(e)} L${point(last)}" fill="none" stroke="#ef92ee" stroke-width="4" opacity=".8"/>`;
  }).join('');
+ const livingUnits=alive(s);
  const destination=risk?.approach?.needsMove?risk.position:hoveredMove;
  const autoJump=risk?.approach?.moveType==='jump',activePath=autoJump?risk.approach.path.slice(0,-1):destination?movePath(s,u.id,destination):null;
  let guides='';
+ const collision=p.hit?.collision;
+ if(p.hit?.pushTo&&p.target){
+  const from=p.target,to=p.hit.pushTo;
+  guides+=`<path class="push-preview" d="M${point(from)} L${point(to)}" fill="none" stroke="#a2ffe0" stroke-width="3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>`;
+ }else if(collision&&p.target){
+  const x=(collision.x+p.target.x+1)*40,y=(collision.y+p.target.y)*40+37;
+  guides+=`<path class="collision-preview" d="M${x-8},${y-8}l16,16m0,-16l-16,16" stroke="#ffbd70" stroke-width="4"/>`;
+ }
+
  if(risk){
   guides+=risk.ordinary.map(t=>`<path class="possible-threat" data-source="${t.sourceId}" d="M${point(s.units[t.sourceId])} L${point(risk.position)}" fill="none" stroke="#ffbb72" stroke-width="2.5" stroke-dasharray="9 7" opacity=".85"/>`).join('');
   guides+=`<g class="risk-destination" data-risk-x="${risk.position.x}" data-risk-y="${risk.position.y}" transform="translate(${point(risk.position)})"><rect x="-36" y="-33" width="72" height="72" rx="7" fill="none" stroke="${risk.beamCount?'#ef92ee':risk.possibleCount?'#ffbb72':'#9de5d2'}" stroke-width="4"/><path d="M-7,-18 L7,-18 L0,-7 Z" fill="${risk.beamCount?'#ef92ee':risk.possibleCount?'#ffbb72':'#9de5d2'}"/></g>`;
@@ -54,7 +80,10 @@ export function render(s,ui){
  if(u&&!ui.busy&&s.mode==='beam'&&!ui.aimLocked){
   guides+=`<g class="map-aim" transform="translate(${point(u)})" fill="#a1ffe0" opacity=".8"><path d="M0,-56 L-7,-45 L7,-45 Z M56,0 L45,-7 L45,7 Z M0,56 L-7,45 L7,45 Z M-56,0 L-45,-7 L-45,7 Z"/></g>`;
  }
- if(destination&&!same(destination,u))guides+=`<g class="destination-ghost" transform="translate(${point(destination)})" opacity=".3">${icon(u)}</g>`;
+ if(destination&&!same(destination,u)){
+  const path=autoJump?risk.approach.path:activePath||[u,destination];
+  guides+=`<g class="destination-ghost" transform="translate(${point(destination)})" opacity=".3">${icon(u,livingUnits,null,pathSpriteSides(u,livingUnits,path).at(-1),'boost')}</g>`;
+ }
  if(activePath?.length>1)guides+=`<polyline class="move-path" points="${activePath.map(point).join(' ')}" fill="none" stroke="#a2ffe0" stroke-width="3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>`;
  const jumpEnd=autoJump?destination:s.mode==='jump'?(ui.target||ui.hover):null;
  const jumpStart=autoJump?risk.approach.jumpFrom:u;
@@ -62,10 +91,10 @@ export function render(s,ui){
  if(u&&beam?.cells.length)guides+=`<polyline class="beam-preview" points="${[u,...beam.cells].map(point).join(' ')}" fill="none" stroke="#dfb2ff" stroke-width="9" opacity=".55"/>`;
  const origin=u&&s.pendingMove?.id===u.id?s.pendingMove.origin:null;
  if(origin)guides+=`<g transform="translate(${point(origin)})"><rect x="-30" y="-28" width="60" height="60" rx="6" fill="none" stroke="#9edecf" stroke-dasharray="4 4"/><text y="8" text-anchor="middle" fill="#9edecf" font-size="13">출발</text></g>`;
- const units=alive(s).map(v=>{
+ const units=livingUnits.map(v=>{
   const c=CLASSES[v.type],selected=v.id===s.selected;
-  const hit=beam?.hits.find(h=>h.id===v.id)||(p.hit?.id===v.id?p.hit:null);
-  const targetable=control&&!u.acted&&v.team==='enemy'&&shot(s,u.id,v.id,p.mode==='suppress');
+  const hit=beam?.hits.find(h=>h.id===v.id)||(p.hit?.id===v.id?p.hit:collision?.targetId===v.id?{damage:collision.damage}:null);
+  const targetable=control&&!u.acted&&v.team==='enemy'&&shot(s,u.id,v.id);
   const label=size<34?{shield:'방',scout:'기',line:'전',cannon:'포'}[v.type]:short?{shield:'방패',scout:'기동',line:'전열',cannon:'포격'}[v.type]:c.name;
   const damage=hit?.damage||0;
   return `<g class="map-unit ${ui.hiddenUnit===v.id?'anim-hidden':''}" data-unit="${v.id}" pointer-events="none" transform="translate(${point(v)})">
@@ -73,31 +102,29 @@ export function render(s,ui){
    ${targetable?'<path d="M-30,-26 h10 M-30,-26 v10 M30,-26 h-10 M30,-26 v10" fill="none" stroke="#ffd27a" stroke-width="3"/>':''}
    ${risk?.ordinary.some(t=>t.sourceId===v.id)?'<g class="threat-source possible-source"><rect x="-35" y="-32" width="70" height="70" rx="6" fill="none" stroke="#ffbb72" stroke-width="3" stroke-dasharray="6 4"/><path d="M-32,-20 L-23,-4 L-41,-4 Z" fill="#ffbb72"/></g>':''}
    ${risk?.beams.some(t=>t.sourceId===v.id&&t.relevant)?'<g class="threat-source beam-source"><path d="M-32,-23 L-22,-13 L-32,-3 L-42,-13 Z" fill="#ef92ee"/></g>':''}
-   ${icon(v)}${shieldArc(selected&&p.shield?{...v,shield:{dir:p.dir,charge:2}}:v)}
+   ${hoverSprite(v,livingUnits,selected?p.target:null,ui.attackFacing?.id===v.id?ui.attackFacing.direction:selected&&beam?p.dir:null)}${shieldArc(selected&&p.shield?{...v,shield:{dir:p.dir,charge:2}}:v)}
    ${v.team==='ally'&&v.acted?'<g class="spent-mark" transform="translate(26,-14)"><circle/><text text-anchor="middle" dominant-baseline="central">✓</text></g>':''}
-   <rect class="hp-bg" x="-27" y="29" width="54" height="5" fill="#091219"/>
-   <rect class="hp-fill" x="-27" y="29" width="${54*v.hp/c.hp}" height="5" fill="${v.team==='ally'?'#76dfba':'#f68c84'}"/>
-   ${damage?`<rect class="hp-fill predicted-damage" data-after="${Math.max(0,v.hp-damage)}" x="${-27+54*Math.max(0,v.hp-damage)/c.hp}" y="29" width="${54*Math.min(v.hp,damage)/c.hp}" height="5" fill="url(#hp-loss)"/>`:''}
-   <text class="unit-label" x="0" y="-29" text-anchor="middle">${v.type==='cannon'&&size>=34?`포격 ${beamDamage(v)}`:label}${v.team==='enemy'&&size>=34?' ▾':''}</text>
-   <text class="hp-label" x="29" y="34">${v.hp}</text>
+   <g transform="translate(0,31)" role="img" aria-label="${healthLabel(v)}${damage?` · 예상 ${healthLabel({...v,...healthAfterDamage(v,damage)})}`:''}">${healthMeter(v,damage)}</g>
+   <text class="unit-label ${v.team==='enemy'?'enemy-label':''}" x="0" y="${v.type==='shield'?-37:-32}" text-anchor="middle">${v.type==='cannon'&&size>=34?`포격 ${beamDamage(v)}`:label}${v.team==='enemy'&&size>=34?' ▾':''}</text>
+   <text aria-hidden="true" class="hp-label" x="32" y="35">${v.hp}</text>
    ${hit?`<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label ${v.team==='ally'&&damage?'friendly-warning':''}" x="0" text-anchor="middle">${hit.blocked?`−${damage} ◆`:`${v.team==='ally'?'⚠ ':''}−${damage}`}</text></g>`:''}
    ${p.shield?.protectedIds.includes(v.id)?'<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label" x="0" text-anchor="middle" fill="#97ffe2">◆ 보호</text></g>':''}
    </g>`;
  }).join('');
  if(beam?.stop)guides+=`<circle class="beam-stop" cx="${beam.stop.x*80+40}" cy="${beam.stop.y*80+37}" r="34" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>`;
- board.innerHTML=`<defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#a2ffe0"/></marker><pattern id="hp-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f3a09b"/><path d="M0,6 L6,0" stroke="#702d43" stroke-width="2"/></pattern></defs>${cells.join('')}<g pointer-events="none">${lines}${guides}</g>${units}`;
+ board.innerHTML=`<defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#a2ffe0"/></marker><pattern id="hp-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f3a09b"/><path d="M0,6 L6,0" stroke="#702d43" stroke-width="2"/></pattern><pattern id="shield-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#8fc9ff"/><path d="M0,6 L6,0" stroke="#264c78" stroke-width="2"/></pattern></defs>${cells.join('')}<g pointer-events="none">${lines}${guides}</g>${units}`;
  board.dataset.rangeOwner=range.owner||'';board.dataset.rangeWeapon=range.mode||'';
  const riskStatus=$('risk-status');riskStatus.hidden=!risk;
  riskStatus.textContent=risk?`${risk.kind==='approach'?'접근 칸':risk.kind==='current'?'현재 칸':risk.kind==='jump'?'착지 칸':'이동 칸'} · △ 이동·사격 가능 ${risk.possibleCount} · ◆ 고정 빔 ${risk.beamCount}${risk.blockedCount?` · 차단 ${risk.blockedCount}`:''}`:'';
  board.style.setProperty('--label-scale',Math.max(1,W*80/board.getBoundingClientRect().width));board.dataset.overview=String(size<34);
  if(focusPosition)board.querySelector(`[data-x="${focusPosition.x}"][data-y="${focusPosition.y}"]`)?.focus({preventScroll:true});
  $('turn').innerHTML=`TURN ${String(s.turn).padStart(2,'0')} / ${MAX_TURN}<small>${s.outcome?'작전 종료':ui.busy?'행동 연출 중':'아군 행동 단계'}</small>`;
- $('status').textContent=ui.busy?'진행 중':s.outcome?'종료':range.owner&&range.owner!==s.selected?`${CLASSES[s.units[range.owner].type].name} 사거리`:({move:'',attack:'사격',suppress:'견제 사격',jump:'도약',beam:'빔 조준',shield:'방어',wait:'대기'})[ui.weaponHover||s.mode]||'';
+ $('status').textContent=ui.busy?'진행 중':s.outcome?'종료':range.owner&&range.owner!==s.selected?`${CLASSES[s.units[range.owner].type].name} 사거리`:({move:'',attack:CLASSES[u?.type]?.attackName||'사격',jump:'도약',beam:'빔 조준',shield:'방어',wait:'대기'})[ui.weaponHover||s.mode]||'';
  $('end-turn').disabled=ui.busy||!!s.outcome;
  const focused=document.activeElement?.id;
  $('command').innerHTML=command(s,ui,u,p);
  if(focused&&['execute','cancel'].includes(focused))$(focused)?.focus({preventScroll:true});
- $('squad').innerHTML=Object.values(s.units).filter(v=>v.team==='ally').map(v=>`<button data-select="${v.id}" class="${v.id===s.selected?'selected':''}" ${v.hp<=0?'disabled':''}><b style="color:${CLASSES[v.type].color}">${CLASSES[v.type].name} ${v.acted?'✓':''}</b><small>${esc(v.name.split(' / ')[0])} · ${v.hp>0?`HP ${v.hp}/${CLASSES[v.type].hp}`:'전투 불능'}</small></button>`).join('');
+ $('squad').innerHTML=Object.values(s.units).filter(v=>v.team==='ally').map(v=>`<button data-select="${v.id}" class="${v.id===s.selected?'selected':''}" ${v.hp<=0?'disabled':''}><b style="color:${CLASSES[v.type].color}">${CLASSES[v.type].name} ${v.acted?'✓':''}</b><small>${esc(v.name.split(' / ')[0])} · ${v.hp>0?healthLabel(v):'전투 불능'}</small><svg class="squad-health" viewBox="-28 -13 56 18" aria-hidden="true">${healthMeter(v)}</svg></button>`).join('');
  $('latest').textContent=s.log[0];$('log').innerHTML=s.log.map(l=>`<li>${esc(l)}</li>`).join('');
  $('result').hidden=!s.outcome||ui.busy;
  if(s.outcome)$('result').innerHTML=`<span class="eyebrow">OPERATION REPORT</span><h2>${s.outcome==='victory'?'MISSION CLEAR':'MISSION FAILED'}</h2><p>${s.outcome==='victory'?'중계 기지 확보. 통신망이 연결되었습니다.':'다른 사선으로 접근해보세요.'}</p><p>${s.turn}턴 · 생존 ${alive(s).filter(v=>v.team==='ally').length}/4기</p><button data-new class="primary">다른 전술로 재도전</button>`;
@@ -108,5 +135,5 @@ export function render(s,ui){
 
 function command(s,ui,u){
  if(!u)return '';
- return `<div class="selection-strip"><div><b>${CLASSES[u.type].name}</b> <span>HP ${u.hp}/${CLASSES[u.type].hp}${u.acted?' · ✓':''}</span><small>${u.type==='cannon'?`빔 ${beamDamage(u)} · 한 턴 제자리 유지 후 14`:u.type==='shield'?`빔을 받아 뒤를 보호${u.guarding?' · 방어 중':''}`:CLASSES[u.type].description}</small></div>${s.pendingMove?.id===u.id?`<button id="undo-move" ${ui.busy?'disabled':''}>↶</button>`:''}</div>`;
+ return `<div class="selection-strip"><div><b>${CLASSES[u.type].name}</b> <span>${healthLabel(u)}${u.acted?' · ✓':''}</span><small>${u.type==='cannon'?`빔 ${beamDamage(u)} · 한 턴 제자리 유지 후 ${CLASSES.cannon.damage}`:u.type==='shield'?`빔을 받아 뒤를 보호${u.guarding?' · 방어 중':''}`:CLASSES[u.type].description}</small></div>${s.pendingMove?.id===u.id?`<button id="undo-move" ${ui.busy?'disabled':''}>↶</button>`:''}</div>`;
 }

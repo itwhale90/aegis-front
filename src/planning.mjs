@@ -1,22 +1,18 @@
 import {DIRS,terrain,mapOf} from './data.mjs';
-import {at,shot,inShotRange,traceBeam,moveOptions,moveBase,travelPlans,executeTravel} from './rules.mjs';
+import {directionTo,at,shot,inShotRange,traceBeam,moveOptions,moveBase,travelPlans,executeTravel} from './rules.mjs';
 import {cachedThreat,announcedBeams} from './threat-rules.mjs';
 
-export function suggestAttack(s,id,targetId,suppress=false){
+export function suggestAttack(s,id,targetId){
  const u=s.units[id],target=s.units[targetId];
  if(!u||u.acted||!target||target.team===u.team||target.hp<=0)return null;
  const base=moveBase(s,id),options=moveOptions(s,id);
  if(!options.length)options.push({x:u.x,y:u.y,d:0,path:[{x:u.x,y:u.y}]});
  for(const p of options.sort((a,b)=>a.d-b.d||a.y-b.y||a.x-b.x)){
   const projected={...base,units:{...base.units,[id]:{...base.units[id],x:p.x,y:p.y}}};
-  const hit=shot(projected,id,targetId,suppress);if(hit)return {...p,hit};
+  const hit=shot(projected,id,targetId);if(hit)return {...p,hit};
  }return null;
 }
-export function aimDirection(u,p){
- const dx=p.x-u.x,dy=p.y-u.y;
- if(!dx&&!dy)return null;
- return Math.abs(dx)>=Math.abs(dy)?dx>0?'E':'W':dy>0?'S':'N';
-}
+export const aimDirection=directionTo;
 export function directionFor(s,ui){
  const u=s.units[s.selected];
  const mode=ui.weaponHover||s.mode;
@@ -41,7 +37,7 @@ export function shieldForecast(s,id,dir){
 export function preview(s,ui){
  const u=s.units[s.selected];if(!u||u.hp<=0)return {dir:ui.dir};
  const mode=ui.weaponHover||s.mode,dir=directionFor(s,ui),target=ui.target&&at(s,ui.target.x,ui.target.y);
- return {mode,dir,target,hit:['attack','suppress'].includes(mode)&&target?shot(s,u.id,target.id,mode==='suppress'):null,
+ return {mode,dir,target,hit:mode==='attack'&&target?shot(s,u.id,target.id):null,
   beam:mode==='beam'?traceBeam(s,u.id,dir):null,
   shield:mode==='shield'?shieldForecast(s,u.id,dir):null};
 }
@@ -54,7 +50,7 @@ export function approachPlan(s,id,targetId,mode='attack'){
  const u=s.units[id],t=s.units[targetId];
  if(!u||u.hp<=0||u.acted||!t||t.hp<=0||u.team===t.team)return null;
  const current={x:u.x,y:u.y,d:0,path:[{x:u.x,y:u.y}],needsMove:false};
- if(s.autoApproach===false)return shot(s,id,targetId,mode==='suppress')||beamDirectionTo(s,id,targetId)?current:null;
+ if(s.autoApproach===false)return shot(s,id,targetId)||beamDirectionTo(s,id,targetId)?current:null;
  const key=`${s.revision}:${id}:${targetId}:${mode}`;
  if(approachCache.state===s&&approachCache.plans.has(key))return approachCache.plans.get(key);
  if(approachCache.state!==s){approachCache.state=s;approachCache.plans=new Map();}
@@ -64,7 +60,7 @@ export function approachPlan(s,id,targetId,mode='attack'){
   const projected=needsMove?executeTravel(s,id,p.steps).state:s;
   if(needsMove&&projected===s)continue;
   const dir=beamDirectionTo(projected,id,targetId);
-  const hit=shot(projected,id,targetId,mode==='suppress')||(dir&&traceBeam(projected,id,dir).hits.find(h=>h.id===targetId));if(!hit)continue;
+  const hit=shot(projected,id,targetId)||(dir&&traceBeam(projected,id,dir).hits.find(h=>h.id===targetId));if(!hit)continue;
   const risk=cachedThreat(s,id,p,p.steps);if(!risk)continue;
   candidates.push({...p,hit,needsMove,beamCount:risk.beamCount,possibleCount:risk.possibleCount});
  }
@@ -81,7 +77,7 @@ export function weaponRange(s,id,mode='attack',from=null,dir=null){
   for(const d of dir?[dir]:Object.keys(DIRS))for(const p of traceBeam(view,id,d).cells)cells.set(`${p.x},${p.y}`,p);
   return [...cells.values()];
  }
- if(!['attack','suppress','move'].includes(mode)||(mode==='suppress'&&u.type!=='line'))return [];
+ if(!['attack','move'].includes(mode))return [];
  const cells=[],{width:W,height:H}=mapOf(s);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if((x!==u.x||y!==u.y)&&terrain(x,y,s)!=='wreck'&&inShotRange(s,u,{x,y}))cells.push({x,y});
  return cells;
@@ -89,7 +85,7 @@ export function weaponRange(s,id,mode='attack',from=null,dir=null){
 export function rangePreview(s,ui,from=null){
  const selected=s.units[s.selected];
  const inspection=!ui.menu&&!ui.weaponHover&&s.mode==='move'&&ui.hover?at(s,ui.hover.x,ui.hover.y):null;
- const u=inspection||selected,mode=ui.weaponHover||(['attack','suppress','beam'].includes(s.mode)?s.mode:'attack');
+ const u=inspection||selected,mode=ui.weaponHover||(['attack','beam'].includes(s.mode)?s.mode:'attack');
  if(!u||ui.busy||u.hp<=0||s.outcome||!inspection&&u.acted||!ui.weaponHover&&['shield','jump','wait'].includes(s.mode))return {owner:null,mode,cells:[]};
  const source=inspection?null:from;
  return {owner:u.id,mode,cells:weaponRange(s,u.id,mode,source,mode==='beam'&&ui.aimLocked&&!ui.weaponHover?directionFor(s,ui):null)};
