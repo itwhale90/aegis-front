@@ -11,7 +11,7 @@ export function enemyTurn(s){
  let n=startSide(committed,'enemy');const events=[],frames=[];
  const perform=cmd=>{const before=n,r=apply(n,cmd,true);n=r.state;events.push(...r.events);if(r.events.length)frames.push({before,state:n,events:r.events});};
  for(const id of alive(n).filter(u=>u.team==='enemy').map(u=>u.id)){
-  if(n.outcome)break;let u=n.units[id];if(u.type==='cannon'){perform({id,type:'beam',dir:'W'});continue;}
+  if(n.outcome)break;let u=n.units[id];if(u.type==='cannon'){perform({id,type:'beam',dir:intention(n,u).dir});continue;}
   let foes=alive(n).filter(v=>v.team==='ally').sort((a,b)=>distance(u,a)-distance(u,b));if(!foes.length)break;
   if(u.type==='shield'){perform({id,type:'shield',dir:'W'});continue;}
   if(!foes.some(t=>shot(n,id,t.id))){const positions=reachable(n,id).sort((a,b)=>distance(a,foes[0])-distance(b,foes[0])||a.y-b.y||a.x-b.x);if(positions[0])perform({id,type:'move',...positions[0]});}

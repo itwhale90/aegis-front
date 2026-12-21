@@ -1,6 +1,6 @@
 import {initial,DIRS,W,H} from './data.mjs';
 import {at,alive,moveOptions,reachable,shot,traceBeam,apply,undoMove,canControl} from './rules.mjs';
-import {suggestAttack,aimDirection,cancelLevel,beamDirectionTo} from './planning.mjs';
+import {approachPlan,aimDirection,cancelLevel,beamDirectionTo} from './planning.mjs';
 import {readyUnits,nextReady,automaticSelection,focusIfOutside} from './selection.mjs';
 import {enemyTurn} from './ai.mjs';
 import {load,save} from './storage.mjs';
@@ -64,10 +64,8 @@ async function targetEnemy(t){
  const u=s.units[s.selected];if(!canControl(s,u)||u.acted){ui.inspect=t.id;draw();return;}
  const mode=s.mode==='suppress'?'suppress':'attack';s.mode=mode;ui.inspect=null;ui.hover=null;ui.weaponHover=null;
  let result=null;
- if(!shot(s,u.id,t.id,mode==='suppress')&&!beamDirectionTo(s,u.id,t.id)&&s.autoApproach!==false){
-  const plan=suggestAttack(s,u.id,t.id,mode==='suppress');
-  if(plan&&(plan.x!==u.x||plan.y!==u.y))result=apply(s,{id:u.id,type:'move',x:plan.x,y:plan.y});
- }
+ const plan=approachPlan(s,u.id,t.id,mode);
+ if(plan?.needsMove)result=apply(s,{id:u.id,type:'move',x:plan.x,y:plan.y});
  ui.target={x:t.x,y:t.y};ui.aimLocked=false;
  ui.menu={kind:'enemy',cell:{x:t.x,y:t.y},stage:'choices'};
  ui.message='';

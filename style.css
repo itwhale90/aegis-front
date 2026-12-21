@@ -84,3 +84,4 @@ body.side .full-command{display:flex;flex-direction:column;gap:12px}
 #context-menu .chosen{border-color:#8ee1c8;background:#25463e}
 @media(max-width:1000px){.full-command{grid-template-columns:175px 1fr}.full-command .preview{grid-column:1/-1}body.side .selection-strip{flex-direction:row;align-items:center}body.side .full-command{display:grid;grid-template-columns:175px 1fr}}
 @media(max-width:640px){.full-command,body.side .full-command{grid-template-columns:1fr;gap:10px}.selection-strip,body.side .selection-strip{flex-direction:column;align-items:stretch;gap:7px}.selection-strip small{font-size:10px}.selection-strip button{min-height:32px}#context-menu .context-choice{min-height:44px}.compact-command,body.side .compact-command{padding:10px}}
+#risk-status{padding:8px 12px;color:#ffd3a5;font-size:12px;border-top:1px solid #344955;min-height:32px}.possible-threat,.committed-beam,.risk-destination,.threat-source{pointer-events:none}

@@ -49,6 +49,14 @@ export function beamDirectionTo(s,id,targetId){
  if(!u||u.type!=='cannon'||u.moved||u.acted||!t||t.hp<=0||(u.x!==t.x&&u.y!==t.y))return null;
  const dir=aimDirection(u,t);return dir&&traceBeam(s,id,dir).hits.some(h=>h.id===targetId)?dir:null;
 }
+export function approachPlan(s,id,targetId,mode='attack'){
+ const u=s.units[id],t=s.units[targetId];
+ if(!u||u.hp<=0||u.acted||!t||t.hp<=0||u.team===t.team)return null;
+ if(shot(s,id,targetId,mode==='suppress')||beamDirectionTo(s,id,targetId))return {x:u.x,y:u.y,d:0,path:[{x:u.x,y:u.y}],needsMove:false};
+ if(s.autoApproach===false)return null;
+ const plan=suggestAttack(s,id,targetId,mode==='suppress');
+ return plan?{...plan,needsMove:plan.x!==u.x||plan.y!==u.y}:null;
+}
 export function weaponRange(s,id,mode='attack',from=null,dir=null){
  const unit=s.units[id];if(!unit||unit.hp<=0)return [];
  const u=from?{...unit,x:from.x,y:from.y}:unit;
