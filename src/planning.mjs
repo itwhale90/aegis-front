@@ -1,4 +1,5 @@
-import {alive,at,shot,traceBeam,moveOptions,moveBase} from './rules.mjs';
+import {W,H,DIRS,terrain} from './data.mjs';
+import {alive,at,shot,inShotRange,traceBeam,moveOptions,moveBase} from './rules.mjs';
 
 export function suggestAttack(s,id,targetId,suppress=false){
  const u=s.units[id],target=s.units[targetId];
@@ -17,7 +18,9 @@ export function aimDirection(u,p){
 }
 export function directionFor(s,ui){
  const u=s.units[s.selected];
- return u&&!ui.aimLocked&&ui.hover&&['beam','shield'].includes(s.mode)?aimDirection(u,ui.hover)||ui.dir:ui.dir;
+ const mode=ui.weaponHover||s.mode;
+ if(u&&ui.weaponHover==='beam'&&ui.target)return aimDirection(u,ui.target)||ui.dir;
+ return u&&!ui.aimLocked&&ui.hover&&['beam','shield'].includes(mode)?aimDirection(u,ui.hover)||ui.dir:ui.dir;
 }
 // Only announced beam attacks are forecast, in the same order as the enemy AI.
 export function shieldForecast(s,id,dir){
@@ -36,10 +39,37 @@ export function shieldForecast(s,id,dir){
 }
 export function preview(s,ui){
  const u=s.units[s.selected];if(!u||u.hp<=0)return {dir:ui.dir};
- const dir=directionFor(s,ui),target=ui.target&&at(s,ui.target.x,ui.target.y);
- return {dir,target,hit:['attack','suppress'].includes(s.mode)&&target?shot(s,u.id,target.id,s.mode==='suppress'):null,
-  beam:s.mode==='beam'?traceBeam(s,u.id,dir):null,
-  shield:s.mode==='shield'?shieldForecast(s,u.id,dir):null};
+ const mode=ui.weaponHover||s.mode,dir=directionFor(s,ui),target=ui.target&&at(s,ui.target.x,ui.target.y);
+ return {mode,dir,target,hit:['attack','suppress'].includes(mode)&&target?shot(s,u.id,target.id,mode==='suppress'):null,
+  beam:mode==='beam'?traceBeam(s,u.id,dir):null,
+  shield:mode==='shield'?shieldForecast(s,u.id,dir):null};
+}
+export function beamDirectionTo(s,id,targetId){
+ const u=s.units[id],t=s.units[targetId];
+ if(!u||u.type!=='cannon'||u.moved||u.acted||!t||t.hp<=0||(u.x!==t.x&&u.y!==t.y))return null;
+ const dir=aimDirection(u,t);return dir&&traceBeam(s,id,dir).hits.some(h=>h.id===targetId)?dir:null;
+}
+export function weaponRange(s,id,mode='attack',from=null,dir=null){
+ const unit=s.units[id];if(!unit||unit.hp<=0)return [];
+ const u=from?{...unit,x:from.x,y:from.y}:unit;
+ if(mode==='beam'){
+  if(u.type!=='cannon'||u.moved)return [];
+  const view={...s,units:{...s.units,[id]:u}},cells=new Map();
+  for(const d of dir?[dir]:Object.keys(DIRS))for(const p of traceBeam(view,id,d).cells)cells.set(`${p.x},${p.y}`,p);
+  return [...cells.values()];
+ }
+ if(!['attack','suppress','move'].includes(mode)||(mode==='suppress'&&u.type!=='line'))return [];
+ const cells=[];
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)if((x!==u.x||y!==u.y)&&terrain(x,y)!=='wreck'&&inShotRange(s,u,{x,y}))cells.push({x,y});
+ return cells;
+}
+export function rangePreview(s,ui,from=null){
+ const selected=s.units[s.selected];
+ const inspection=!ui.menu&&!ui.weaponHover&&s.mode==='move'&&ui.hover?at(s,ui.hover.x,ui.hover.y):null;
+ const u=inspection||selected,mode=ui.weaponHover||(['attack','suppress','beam'].includes(s.mode)?s.mode:'attack');
+ if(!u||ui.busy||u.hp<=0||s.outcome||!inspection&&u.acted||!ui.weaponHover&&['shield','jump','wait'].includes(s.mode))return {owner:null,mode,cells:[]};
+ const source=inspection?null:from;
+ return {owner:u.id,mode,cells:weaponRange(s,u.id,mode,source,mode==='beam'&&ui.aimLocked&&!ui.weaponHover?directionFor(s,ui):null)};
 }
 export function cancelLevel(s,ui){
  if(ui.inspect)return 'inspect';

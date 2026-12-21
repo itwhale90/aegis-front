@@ -76,6 +76,8 @@ body.side .full-command{display:flex;flex-direction:column;gap:12px}
 .compact-command .selection-strip{flex-direction:row;align-items:center;min-height:22px}.selection-strip>button{font-size:16px;padding:2px 9px}
 #command:empty{display:none}
 @media(max-width:640px){#context-menu .context-choice{min-height:40px}}
+.context-choice:hover:not(:disabled),.context-choice:focus-visible{border-color:#f1b5b9;background:#46313d}
+.attack-range{pointer-events:none}
 .context-hint{font-size:10px!important;color:#9ab2c3!important;line-height:1.5}
 .context-forecast{font-size:11px;line-height:1.6;color:#e1e9ef}.context-warning{color:#ffb6aa!important}
 .context-directions{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.context-directions button{padding:7px}

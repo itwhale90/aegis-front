@@ -1,6 +1,6 @@
 import {W,H,CLASSES,terrain,MAX_TURN} from './data.mjs';
-import {alive,reachable,moveOptions,movePath,shot,inShotRange,traceBeam,canControl} from './rules.mjs';
-import {preview} from './planning.mjs';
+import {alive,reachable,moveOptions,movePath,shot,traceBeam,canControl} from './rules.mjs';
+import {preview,rangePreview} from './planning.mjs';
 import {icon,shieldArc} from './sprites.mjs';
 import {renderContext} from './context-menu.mjs';
 const $=id=>document.getElementById(id);
@@ -14,9 +14,9 @@ export function render(s,ui){
  const focusPosition=focusCell?{x:focusCell.dataset.x,y:focusCell.dataset.y}:null;
  document.body.classList.remove('side');
  const u=s.units[s.selected],control=canControl(s,u),p=preview(s,ui);
- const moves=control&&!u.acted&&!ui.busy?(s.mode==='jump'?reachable(s,u.id,true):s.mode==='move'?moveOptions(s,u.id):[]):[];
+ const moves=control&&!u.acted&&!ui.busy&&!ui.weaponHover?(s.mode==='jump'?reachable(s,u.id,true):s.mode==='move'?moveOptions(s,u.id):[]):[];
  const hoveredMove=s.mode==='move'&&ui.hover?moves.find(v=>same(v,ui.hover)):null;
- const rangeSource=hoveredMove?{...u,x:hoveredMove.x,y:hoveredMove.y}:u;
+ const range=rangePreview(s,ui,hoveredMove),rangeCells=new Set(range.cells.map(v=>`${v.x},${v.y}`));
  const beam=p.beam,board=$('board'),short=board.getBoundingClientRect().width<650;
  const cells=[];
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
@@ -24,7 +24,7 @@ export function render(s,ui){
   cells.push(`<g class="cell" role="button" tabindex="${same(ui.focus,{x,y})?0:-1}" aria-label="${x+1}열 ${y+1}행 ${t==='wreck'?'잔해':t==='cover'?'엄폐':''}" data-x="${x}" data-y="${y}" transform="translate(${x*80},${y*80})">
    <rect x="1" y="1" width="78" height="78" rx="3" fill="${t==='wreck'?'#24303b':(x+y)%2?'#17232c':'#1a2831'}" stroke="#2c3b45"/>
    ${m?`<rect x="4" y="4" width="72" height="72" rx="3" fill="${s.mode==='jump'?'#ffd27a':'#60c8bc'}" opacity=".17"/><${s.mode==='jump'?'path d="M40,32 L48,40 L40,48 L32,40 Z"':'circle cx="40" cy="40" r="3"'} fill="${s.mode==='jump'?'#ffd27a':'#83e9d0'}"/>`:''}
-   ${control&&!ui.busy&&!u.acted&&['move','attack','suppress'].includes(s.mode)&&t!=='wreck'&&inShotRange(s,rangeSource,{x,y})?'<rect class="shot-range" x="10" y="10" width="60" height="60" rx="3" fill="none" stroke="#d0a978" stroke-dasharray="3 5" opacity=".45"/>':''}
+   ${rangeCells.has(`${x},${y}`)?`<rect class="attack-range" data-weapon="${range.mode}" data-owner="${range.owner}" x="3" y="3" width="74" height="74" rx="3" fill="#e67c83" fill-opacity="${m&&!ui.weaponHover?'.09':'.24'}" stroke="#f19a9e" stroke-opacity=".65" stroke-dasharray="4 3"/>`:''}
    ${beam?.cells.some(v=>v.x===x&&v.y===y)?'<rect x="7" y="7" width="66" height="66" fill="#dcabff" opacity=".18"/>':''}
    ${t==='wreck'?'<path d="M13,52 L17,20 L47,13 L67,33 L61,61 L29,67 Z" fill="#3d4c54" stroke="#5e6a6d" stroke-width="2"/><path d="M17,20 L39,40 L67,33 M39,40 L29,67" stroke="#212e38" stroke-width="4"/>':t==='cover'?'<path d="M13,49 L22,36 H64 V51 L55,58 H13 Z" fill="#687267" stroke="#8f9989" stroke-width="2"/>':''}
    ${x===s.objective.x&&y===s.objective.y?'<path d="M40,12 L67,40 L40,68 L13,40 Z" fill="#e5b95615" stroke="#ffd27a" stroke-dasharray="5 4" stroke-width="2"/><text x="40" y="74" fill="#ffd27a" font-size="10" text-anchor="middle">RELAY</text>':''}
@@ -50,17 +50,17 @@ export function render(s,ui){
  const units=alive(s).map(v=>{
   const c=CLASSES[v.type],selected=v.id===s.selected;
   const hit=beam?.hits.find(h=>h.id===v.id)||(p.hit?.id===v.id?p.hit:null);
-  const targetable=control&&!u.acted&&v.team==='enemy'&&shot(s,u.id,v.id,s.mode==='suppress');
+  const targetable=control&&!u.acted&&v.team==='enemy'&&shot(s,u.id,v.id,p.mode==='suppress');
   const label=short?{shield:'방패',scout:'기동',line:'전열',cannon:'포격'}[v.type]:c.name;
   const damage=hit?.damage||0;
   return `<g class="map-unit ${ui.hiddenUnit===v.id?'anim-hidden':''}" data-unit="${v.id}" pointer-events="none" transform="translate(${point(v)})">
-   ${selected?'<rect x="-36" y="-33" width="72" height="72" rx="7" fill="#6dddc312" stroke="#8ff7dc" stroke-width="2"/>':''}
+   ${selected?'<rect x="-36" y="-33" width="72" height="72" rx="7" fill="#6dddc312" stroke="#8ff7dc" stroke-width="2"/>':range.owner===v.id?'<rect x="-34" y="-31" width="68" height="68" rx="5" fill="none" stroke="#edb9bb" stroke-dasharray="4 4" stroke-width="2"/>':''}
    ${targetable?'<path d="M-30,-26 h10 M-30,-26 v10 M30,-26 h-10 M30,-26 v10" fill="none" stroke="#ffd27a" stroke-width="3"/>':''}
    ${icon(v)}${shieldArc(selected&&p.shield?{...v,shield:{dir:p.dir,charge:2}}:v)}
    ${v.team==='ally'&&v.acted?'<g class="spent-mark" transform="translate(26,-14)"><circle/><text text-anchor="middle" dominant-baseline="central">✓</text></g>':''}
    <rect class="hp-bg" x="-27" y="29" width="54" height="5" fill="#091219"/>
    <rect class="hp-fill" x="-27" y="29" width="${54*v.hp/c.hp}" height="5" fill="${v.team==='ally'?'#76dfba':'#f68c84'}"/>
-   ${damage?`<rect class="hp-fill predicted-damage" x="${-27+54*Math.max(0,v.hp-damage)/c.hp}" y="29" width="${54*Math.min(v.hp,damage)/c.hp}" height="5" fill="#ffe7a4"/>`:''}
+   ${damage?`<rect class="hp-fill predicted-damage" data-after="${Math.max(0,v.hp-damage)}" x="${-27+54*Math.max(0,v.hp-damage)/c.hp}" y="29" width="${54*Math.min(v.hp,damage)/c.hp}" height="5" fill="url(#hp-loss)"/>`:''}
    <text class="unit-label" x="0" y="-29" text-anchor="middle">${label}${v.team==='enemy'?' ▾':''}</text>
    <text class="hp-label" x="29" y="34">${v.hp}</text>
    ${hit?`<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label ${v.team==='ally'&&damage?'friendly-warning':''}" x="0" text-anchor="middle">${hit.blocked?'◆ 차단':`${v.team==='ally'?'⚠ ':''}−${damage}`}</text></g>`:''}
@@ -68,11 +68,12 @@ export function render(s,ui){
    </g>`;
  }).join('');
  if(beam?.stop)guides+=`<circle class="beam-stop" cx="${beam.stop.x*80+40}" cy="${beam.stop.y*80+37}" r="34" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>`;
- board.innerHTML=`<defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#a2ffe0"/></marker></defs>${cells.join('')}<g pointer-events="none">${lines}${guides}</g>${units}`;
+ board.innerHTML=`<defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#a2ffe0"/></marker><pattern id="hp-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f3a09b"/><path d="M0,6 L6,0" stroke="#702d43" stroke-width="2"/></pattern></defs>${cells.join('')}<g pointer-events="none">${lines}${guides}</g>${units}`;
+ board.dataset.rangeOwner=range.owner||'';board.dataset.rangeWeapon=range.mode||'';
  board.style.setProperty('--label-scale',Math.max(1,960/board.getBoundingClientRect().width));
  if(focusPosition)board.querySelector(`[data-x="${focusPosition.x}"][data-y="${focusPosition.y}"]`)?.focus({preventScroll:true});
  $('turn').innerHTML=`TURN ${String(s.turn).padStart(2,'0')} / ${MAX_TURN}<small>${s.outcome?'작전 종료':ui.busy?'행동 연출 중':'아군 행동 단계'}</small>`;
- $('status').textContent=ui.busy?'진행 중':s.outcome?'종료':({move:'',attack:'사격',suppress:'견제 사격',jump:'도약',beam:'빔 조준',shield:'방패 방향',wait:'대기'})[s.mode]||'';
+ $('status').textContent=ui.busy?'진행 중':s.outcome?'종료':range.owner&&range.owner!==s.selected?`${CLASSES[s.units[range.owner].type].name} 사거리`:({move:'',attack:'사격',suppress:'견제 사격',jump:'도약',beam:'빔 조준',shield:'방패 방향',wait:'대기'})[ui.weaponHover||s.mode]||'';
  $('end-turn').disabled=ui.busy||!!s.outcome;
  const focused=document.activeElement?.id;
  $('command').innerHTML=command(s,ui,u,p);

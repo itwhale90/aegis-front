@@ -5,6 +5,7 @@ import {placeMenu} from './menu-layout.mjs';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const name=u=>u.name.split(' / ').at(-1);
 const skillMode={shield:'shield',scout:'jump',line:'suppress',cannon:'beam'};
+const renderedHTML=new WeakMap();
 
 export function renderContext(s,ui){
  const host=document.getElementById('context-menu'),u=s.units[s.selected];
@@ -23,8 +24,7 @@ export function renderContext(s,ui){
   if(t){
    for(const mode of u.type==='line'?['attack','suppress']:['attack']){
     const h=shot(s,u.id,t.id,mode==='suppress');
-    const selected=s.mode===mode&&ui.menu.stage==='confirm'&&h;
-    body+=`<div class="context-action-row">${button(mode,mode==='suppress'?'견제 사격':'기본 사격',h?`피해 ${h.damage} · HP ${t.hp} → ${Math.max(0,t.hp-h.damage)}${h.slow?' · 이동 −2':''}`:'사거리 밖 또는 잔해에 막힘',!h)}${selected?`<button id="ctx-execute" data-context-execute class="primary" aria-label="${mode==='suppress'?'견제 사격':'기본 사격'} 확정">확정</button>`:''}</div>`;
+    body+=button(mode,mode==='suppress'?'견제 사격':'기본 사격',h?`피해 ${h.damage} · HP ${t.hp} → ${Math.max(0,t.hp-h.damage)}${h.slow?' · 이동 −2':''}`:'사거리 밖 또는 잔해에 막힘',!h);
    }
    if(u.type==='cannon')body+=button('beam','초고출력 빔',u.moved?'이동 후 사용 불가':'직선 관통 · 아군도 피격',u.moved);
   }else body='<p>대상을 다시 선택하세요.</p>';
@@ -58,11 +58,13 @@ export function renderContext(s,ui){
  }
  const html=`<div class="context-heading"><strong>${esc(title)}</strong></div><div class="context-body">${body}</div>${footer?`<div class="context-footer">${footer}</div>`:''}`;
  const focused=host.contains(document.activeElement)?document.activeElement?.outerHTML:null;
- if(host.innerHTML!==html){
-  host.innerHTML=html;
-  if(focused){const candidate=[...host.querySelectorAll('button')].find(b=>b.outerHTML===focused);candidate?.focus({preventScroll:true});}
+ if(renderedHTML.get(host)!==html){
+  ui.menuRendering=true;renderedHTML.set(host,html);
+  try{host.innerHTML=html;
+   if(focused){const candidate=[...host.querySelectorAll('button')].find(b=>b.outerHTML===focused);candidate?.focus({preventScroll:true});}
+  }finally{ui.menuRendering=false;}
  }
- host.hidden=false;positionContext(s,ui);
+ host.hidden=false;if(!ui.weaponHover||host.dataset.viewport!==`${innerWidth},${innerHeight}`)positionContext(s,ui);
 }
 
 export function positionContext(s,ui){
@@ -83,4 +85,5 @@ export function positionContext(s,ui){
  const placed=placeMenu({viewport:{width:innerWidth,height:innerHeight},width:bounds.width,height:bounds.height,anchor:{x,y},protectedRects:primary,softRects:soft,corridors,preferredRect:{x:r.left,y:r.top,width:r.width,height:r.height}});
  host.style.left=`${placed.x}px`;host.style.top=`${placed.y}px`;
  host.dataset.anchor=`${cell.x},${cell.y}`;
+ host.dataset.viewport=`${innerWidth},${innerHeight}`;
 }
