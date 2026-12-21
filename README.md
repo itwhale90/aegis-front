@@ -75,3 +75,10 @@ M으로 미니맵에 초점을 옮긴 뒤 방향키로 이동, Enter/Space로 �
 
 광역 전장 검증은 기존 회귀 외에 `node tests/browser-wide.mjs`를 실행합니다. 새 맵의 장시간 밸런스와 실제 모바일 기기는 추가 확인이 필요합니다.
 휠·드래그 검증은 `node tests/browser-gestures.mjs`입니다. 기존 카메라 저장도 같은 위치로 읽으며 전투 저장 형식 4는 유지합니다.
+# 공개 플레이와 미니맵 드래그
+
+- 플레이: https://itwhale90.github.io/aegis-front/
+- 소스: https://github.com/itwhale90/aegis-front
+- 미니맵을 클릭하거나 누른 채 드래그하면 해당 위치로 카메라가 이동하며 흰 화면 영역이 실시간으로 따라온다. 미니맵 밖에서 놓아도 이동·공격 명령은 실행되지 않는다.
+- Esc는 드래그만 끝낸다. 기존 선택·공격 대상과 저장 형식은 유지한다. 로컬과 공개 사이트의 저장은 브라우저 출처별로 분리된다.
+- GitHub Pages는 main 브랜치 루트의 정적 파일을 제공한다. `.nojekyll`로 원본 ES 모듈과 CSS를 그대로 사용한다.

@@ -34,8 +34,22 @@ export function renderMinimap(s,ui){
  host.innerHTML=`<rect width="100%" height="100%" fill="#0b1720"/><g pointer-events="none">${terrain}${objective}${units}<rect id="minimap-view" fill="#ffffff0b" stroke="#f4fbff" stroke-width="1.4" vector-effect="non-scaling-stroke"/></g>`;
  updateMinimapView(s,ui.cellSize);
 }
-export function installMinimap({getState,getCellSize,onNavigate}){
+export function installMinimap({getState,getCellSize,onNavigate,onStart=()=>{},onEnd=()=>{}}){
  const host=document.getElementById('minimap'),v=document.getElementById('map-viewport');
+ let active=null,suppressUntil=0;
+ const navigate=event=>onNavigate(minimapPoint({x:event.clientX,y:event.clientY},host.getBoundingClientRect(),mapOf(getState())));
+ const finish=event=>{if(active===null||(event?.pointerId!==undefined&&event.pointerId!==active))return;const id=active;active=null;suppressUntil=performance.now()+800;if(host.hasPointerCapture(id))host.releasePointerCapture(id);onEnd();};
+ document.addEventListener('pointerdown',()=>{suppressUntil=0;},true);
+ document.addEventListener('click',event=>{if(active!==null||performance.now()<suppressUntil){event.preventDefault();event.stopImmediatePropagation();suppressUntil=0;}},true);
+ host.addEventListener('pointerdown',event=>{
+  if(!event.isPrimary||event.button!==0||active!==null)return;
+  event.preventDefault();event.stopPropagation();active=event.pointerId;host.setPointerCapture(active);host.focus({preventScroll:true});onStart();navigate(event);
+ });
+ host.addEventListener('pointermove',event=>{if(event.pointerId!==active)return;if(event.pointerType==='mouse'&&!(event.buttons&1)){finish(event);return;}event.preventDefault();event.stopPropagation();navigate(event);});
+ host.addEventListener('pointerup',event=>{if(event.pointerId!==active)return;event.preventDefault();event.stopPropagation();navigate(event);finish();});
+ host.addEventListener('pointercancel',finish);host.addEventListener('lostpointercapture',finish);window.addEventListener('blur',finish);
+ host.addEventListener('dragstart',event=>event.preventDefault());
+ document.addEventListener('keydown',event=>{if(active!==null&&event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();finish();}},true);
  host.addEventListener('click',event=>{
   event.preventDefault();event.stopPropagation();
   if(!event.detail){const s=getState();onNavigate({x:s.objective.x+.5,y:s.objective.y+.5});return;}

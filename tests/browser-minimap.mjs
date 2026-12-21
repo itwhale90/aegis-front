@@ -10,7 +10,7 @@ const cell=(x,y)=>page.locator(`.cell[data-x="${x}"][data-y="${y}"]`),mini=page.
 const settle=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
 const center=()=>page.evaluate(()=>{const v=document.getElementById('map-viewport'),s=JSON.parse(localStorage.getItem('aegis-front:v1'));return {x:v.scrollLeft/s.draft.camera.cellSize,y:v.scrollTop/s.draft.camera.cellSize};});
 const closePoint=(actual,expected)=>{assert.ok(Math.abs(actual.x-expected.x)<.04,JSON.stringify({actual,expected}));assert.ok(Math.abs(actual.y-expected.y)<.04,JSON.stringify({actual,expected}));};
-const clickMini=async(x,y)=>{await mini.evaluate(e=>e.addEventListener('click',event=>{const r=e.getBoundingClientRect();window.miniClickPoint={x:(event.clientX-r.left)/r.width*e.viewBox.baseVal.width/10,y:(event.clientY-r.top)/r.height*e.viewBox.baseVal.height/10};},{once:true,capture:true}));const r=await mini.boundingBox();await page.mouse.click(r.x+r.width*x,r.y+r.height*y);await settle();return page.evaluate(()=>window.miniClickPoint);};
+const clickMini=async(x,y)=>{await mini.evaluate(e=>e.addEventListener('pointerdown',event=>{const r=e.getBoundingClientRect();window.miniClickPoint={x:(event.clientX-r.left)/r.width*e.viewBox.baseVal.width/10,y:(event.clientY-r.top)/r.height*e.viewBox.baseVal.height/10};},{once:true,capture:true}));const r=await mini.boundingBox();await page.mouse.click(r.x+r.width*x,r.y+r.height*y);await settle();return page.evaluate(()=>window.miniClickPoint);};
 const checkFrame=async()=>{
  const result=await page.evaluate(()=>{
   const v=document.getElementById('map-viewport'),vr=v.getBoundingClientRect(),b=document.getElementById('board').getBoundingClientRect(),f=document.getElementById('minimap-view'),svg=document.getElementById('minimap').viewBox.baseVal;
@@ -27,6 +27,14 @@ try{
  await page.reload();await idle();await settle();closePoint(await center(),clicked);await checkFrame();
  await page.keyboard.press('m');assert.equal(await mini.evaluate(e=>e===document.activeElement),true);await page.keyboard.press('Home');closePoint(await center(),{x:3.5,y:7.5});await page.keyboard.press('ArrowRight');closePoint(await center(),{x:4.5,y:7.5});await page.keyboard.press('Enter');closePoint(await center(),{x:18.5,y:7.5});assert.equal(battle(await state()),raw);
  console.log('PASS allies/enemies/objective and viewport, minimap click/keyboard moves only camera, offscreen selection remains unchanged and reload preserves view');
+
+ const dragRect=await mini.boundingBox();await page.mouse.move(dragRect.x+15,dragRect.y+15);await page.mouse.down();
+ for(const [x,y] of [[.35,.3],[.7,.6],[.9,.85]]){await page.mouse.move(dragRect.x+dragRect.width*x,dragRect.y+dragRect.height*y,{steps:4});await settle();const c=await center();assert.ok(Math.abs(c.x-20*x)<.2);assert.ok(Math.abs(c.y-15*y)<.2);await checkFrame();assert.equal(battle(await state()),raw);}
+ await page.screenshot({path:'test-output/minimap-drag.png',fullPage:true});
+ const field=await page.locator('#map-viewport').boundingBox();await page.mouse.move(field.x+field.width/2,field.y+field.height/2,{steps:5});await page.mouse.up();await settle();assert.equal(battle(await state()),raw);assert.equal(await page.locator('#context-menu').isHidden(),true);
+ await clickMini(.5,.5);await page.mouse.move(dragRect.x+30,dragRect.y+25);await page.mouse.down();await page.keyboard.press('Escape');const escaped=await center();await page.mouse.move(dragRect.x+100,dragRect.y+70);await page.mouse.up();await settle();closePoint(await center(),escaped);assert.equal(battle(await state()),raw);
+ await page.mouse.move(dragRect.x+40,dragRect.y+40);await page.mouse.down();await mini.dispatchEvent('pointercancel',{pointerId:1});await page.mouse.up();await clickMini(.5,.5);assert.equal(battle(await state()),raw);
+ console.log('PASS continuous held drag updates camera/frame before release, outside release cannot command units, Escape/cancel and fresh click recover');
 
  await page.keyboard.press('Home');await cell(6,7).click();await idle();assert.equal(await mini.locator('[data-mini-unit="a1"] .mini-ally').getAttribute('cx'),'65');
  const v=await page.locator('#map-viewport').boundingBox(),p={x:v.x+v.width/2,y:v.y+v.height/2};await page.mouse.move(p.x,p.y);await page.mouse.wheel(0,-120);await page.waitForTimeout(80);await checkFrame();

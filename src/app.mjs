@@ -277,8 +277,8 @@ function zoomTo(size,anchor=null){
 installMapGestures({viewport:$('map-viewport'),canPan:event=>{const p=boardPoint(event);return !validPoint(p)||!at(ui.displayState||s,p.x,p.y);},
  onStart:()=>{cancelAnimationFrame(hoverFrame);ui.pointerHeld=true;ui.hover=null;draw();},
  onEnd:()=>{ui.pointerHeld=false;persist();},onZoom:(factor,anchor)=>zoomTo(ui.cellSize*factor,anchor)});
-installMinimap({getState:()=>s,getCellSize:()=>ui.cellSize,onNavigate:point=>{
- ui.cameraEpoch++;cancelAnimationFrame(hoverFrame);ui.hover=null;draw();
+installMinimap({getState:()=>s,getCellSize:()=>ui.cellSize,onStart:()=>{ui.pointerHeld=true;cancelAnimationFrame(hoverFrame);ui.hover=null;draw();},onEnd:()=>{ui.pointerHeld=false;persist();},onNavigate:point=>{
+ ui.cameraEpoch++;cancelAnimationFrame(hoverFrame);if(ui.hover!==null){ui.hover=null;draw();}
  const v=$('map-viewport');v.scrollLeft=point.x*ui.cellSize;v.scrollTop=point.y*ui.cellSize;
  const r=v.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)v.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
  updateMinimapView(s,ui.cellSize);persist();
