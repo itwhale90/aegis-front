@@ -124,7 +124,6 @@ main{max-width:1800px;padding:12px 18px}.battle-shell{min-width:0}header{padding
 /* The hull floats above its tile shadow without moving its name or HP. */
 #board .hover-air{animation:mech-hover 1.36s ease-in-out infinite}
 #board .hover-air .idle-flame{animation:boost-flicker .22s steps(2,end) infinite alternate}
-body[data-busy=true] #board .hover-air{animation:none}
 @keyframes mech-hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 @keyframes boost-flicker{from{opacity:.48}to{opacity:.86}}
 @media(prefers-reduced-motion:reduce){#board .hover-air,#board .hover-air .idle-flame{animation:none}}

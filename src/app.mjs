@@ -18,7 +18,7 @@ s.layout='dock';
 const d=s.draft;
 const validPoint=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<mapOf(s).width&&p.y<mapOf(s).height;
 const ui={dir:DIRS[d?.dir]?d.dir:s.units[s.selected]?.facing||'E',target:validPoint(d?.target)?d.target:null,aimLocked:!!d?.aimLocked,
- hover:null,busy:false,inspect:null,focus:{x:s.units[s.selected]?.x??2,y:s.units[s.selected]?.y??4},message:'',hiddenUnit:null,displayState:null,attackFacing:null,
+ hover:null,busy:false,inspect:null,focus:{x:s.units[s.selected]?.x??2,y:s.units[s.selected]?.y??4},message:'',hiddenUnit:null,displayState:null,attackFacing:null,hitHealth:{},
  menu:validPoint(d?.menu?.cell)&&['enemy','self','action'].includes(d.menu.kind)?d.menu:null,
  weaponHover:null,selectionEpoch:0,cameraEpoch:0,replayEpoch:0,replaySelection:null,lastActionAt:-Infinity,
  cellSize:Number.isFinite(d?.camera?.cellSize)?Math.max(16,Math.min(88,d.camera.cellSize)):innerWidth<640?48:56};
@@ -50,6 +50,7 @@ async function present(result,before){
  try{
   const frames=result.frames||[{before,state:s,events:result.events}];
   for(const frame of frames){
+   ui.hitHealth={};
    ui.displayState=frame.before;
    for(const event of frame.events){
     const attacker=frame.before.units[event.id];
@@ -58,11 +59,11 @@ async function present(result,before){
     const direction=attack?(dx?spriteSide(attacker,dx):restingSpriteSide(attacker,Object.values(frame.before.units))):null;
     ui.attackFacing=direction?{id:event.id,direction}:null;
     ui.animLabel=LABELS[event.kind];ui.hiddenUnit=['move','jump'].includes(event.kind)?event.id:null;draw();
-    await playEffect(event,frame.before);
+    await playEffect(event,frame.before,{onHealth:(id,after)=>{ui.hitHealth[id]=after;}});
    }
    ui.hiddenUnit=null;ui.attackFacing=null;ui.displayState=frame.state;draw();
   }
- }finally{ui.hiddenUnit=null;ui.attackFacing=null;ui.displayState=null;ui.replaySelection=null;ui.busy=false;draw();if(automatic&&ui.selectionEpoch===epoch&&ui.cameraEpoch===cameraEpoch)focusIfOutside(s.selected);}
+ }finally{ui.hitHealth={};ui.hiddenUnit=null;ui.attackFacing=null;ui.displayState=null;ui.replaySelection=null;ui.busy=false;draw();if(automatic&&ui.selectionEpoch===epoch&&ui.cameraEpoch===cameraEpoch)focusIfOutside(s.selected);}
  return true;
 }
 async function moveTo(x,y){

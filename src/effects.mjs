@@ -3,36 +3,40 @@ import {boosterPlume,boosterSpecs,hoverShadow} from './boost.mjs';
 import {DIRS,mapOf} from './data.mjs';
 import {pixelEffect} from './pixel-fx.mjs';
 import {pathSpriteSides} from './rules.mjs';
+import {createHitFeedback,hitResponse} from './hit-feedback.mjs';
 const NS='http://www.w3.org/2000/svg';
 const xy=p=>({x:p.x*80+40,y:p.y*80+37});
 const el=(tag,attrs={})=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const animate=async(node,frames,duration,easing='ease-out',delay=0)=>{try{await node.animate(frames,{duration,delay,fill:'both',easing}).finished;}catch{/* tab close or explicit cancellation only affects presentation */}};
 export const LABELS={move:'이동 경로 재생',jump:'도약 → 착지',melee:'접근 → 베기 → 명중',bash:'방패 밀치기',shot:'발사 → 명중',beam:'주포 충전 → 관통 / 차단',shield:'방어',wait:'대기'};
 
-function pushTarget(actors,event){
+function pushTarget(actors,event,hold=0){
  const target=actors.querySelector(`[data-unit="${event.targetId}"]`);
  if(!target)return;
  const from=xy(event.to),to=xy(event.pushTo);
  return animate(target,[
   {transform:`translate(${from.x}px,${from.y}px)`},
+  {transform:`translate(${from.x}px,${from.y}px)`,offset:hold/235},
   {transform:`translate(${to.x}px,${to.y}px)`}
  ],235,'cubic-bezier(.18,.77,.32,1)');
 }
 
 export async function playEffect(event,before,{
- host=document.getElementById('fx'),actors=document,viewBox,allowMotion=false
+ host=document.getElementById('fx'),actors=document,viewBox,allowMotion=false,feedback=true,onHealth=()=>{}
 }={}){
  host.replaceChildren();host.dataset.kind=event.kind;
  if(!allowMotion&&matchMedia('(prefers-reduced-motion: reduce)').matches){delete host.dataset.kind;return;}
  const map=mapOf(before);
  const svg=el('svg',{viewBox:viewBox||`0 0 ${map.width*80} ${map.height*80}`,'aria-hidden':'true'});
  host.append(svg);
+ const response=feedback?createHitFeedback({before,actors,svg,kind:event.kind,onHealth}):null;
  const from=event.from&&xy(event.from),to=event.to&&xy(event.to);
  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const impact=async(position,damage,angle,name='hit-spark',blocked=false,contact,caption)=>{
   const point=xy(position),target=Object.values(before.units).find(unit=>unit.x===position.x&&unit.y===position.y&&unit.hp>0);
-  const shielded=blocked||target?.shieldHp>0;
+  const shielded=blocked||(target&&response?response.healthOf(target.id):target)?.shieldHp>0;
   const clip=shielded?'shield-block':name;
+  const reaction=target&&response?.hit(target.id,damage,angle,{blocked});
   const effect=pixelEffect(svg,clip,contact||point,{
    angle:shielded?0:angle,stretch:shielded&&Math.cos(angle*Math.PI/180)>0?-1:1,
    scale:shielded?.9:.65,duration:290
@@ -43,10 +47,10 @@ export async function playEffect(event,before,{
   text.textContent=caption||(blocked?`◆ −${damage}`:`−${damage}`);
   if(caption)text.dataset.impact='collision';
   svg.append(text);
-  await Promise.all([effect,animate(text,[{opacity:1,transform:'translateY(0px)'},{opacity:0,transform:'translateY(-14px)'}],245)]);
+  await Promise.all([reaction,effect,animate(text,[{opacity:1,transform:'translateY(0px)'},{opacity:0,transform:'translateY(-14px)'}],245)]);
   text.remove();
  };
- if(event.kind==='move'||event.kind==='jump'){
+ try{if(event.kind==='move'||event.kind==='jump'){
   const path=event.path?.length>1?event.path:[event.from,event.to];
   const unit=before.units[event.id],jumping=event.kind==='jump';
   const sides=pathSpriteSides(unit,Object.values(before.units),path);
@@ -121,18 +125,16 @@ export async function playEffect(event,before,{
     const collision=event.collision;
     const bump=collision&&(async()=>{
      await pause(85);
-     const target=actors.querySelector(`[data-unit="${event.targetId}"] .unit-shape`);
      const blocker=before.units[collision.targetId];
      const contact={x:(end.x+xy(collision).x)/2,y:(end.y+xy(collision).y)/2};
      await Promise.all([
       impact(event.to,collision.damage,angle,'blunt-hit',false,contact,`충돌 −${collision.damage}`),
-      blocker&&impact(blocker,collision.damage,angle,'hit-spark',false,undefined,`충돌 −${collision.damage}`),
-      target&&animate(target,[{transform:vector(0)},{transform:vector(9),offset:.3},{transform:vector(-3),offset:.55},{transform:vector(0)}],235)
+      blocker&&impact(blocker,collision.damage,angle,'hit-spark',false,undefined,`충돌 −${collision.damage}`)
      ]);
     })();
     await Promise.all([
      cut,bump,impact(event.to,event.damage-(collision?.damage||0),angle,bashing?'blunt-hit':'hit-spark'),
-     event.pushTo&&pushTarget(actors,event),
+     event.pushTo&&pushTarget(actors,event,feedback?hitResponse(before.units[event.targetId],event.damage,{kind:event.kind}).hold:0),
      actor&&animate(actor,[{transform:vector(reach)},{transform:vector(reach),offset:.23},{transform:vector(0)}],290)
     ]);
    }else{
@@ -162,7 +164,7 @@ export async function playEffect(event,before,{
       ],Math.min(165,55+distance*.22),'linear');
       carrier.remove();
       await Promise.all([flash,recoil,lastRound?impact(event.to,event.damage,angle,'bullet-impact'):
-       pixelEffect(svg,'hit-spark',aim,{angle,scale:.42,duration:135,end:7})]);
+       Promise.all([response?.hit(event.targetId,0,angle,{emphasize:false}),pixelEffect(svg,'hit-spark',aim,{angle,scale:.42,duration:135,end:7})])]);
      }));
     }else{
      host.dataset.stage='charge';
@@ -198,5 +200,5 @@ export async function playEffect(event,before,{
   const unit=before.units[event.id],p=xy(event.to);
   await pixelEffect(svg,'shield-block',p,{angle:0,stretch:unit.facing==='W'?-1:1,scale:.92,duration:360});
  }
- host.replaceChildren();delete host.dataset.kind;delete host.dataset.stage;
+ }finally{response?.dispose();host.replaceChildren();delete host.dataset.kind;delete host.dataset.stage;}
 }

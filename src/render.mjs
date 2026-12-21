@@ -92,7 +92,7 @@ export function render(s,ui){
  const origin=u&&s.pendingMove?.id===u.id?s.pendingMove.origin:null;
  if(origin)guides+=`<g transform="translate(${point(origin)})"><rect x="-30" y="-28" width="60" height="60" rx="6" fill="none" stroke="#9edecf" stroke-dasharray="4 4"/><text y="8" text-anchor="middle" fill="#9edecf" font-size="13">출발</text></g>`;
  const units=livingUnits.map(v=>{
-  const c=CLASSES[v.type],selected=v.id===s.selected;
+  const c=CLASSES[v.type],selected=v.id===s.selected,healthUnit={...v,...ui.hitHealth?.[v.id]};
   const hit=beam?.hits.find(h=>h.id===v.id)||(p.hit?.id===v.id?p.hit:collision?.targetId===v.id?{damage:collision.damage}:null);
   const targetable=control&&!u.acted&&v.team==='enemy'&&shot(s,u.id,v.id);
   const label=size<34?{shield:'방',scout:'기',line:'전',cannon:'포'}[v.type]:short?{shield:'방패',scout:'기동',line:'전열',cannon:'포격'}[v.type]:c.name;
@@ -104,9 +104,9 @@ export function render(s,ui){
    ${risk?.beams.some(t=>t.sourceId===v.id&&t.relevant)?'<g class="threat-source beam-source"><path d="M-32,-23 L-22,-13 L-32,-3 L-42,-13 Z" fill="#ef92ee"/></g>':''}
    ${hoverSprite(v,livingUnits,selected?p.target:null,ui.attackFacing?.id===v.id?ui.attackFacing.direction:selected&&beam?p.dir:null)}${shieldArc(selected&&p.shield?{...v,shield:{dir:p.dir,charge:2}}:v)}
    ${v.team==='ally'&&v.acted?'<g class="spent-mark" transform="translate(26,-14)"><circle/><text text-anchor="middle" dominant-baseline="central">✓</text></g>':''}
-   <g transform="translate(0,31)" role="img" aria-label="${healthLabel(v)}${damage?` · 예상 ${healthLabel({...v,...healthAfterDamage(v,damage)})}`:''}">${healthMeter(v,damage)}</g>
+   <g transform="translate(0,31)" role="img" aria-label="${healthLabel(healthUnit)}${damage?` · 예상 ${healthLabel({...healthUnit,...healthAfterDamage(healthUnit,damage)})}`:''}">${healthMeter(healthUnit,damage)}</g>
    <text class="unit-label ${v.team==='enemy'?'enemy-label':''}" x="0" y="${v.type==='shield'?-37:-32}" text-anchor="middle">${v.type==='cannon'&&size>=34?`포격 ${beamDamage(v)}`:label}${v.team==='enemy'&&size>=34?' ▾':''}</text>
-   <text aria-hidden="true" class="hp-label" x="32" y="35">${v.hp}</text>
+   <text aria-hidden="true" class="hp-label" x="32" y="35">${healthUnit.hp}</text>
    ${hit?`<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label ${v.team==='ally'&&damage?'friendly-warning':''}" x="0" text-anchor="middle">${hit.blocked?`−${damage} ◆`:`${v.team==='ally'?'⚠ ':''}−${damage}`}</text></g>`:''}
    ${p.shield?.protectedIds.includes(v.id)?'<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label" x="0" text-anchor="middle" fill="#97ffe2">◆ 보호</text></g>':''}
    </g>`;

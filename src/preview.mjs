@@ -8,13 +8,13 @@ const grid=document.getElementById('walk-grid');
 const toggle=document.getElementById('preview-toggle');
 const viewBox='0 -24 400 140';
 const actions={
- shield:[['bash','방패 밀치기 재생'],['block','쉴드 차단 재생']],
- scout:[['melee','근접 베기 재생']],
- line:[['shot','3연사 재생']],
- cannon:[['beam','빔 포격 재생']]
+ shield:[['bash','방패 밀치기 재생'],['block','차단 재생'],['break','쉴드 파손 재생'],['defeat','격파 재생']],
+ scout:[['melee','근접 베기 재생'],['defeat','격파 재생']],
+ line:[['shot','3연사 재생'],['defeat','격파 재생']],
+ cannon:[['beam','빔 포격 재생'],['defeat','격파 재생']]
 };
 const cards=[];
-let mode='boost',paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let mode='boost',paused=matchMedia('(prefers-reduced-motion: reduce)').matches,feedback=true;
 preloadPixelFx();
 
 const unitAt=(id,type,team,x)=>({
@@ -23,13 +23,16 @@ const unitAt=(id,type,team,x)=>({
 });
 
 function fixture(type,kind){
- const from={x:1,y:0},to={x:['melee','bash'].includes(kind)?2:3,y:0};
- const block=kind==='block';
+ const block=kind==='block'||kind==='break';
+ const attack=block?'beam':kind==='defeat'?(CLASSES[type].attackKind||(type==='cannon'?'beam':'shot')):kind;
+ const from={x:1,y:0},to={x:['melee','bash'].includes(attack)?2:3,y:0};
  const source=unitAt('source',block?'cannon':type,block?'enemy':'ally',from.x);
  const target=unitAt('target',block?'shield':type==='line'?'scout':'line',block?'ally':'enemy',to.x);
- const damage=block?2:kind==='beam'?3:CLASSES[type].damage;
- const event={id:source.id,targetId:target.id,kind:block?'beam':kind,from,to,damage};
- if(kind==='bash')event.pushTo={x:to.x+1,y:to.y};
+ if(kind==='break')target.shieldHp=1;
+ if(kind==='defeat')target.hp=1;
+ const damage=kind==='block'?1:block?2:attack==='beam'?3:CLASSES[type].damage;
+ const event={id:source.id,targetId:target.id,kind:attack,from,to,damage};
+ if(attack==='bash'&&kind!=='defeat')event.pushTo={x:to.x+1,y:to.y};
  if(event.kind==='beam')Object.assign(event,{
   dir:'E',cells:Array.from({length:(block?to.x:4)-from.x},(_,i)=>({x:from.x+i+1,y:0})),
   hits:[{id:target.id,damage,blocked:block}],stop:block?{...to,id:target.id,kind:'shield'}:null
@@ -151,7 +154,7 @@ async function replay(card,kind){
  card.status.textContent=actions[card.type].find(([id])=>id===kind)[1];
  try{
   await playEffect(event,{mapId:'legacy',units:{source,target}},{
-   host:card.effects,actors:card.actors,viewBox,allowMotion:true
+   host:card.effects,actors:card.actors,viewBox,allowMotion:true,feedback
   });
   await new Promise(resolve=>setTimeout(resolve,480));
  }finally{
@@ -201,5 +204,6 @@ function updatePause(){
 }
 document.getElementById('boost-mode').addEventListener('click',()=>selectMode('boost'));
 document.getElementById('walk-mode').addEventListener('click',()=>selectMode('walk'));
+document.getElementById('hit-feedback').addEventListener('click',event=>{feedback=!feedback;event.currentTarget.setAttribute('aria-pressed',String(feedback));event.currentTarget.textContent=`피격 반응: ${feedback?'개선':'기존'}`;});
 toggle.addEventListener('click',()=>{paused=!paused;updatePause();});
 updatePause();
