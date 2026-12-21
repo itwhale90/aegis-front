@@ -1,0 +1,23 @@
+import {DIRS} from './data.mjs';
+import {alive,reachable,shot,distance,apply,traceBeam,startSide,outcome} from './rules.mjs';
+export function intention(s,u){
+ if(u.type!=='cannon')return null;
+ // 포격기는 서쪽 고정 사선: 예고한 공격은 표적 이동에 따라 바꾸지 않는다.
+ return {dir:'W',...traceBeam(s,u.id,'W')};
+}
+export function enemyTurn(s){
+ let n=startSide(s,'enemy');const events=[];
+ const perform=cmd=>{const r=apply(n,cmd,true);n=r.state;events.push(...r.events);};
+ for(const id of alive(n).filter(u=>u.team==='enemy').map(u=>u.id)){
+  if(n.outcome)break;let u=n.units[id];if(u.type==='cannon'){perform({id,type:'beam',dir:'W'});continue;}
+  let foes=alive(n).filter(v=>v.team==='ally').sort((a,b)=>distance(u,a)-distance(u,b));if(!foes.length)break;
+  if(u.type==='shield'){perform({id,type:'shield',dir:'W'});continue;}
+  if(!foes.some(t=>shot(n,id,t.id))){const positions=reachable(n,id).sort((a,b)=>distance(a,foes[0])-distance(b,foes[0])||a.y-b.y||a.x-b.x);if(positions[0])perform({id,type:'move',...positions[0]});}
+  foes=alive(n).filter(v=>v.team==='ally');const target=foes.filter(t=>shot(n,id,t.id)).sort((a,b)=>a.hp-b.hp)[0];
+  perform(target?{id,type:'attack',target:target.id}:{id,type:'wait'});
+ }
+ for(const u of alive(n).filter(u=>u.team==='enemy'))u.slow=0;
+ n.turn++;n=startSide(n,'ally');for(const u of alive(n).filter(u=>u.team==='ally'))u.slow=0;
+ // 아군 견제에 걸린 적은 해당 적 턴까지, 적 견제는 다음 아군 이동까지 적용.
+ n.outcome=outcome(n);n.log=[`TURN ${n.turn} · 아군 행동`,...n.log].slice(0,30);return {state:n,events};
+}

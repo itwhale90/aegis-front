@@ -1,0 +1,5 @@
+import {initial,CLASSES,W,H,DIRS} from './data.mjs';
+export const SAVE_KEY='aegis-front:v1';
+export function valid(s){return s?.version===1&&s.phase==='player'&&Number.isInteger(s.turn)&&s.turn>0&&s.units&&Object.keys(s.units).length===9&&Object.entries(s.units).every(([id,u])=>id===u.id&&CLASSES[u.type]&&['ally','enemy'].includes(u.team)&&Number.isFinite(u.hp)&&u.hp>=0&&u.hp<=CLASSES[u.type].hp&&Number.isInteger(u.x)&&Number.isInteger(u.y)&&u.x>=0&&u.x<W&&u.y>=0&&u.y<H&&(!u.shield||(DIRS[u.shield.dir]&&u.shield.charge>0&&u.shield.charge<=2)))&&Array.isArray(s.log)&&s.objective?.x===10&&s.objective?.y===4;}
+export function load(storage){try{const raw=storage.getItem(SAVE_KEY);if(!raw)return {state:initial()};const s=JSON.parse(raw);if(!valid(s))return {state:initial(),warning:'저장 형식이 맞지 않습니다. 기존 저장은 덮어쓰지 않습니다.'};return {state:{...s,mode:['move','attack','jump','suppress','beam','shield','wait'].includes(s.mode)?s.mode:'move'}};}catch{return {state:initial(),warning:'저장 데이터를 읽지 못했습니다. 기존 저장은 덮어쓰지 않습니다.'};}}
+export function save(storage,s,draft){try{storage.setItem(SAVE_KEY,JSON.stringify(draft?{...s,draft}:s));return true;}catch{return false;}}
