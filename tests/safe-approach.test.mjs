@@ -19,7 +19,7 @@ test('현재 칸에서 사격 가능해도 고정 빔을 피하는 칸을 우선
  assert.ok(shot(n,'a3','e3'));assert.equal(n.units.e3.hp,s.units.e3.hp);assert.equal(JSON.stringify(s),raw);
 });
 test('고정 빔이 같으면 더 멀어도 공격 가능한 적 수가 적은 칸을 택한다',()=>{
- const s=fixture('count'),p=approachPlan(s,'a3','e3');assert.equal(p.possibleCount,1);assert.equal(p.d,4);
+ const s=fixture('count'),p=approachPlan(s,'a3','e3');assert.equal(p.possibleCount,1);assert.equal(p.d,3);
  assert.equal(threatAt(s,'a3',{x:6,y:4}).possibleCount,2);
 });
 test('위험이 같으면 현재 칸을 유지하고 동률 접근은 최단 실제 경로를 택한다',()=>{

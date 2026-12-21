@@ -33,11 +33,11 @@ export function threatAt(s,id,to,type='move'){
  });
  const ordinary=[];
  for(const enemy of alive(view).filter(u=>u.team==='enemy'&&!intention(view,u))){
-  const positions=[{x:enemy.x,y:enemy.y,d:0,path:[{x:enemy.x,y:enemy.y}]},...reachable(view,enemy.id)];
+  const positions=[{x:enemy.x,y:enemy.y,d:0,path:[{x:enemy.x,y:enemy.y}]},...reachable(view,enemy.id),...reachable(view,enemy.id,true).map(p=>({...p,jump:true}))];
   const options=[];
   for(const p of positions){
    const board={...view,units:{...view.units,[enemy.id]:{...enemy,x:p.x,y:p.y}}};
-   const hit=shot(board,enemy.id,id);if(hit)options.push({origin:{x:p.x,y:p.y},path:p.path,d:p.d,damage:hit.damage});
+   const hit=shot(board,enemy.id,id);if(hit)options.push({origin:{x:p.x,y:p.y},path:p.path||[{x:enemy.x,y:enemy.y},{x:p.x,y:p.y}],d:p.d??Math.abs(p.x-enemy.x)+Math.abs(p.y-enemy.y),moveType:p.jump?'jump':'move',damage:hit.damage});
   }
   if(!options.length)continue;
   options.sort((a,b)=>b.damage-a.damage||a.d-b.d||a.origin.y-b.origin.y||a.origin.x-b.origin.x);

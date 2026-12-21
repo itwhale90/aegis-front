@@ -14,7 +14,7 @@ try{
  assert.equal(await saved(),original);assert.ok(await page.locator('.possible-threat').count()>0);
  assert.equal(await page.locator('.committed-beam').getAttribute('stroke-dasharray'),null);
  assert.ok(await page.locator('.possible-threat').first().getAttribute('stroke-dasharray'));
- assert.match(await page.locator('#risk-status').innerText(),/고정 빔 1/);
+ assert.match(await page.locator('#risk-status').innerText(),/고정 빔 0 · 차단 1/);
  await page.screenshot({path:'test-output/threat-move-desktop.png',fullPage:true});
  await page.locator('.cell[data-x="1"][data-y="3"]').click();
  const before=await saved();await hover(8,2);
@@ -50,7 +50,7 @@ try{
   },kind);await page.reload();await idle();const raw=await saved();await hover(9,4);
   await page.locator('.risk-destination').waitFor();
   const x=Number(await destination.getAttribute('data-risk-x')),y=Number(await destination.getAttribute('data-risk-y'));
-  assert.deepEqual([x,y],kind==='beam'?[6,3]:[9,5]);assert.equal(await saved(),raw);
+  assert.deepEqual([x,y],kind==='beam'?[6,3]:[8,5]);assert.equal(await saved(),raw);
   await page.screenshot({path:`test-output/safe-approach-${kind}.png`,fullPage:true});
   await page.locator('.cell[data-x="9"][data-y="4"]').click();await idle();
   const moved=JSON.parse(await saved());assert.deepEqual([moved.units.a3.x,moved.units.a3.y],[x,y]);

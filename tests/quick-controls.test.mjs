@@ -12,9 +12,9 @@ test('대기 뒤 고정 부대 순서로 다음 기체를 선택하고 전멸·�
  assert.equal(automaticSelection(s,n),'a4');assert.equal(nextReady(n,'a4'),'a4');
  n.units.a4.acted=true;assert.equal(nextReady(n,'a1'),null);
 });
-test('임시 이동만으로 다음 기체로 넘어가지 않고 공격·도약 뒤에는 넘어간다',()=>{
+test('임시 이동만으로 다음 기체로 넘어가지 않고 공격 뒤에는 넘어가고 도약 뒤에는 유지한다',()=>{
  let s=initial();assert.equal(automaticSelection(s,apply(s,{id:'a1',type:'move',x:3,y:4}).state),null);
- s.selected='a2';assert.equal(automaticSelection(s,apply(s,{id:'a2',type:'jump',x:4,y:6}).state),'a3');
+ s.selected='a2';assert.equal(automaticSelection(s,apply(s,{id:'a2',type:'jump',x:4,y:6}).state),null);
  s.selected='a3';s.units.a3.x=4;s.units.a3.y=2;
  assert.equal(automaticSelection(s,apply(s,{id:'a3',type:'attack',target:'e2'}).state),'a4');
 });
@@ -52,7 +52,7 @@ test('빔 대상 방향은 직선과 실제 경로를 확인하고 아군 피격
  const s=initial();assert.equal(beamDirectionTo(s,'a4','e1'),'E');assert.equal(beamDirectionTo(s,'a4','e2'),null);
  const p=preview({...s,selected:'a4',mode:'attack'},{dir:'N',target:{x:10,y:4},weaponHover:'beam',aimLocked:false});
  assert.equal(p.dir,'E');assert.deepEqual(p.beam.hits,traceBeam(s,'a4','E').hits);assert.ok(p.beam.hits.some(h=>h.damage&&s.units[h.id].team==='ally'));
- s.units.a4.moved=true;assert.equal(beamDirectionTo(s,'a4','e1'),null);
+ s.units.a4.moved=true;assert.equal(beamDirectionTo(s,'a4','e1'),'E');
 });
 test('화면 가장자리에 완전히 보이는 기체는 이동시키지 않고 일부가 화면 밖인 경우만 초점을 이동한다',()=>{
  const viewport={width:546,height:836};

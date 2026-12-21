@@ -27,10 +27,10 @@ test('정지 사거리 밖 적도 이동 후 사격 가능하면 표시하고 �
  s.units.e3.slow=2;assert.equal(threatAt(s,'a3',{x:0,y:4}).possibleCount,0);
  s.units.e3.hp=0;assert.equal(threatAt(s,'a3',{x:0,y:4}).possibleCount,0);
 });
-test('고정 빔과 일반 가능 위협은 중복되지 않고 이동한 방패는 차단을 잃는다',()=>{
+test('고정 빔과 일반 가능 위협은 중복되지 않고 이동한 방패는 방향을 바꾸며 기본 차단을 유지한다',()=>{
  const s=initial();s.units.a1.shield={dir:'E',charge:2};
  const current=threatAt(s,'a4',{x:1,y:4});assert.equal(current.beamCount,0);assert.equal(current.blockedCount,1);
- const moving=threatAt(s,'a1',{x:3,y:4});assert.equal(moving.beamCount,1);assert.ok(!moving.ordinary.some(t=>t.sourceId==='e1'));
+ const moving=threatAt(s,'a1',{x:3,y:4});assert.equal(moving.beamCount,0);assert.equal(moving.blockedCount,1);assert.ok(!moving.ordinary.some(t=>t.sourceId==='e1'));
  assert.equal(announcedBeams(s)[0].dir,'W');assert.equal(threatAt(s,'a1',{x:5,y:3}),null);
 });
 test('자동 접근 호버와 실제 클릭은 같은 도착 칸을 사용하며 비활성일 때 접근하지 않는다',()=>{

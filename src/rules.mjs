@@ -4,8 +4,8 @@ export const at=(s,x,y)=>alive(s).find(u=>u.x===x&&u.y===y);
 export const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 export const inside=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 export function reachable(s,id,jump=false){
- const u=s.units[id];if(!u||u.hp<=0)return [];
- const limit=jump?3:Math.max(1,CLASSES[u.type].move-(u.slow||0));
+ const u=s.units[id];if(!u||u.hp<=0||jump&&(u.type!=='scout'||u.moved||u.acted))return [];
+ const limit=Math.max(1,(jump?3:CLASSES[u.type].move)-(u.slow||0));
  if(jump)return Array.from({length:W*H},(_,i)=>({x:i%W,y:Math.floor(i/W)})).filter(p=>distance(u,p)<=limit&&distance(u,p)>0&&terrain(p.x,p.y)!=='wreck'&&!at(s,p.x,p.y));
  const seen=new Set([key(u.x,u.y)]),queue=[{x:u.x,y:u.y,d:0,path:[{x:u.x,y:u.y}]}],out=[];
  for(let i=0;i<queue.length;i++){const p=queue[i];if(p.d>=limit)continue;for(const [dx,dy] of Object.values(DIRS)){const x=p.x+dx,y=p.y+dy,k=key(x,y);if(!inside(x,y)||seen.has(k)||terrain(x,y)==='wreck'||at(s,x,y))continue;seen.add(k);const n={x,y,d:p.d+1,path:[...p.path,{x,y}]};queue.push(n);out.push(n);}}
@@ -16,6 +16,8 @@ export function frontBlocks(u,source){
  const [dx,dy]=DIRS[u.shield.dir],vx=source.x-u.x,vy=source.y-u.y;
  return vx*dx+vy*dy>0&&Math.abs(dx?vx:vy)>=Math.abs(dx?vy:vx);
 }
+export const beamDamage=u=>u.moved||!u.charged?CLASSES[u.type].weakDamage:CLASSES[u.type].damage;
+export function faceToward(u,p){const dx=p.x-u.x,dy=p.y-u.y;if(dx||dy)u.facing=Math.abs(dx)>=Math.abs(dy)?dx>0?'E':'W':dy>0?'S':'N';if(u.shield)u.shield.dir=u.facing;}
 export function traceBeam(s,id,dir){
  const u=s.units[id],d=DIRS[dir];if(!u||!d)return {cells:[],hits:[],stop:null};
  const cells=[],hits=[];let stop=null;
@@ -23,7 +25,7 @@ export function traceBeam(s,id,dir){
   if(terrain(x,y)==='wreck'){stop={...p,kind:'wreck'};break;}
   const target=at(s,x,y);if(!target)continue;
   if(frontBlocks(target,u)){hits.push({id:target.id,damage:0,blocked:true});stop={...p,kind:'shield',id:target.id};break;}
-  hits.push({id:target.id,damage:CLASSES[u.type].damage,blocked:false});
+  hits.push({id:target.id,damage:beamDamage(u),blocked:false});
  }return {cells,hits,stop};
 }
 function lineClear(s,a,b){
@@ -35,13 +37,13 @@ export function inShotRange(s,u,target){
 }
 export function shot(s,id,targetId,suppress=false){
  const u=s.units[id],t=s.units[targetId];if(!u||!t||t.hp<=0||u.team===t.team||!inShotRange(s,u,t))return null;
- let damage=suppress?5:(CLASSES[u.type].shotDamage??CLASSES[u.type].damage);if(terrain(t.x,t.y)==='cover')damage-=2;if(frontBlocks(t,u))damage=Math.ceil(damage/2);
+ let damage=suppress?5:(CLASSES[u.type].shotDamage??CLASSES[u.type].damage);if(u.type!=='scout'&&terrain(t.x,t.y)==='cover')damage-=2;if(frontBlocks(t,u))damage=Math.ceil(damage/2);
  return {id:t.id,damage:Math.max(1,damage),slow:suppress?2:0};
 }
 export function canControl(s,u){return !s.outcome&&s.phase==='player'&&u?.team==='ally'&&u.hp>0;}
 export function outcome(s){
  if(!alive(s).some(u=>u.team==='ally'))return 'defeat';
- if(alive(s).some(u=>u.team==='ally'&&u.x===s.objective.x&&u.y===s.objective.y&&s.pendingMove?.id!==u.id))return 'victory';
+ if(alive(s).some(u=>u.team==='ally'&&u.x===s.objective.x&&u.y===s.objective.y&&s.pendingMove?.id!==u.id&&(u.travel!=='jump'||u.acted)))return 'victory';
  if(!alive(s).some(u=>u.team==='enemy'))return 'victory';
  if(s.turn>MAX_TURN)return 'defeat';return null;
 }
@@ -53,25 +55,25 @@ export function apply(s,cmd,enemy=false){
   const jump=cmd.type==='jump';
   const option=(jump?reachable(next,u.id,true):moveOptions(next,u.id)).find(p=>p.x===cmd.x&&p.y===cmd.y);
   if(u.acted||(jump&&u.type!=='scout')||!option||(u.x===cmd.x&&u.y===cmd.y))return {state:s,events:[]};
-  const origin=next.pendingMove?.id===u.id?next.pendingMove.origin:{x:u.x,y:u.y,shield:structuredClone(u.shield)};
+  const origin=next.pendingMove?.id===u.id?next.pendingMove.origin:{x:u.x,y:u.y,shield:structuredClone(u.shield),facing:u.facing,charged:u.charged};
   const path=jump?[{x:u.x,y:u.y},{x:cmd.x,y:cmd.y}]:movePath(s,u.id,cmd);
   events.push({kind:jump?'jump':'move',id:u.id,from:{x:u.x,y:u.y},to:{x:cmd.x,y:cmd.y},path});
-  u.x=cmd.x;u.y=cmd.y;u.moved=!(u.x===origin.x&&u.y===origin.y);u.shield=null;
-  if(jump){u.moved=true;u.acted=true;delete next.pendingMove;}
+  const last=path.at(-1),previous=path.at(-2);faceToward(u,{x:u.x+last.x-previous.x,y:u.y+last.y-previous.y});u.x=cmd.x;u.y=cmd.y;u.moved=!(u.x===origin.x&&u.y===origin.y);if(u.type==='cannon')u.charged=false;if(u.shield)u.shield.charge=Math.min(1,u.shield.charge);
+  if(jump){u.moved=true;u.travel='jump';delete next.pendingMove;}
   else if(u.moved)next.pendingMove={id:u.id,origin,path:option.path};
-  else {u.shield=origin.shield;delete next.pendingMove;}
+  else {Object.assign(u,origin);delete next.pendingMove;}
   message=`${u.name} ${jump?'도약':'이동 위치 변경'}`;
  }else{
   if(u.acted)return {state:s,events:[]};
   if(cmd.type==='shield'){
-   if(u.type!=='shield'||!DIRS[cmd.dir])return {state:s,events:[]};u.shield={dir:cmd.dir,charge:2};message=`${u.name} 방패 전개 · ${cmd.dir}`;events.push({kind:'shield',id:u.id,dir:cmd.dir,to:{x:u.x,y:u.y}});
+   if(u.type!=='shield'||!DIRS[cmd.dir])return {state:s,events:[]};u.facing=cmd.dir;u.shield={dir:cmd.dir,charge:2};message=`${u.name} 방패 강화 · ${cmd.dir}`;events.push({kind:'shield',id:u.id,dir:cmd.dir,to:{x:u.x,y:u.y}});
   }else if(cmd.type==='beam'){
-   if(u.type!=='cannon'||u.moved||!DIRS[cmd.dir])return {state:s,events:[]};
+   if(u.type!=='cannon'||!DIRS[cmd.dir])return {state:s,events:[]};u.facing=cmd.dir;
    const result=traceBeam(next,u.id,cmd.dir);events.push({kind:'beam',id:u.id,from:{x:u.x,y:u.y},...result});
    for(const h of result.hits){const t=next.units[h.id];if(h.blocked){t.shield.charge--;if(t.shield.charge===0)t.shield=null;}else t.hp=Math.max(0,t.hp-h.damage);}
-   message=`${u.name} 빔 발사 · ${result.hits.map(h=>`${next.units[h.id].name} ${h.blocked?'차단':`−${h.damage}`}`).join(' / ')||'피격 없음'}`;
+   u.charged=false;message=`${u.name} 빔 발사 · ${result.hits.map(h=>`${next.units[h.id].name} ${h.blocked?'차단':`−${h.damage}`}`).join(' / ')||'피격 없음'}`;
   }else if(cmd.type==='attack'||cmd.type==='suppress'){
-   if(cmd.type==='suppress'&&u.type!=='line')return {state:s,events:[]};const hit=shot(next,u.id,cmd.target,cmd.type==='suppress');if(!hit)return {state:s,events:[]};const t=next.units[hit.id];t.hp=Math.max(0,t.hp-hit.damage);t.slow=Math.max(t.slow,hit.slow);events.push({kind:'shot',id:u.id,suppress:cmd.type==='suppress',from:{x:u.x,y:u.y},to:{x:t.x,y:t.y},damage:hit.damage});message=`${u.name} → ${t.name} −${hit.damage}${hit.slow?' · 이동 −2':''}`;
+   if(cmd.type==='suppress'&&u.type!=='line')return {state:s,events:[]};const hit=shot(next,u.id,cmd.target,cmd.type==='suppress');if(!hit)return {state:s,events:[]};const t=next.units[hit.id];faceToward(u,t);t.hp=Math.max(0,t.hp-hit.damage);t.slow=Math.max(t.slow,hit.slow);events.push({kind:u.type==='scout'?'melee':'shot',id:u.id,suppress:cmd.type==='suppress',from:{x:u.x,y:u.y},to:{x:t.x,y:t.y},damage:hit.damage});message=`${u.name} → ${t.name} −${hit.damage}${hit.slow?' · 이동 −2':''}`;
   }else if(cmd.type==='wait'){message=`${u.name} 대기`;}else return {state:s,events:[]};
   u.acted=true;delete next.pendingMove;
  }
@@ -80,7 +82,7 @@ export function apply(s,cmd,enemy=false){
 export function startSide(s,team){
  const n=structuredClone(s);n.phase=team==='ally'?'player':'enemy';
  delete n.pendingMove;
- for(const u of alive(n).filter(u=>u.team===team)){u.moved=false;u.acted=false;u.shield=null;}
+ for(const u of alive(n).filter(u=>u.team===team)){if(u.type==='cannon')u.charged=!u.moved;u.moved=false;u.acted=false;delete u.travel;u.shield=u.type==='shield'?{dir:u.facing||(team==='ally'?'E':'W'),charge:1}:null;}
  n.revision++;return n;
 }
 

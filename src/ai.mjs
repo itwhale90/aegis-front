@@ -6,6 +6,7 @@ export function intention(s,u){
 }
 export function enemyTurn(s){
  const committed=structuredClone(s);delete committed.pendingMove;
+ for(const u of alive(committed))if(u.team==='ally'&&u.travel==='jump')u.acted=true;
  committed.outcome=outcome(committed);
  if(committed.outcome)return {state:committed,events:[],frames:[]};
  let n=startSide(committed,'enemy');const events=[],frames=[];
@@ -14,7 +15,7 @@ export function enemyTurn(s){
   if(n.outcome)break;let u=n.units[id];if(u.type==='cannon'){perform({id,type:'beam',dir:intention(n,u).dir});continue;}
   let foes=alive(n).filter(v=>v.team==='ally').sort((a,b)=>distance(u,a)-distance(u,b));if(!foes.length)break;
   if(u.type==='shield'){perform({id,type:'shield',dir:'W'});continue;}
-  if(!foes.some(t=>shot(n,id,t.id))){const positions=reachable(n,id).sort((a,b)=>distance(a,foes[0])-distance(b,foes[0])||a.y-b.y||a.x-b.x);if(positions[0])perform({id,type:'move',...positions[0]});}
+  if(!foes.some(t=>shot(n,id,t.id))){const positions=[...reachable(n,id).map(p=>({...p,travel:'move'})),...reachable(n,id,true).map(p=>({...p,travel:'jump'}))].sort((a,b)=>distance(a,foes[0])-distance(b,foes[0])||a.y-b.y||a.x-b.x);if(positions[0])perform({id,type:positions[0].travel,...positions[0]});}
   foes=alive(n).filter(v=>v.team==='ally');const target=foes.filter(t=>shot(n,id,t.id)).sort((a,b)=>a.hp-b.hp)[0];
   perform(target?{id,type:'attack',target:target.id}:{id,type:'wait'});
  }

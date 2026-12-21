@@ -1,5 +1,5 @@
 import {CLASSES} from './data.mjs';
-import {alive,shot,reachable,canControl} from './rules.mjs';
+import {alive,shot,reachable,canControl,beamDamage} from './rules.mjs';
 import {preview} from './planning.mjs';
 import {placeMenu} from './menu-layout.mjs';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -24,13 +24,13 @@ export function renderContext(s,ui){
   if(t){
    for(const mode of u.type==='line'?['attack','suppress']:['attack']){
     const h=shot(s,u.id,t.id,mode==='suppress');
-    body+=button(mode,mode==='suppress'?'견제 사격':'기본 사격',h?`피해 ${h.damage} · HP ${t.hp} → ${Math.max(0,t.hp-h.damage)}${h.slow?' · 이동 −2':''}`:'사거리 밖 또는 잔해에 막힘',!h);
+    body+=button(mode,mode==='suppress'?'견제 사격':u.type==='scout'?'근접 베기':'기본 사격',h?`피해 ${h.damage} · HP ${t.hp} → ${Math.max(0,t.hp-h.damage)}${h.slow?' · 이동 −2':''}`:'사거리 밖 또는 잔해에 막힘',!h);
    }
-   if(u.type==='cannon')body+=button('beam','초고출력 빔',u.moved?'이동 후 사용 불가':'직선 관통 · 아군도 피격',u.moved);
+   if(u.type==='cannon')body+=button('beam',beamDamage(u)===14?'고출력 빔':'기동 빔',`직선 관통 ${beamDamage(u)} · 아군도 피격`);
   }else body='<p>대상을 다시 선택하세요.</p>';
  }else if(self){
-  body=button('attack','기본 사격',`피해 ${CLASSES[u.type].shotDamage??CLASSES[u.type].damage}`);
-  body+=button(skillMode[u.type],CLASSES[u.type].skill,{shield:'정면 빔 차단',scout:'3칸 · 행동 종료',line:'피해 5 · 이동 −2',cannon:u.moved?'이동 후 사용 불가':'관통 · 피해 14'}[u.type],u.type==='cannon'&&u.moved);
+  body=button('attack',u.type==='scout'?'근접 베기':'기본 사격',`피해 ${CLASSES[u.type].shotDamage??CLASSES[u.type].damage}`);
+  body+=button(skillMode[u.type],CLASSES[u.type].skill,{shield:'방향 지정 · 차단 2회',scout:u.moved?'이동 사용함':'최대 3칸 · 착지 후 공격',line:'피해 5 · 이동 −2',cannon:`관통 ${u.type==='cannon'?beamDamage(u):''} · 제자리 준비 후 14`}[u.type],u.type==='scout'&&u.moved);
   body+='<button data-context-wait class="context-choice"><b>대기</b></button>';
   if(s.pendingMove?.id===u.id)body+='<button data-context-undo class="context-link">↶ 이동 취소</button>';
  }else{
@@ -38,7 +38,7 @@ export function renderContext(s,ui){
   if(['beam','shield'].includes(s.mode)){
    if(s.mode==='shield'){
     body+=`<p class="context-forecast">${p.shield.blocks}회 차단 · ${p.shield.protectedIds.length}기 보호</p>`;
-    confirm='방패 전개';
+    confirm='방패 강화';
    }else{
     const warning=p.beam.hits.some(h=>h.damage&&s.units[h.id].team==='ally');
     const hits=p.beam.hits.filter(h=>h.damage),allies=hits.filter(h=>s.units[h.id].team==='ally').length;
@@ -48,7 +48,7 @@ export function renderContext(s,ui){
    ready=ui.aimLocked;
   }else if(s.mode==='jump'){
    ready=!!ui.target&&reachable(s,u.id,true).some(v=>v.x===ui.target.x&&v.y===ui.target.y);
-   body+='<p>행동 종료</p>';confirm='도약';
+   body+='<p>착지 후 근접 공격 가능</p>';confirm='도약';
   }else if(['attack','suppress'].includes(s.mode))body+='<p>공격할 적을 클릭하세요.<br>선택한 아군은 유지됩니다.</p>';
   else if(s.mode==='wait'){ready=true;confirm='대기 / 점령 확정';body+='<p>현재 위치에서 행동을 종료합니다.</p>';}
   footer+=`<button id="ctx-execute" data-context-execute class="primary" ${ready?'':'disabled'}>${confirm}</button>`;

@@ -1,5 +1,5 @@
 import {W,H,CLASSES,terrain,MAX_TURN} from './data.mjs';
-import {alive,reachable,moveOptions,movePath,shot,canControl} from './rules.mjs';
+import {alive,reachable,moveOptions,movePath,shot,canControl,beamDamage} from './rules.mjs';
 import {preview,rangePreview} from './planning.mjs';
 import {icon,shieldArc} from './sprites.mjs';
 import {renderContext} from './context-menu.mjs';
@@ -11,6 +11,7 @@ const point=p=>`${p.x*80+40},${p.y*80+37}`;
 
 export function render(s,ui){
  document.body.dataset.busy=String(ui.busy);
+ document.querySelector('h1').textContent=s.scenario==='flank'?'돌파 훈련 · 방패의 뒤편':'침묵의 중계 기지';
  const focusCell=document.activeElement?.closest?.('[data-x]');
  const focusPosition=focusCell?{x:focusCell.dataset.x,y:focusCell.dataset.y}:null;
  document.body.classList.remove('side');
@@ -38,7 +39,7 @@ export function render(s,ui){
   return `<path class="committed-beam" data-source="${e.id}" d="M${point(e)} L${point(last)}" fill="none" stroke="#ef92ee" stroke-width="4" opacity=".8"/>`;
  }).join('');
  const destination=risk?.approach?.needsMove?risk.position:hoveredMove;
- const activePath=destination?movePath(s,u.id,destination):null;
+ const autoJump=risk?.approach?.moveType==='jump',activePath=destination&&!autoJump?movePath(s,u.id,destination):null;
  let guides='';
  if(risk){
   guides+=risk.ordinary.map(t=>`<path class="possible-threat" data-source="${t.sourceId}" d="M${point(s.units[t.sourceId])} L${point(risk.position)}" fill="none" stroke="#ffbb72" stroke-width="2.5" stroke-dasharray="9 7" opacity=".85"/>`).join('');
@@ -49,8 +50,8 @@ export function render(s,ui){
  }
  if(destination&&!same(destination,u))guides+=`<g class="destination-ghost" transform="translate(${point(destination)})" opacity=".3">${icon(u)}</g>`;
  if(activePath?.length>1)guides+=`<polyline class="move-path" points="${activePath.map(point).join(' ')}" fill="none" stroke="#a2ffe0" stroke-width="3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>`;
- const jumpEnd=s.mode==='jump'?(ui.target||ui.hover):null;
- if(u&&jumpEnd&&moves.some(v=>same(v,jumpEnd)))guides+=`<path class="jump-path" d="M${point(u)} Q${(u.x+jumpEnd.x+1)*40},${Math.min(u.y,jumpEnd.y)*80-20} ${point(jumpEnd)}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>`;
+ const jumpEnd=autoJump?destination:s.mode==='jump'?(ui.target||ui.hover):null;
+ if(u&&jumpEnd&&(autoJump||moves.some(v=>same(v,jumpEnd))))guides+=`<path class="jump-path" d="M${point(u)} Q${(u.x+jumpEnd.x+1)*40},${Math.min(u.y,jumpEnd.y)*80-20} ${point(jumpEnd)}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>`;
  if(u&&beam?.cells.length)guides+=`<polyline class="beam-preview" points="${[u,...beam.cells].map(point).join(' ')}" fill="none" stroke="#dfb2ff" stroke-width="9" opacity=".55"/>`;
  const origin=u&&s.pendingMove?.id===u.id?s.pendingMove.origin:null;
  if(origin)guides+=`<g transform="translate(${point(origin)})"><rect x="-30" y="-28" width="60" height="60" rx="6" fill="none" stroke="#9edecf" stroke-dasharray="4 4"/><text y="8" text-anchor="middle" fill="#9edecf" font-size="13">출발</text></g>`;
@@ -70,7 +71,7 @@ export function render(s,ui){
    <rect class="hp-bg" x="-27" y="29" width="54" height="5" fill="#091219"/>
    <rect class="hp-fill" x="-27" y="29" width="${54*v.hp/c.hp}" height="5" fill="${v.team==='ally'?'#76dfba':'#f68c84'}"/>
    ${damage?`<rect class="hp-fill predicted-damage" data-after="${Math.max(0,v.hp-damage)}" x="${-27+54*Math.max(0,v.hp-damage)/c.hp}" y="29" width="${54*Math.min(v.hp,damage)/c.hp}" height="5" fill="url(#hp-loss)"/>`:''}
-   <text class="unit-label" x="0" y="-29" text-anchor="middle">${label}${v.team==='enemy'?' ▾':''}</text>
+   <text class="unit-label" x="0" y="-29" text-anchor="middle">${v.type==='cannon'?`포격 ${beamDamage(v)}`:label}${v.team==='enemy'?' ▾':''}</text>
    <text class="hp-label" x="29" y="34">${v.hp}</text>
    ${hit?`<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label ${v.team==='ally'&&damage?'friendly-warning':''}" x="0" text-anchor="middle">${hit.blocked?'◆ 차단':`${v.team==='ally'?'⚠ ':''}−${damage}`}</text></g>`:''}
    ${p.shield?.protectedIds.includes(v.id)?'<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label" x="0" text-anchor="middle" fill="#97ffe2">◆ 보호</text></g>':''}
@@ -99,5 +100,5 @@ export function render(s,ui){
 
 function command(s,ui,u){
  if(!u)return '';
- return `<div class="selection-strip"><div><b>${CLASSES[u.type].name}</b> <span>HP ${u.hp}/${CLASSES[u.type].hp}${u.acted?' · ✓':''}</span></div>${s.pendingMove?.id===u.id?`<button id="undo-move" ${ui.busy?'disabled':''}>↶</button>`:''}</div>`;
+ return `<div class="selection-strip"><div><b>${CLASSES[u.type].name}</b> <span>HP ${u.hp}/${CLASSES[u.type].hp}${u.acted?' · ✓':''}</span><small>${u.type==='cannon'?`빔 ${beamDamage(u)} · 한 턴 제자리 유지 후 14`:u.type==='shield'?`정면 차단 ${u.shield?.charge||0}회 · 측후면 취약`:CLASSES[u.type].description}</small></div>${s.pendingMove?.id===u.id?`<button id="undo-move" ${ui.busy?'disabled':''}>↶</button>`:''}</div>`;
 }

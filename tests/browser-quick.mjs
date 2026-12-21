@@ -73,16 +73,16 @@ try{
  await fresh();await select('a4');await cell(10,4);await idle();
  assert.equal((await state()).units.a4.x,1);assert.equal((await state()).units.a4.moved,false);
  await weapon('beam').dblclick();
- assert.equal((await state()).units.a4.acted,false);assert.equal((await state()).units.a1.hp,34);assert.equal((await state()).units.e1.hp,24);
+ assert.equal((await state()).units.a4.acted,false);assert.equal((await state()).units.a1.hp,34);assert.equal((await state()).units.e1.hp,16);
  assert.equal((await state()).draft.menu.stage,'warning');assert.match(await menu.innerText(),/아군/);
  await page.screenshot({path:'test-output/quick-friendly-warning.png',fullPage:true});
  await page.reload();await idle();assert.match(await menu.innerText(),/아군/);await execute();
- assert.equal((await state()).units.a1.hp,20);assert.equal((await state()).units.e1.hp,10);assert.equal((await state()).selected,'a1');
+ assert.equal((await state()).units.a1.hp,20);assert.equal((await state()).units.e1.hp,2);assert.equal((await state()).selected,'a1');
  console.log('PASS friendly-fire beam requires extra confirmation, no cannon auto-move forfeits beam, warning restore and exact damage');
 
  await fresh();await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('aegis-front:v1'));s.selected='a4';s.units.a1.y=5;localStorage.setItem('aegis-front:v1',JSON.stringify(s));});await page.reload();await idle();
  await page.evaluate(()=>window.testClicks=0);await cell(10,4);await idle();await weapon('beam').click();await idle();
- assert.equal(await page.evaluate(()=>window.testClicks),2);assert.equal((await state()).units.e1.hp,10);assert.equal((await state()).units.a1.hp,34);assert.equal((await state()).units.a4.acted,true);
+ assert.equal(await page.evaluate(()=>window.testClicks),2);assert.equal((await state()).units.e1.hp,2);assert.equal((await state()).units.a1.hp,34);assert.equal((await state()).units.a4.acted,true);
  console.log('PASS safe aligned beam also uses two clicks with no extra confirmation');
 
  await page.setViewportSize({width:1440,height:340});await fresh();await page.evaluate(()=>{
@@ -98,8 +98,8 @@ try{
  await page.setViewportSize({width:1440,height:1080});await fresh();
  const skill=async(id,m,target,dir)=>{await self(id);await weapon(m).click();if(target)await cell(...target);if(dir){const u=(await state()).units[id];await cell(Math.min(11,u.x+2),u.y);}if(await menu.locator('[data-context-execute]').isVisible())await execute();else await idle();};
  await skill('a4','beam',null,'E');await select('a1');await move(4,4);await skill('a1','shield',null,'E');
- await select('a2');await move(4,6);await skill('a2','jump',[6,6]);await select('a3');await cell(8,2);await idle();await weapon('suppress').click();await idle();
- await end();await skill('a4','beam',null,'E');await select('a2');await move(9,6);await skill('a2','jump',[10,4]);
+ await select('a2');await move(6,5);await wait('a2');await select('a3');await cell(8,2);await idle();await weapon('suppress').click();await idle();
+ await end();await skill('a4','beam',null,'E');await select('a2');await move(10,4);await wait('a2');
  assert.equal((await state()).outcome,'victory');await page.reload();assert.match(await page.locator('#result').innerText(),/MISSION CLEAR/);
  console.log('PASS full battle victory and restore with auto-selection and instant weapon execution');
 

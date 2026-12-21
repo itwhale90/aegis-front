@@ -12,7 +12,7 @@ export function threatPreview(s,ui){
  }else if(!ui.menu&&s.mode==='move'&&ui.hover){
   const hovered=at(s,ui.hover.x,ui.hover.y);
   if(hovered?.team==='enemy'){
-   approach=approachPlan(s,u.id,hovered.id);if(approach){position=approach;kind=approach.needsMove?'approach':'current';}
+   approach=approachPlan(s,u.id,hovered.id);if(approach){position=approach;type=approach.moveType||'move';kind=approach.needsMove?'approach':'current';}
   }else if((!hovered||hovered.id===u.id)&&moveOptions(s,u.id).some(v=>v.x===ui.hover.x&&v.y===ui.hover.y))position=ui.hover;
  }
  if(!position)return null;

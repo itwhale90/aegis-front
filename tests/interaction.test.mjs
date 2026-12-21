@@ -10,7 +10,7 @@ test('목적지 반복 변경은 최초 출발점 범위를 사용하며 이동�
  let s=initial();const hp=Object.values(s.units).map(u=>u.hp);
  for(const [x,y] of [[4,6],[6,6],[7,6],[1,6]]){
   const r=apply(s,{id:'a2',type:'move',x,y});assert.notEqual(r.state,s);s=r.state;
-  assert.deepEqual(s.pendingMove.origin,{x:2,y:6,shield:null});
+  assert.deepEqual(s.pendingMove.origin,{x:2,y:6,shield:null,facing:'E',charged:false});
  }
  s=apply(s,{id:'a2',type:'move',x:7,y:6}).state;
  assert.equal(apply(s,{id:'a2',type:'move',x:9,y:6}).state,s);
@@ -19,7 +19,7 @@ test('목적지 반복 변경은 최초 출발점 범위를 사용하며 이동�
 test('출발점 클릭과 이동 취소는 원위치·이동권·방패를 복원한다',()=>{
  let s=initial();s.units.a1.shield={dir:'E',charge:1};
  s=apply(s,{id:'a1',type:'move',x:3,y:4}).state;
- assert.equal(s.units.a1.shield,null);
+ assert.deepEqual(s.units.a1.shield,{dir:'E',charge:1});
  const n=undoMove(s,'a1').state;assert.equal(n.units.a1.x,2);assert.equal(n.units.a1.moved,false);assert.deepEqual(n.units.a1.shield,{dir:'E',charge:1});
  s=apply(s,{id:'a1',type:'move',x:2,y:4}).state;assert.equal(s.pendingMove,undefined);assert.equal(s.units.a1.moved,false);
 });
@@ -54,7 +54,7 @@ test('방패 미리보기는 실제 예고 빔 차단과 일치하고 상태를 
  const s=initial(),raw=JSON.stringify(s),east=shieldForecast(s,'a1','E'),north=shieldForecast(s,'a1','N');
  assert.equal(east.blocks,1);assert.deepEqual(east.protectedIds,['a4']);assert.equal(east.charge,1);
  assert.equal(north.blocks,0);assert.deepEqual(north.protectedIds,[]);assert.equal(JSON.stringify(s),raw);
- const actual=enemyTurn(apply(s,{id:'a1',type:'shield',dir:'E'}).state);assert.equal(actual.state.units.a4.hp,24);
+ const actual=enemyTurn(apply(s,{id:'a1',type:'shield',dir:'E'}).state);assert.equal(actual.state.units.a4.hp,16);
 });
 test('임시 이동·공격 대상·방향 잠금은 재열기 후 복원되고 이동 취소가 가능하다',()=>{
  let raw;const memory={getItem:()=>raw,setItem:(k,v)=>raw=v};
@@ -68,9 +68,9 @@ test('이동 중 중계기에 닿아도 조기 승리하지 않고 대기·턴 �
  s=apply(s,{id:'a2',type:'move',x:10,y:4}).state;assert.equal(outcome(s),null);
  assert.equal(apply(s,{id:'a2',type:'wait'}).state.outcome,'victory');assert.equal(enemyTurn(s).state.outcome,'victory');
 });
-test('도약은 전용 이벤트이며 공격 후 재지정·취소는 불가능하다',()=>{
+test('도약은 전용 이벤트이며 도약 후 이동 재지정·취소는 불가능하다',()=>{
  let s=initial();let r=apply(s,{id:'a2',type:'jump',x:4,y:6});assert.equal(r.events[0].kind,'jump');
- s=r.state;assert.equal(s.units.a2.acted,true);assert.equal(s.pendingMove,undefined);assert.equal(undoMove(s,'a2').state,s);
+ s=r.state;assert.equal(s.units.a2.acted,false);assert.equal(s.pendingMove,undefined);assert.equal(undoMove(s,'a2').state,s);
 });
 test('빔 방향 미리보기와 발사는 같은 명중·차단 계산을 사용한다',()=>{
  const s=initial();s.selected='a4';s.mode='beam';const p=preview(s,{dir:'E',aimLocked:true});
@@ -86,7 +86,7 @@ test('이동 재지정 연출은 출발점으로 불필요하게 돌아가지 �
  const r=apply(s,{id:'a2',type:'move',x:6,y:6});assert.deepEqual(r.events[0].path,[{x:4,y:6},{x:5,y:6},{x:6,y:6}]);
  assert.deepEqual(r.state.pendingMove.path[0],{x:2,y:6});
 });
-test('이전 저장은 그대로 읽으며 손상된 임시 이동은 덮어쓰지 않고 경고한다',()=>{
+test('현재 저장은 그대로 읽으며 손상된 임시 이동은 덮어쓰지 않고 경고한다',()=>{
  let raw=JSON.stringify(initial());const storage={getItem:()=>raw};assert.equal(load(storage).warning,undefined);
  const s=apply(initial(),{id:'a2',type:'move',x:4,y:6}).state;s.pendingMove.path=null;raw=JSON.stringify(s);assert.ok(load(storage).warning);
 });

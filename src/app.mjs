@@ -1,4 +1,4 @@
-import {initial,DIRS,W,H} from './data.mjs';
+import {initial,flankDrill,DIRS,W,H} from './data.mjs';
 import {at,alive,moveOptions,reachable,shot,traceBeam,apply,undoMove,canControl} from './rules.mjs';
 import {approachPlan,aimDirection,cancelLevel,beamDirectionTo} from './planning.mjs';
 import {readyUnits,nextReady,automaticSelection,focusIfOutside} from './selection.mjs';
@@ -13,8 +13,8 @@ const loaded=load(storage);let s=loaded.state,protectedSave=!!loaded.warning;
 s.layout='dock';
 const d=s.draft;
 const validPoint=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<W&&p.y>=0&&p.y<H;
-const ui={dir:DIRS[d?.dir]?d.dir:'E',target:validPoint(d?.target)?d.target:null,aimLocked:!!d?.aimLocked,
- hover:null,busy:false,inspect:null,focus:{x:2,y:4},message:'',hiddenUnit:null,displayState:null,
+const ui={dir:DIRS[d?.dir]?d.dir:s.units[s.selected]?.facing||'E',target:validPoint(d?.target)?d.target:null,aimLocked:!!d?.aimLocked,
+ hover:null,busy:false,inspect:null,focus:{x:s.units[s.selected]?.x??2,y:s.units[s.selected]?.y??4},message:'',hiddenUnit:null,displayState:null,
  menu:validPoint(d?.menu?.cell)&&['enemy','self','action'].includes(d.menu.kind)?d.menu:null,
  weaponHover:null,selectionEpoch:0,replayEpoch:0,replaySelection:null,lastActionAt:-Infinity};
 if(!ui.menu&&ui.target&&['attack','suppress'].includes(s.mode))ui.menu={kind:'enemy',cell:ui.target,stage:'choices'};
@@ -34,7 +34,7 @@ function select(id){
  const u=s.units[id];if(!u||u.hp<=0)return;
  // Selection and inspection remain available during effects, but never submit an action.
  if(u.team==='enemy'&&canControl(s,s.units[s.selected])){ui.inspect=id;draw();return;}
- ui.selectionEpoch++;s.selected=id;s.mode='move';clearTarget();ui.dir=u.team==='enemy'?'W':'E';ui.focus={x:u.x,y:u.y};persist();draw();focusIfOutside(id);
+ ui.selectionEpoch++;s.selected=id;s.mode='move';clearTarget();ui.dir=u.facing||(u.team==='enemy'?'W':'E');ui.focus={x:u.x,y:u.y};persist();draw();focusIfOutside(id);
 }
 async function present(result,before){
  if(result.state===s)return false;
@@ -65,7 +65,7 @@ async function targetEnemy(t){
  const mode=s.mode==='suppress'?'suppress':'attack';s.mode=mode;ui.inspect=null;ui.hover=null;ui.weaponHover=null;
  let result=null;
  const plan=approachPlan(s,u.id,t.id,mode);
- if(plan?.needsMove)result=apply(s,{id:u.id,type:'move',x:plan.x,y:plan.y});
+ if(plan?.needsMove)result=apply(s,{id:u.id,type:plan.moveType||'move',x:plan.x,y:plan.y});
  ui.target={x:t.x,y:t.y};ui.aimLocked=false;
  ui.menu={kind:'enemy',cell:{x:t.x,y:t.y},stage:'choices'};
  ui.message='';
@@ -98,7 +98,7 @@ async function cell(x,y){
 }
 function setMode(mode,context=true){
  const u=s.units[s.selected];if(ui.busy||!canControl(s,u)||u.acted)return;
- if(mode==='beam'&&u.moved){notice('이동을 취소해야 초고출력 빔을 사용할 수 있습니다.');return;}
+ if(mode==='jump'&&u.moved){notice('이동을 이미 사용했습니다. 일반 이동은 취소한 뒤 도약할 수 있습니다.');return;}
  const anchor=ui.menu?.cell||{x:u.x,y:u.y};
  const keep=['attack','suppress'].includes(mode)&&['attack','suppress'].includes(s.mode);
  s.mode=mode;if(!keep)ui.target=null;ui.inspect=null;ui.aimLocked=false;ui.hover=null;ui.weaponHover=null;ui.message='';
@@ -160,7 +160,7 @@ function askEndTurn(){
  if(remaining||s.pendingMove){$('turn-warning').textContent=`아직 행동 가능한 기체 ${remaining}기${s.pendingMove?' · 임시 이동은 현재 위치로 확정됩니다.':''}`;$('turn-dialog').showModal();}
  else endTurn();
 }
-function reset(){if(ui.busy)return;if(!confirm('현재 전투 저장을 지우고 첫 턴부터 다시 시작할까요?'))return;s=initial();protectedSave=false;clearTarget();ui.dir='E';persist();draw();}
+function reset(factory=initial){if(ui.busy)return;if(!confirm('현재 전투를 끝내고 새 전투를 시작할까요?'))return;s=factory();protectedSave=false;clearTarget();const u=s.units[s.selected];ui.dir=u.facing;ui.focus={x:u.x,y:u.y};persist();draw();focusIfOutside(s.selected);}
 
 document.addEventListener('click',async e=>{
  const eventPath=e.composedPath();
@@ -176,6 +176,7 @@ document.addEventListener('click',async e=>{
  if(b.id==='cancel-turn'){$('turn-dialog').close();return;}
  if(b.id==='confirm-turn'){$('turn-dialog').close();await endTurn();return;}
  if(b.id==='restart'||b.hasAttribute('data-new')){reset();return;}
+ if(b.id==='flank-drill'){reset(flankDrill);return;}
  if(b.dataset.select){select(b.dataset.select);return;}
  if(b.id==='inspect-target'){const t=ui.target&&at(s,ui.target.x,ui.target.y);ui.inspect=t?.id;draw();return;}
  if(b.id==='close-inspect'){ui.inspect=null;draw();return;}
@@ -240,7 +241,7 @@ document.addEventListener('keydown',e=>{
 });
 const selected=s.units[s.selected];
 if(!selected||selected.team!=='ally'||selected.hp<=0||selected.acted){const next=nextReady(s,s.selected);if(next){s.selected=next;s.mode='move';clearTarget();}}
-draw();if(loaded.warning)notice(loaded.warning);else persist();
+draw();if(loaded.warning)notice(loaded.warning);else{persist();if(loaded.note)notice(loaded.note);}
 requestAnimationFrame(()=>focusIfOutside(s.selected));
 window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(draw);});
 window.addEventListener('scroll',()=>positionContext(s,ui),{passive:true,capture:true});
