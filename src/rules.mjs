@@ -54,8 +54,7 @@ export function apply(s,cmd,enemy=false){
   const option=(jump?reachable(next,u.id,true):moveOptions(next,u.id)).find(p=>p.x===cmd.x&&p.y===cmd.y);
   if(u.acted||(jump&&u.type!=='scout')||!option||(u.x===cmd.x&&u.y===cmd.y))return {state:s,events:[]};
   const origin=next.pendingMove?.id===u.id?next.pendingMove.origin:{x:u.x,y:u.y,shield:structuredClone(u.shield)};
-  const previousPath=next.pendingMove?.id===u.id?next.pendingMove.path:null;
-  const path=jump?[{x:u.x,y:u.y},{x:cmd.x,y:cmd.y}]:previousPath?repositionPath(s,u,cmd):option.path;
+  const path=jump?[{x:u.x,y:u.y},{x:cmd.x,y:cmd.y}]:movePath(s,u.id,cmd);
   events.push({kind:jump?'jump':'move',id:u.id,from:{x:u.x,y:u.y},to:{x:cmd.x,y:cmd.y},path});
   u.x=cmd.x;u.y=cmd.y;u.moved=!(u.x===origin.x&&u.y===origin.y);u.shield=null;
   if(jump){u.moved=true;u.acted=true;delete next.pendingMove;}
@@ -115,4 +114,9 @@ function repositionPath(s,u,to){
   }
  }
  return [{x:u.x,y:u.y},to];
+}
+export function movePath(s,id,to){
+ const option=moveOptions(s,id).find(p=>p.x===to.x&&p.y===to.y);
+ if(!option)return [];
+ return s.pendingMove?.id===id?repositionPath(s,s.units[id],to):option.path;
 }

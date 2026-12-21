@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {initial} from '../src/data.mjs';
-import {apply,moveOptions,undoMove,shot,outcome,inShotRange} from '../src/rules.mjs';
+import {apply,moveOptions,movePath,undoMove,shot,outcome,inShotRange} from '../src/rules.mjs';
 import {suggestAttack,shieldForecast,cancelLevel,preview} from '../src/planning.mjs';
 import {enemyTurn} from '../src/ai.mjs';
 import {save,load} from '../src/storage.mjs';
@@ -89,4 +89,10 @@ test('이동 재지정 연출은 출발점으로 불필요하게 돌아가지 �
 test('이전 저장은 그대로 읽으며 손상된 임시 이동은 덮어쓰지 않고 경고한다',()=>{
  let raw=JSON.stringify(initial());const storage={getItem:()=>raw};assert.equal(load(storage).warning,undefined);
  const s=apply(initial(),{id:'a2',type:'move',x:4,y:6}).state;s.pendingMove.path=null;raw=JSON.stringify(s);assert.ok(load(storage).warning);
+});
+test('재이동 경로 미리보기와 실제 연출은 현재 위치에서 시작하는 같은 경로이며 조회는 상태를 바꾸지 않는다',()=>{
+ const s=apply(initial(),{id:'a2',type:'move',x:4,y:6}).state,raw=JSON.stringify(s);
+ const path=movePath(s,'a2',{x:6,y:6});
+ assert.deepEqual(path[0],{x:4,y:6});assert.deepEqual(path,apply(s,{id:'a2',type:'move',x:6,y:6}).events[0].path);
+ assert.equal(JSON.stringify(s),raw);assert.deepEqual(movePath(s,'a2',{x:9,y:6}),[]);
 });

@@ -1,7 +1,8 @@
 import {W,H,CLASSES,DIRS,terrain,MAX_TURN} from './data.mjs';
-import {alive,reachable,moveOptions,shot,inShotRange,traceBeam,canControl} from './rules.mjs';
+import {alive,reachable,moveOptions,movePath,shot,inShotRange,traceBeam,canControl} from './rules.mjs';
 import {preview,cancelLabel} from './planning.mjs';
 import {icon,shieldArc} from './sprites.mjs';
+import {renderContext} from './context-menu.mjs';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const same=(a,b)=>a&&b&&a.x===b.x&&a.y===b.y;
@@ -34,7 +35,7 @@ export function render(s,ui){
   const forecast=p.shield?.paths.find(v=>v.id===e.id)||traceBeam(s,e.id,'W'),last=forecast.cells.at(-1)||e;
   return `<path class="threat-line" d="M${point(e)} L${point(last)}" fill="none" stroke="#de7870" stroke-width="2" stroke-dasharray="7 6" opacity=".65"/>`;
  }).join('');
- const activePath=ui.hover&&s.mode==='move'?moves.find(v=>same(v,ui.hover))?.path:u&&s.pendingMove?.id===u.id?s.pendingMove.path:null;
+ const activePath=hoveredMove?movePath(s,u.id,hoveredMove):null;
  let guides='';
  if(hoveredMove&&!same(hoveredMove,u))guides+=`<g class="destination-ghost" transform="translate(${point(hoveredMove)})" opacity=".3">${icon(u)}</g>`;
  if(activePath?.length>1)guides+=`<polyline class="move-path" points="${activePath.map(point).join(' ')}" fill="none" stroke="#a2ffe0" stroke-width="3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>`;
@@ -77,6 +78,8 @@ export function render(s,ui){
  $('latest').textContent=s.log[0];$('log').innerHTML=s.log.map(l=>`<li>${esc(l)}</li>`).join('');
  $('result').hidden=!s.outcome||ui.busy;
  if(s.outcome)$('result').innerHTML=`<span class="eyebrow">OPERATION REPORT</span><h2>${s.outcome==='victory'?'MISSION CLEAR':'MISSION FAILED'}</h2><p>${s.outcome==='victory'?'중계 기지 확보. 통신망이 연결되었습니다.':'다른 사선으로 접근해보세요.'}</p><p>${s.turn}턴 · 생존 ${alive(s).filter(v=>v.team==='ally').length}/4기</p><button data-new class="primary">다른 전술로 재도전</button>`;
+ $('command').classList.toggle('compact-command',!ui.fullControls);
+ renderContext(s,ui);
 }
 
 function command(s,ui,u,p){
@@ -116,6 +119,7 @@ function command(s,ui,u,p){
  if(ui.busy){title=ui.animLabel||'행동 재생 중';description='전투 결과는 저장되었습니다. 연출 중에도 다른 기체의 정보를 살펴볼 수 있습니다.';button='연출 재생 중';ready=false;}
  const dirs=!disabled&&['beam','shield'].includes(s.mode)?`<div class="directions">${Object.keys(DIRS).map((d,i)=>`<button data-dir="${d}" class="${p.dir===d?'active':''}" aria-label="${['북쪽','동쪽','남쪽','서쪽'][i]}">${['↑','→','↓','←'][i]}</button>`).join('')}</div>`:'';
  const inspected=ui.inspect&&s.units[ui.inspect];
- return `<div class="unit-info"><div class="unit-title" style="color:${c.color}">${c.name} <span class="unit-code">${c.label}</span></div><div class="unit-meta">${esc(u.name)}</div><div class="hp-track"><i style="width:${u.hp/c.hp*100}%"></i></div><div class="unit-meta">HP ${u.hp}/${c.hp} · ${u.acted?'행동 완료':u.moved?'이동 중 · 행동 가능':'행동 가능'}</div><button id="auto-approach" class="mini" aria-pressed="${s.autoApproach!==false}">적 클릭 자동 접근: ${s.autoApproach===false?'끔':'켬'}</button>${s.pendingMove?.id===u.id?`<button id="undo-move" ${ui.busy?'disabled':''}>↶ 이동 취소</button>`:''}</div>
-  <div class="actions">${actions}</div><div class="preview"><div><strong>${esc(title)}</strong><p>${esc(description)}</p>${p.target?'<button id="inspect-target" class="mini">대상 정보</button>':''}${inspected?`<div class="inspect">${esc(inspected.name)} · HP ${inspected.hp}/${CLASSES[inspected.type].hp}<br>${CLASSES[inspected.type].description}<button id="close-inspect" class="mini">닫기</button></div>`:''}</div>${dirs}<div class="confirm"><button id="cancel">${cancelLabel(s,ui)}</button><button id="execute" class="primary" ${!ready||disabled?'disabled':''}>${button} →</button></div></div>`;
+ const compact=`<div class="selection-strip"><div><b style="color:${c.color}">${c.name}</b> <span>HP ${u.hp}/${c.hp} · ${u.acted?'행동 완료':'행동 가능'}</span><small>${ui.busy?esc(title):'기체 재클릭: 대기·고유 행동 / 적 클릭: 공격 메뉴'}</small></div><div><button id="unit-actions" ${disabled?'disabled':''}>행동 ⋯</button>${s.pendingMove?.id===u.id?`<button id="undo-move" ${ui.busy?'disabled':''}>↶ 이동 취소</button>`:''}<button id="toggle-controls" aria-expanded="${!!ui.fullControls}">${ui.fullControls?'명령 접기':'전체 명령'}</button></div></div>`;
+ return compact+`<div class="full-command" ${!ui.fullControls?'hidden':''}><div class="unit-info"><div class="unit-title" style="color:${c.color}">${c.name} <span class="unit-code">${c.label}</span></div><div class="unit-meta">${esc(u.name)}</div><div class="hp-track"><i style="width:${u.hp/c.hp*100}%"></i></div><div class="unit-meta">HP ${u.hp}/${c.hp} · ${u.acted?'행동 완료':u.moved?'이동 중 · 행동 가능':'행동 가능'}</div><button id="auto-approach" class="mini" aria-pressed="${s.autoApproach!==false}">적 클릭 자동 접근: ${s.autoApproach===false?'끔':'켬'}</button></div>
+  <div class="actions">${actions}</div><div class="preview"><div><strong>${esc(title)}</strong><p>${esc(description)}</p>${p.target?'<button id="inspect-target" class="mini">대상 정보</button>':''}${inspected?`<div class="inspect">${esc(inspected.name)} · HP ${inspected.hp}/${CLASSES[inspected.type].hp}<br>${CLASSES[inspected.type].description}<button id="close-inspect" class="mini">닫기</button></div>`:''}</div>${dirs}<div class="confirm"><button id="cancel">${cancelLabel(s,ui)}</button><button id="execute" class="primary" ${!ready||disabled?'disabled':''}>${button} →</button></div></div></div>`;
 }

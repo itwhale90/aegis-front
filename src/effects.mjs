@@ -17,7 +17,9 @@ export async function playEffect(event,before){
   svg.append(g);await animate(g,[{opacity:1},{opacity:0}],220);
  };
  if(event.kind==='move'||event.kind==='jump'){
-  const actor=el('g',{'data-fx-actor':event.id});actor.innerHTML=icon(before.units[event.id]);svg.append(actor);
+  const actor=el('g',{'data-fx-actor':event.id,'data-from':`${event.from.x},${event.from.y}`});
+  actor.style.transform=`translate(${from.x}px,${from.y}px)`;
+  actor.innerHTML=icon(before.units[event.id]);svg.append(actor);
   const path=event.path?.length>1?event.path:[event.from,event.to];
   const frames=event.kind==='jump'?[{transform:`translate(${from.x}px,${from.y}px) scale(1)`},{transform:`translate(${(from.x+to.x)/2}px,${(from.y+to.y)/2-65}px) scale(1.12)`,offset:.5},{transform:`translate(${to.x}px,${to.y}px) scale(1)`}]:path.map(p=>{const q=xy(p);return {transform:`translate(${q.x}px,${q.y}px)`};});
   await animate(actor,frames,event.kind==='jump'?440:Math.min(430,120+path.length*30));
