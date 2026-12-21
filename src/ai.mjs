@@ -1,4 +1,3 @@
-import {DIRS} from './data.mjs';
 import {alive,reachable,shot,distance,apply,traceBeam,startSide,outcome} from './rules.mjs';
 export function intention(s,u){
  if(u.type!=='cannon')return null;
@@ -6,8 +5,11 @@ export function intention(s,u){
  return {dir:'W',...traceBeam(s,u.id,'W')};
 }
 export function enemyTurn(s){
- let n=startSide(s,'enemy');const events=[];
- const perform=cmd=>{const r=apply(n,cmd,true);n=r.state;events.push(...r.events);};
+ const committed=structuredClone(s);delete committed.pendingMove;
+ committed.outcome=outcome(committed);
+ if(committed.outcome)return {state:committed,events:[],frames:[]};
+ let n=startSide(committed,'enemy');const events=[],frames=[];
+ const perform=cmd=>{const before=n,r=apply(n,cmd,true);n=r.state;events.push(...r.events);if(r.events.length)frames.push({before,state:n,events:r.events});};
  for(const id of alive(n).filter(u=>u.team==='enemy').map(u=>u.id)){
   if(n.outcome)break;let u=n.units[id];if(u.type==='cannon'){perform({id,type:'beam',dir:'W'});continue;}
   let foes=alive(n).filter(v=>v.team==='ally').sort((a,b)=>distance(u,a)-distance(u,b));if(!foes.length)break;
@@ -19,5 +21,5 @@ export function enemyTurn(s){
  for(const u of alive(n).filter(u=>u.team==='enemy'))u.slow=0;
  n.turn++;n=startSide(n,'ally');for(const u of alive(n).filter(u=>u.team==='ally'))u.slow=0;
  // 아군 견제에 걸린 적은 해당 적 턴까지, 적 견제는 다음 아군 이동까지 적용.
- n.outcome=outcome(n);n.log=[`TURN ${n.turn} · 아군 행동`,...n.log].slice(0,30);return {state:n,events};
+ n.outcome=outcome(n);n.log=[`TURN ${n.turn} · 아군 행동`,...n.log].slice(0,30);return {state:n,events,frames};
 }

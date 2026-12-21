@@ -7,8 +7,8 @@ export function reachable(s,id,jump=false){
  const u=s.units[id];if(!u||u.hp<=0)return [];
  const limit=jump?3:Math.max(1,CLASSES[u.type].move-(u.slow||0));
  if(jump)return Array.from({length:W*H},(_,i)=>({x:i%W,y:Math.floor(i/W)})).filter(p=>distance(u,p)<=limit&&distance(u,p)>0&&terrain(p.x,p.y)!=='wreck'&&!at(s,p.x,p.y));
- const seen=new Set([key(u.x,u.y)]),queue=[{x:u.x,y:u.y,d:0}],out=[];
- for(let i=0;i<queue.length;i++){const p=queue[i];if(p.d>=limit)continue;for(const [dx,dy] of Object.values(DIRS)){const x=p.x+dx,y=p.y+dy,k=key(x,y);if(!inside(x,y)||seen.has(k)||terrain(x,y)==='wreck'||at(s,x,y))continue;seen.add(k);const n={x,y,d:p.d+1};queue.push(n);out.push(n);}}
+ const seen=new Set([key(u.x,u.y)]),queue=[{x:u.x,y:u.y,d:0,path:[{x:u.x,y:u.y}]}],out=[];
+ for(let i=0;i<queue.length;i++){const p=queue[i];if(p.d>=limit)continue;for(const [dx,dy] of Object.values(DIRS)){const x=p.x+dx,y=p.y+dy,k=key(x,y);if(!inside(x,y)||seen.has(k)||terrain(x,y)==='wreck'||at(s,x,y))continue;seen.add(k);const n={x,y,d:p.d+1,path:[...p.path,{x,y}]};queue.push(n);out.push(n);}}
  return out;
 }
 export function frontBlocks(u,source){
@@ -30,15 +30,18 @@ function lineClear(s,a,b){
  const steps=Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
  for(let i=1;i<steps;i++){const x=Math.round(a.x+(b.x-a.x)*i/steps),y=Math.round(a.y+(b.y-a.y)*i/steps);if(terrain(x,y)==='wreck')return false;}return true;
 }
+export function inShotRange(s,u,target){
+ return distance(u,target)<=(CLASSES[u.type].shotRange??CLASSES[u.type].range)&&lineClear(s,u,target);
+}
 export function shot(s,id,targetId,suppress=false){
- const u=s.units[id],t=s.units[targetId];if(!u||!t||t.hp<=0||u.team===t.team||distance(u,t)>(CLASSES[u.type].shotRange??CLASSES[u.type].range)||!lineClear(s,u,t))return null;
+ const u=s.units[id],t=s.units[targetId];if(!u||!t||t.hp<=0||u.team===t.team||!inShotRange(s,u,t))return null;
  let damage=suppress?5:(CLASSES[u.type].shotDamage??CLASSES[u.type].damage);if(terrain(t.x,t.y)==='cover')damage-=2;if(frontBlocks(t,u))damage=Math.ceil(damage/2);
  return {id:t.id,damage:Math.max(1,damage),slow:suppress?2:0};
 }
 export function canControl(s,u){return !s.outcome&&s.phase==='player'&&u?.team==='ally'&&u.hp>0;}
 export function outcome(s){
  if(!alive(s).some(u=>u.team==='ally'))return 'defeat';
- if(alive(s).some(u=>u.team==='ally'&&u.x===s.objective.x&&u.y===s.objective.y))return 'victory';
+ if(alive(s).some(u=>u.team==='ally'&&u.x===s.objective.x&&u.y===s.objective.y&&s.pendingMove?.id!==u.id))return 'victory';
  if(!alive(s).some(u=>u.team==='enemy'))return 'victory';
  if(s.turn>MAX_TURN)return 'defeat';return null;
 }
@@ -47,26 +50,69 @@ export function apply(s,cmd,enemy=false){
  if(s.outcome||!u||u.hp<=0||(!enemy&&!canControl(s,u))||(enemy&&(s.phase!=='enemy'||u.team!=='enemy')))return {state:s,events:[]};
  const events=[];let message='';
  if(cmd.type==='move'||cmd.type==='jump'){
-  const jump=cmd.type==='jump';if(u.acted||(!jump&&u.moved)||(jump&&u.type!=='scout')||!reachable(next,u.id,jump).some(p=>p.x===cmd.x&&p.y===cmd.y))return {state:s,events:[]};
-  events.push({kind:'move',from:{x:u.x,y:u.y},to:{x:cmd.x,y:cmd.y}});u.x=cmd.x;u.y=cmd.y;u.moved=true;u.shield=null;if(jump)u.acted=true;message=`${u.name} ${jump?'도약':'이동'}`;
+  const jump=cmd.type==='jump';
+  const option=(jump?reachable(next,u.id,true):moveOptions(next,u.id)).find(p=>p.x===cmd.x&&p.y===cmd.y);
+  if(u.acted||(jump&&u.type!=='scout')||!option||(u.x===cmd.x&&u.y===cmd.y))return {state:s,events:[]};
+  const origin=next.pendingMove?.id===u.id?next.pendingMove.origin:{x:u.x,y:u.y,shield:structuredClone(u.shield)};
+  const previousPath=next.pendingMove?.id===u.id?next.pendingMove.path:null;
+  const path=jump?[{x:u.x,y:u.y},{x:cmd.x,y:cmd.y}]:previousPath?repositionPath(s,u,cmd):option.path;
+  events.push({kind:jump?'jump':'move',id:u.id,from:{x:u.x,y:u.y},to:{x:cmd.x,y:cmd.y},path});
+  u.x=cmd.x;u.y=cmd.y;u.moved=!(u.x===origin.x&&u.y===origin.y);u.shield=null;
+  if(jump){u.moved=true;u.acted=true;delete next.pendingMove;}
+  else if(u.moved)next.pendingMove={id:u.id,origin,path:option.path};
+  else {u.shield=origin.shield;delete next.pendingMove;}
+  message=`${u.name} ${jump?'도약':'이동 위치 변경'}`;
  }else{
   if(u.acted)return {state:s,events:[]};
   if(cmd.type==='shield'){
-   if(u.type!=='shield'||!DIRS[cmd.dir])return {state:s,events:[]};u.shield={dir:cmd.dir,charge:2};message=`${u.name} 방패 전개 · ${cmd.dir}`;events.push({kind:'shield',to:{x:u.x,y:u.y}});
+   if(u.type!=='shield'||!DIRS[cmd.dir])return {state:s,events:[]};u.shield={dir:cmd.dir,charge:2};message=`${u.name} 방패 전개 · ${cmd.dir}`;events.push({kind:'shield',id:u.id,dir:cmd.dir,to:{x:u.x,y:u.y}});
   }else if(cmd.type==='beam'){
    if(u.type!=='cannon'||u.moved||!DIRS[cmd.dir])return {state:s,events:[]};
-   const result=traceBeam(next,u.id,cmd.dir);events.push({kind:'beam',from:{x:u.x,y:u.y},...result});
+   const result=traceBeam(next,u.id,cmd.dir);events.push({kind:'beam',id:u.id,from:{x:u.x,y:u.y},...result});
    for(const h of result.hits){const t=next.units[h.id];if(h.blocked){t.shield.charge--;if(t.shield.charge===0)t.shield=null;}else t.hp=Math.max(0,t.hp-h.damage);}
    message=`${u.name} 빔 발사 · ${result.hits.map(h=>`${next.units[h.id].name} ${h.blocked?'차단':`−${h.damage}`}`).join(' / ')||'피격 없음'}`;
   }else if(cmd.type==='attack'||cmd.type==='suppress'){
-   if(cmd.type==='suppress'&&u.type!=='line')return {state:s,events:[]};const hit=shot(next,u.id,cmd.target,cmd.type==='suppress');if(!hit)return {state:s,events:[]};const t=next.units[hit.id];t.hp=Math.max(0,t.hp-hit.damage);t.slow=Math.max(t.slow,hit.slow);events.push({kind:'shot',from:{x:u.x,y:u.y},to:{x:t.x,y:t.y},damage:hit.damage});message=`${u.name} → ${t.name} −${hit.damage}${hit.slow?' · 이동 −2':''}`;
+   if(cmd.type==='suppress'&&u.type!=='line')return {state:s,events:[]};const hit=shot(next,u.id,cmd.target,cmd.type==='suppress');if(!hit)return {state:s,events:[]};const t=next.units[hit.id];t.hp=Math.max(0,t.hp-hit.damage);t.slow=Math.max(t.slow,hit.slow);events.push({kind:'shot',id:u.id,suppress:cmd.type==='suppress',from:{x:u.x,y:u.y},to:{x:t.x,y:t.y},damage:hit.damage});message=`${u.name} → ${t.name} −${hit.damage}${hit.slow?' · 이동 −2':''}`;
   }else if(cmd.type==='wait'){message=`${u.name} 대기`;}else return {state:s,events:[]};
-  u.acted=true;
+  u.acted=true;delete next.pendingMove;
  }
  next.revision++;next.log=[message,...next.log].slice(0,30);next.outcome=outcome(next);return {state:next,events};
 }
 export function startSide(s,team){
  const n=structuredClone(s);n.phase=team==='ally'?'player':'enemy';
+ delete n.pendingMove;
  for(const u of alive(n).filter(u=>u.team===team)){u.moved=false;u.acted=false;u.shield=null;}
  n.revision++;return n;
+}
+
+// Repositioning always uses the first departure square, never the last preview.
+export function moveBase(s,id){
+ const u=s.units[id];if(!u)return s;
+ if(s.pendingMove?.id!==id)return s;
+ const n=structuredClone(s);Object.assign(n.units[id],n.pendingMove.origin,{moved:false});return n;
+}
+export function moveOptions(s,id){
+ const u=s.units[id];if(!u||u.acted||u.hp<=0||(u.moved&&s.pendingMove?.id!==id))return [];
+ const base=moveBase(s,id),origin=base.units[id];
+ return [{x:origin.x,y:origin.y,d:0,path:[{x:origin.x,y:origin.y}]},...reachable(base,id)];
+}
+export function undoMove(s,id){
+ if(s.outcome||s.phase!=='player'||s.pendingMove?.id!==id)return {state:s,events:[]};
+ const n=structuredClone(s),p=n.pendingMove,u=n.units[id],from={x:u.x,y:u.y};
+ Object.assign(u,p.origin,{moved:false});delete n.pendingMove;n.revision++;
+ n.log=[`${u.name} 이동 취소`,...n.log].slice(0,30);
+ return {state:n,events:[{kind:'move',id,from,to:{x:u.x,y:u.y},path:p.path.toReversed()}]};
+}
+
+function repositionPath(s,u,to){
+ const allowed=new Set(moveOptions(s,u.id).map(p=>key(p.x,p.y))),seen=new Set([key(u.x,u.y)]);
+ const queue=[{x:u.x,y:u.y,path:[{x:u.x,y:u.y}]}];
+ for(let i=0;i<queue.length;i++){
+  const p=queue[i];if(p.x===to.x&&p.y===to.y)return p.path;
+  for(const [dx,dy] of Object.values(DIRS)){
+   const x=p.x+dx,y=p.y+dy,k=key(x,y);if(seen.has(k)||!allowed.has(k))continue;
+   seen.add(k);queue.push({x,y,path:[...p.path,{x,y}]});
+  }
+ }
+ return [{x:u.x,y:u.y},to];
 }
