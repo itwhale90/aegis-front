@@ -1,4 +1,4 @@
-import {W,H,DIRS,terrain} from './data.mjs';
+import {DIRS,terrain,mapOf} from './data.mjs';
 import {at,shot,inShotRange,traceBeam,moveOptions,moveBase,travelPlans,executeTravel} from './rules.mjs';
 import {cachedThreat,announcedBeams} from './threat-rules.mjs';
 
@@ -82,8 +82,8 @@ export function weaponRange(s,id,mode='attack',from=null,dir=null){
   return [...cells.values()];
  }
  if(!['attack','suppress','move'].includes(mode)||(mode==='suppress'&&u.type!=='line'))return [];
- const cells=[];
- for(let y=0;y<H;y++)for(let x=0;x<W;x++)if((x!==u.x||y!==u.y)&&terrain(x,y)!=='wreck'&&inShotRange(s,u,{x,y}))cells.push({x,y});
+ const cells=[],{width:W,height:H}=mapOf(s);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)if((x!==u.x||y!==u.y)&&terrain(x,y,s)!=='wreck'&&inShotRange(s,u,{x,y}))cells.push({x,y});
  return cells;
 }
 export function rangePreview(s,ui,from=null){

@@ -34,7 +34,7 @@ test('형식 2 이동 중 저장을 원본 백업하고 체력·준비·이동 �
  const old=apply(initial(),{id:'a2',type:'move',x:4,y:6}).state;old.version=2;old.units.a2.hp=7;
  for(const u of Object.values(old.units))delete u.guarding;old.units.a1.shield={dir:'W',charge:2};
  const raw=JSON.stringify(old),m=new Map([[SAVE_KEY,raw]]),storage={getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)},r=load(storage);
- assert.equal(m.get('aegis-front:backup:rules-v2'),raw);assert.equal(m.get(SAVE_KEY),raw);assert.equal(r.state.version,3);assert.equal(r.state.units.a2.hp,7);assert.equal(r.state.units.a1.guarding,true);assert.equal(valid(r.state),true);
+ assert.equal(m.get('aegis-front:backup:rules-v2'),raw);assert.equal(m.get(SAVE_KEY),raw);assert.equal(r.state.version,4);assert.equal(r.state.units.a2.hp,7);assert.equal(r.state.units.a1.guarding,true);assert.equal(valid(r.state),true);
  assert.ok(reachable(r.state,'a2',true).length);assert.deepEqual(r.state.pendingMove.path,old.pendingMove.path);
 });
 test('복합 이동 계획의 뒤쪽 명령이 불법이면 일부 이동도 확정되지 않는다',()=>{

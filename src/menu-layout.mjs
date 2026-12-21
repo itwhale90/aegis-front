@@ -1,5 +1,11 @@
 export const overlapArea=(a,b)=>Math.max(0,Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y));
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+export function placeCursorMenu({viewport,width,height,anchor}){
+ const pad=8,gap=12,w=Math.min(width,viewport.width-2*pad),h=Math.min(height,viewport.height-2*pad);
+ const right=anchor.x+gap,left=anchor.x-w-gap;
+ const x=right+w<=viewport.width-pad?right:left>=pad?left:clamp(right,pad,viewport.width-w-pad);
+ return {x:clamp(x,pad,viewport.width-w-pad),y:clamp(anchor.y,pad,viewport.height-h-pad),width:w,height:h};
+}
 
 // Screen-space geometry only. Keep the actor, target and announced shot unobscured.
 export function placeMenu({viewport,width,height,anchor,protectedRects=[],softRects=[],corridors=[],preferredRect=null}){

@@ -1,4 +1,5 @@
 import {icon} from './sprites.mjs';
+import {mapOf} from './data.mjs';
 const NS='http://www.w3.org/2000/svg';
 const xy=p=>({x:p.x*80+40,y:p.y*80+37});
 const el=(tag,attrs={})=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
@@ -8,7 +9,7 @@ export const LABELS={move:'이동 경로 재생',jump:'도약 → 착지',melee:
 export async function playEffect(event,before){
  const host=document.getElementById('fx');host.replaceChildren();host.dataset.kind=event.kind;
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){delete host.dataset.kind;return;}
- const svg=el('svg',{viewBox:'0 0 960 720','aria-hidden':'true'});host.append(svg);
+ const map=mapOf(before),svg=el('svg',{viewBox:`0 0 ${map.width*80} ${map.height*80}`,'aria-hidden':'true'});host.append(svg);
  const from=event.from&&xy(event.from),to=event.to&&xy(event.to);
  const ring=async(p,color='#a2ffe0',text='')=>{
   const q=xy(p),g=el('g',{transform:`translate(${q.x} ${q.y})`});

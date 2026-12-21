@@ -1,7 +1,7 @@
-import {initial,flankDrill,DIRS,W,H} from './data.mjs';
+import {wideInitial as initial,flankDrill,DIRS,mapOf} from './data.mjs';
 import {at,alive,moveOptions,reachable,shot,traceBeam,apply,undoMove,canControl,executeTravel} from './rules.mjs';
 import {approachPlan,aimDirection,cancelLevel,beamDirectionTo} from './planning.mjs';
-import {readyUnits,nextReady,automaticSelection,focusIfOutside} from './selection.mjs';
+import {readyUnits,nextReady,automaticSelection,focusIfOutside,focusNodeIfOutside} from './selection.mjs';
 import {enemyTurn} from './ai.mjs';
 import {load,save} from './storage.mjs';
 import {render} from './render.mjs';
@@ -12,16 +12,17 @@ let storage;try{storage=window.localStorage;}catch{storage={getItem:()=>null,set
 const loaded=load(storage);let s=loaded.state,protectedSave=!!loaded.warning;
 s.layout='dock';
 const d=s.draft;
-const validPoint=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<W&&p.y>=0&&p.y<H;
+const validPoint=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<mapOf(s).width&&p.y<mapOf(s).height;
 const ui={dir:DIRS[d?.dir]?d.dir:s.units[s.selected]?.facing||'E',target:validPoint(d?.target)?d.target:null,aimLocked:!!d?.aimLocked,
  hover:null,busy:false,inspect:null,focus:{x:s.units[s.selected]?.x??2,y:s.units[s.selected]?.y??4},message:'',hiddenUnit:null,displayState:null,
  menu:validPoint(d?.menu?.cell)&&['enemy','self','action'].includes(d.menu.kind)?d.menu:null,
- weaponHover:null,selectionEpoch:0,replayEpoch:0,replaySelection:null,lastActionAt:-Infinity};
+ weaponHover:null,selectionEpoch:0,replayEpoch:0,replaySelection:null,lastActionAt:-Infinity,
+ cellSize:Number.isFinite(d?.camera?.cellSize)?Math.max(16,Math.min(88,d.camera.cellSize)):innerWidth<640?48:56};
 if(!ui.menu&&ui.target&&['attack','suppress'].includes(s.mode))ui.menu={kind:'enemy',cell:ui.target,stage:'choices'};
 if(!ui.menu&&s.units[s.selected]&&s.mode!=='move')ui.menu={kind:'action',cell:ui.target||s.units[s.selected],stage:'aim'};
 let noticeTimer,hoverFrame,resizeFrame;
 function notice(text){$('notice').textContent=text;$('notice').style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').style.display='none',4000);}
-function persist(){if(protectedSave)return;if(!save(storage,s,{dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
+function persist(){if(protectedSave)return;const v=$('map-viewport');if(!save(storage,s,{dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,camera:{cellSize:ui.cellSize,left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
 function draw(){render(ui.displayState?{...ui.displayState,selected:ui.selectionEpoch===ui.replayEpoch?ui.replaySelection:s.selected,mode:s.mode,layout:s.layout}:s,ui);}
 function clearTarget(){ui.target=null;ui.aimLocked=false;ui.hover=null;ui.weaponHover=null;ui.inspect=null;ui.message='';ui.menu=null;}
 function openSelf(){const u=s.units[s.selected];if(!u)return;ui.menu={kind:'self',cell:{x:u.x,y:u.y},stage:'choices'};ui.hover=null;persist();draw();}
@@ -60,18 +61,18 @@ async function moveTo(x,y){
  if(result.state===s){ui.message='출발점 기준 이동 범위 밖이거나 길이 막혔습니다.';draw();return;}
  clearTarget();result.state.mode=result.state.units[s.selected].type==='scout'?'jump':'move';await present(result,before);
 }
-async function targetEnemy(t){
+async function targetEnemy(t,pointer=null){
  const u=s.units[s.selected];if(!canControl(s,u)||u.acted){ui.inspect=t.id;draw();return;}
  const mode=s.mode==='suppress'?'suppress':'attack';s.mode=mode;ui.inspect=null;ui.hover=null;ui.weaponHover=null;
  let result=null;
  const plan=approachPlan(s,u.id,t.id,mode);
  if(plan?.needsMove)result=executeTravel(s,u.id,plan.steps||[{type:plan.moveType||'move',x:plan.x,y:plan.y}]);
  ui.target={x:t.x,y:t.y};ui.aimLocked=false;
- ui.menu={kind:'enemy',cell:{x:t.x,y:t.y},stage:'choices'};
+ ui.menu={kind:'enemy',cell:{x:t.x,y:t.y},stage:'choices',pointer};
  ui.message='';
  if(result&&result.state!==s)await present(result,s);else{persist();draw();}
 }
-async function cell(x,y){
+async function cell(x,y,pointer=null){
  if(ui.busy){const t=at(ui.displayState||s,x,y);if(t?.team==='ally'&&s.units[t.id]?.hp>0)select(t.id);return;}
  if(s.outcome)return;
  if(!$('context-menu').hidden){dismissMenu();return;}
@@ -81,14 +82,13 @@ async function cell(x,y){
  }
  if(canControl(s,u)&&!u.acted){
   if(s.mode==='beam'){
-   if(x!==u.x||y!==u.y){ui.dir=aimDirection(u,{x,y});ui.aimLocked=true;ui.hover=null;ui.menu={kind:'action',cell:{x,y},stage:'confirm'};if(s.mode==='beam'){await commit();return;}persist();draw();}return;
+   if(x!==u.x||y!==u.y){ui.dir=aimDirection(u,{x,y});ui.aimLocked=true;ui.hover=null;ui.menu={kind:'action',cell:{x,y},stage:'confirm',pointer,cursorMenu:true};if(s.mode==='beam'){await commit();return;}persist();draw();}return;
   }
-  if(t?.team==='enemy'){await targetEnemy(t);return;}
+  if(t?.team==='enemy'){await targetEnemy(t,pointer);return;}
   if(s.mode==='jump'){
    if(reachable(s,u.id,true).some(p=>p.x===x&&p.y===y)){ui.target={x,y};ui.hover=null;await commit();}
    else {ui.message='도약 착지 불가 · 빈칸 3칸 이내를 선택하세요.';draw();}return;
   }
-  if(t?.team==='enemy'){await targetEnemy(t);return;}
   if(!t||t.id===u.id){
    if(moveOptions(s,u.id).some(p=>p.x===x&&p.y===y)){
     if(u.x===x&&u.y===y){s.mode='move';clearTarget();persist();draw();}else await moveTo(x,y);
@@ -149,7 +149,7 @@ async function commit({confirmedFriendly=false}={}){
  if(s.mode==='jump'){if(!ui.target)return;Object.assign(cmd,ui.target);}
  if(['attack','suppress'].includes(s.mode)){if(!ui.target)return;const t=at(s,ui.target.x,ui.target.y);if(!t)return;cmd.target=t.id;}
  if(s.mode==='beam'&&!confirmedFriendly){
-  if(traceBeam(s,u.id,ui.dir).hits.some(h=>h.damage&&s.units[h.id].team==='ally')){ui.weaponHover=null;ui.menu={kind:'action',cell:ui.menu?.cell||{x:u.x,y:u.y},stage:'warning'};persist();draw();return;}
+  if(traceBeam(s,u.id,ui.dir).hits.some(h=>h.damage&&s.units[h.id].team==='ally')){ui.weaponHover=null;ui.menu={kind:'action',cell:ui.menu?.cell||{x:u.x,y:u.y},stage:'warning',pointer:ui.menu?.pointer,cursorMenu:ui.menu?.kind==='enemy'||ui.menu?.cursorMenu};persist();draw();return;}
  }
  const before=s,result=apply(s,cmd);if(result.state===s){notice('지금은 실행할 수 없는 행동입니다.');return;}
  ui.lastActionAt=performance.now();clearTarget();result.state.mode='move';await present(result,before);
@@ -162,9 +162,10 @@ function askEndTurn(){
  if(remaining||s.pendingMove){$('turn-warning').textContent=`아직 행동 가능한 기체 ${remaining}기${s.pendingMove?' · 임시 이동은 현재 위치로 확정됩니다.':''}`;$('turn-dialog').showModal();}
  else endTurn();
 }
-function reset(factory=initial){if(ui.busy)return;if(!confirm('현재 전투를 끝내고 새 전투를 시작할까요?'))return;s=factory();protectedSave=false;clearTarget();const u=s.units[s.selected];ui.dir=u.facing;ui.focus={x:u.x,y:u.y};persist();draw();focusIfOutside(s.selected);}
+function reset(factory=initial){if(ui.busy)return;if(!confirm('현재 전투를 끝내고 새 전투를 시작할까요?'))return;s=factory();protectedSave=false;clearTimeout(noticeTimer);$('notice').style.display='none';clearTarget();const u=s.units[s.selected];ui.dir=u.facing;ui.focus={x:u.x,y:u.y};persist();draw();focusIfOutside(s.selected);}
 
 document.addEventListener('click',async e=>{
+ if(e.detail>1&&ui.menu?.stage==='warning')return;
  const eventPath=e.composedPath();
  if(!$('context-menu').hidden&&!eventPath.some(node=>['board','context-menu'].includes(node.id)))dismissMenu();
  const b=e.target.closest('button');
@@ -175,6 +176,7 @@ document.addEventListener('click',async e=>{
  if(b.disabled)return;
  if(b.id==='help'){$('help-dialog').showModal();return;}
  if(b.id==='close-help'){$('help-dialog').close();return;}
+ if(['zoom-in','zoom-out','zoom-fit'].includes(b.id)){zoom(b.id);return;}
  if(b.id==='cancel-turn'){$('turn-dialog').close();return;}
  if(b.id==='confirm-turn'){$('turn-dialog').close();await endTurn();return;}
  if(b.id==='restart'||b.hasAttribute('data-new')){reset();return;}
@@ -204,11 +206,11 @@ document.addEventListener('click',async e=>{
  if(b.id==='end-turn')askEndTurn();
 });
 const board=$('board');
-const boardPoint=e=>{const r=board.getBoundingClientRect();return {x:Math.floor((e.clientX-r.left)/r.width*W),y:Math.floor((e.clientY-r.top)/r.height*H)};};
+const boardPoint=e=>{const r=board.getBoundingClientRect(),m=mapOf(s);return {x:Math.floor((e.clientX-r.left)/r.width*m.width),y:Math.floor((e.clientY-r.top)/r.height*m.height)};};
 board.addEventListener('pointerdown',()=>{cancelAnimationFrame(hoverFrame);ui.pointerHeld=true;});
 document.addEventListener('pointerup',()=>{ui.pointerHeld=false;});
 document.addEventListener('pointercancel',()=>{ui.pointerHeld=false;});
-board.addEventListener('click',e=>{if(e.detail>1&&performance.now()-ui.lastActionAt<600)return;const p=boardPoint(e);if(validPoint(p))cell(p.x,p.y);});
+board.addEventListener('click',e=>{if(e.detail>1&&(ui.menu?.stage==='warning'||performance.now()-ui.lastActionAt<600))return;const p=boardPoint(e),r=board.getBoundingClientRect();if(validPoint(p))cell(p.x,p.y,e.detail?{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,clientX:e.clientX,clientY:e.clientY}:null);});
 board.addEventListener('contextmenu',e=>{e.preventDefault();cancel();});
 $('context-menu').addEventListener('contextmenu',e=>{e.preventDefault();cancel();});
 const popup=$('context-menu');
@@ -228,7 +230,7 @@ board.addEventListener('pointermove',e=>{
 board.addEventListener('pointerleave',()=>{cancelAnimationFrame(hoverFrame);ui.hover=null;if(!ui.busy)draw();});
 board.addEventListener('keydown',e=>{
  const dirs={ArrowUp:[0,-1],ArrowRight:[1,0],ArrowDown:[0,1],ArrowLeft:[-1,0]};
- if(dirs[e.key]){e.preventDefault();const [dx,dy]=dirs[e.key];ui.focus={x:Math.max(0,Math.min(W-1,ui.focus.x+dx)),y:Math.max(0,Math.min(H-1,ui.focus.y+dy))};ui.hover=ui.focus;draw();document.querySelector(`[data-x="${ui.focus.x}"][data-y="${ui.focus.y}"]`)?.focus({preventScroll:true});}
+ if(dirs[e.key]){e.preventDefault();const [dx,dy]=dirs[e.key],m=mapOf(s);ui.focus={x:Math.max(0,Math.min(m.width-1,ui.focus.x+dx)),y:Math.max(0,Math.min(m.height-1,ui.focus.y+dy))};ui.hover=ui.focus;draw();const node=document.querySelector(`[data-x="${ui.focus.x}"][data-y="${ui.focus.y}"]`);node?.focus({preventScroll:true});focusNodeIfOutside(node,'nearest');}
  if((e.key==='Enter'||e.key===' ')&&!e.ctrlKey){e.preventDefault();cell(ui.focus.x,ui.focus.y);}
  if(e.key==='Tab'){e.preventDefault();cycle(e.shiftKey?-1:1);}
 });
@@ -244,7 +246,16 @@ document.addEventListener('keydown',e=>{
 const selected=s.units[s.selected];
 if(!selected||selected.team!=='ally'||selected.hp<=0||selected.acted){const next=nextReady(s,s.selected);if(next){s.selected=next;s.mode='move';clearTarget();}}
 if(s.mode==='move'&&!ui.menu&&s.units[s.selected]?.type==='scout'&&s.units[s.selected].moved&&s.units[s.selected].travel!=='jump'&&!s.units[s.selected].acted)s.mode='jump';
-draw();if(loaded.warning)notice(loaded.warning);else{persist();if(loaded.note)notice(loaded.note);}
-requestAnimationFrame(()=>focusIfOutside(s.selected));
+draw();
+if(d?.camera){$('map-viewport').scrollLeft=Number.isFinite(d.camera.left)?d.camera.left:0;$('map-viewport').scrollTop=Number.isFinite(d.camera.top)?d.camera.top:0;}
+if(loaded.warning)notice(loaded.warning);else{persist();if(loaded.note)notice(loaded.note);}
+if(!d?.camera)requestAnimationFrame(()=>focusIfOutside(s.selected));
 window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(draw);});
 window.addEventListener('scroll',()=>positionContext(s,ui),{passive:true,capture:true});
+$('map-viewport').addEventListener('scroll',()=>{positionContext(s,ui);persist();},{passive:true});
+function zoom(action){
+ if(ui.busy)return;const v=$('map-viewport'),r=board.getBoundingClientRect(),vr=v.getBoundingClientRect(),m=mapOf(s);
+ const x=(vr.left+v.clientWidth/2-r.left)/r.width,y=(vr.top+v.clientHeight/2-r.top)/r.height;
+ ui.cellSize=action==='zoom-fit'?Math.max(16,Math.min(88,Math.floor(Math.min(v.clientWidth/m.width,v.clientHeight/m.height)))):Math.max(16,Math.min(88,ui.cellSize+(action==='zoom-in'?8:-8)));
+ draw();const next=board.getBoundingClientRect();v.scrollLeft+=next.left+x*next.width-(vr.left+v.clientWidth/2);v.scrollTop+=next.top+y*next.height-(vr.top+v.clientHeight/2);persist();positionContext(s,ui);
+}

@@ -60,9 +60,9 @@ test('구버전 저장은 원본 백업·체력 비율·행동·위치를 유지
  for(const u of Object.values(old.units)){delete u.facing;delete u.charged;}old.units.a2.acted=true;
  const raw=JSON.stringify(old),map=new Map([[SAVE_KEY,raw]]),storage={getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)};
  const r=load(storage);assert.ok(r.note);assert.equal(r.warning,undefined);assert.equal(map.get(BACKUP_KEY),raw);assert.equal(map.get(SAVE_KEY),raw);
- assert.equal(r.state.version,3);assert.equal(r.state.units.a2.hp,10);assert.equal(r.state.units.a4.hp,8);assert.equal(r.state.units.e1.hp,16);
+ assert.equal(r.state.version,4);assert.equal(r.state.units.a2.hp,10);assert.equal(r.state.units.a4.hp,8);assert.equal(r.state.units.e1.hp,16);
  assert.equal(r.state.units.a2.acted,true);assert.equal(valid(r.state),true);save(storage,r.state);assert.deepEqual(load(storage).state,r.state);
- const failed=load({getItem:k=>k===SAVE_KEY?raw:null,setItem:()=>{throw Error('full');}});assert.ok(failed.warning);assert.equal(failed.state.version,3);
+ const failed=load({getItem:k=>k===SAVE_KEY?raw:null,setItem:()=>{throw Error('full');}});assert.ok(failed.warning);assert.equal(failed.state.version,4);
 });
 test('도약 후 새로고침은 공격권과 이동 사용을 보존하고 점령은 행동·턴 종료로 확정한다',()=>{
  let s=initial();s.units.e1.hp=0;Object.assign(s.units.a2,{x:9,y:4});s=apply(s,{id:'a2',type:'jump',x:10,y:4}).state;

@@ -19,12 +19,18 @@ export function automaticSelection(before,after){
  return null;
 }
 export function needsFocus(rect,viewport,padding=0){
- return rect.x<padding||rect.y<padding||rect.x+rect.width>viewport.width-padding||rect.y+rect.height>viewport.height-padding;
+ const x=viewport.x||0,y=viewport.y||0;
+ return rect.x<x+padding||rect.y<y+padding||rect.x+rect.width>x+viewport.width-padding||rect.y+rect.height>y+viewport.height-padding;
 }
 export function focusIfOutside(id){
- const node=id&&document.querySelector(`[data-unit="${id}"]`);if(!node)return false;
+ return focusNodeIfOutside(id&&document.querySelector(`[data-unit="${id}"]`));
+}
+export function focusNodeIfOutside(node,block='center'){
+ if(!node)return false;
  const rect=node.getBoundingClientRect();
- if(!needsFocus(rect,{width:innerWidth,height:innerHeight}))return false;
- node.scrollIntoView({block:'center',inline:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ const v=document.getElementById('map-viewport')?.getBoundingClientRect();
+ const viewport=v?{x:Math.max(0,v.left),y:Math.max(0,v.top),width:Math.max(0,Math.min(innerWidth,v.right)-Math.max(0,v.left)),height:Math.max(0,Math.min(innerHeight,v.bottom)-Math.max(0,v.top))}:{width:innerWidth,height:innerHeight};
+ if(!needsFocus(rect,viewport))return false;
+ node.scrollIntoView({block,inline:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
  return true;
 }

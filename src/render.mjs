@@ -1,4 +1,4 @@
-import {W,H,CLASSES,terrain,MAX_TURN} from './data.mjs';
+import {CLASSES,terrain,MAX_TURN,mapOf} from './data.mjs';
 import {alive,reachable,moveOptions,movePath,shot,canControl,beamDamage} from './rules.mjs';
 import {preview,rangePreview} from './planning.mjs';
 import {icon,shieldArc} from './sprites.mjs';
@@ -11,7 +11,11 @@ const point=p=>`${p.x*80+40},${p.y*80+37}`;
 
 export function render(s,ui){
  document.body.dataset.busy=String(ui.busy);
- document.querySelector('h1').textContent=s.scenario==='flank'?'돌파 훈련 · 방패의 뒤편':'침묵의 중계 기지';
+ const {width:W,height:H}=mapOf(s);
+ document.querySelector('h1').textContent=s.scenario==='flank'?'돌파 훈련 · 방패의 뒤편':s.mapId==='wide'?'광역 중계 기지':'침묵의 중계 기지';
+ const size=ui.cellSize||56,wrap=$('board-wrap');wrap.style.width=`${W*size}px`;wrap.style.height=`${H*size}px`;
+ $('board').setAttribute('viewBox',`0 0 ${W*80} ${H*80}`);$('board').setAttribute('aria-label',`전술 전장 ${W}열 ${H}행`);
+ $('map-size').textContent=`${W}×${H}`;
  const focusCell=document.activeElement?.closest?.('[data-x]');
  const focusPosition=focusCell?{x:focusCell.dataset.x,y:focusCell.dataset.y}:null;
  document.body.classList.remove('side');
@@ -23,7 +27,7 @@ export function render(s,ui){
  const beam=p.beam,board=$('board'),short=board.getBoundingClientRect().width<650;
  const cells=[];
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const t=terrain(x,y),m=moves.some(v=>v.x===x&&v.y===y),selected=same(ui.target,{x,y});
+  const t=terrain(x,y,s),m=moves.some(v=>v.x===x&&v.y===y),selected=same(ui.target,{x,y});
   cells.push(`<g class="cell" role="button" tabindex="${same(ui.focus,{x,y})?0:-1}" aria-label="${x+1}열 ${y+1}행 ${t==='wreck'?'잔해':t==='cover'?'엄폐':''}" data-x="${x}" data-y="${y}" transform="translate(${x*80},${y*80})">
    <rect x="1" y="1" width="78" height="78" rx="3" fill="${t==='wreck'?'#24303b':(x+y)%2?'#17232c':'#1a2831'}" stroke="#2c3b45"/>
    ${m?`<rect x="4" y="4" width="72" height="72" rx="3" fill="${s.mode==='jump'?'#ffd27a':'#60c8bc'}" opacity=".17"/><${s.mode==='jump'?'path d="M40,32 L48,40 L40,48 L32,40 Z"':'circle cx="40" cy="40" r="3"'} fill="${s.mode==='jump'?'#ffd27a':'#83e9d0'}"/>`:''}
@@ -60,7 +64,7 @@ export function render(s,ui){
   const c=CLASSES[v.type],selected=v.id===s.selected;
   const hit=beam?.hits.find(h=>h.id===v.id)||(p.hit?.id===v.id?p.hit:null);
   const targetable=control&&!u.acted&&v.team==='enemy'&&shot(s,u.id,v.id,p.mode==='suppress');
-  const label=short?{shield:'방패',scout:'기동',line:'전열',cannon:'포격'}[v.type]:c.name;
+  const label=size<34?{shield:'방',scout:'기',line:'전',cannon:'포'}[v.type]:short?{shield:'방패',scout:'기동',line:'전열',cannon:'포격'}[v.type]:c.name;
   const damage=hit?.damage||0;
   return `<g class="map-unit ${ui.hiddenUnit===v.id?'anim-hidden':''}" data-unit="${v.id}" pointer-events="none" transform="translate(${point(v)})">
    ${selected?'<rect x="-36" y="-33" width="72" height="72" rx="7" fill="#6dddc312" stroke="#8ff7dc" stroke-width="2"/>':range.owner===v.id?'<rect x="-34" y="-31" width="68" height="68" rx="5" fill="none" stroke="#edb9bb" stroke-dasharray="4 4" stroke-width="2"/>':''}
@@ -72,7 +76,7 @@ export function render(s,ui){
    <rect class="hp-bg" x="-27" y="29" width="54" height="5" fill="#091219"/>
    <rect class="hp-fill" x="-27" y="29" width="${54*v.hp/c.hp}" height="5" fill="${v.team==='ally'?'#76dfba':'#f68c84'}"/>
    ${damage?`<rect class="hp-fill predicted-damage" data-after="${Math.max(0,v.hp-damage)}" x="${-27+54*Math.max(0,v.hp-damage)/c.hp}" y="29" width="${54*Math.min(v.hp,damage)/c.hp}" height="5" fill="url(#hp-loss)"/>`:''}
-   <text class="unit-label" x="0" y="-29" text-anchor="middle">${v.type==='cannon'?`포격 ${beamDamage(v)}`:label}${v.team==='enemy'?' ▾':''}</text>
+   <text class="unit-label" x="0" y="-29" text-anchor="middle">${v.type==='cannon'&&size>=34?`포격 ${beamDamage(v)}`:label}${v.team==='enemy'&&size>=34?' ▾':''}</text>
    <text class="hp-label" x="29" y="34">${v.hp}</text>
    ${hit?`<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label ${v.team==='ally'&&damage?'friendly-warning':''}" x="0" text-anchor="middle">${hit.blocked?`−${damage} ◆`:`${v.team==='ally'?'⚠ ':''}−${damage}`}</text></g>`:''}
    ${p.shield?.protectedIds.includes(v.id)?'<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label" x="0" text-anchor="middle" fill="#97ffe2">◆ 보호</text></g>':''}
@@ -83,7 +87,7 @@ export function render(s,ui){
  board.dataset.rangeOwner=range.owner||'';board.dataset.rangeWeapon=range.mode||'';
  const riskStatus=$('risk-status');riskStatus.hidden=!risk;
  riskStatus.textContent=risk?`${risk.kind==='approach'?'접근 칸':risk.kind==='current'?'현재 칸':risk.kind==='jump'?'착지 칸':'이동 칸'} · △ 이동·사격 가능 ${risk.possibleCount} · ◆ 고정 빔 ${risk.beamCount}${risk.blockedCount?` · 차단 ${risk.blockedCount}`:''}`:'';
- board.style.setProperty('--label-scale',Math.max(1,960/board.getBoundingClientRect().width));
+ board.style.setProperty('--label-scale',Math.max(1,W*80/board.getBoundingClientRect().width));board.dataset.overview=String(size<34);
  if(focusPosition)board.querySelector(`[data-x="${focusPosition.x}"][data-y="${focusPosition.y}"]`)?.focus({preventScroll:true});
  $('turn').innerHTML=`TURN ${String(s.turn).padStart(2,'0')} / ${MAX_TURN}<small>${s.outcome?'작전 종료':ui.busy?'행동 연출 중':'아군 행동 단계'}</small>`;
  $('status').textContent=ui.busy?'진행 중':s.outcome?'종료':range.owner&&range.owner!==s.selected?`${CLASSES[s.units[range.owner].type].name} 사거리`:({move:'',attack:'사격',suppress:'견제 사격',jump:'도약',beam:'빔 조준',shield:'방어',wait:'대기'})[ui.weaponHover||s.mode]||'';

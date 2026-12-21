@@ -1,10 +1,12 @@
 import {pathToFileURL} from 'node:url';
 import {mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import {initial} from '../src/data.mjs';
 const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_PATH).href);
 const browser=await chromium.launch({headless:true,channel:process.env.BROWSER_CHANNEL||'msedge'});
 const context=await browser.newContext({viewport:{width:1440,height:1080}}),page=await context.newPage(),errors=[];
 await context.addInitScript(()=>{window.testClicks=0;document.addEventListener('click',()=>window.testClicks++,true);});
+await context.addInitScript(s=>{if(!localStorage.getItem('aegis-front:v1'))localStorage.setItem('aegis-front:v1',JSON.stringify(s));},initial());
 page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(8000);
 await mkdir('test-output',{recursive:true});
 const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('aegis-front:v1')));
@@ -110,6 +112,7 @@ try{
   await page.screenshot({path:`test-output/quick-${width}.png`,fullPage:true});
  }
  const touch=await browser.newContext({viewport:{width:546,height:836},hasTouch:true,isMobile:true,reducedMotion:'reduce'}),tp=await touch.newPage();
+ await touch.addInitScript(s=>{if(!localStorage.getItem('aegis-front:v1'))localStorage.setItem('aegis-front:v1',JSON.stringify(s));},initial());
  tp.on('pageerror',e=>errors.push(e.message));await tp.goto('http://127.0.0.1:4179');
  await tp.evaluate(()=>{const s=JSON.parse(localStorage.getItem('aegis-front:v1'));s.selected='a3';localStorage.setItem('aegis-front:v1',JSON.stringify(s));});await tp.reload();
  await tp.locator('[data-x="8"][data-y="2"]').tap();await tp.waitForFunction(()=>document.body.dataset.busy==='false');

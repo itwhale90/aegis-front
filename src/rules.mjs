@@ -1,14 +1,15 @@
-import {W,H,MAX_TURN,DIRS,CLASSES,terrain,key} from './data.mjs';
+import {MAX_TURN,DIRS,CLASSES,terrain,key,mapOf} from './data.mjs';
 export const alive=s=>Object.values(s.units).filter(u=>u.hp>0);
 export const at=(s,x,y)=>alive(s).find(u=>u.x===x&&u.y===y);
 export const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
-export const inside=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
+export const inside=(x,y,s)=>x>=0&&y>=0&&x<mapOf(s).width&&y<mapOf(s).height;
 export function reachable(s,id,jump=false){
  const u=s.units[id];if(!u||u.hp<=0||jump&&(u.type!=='scout'||u.travel==='jump'||u.acted))return [];
  const limit=Math.max(1,(jump?3:CLASSES[u.type].move)-(u.slow||0));
- if(jump)return Array.from({length:W*H},(_,i)=>({x:i%W,y:Math.floor(i/W)})).filter(p=>distance(u,p)<=limit&&distance(u,p)>0&&terrain(p.x,p.y)!=='wreck'&&!at(s,p.x,p.y));
+ const {width:W,height:H}=mapOf(s);
+ if(jump)return Array.from({length:W*H},(_,i)=>({x:i%W,y:Math.floor(i/W)})).filter(p=>distance(u,p)<=limit&&distance(u,p)>0&&terrain(p.x,p.y,s)!=='wreck'&&!at(s,p.x,p.y));
  const seen=new Set([key(u.x,u.y)]),queue=[{x:u.x,y:u.y,d:0,path:[{x:u.x,y:u.y}]}],out=[];
- for(let i=0;i<queue.length;i++){const p=queue[i];if(p.d>=limit)continue;for(const [dx,dy] of Object.values(DIRS)){const x=p.x+dx,y=p.y+dy,k=key(x,y);if(!inside(x,y)||seen.has(k)||terrain(x,y)==='wreck'||at(s,x,y))continue;seen.add(k);const n={x,y,d:p.d+1,path:[...p.path,{x,y}]};queue.push(n);out.push(n);}}
+ for(let i=0;i<queue.length;i++){const p=queue[i];if(p.d>=limit)continue;for(const [dx,dy] of Object.values(DIRS)){const x=p.x+dx,y=p.y+dy,k=key(x,y);if(!inside(x,y,s)||seen.has(k)||terrain(x,y,s)==='wreck'||at(s,x,y))continue;seen.add(k);const n={x,y,d:p.d+1,path:[...p.path,{x,y}]};queue.push(n);out.push(n);}}
  return out;
 }
 export function blocksBeam(u){
@@ -19,8 +20,8 @@ export function faceToward(u,p){const dx=p.x-u.x,dy=p.y-u.y;if(dx||dy)u.facing=M
 export function traceBeam(s,id,dir){
  const u=s.units[id],d=DIRS[dir];if(!u||!d)return {cells:[],hits:[],stop:null};
  const cells=[],hits=[];let stop=null;
- for(let n=1;n<=CLASSES[u.type].range;n++){const x=u.x+d[0]*n,y=u.y+d[1]*n;if(!inside(x,y))break;const p={x,y};cells.push(p);
-  if(terrain(x,y)==='wreck'){stop={...p,kind:'wreck'};break;}
+ for(let n=1;n<=CLASSES[u.type].range;n++){const x=u.x+d[0]*n,y=u.y+d[1]*n;if(!inside(x,y,s))break;const p={x,y};cells.push(p);
+  if(terrain(x,y,s)==='wreck'){stop={...p,kind:'wreck'};break;}
   const target=at(s,x,y);if(!target)continue;
   if(blocksBeam(target)){hits.push({id:target.id,damage:target.guarding?Math.ceil(beamDamage(u)/2):beamDamage(u),blocked:true});stop={...p,kind:'shield',id:target.id};break;}
   hits.push({id:target.id,damage:beamDamage(u),blocked:false});
@@ -28,14 +29,14 @@ export function traceBeam(s,id,dir){
 }
 function lineClear(s,a,b){
  const steps=Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
- for(let i=1;i<steps;i++){const x=Math.round(a.x+(b.x-a.x)*i/steps),y=Math.round(a.y+(b.y-a.y)*i/steps);if(terrain(x,y)==='wreck')return false;}return true;
+ for(let i=1;i<steps;i++){const x=Math.round(a.x+(b.x-a.x)*i/steps),y=Math.round(a.y+(b.y-a.y)*i/steps);if(terrain(x,y,s)==='wreck')return false;}return true;
 }
 export function inShotRange(s,u,target){
  return distance(u,target)<=(CLASSES[u.type].shotRange??CLASSES[u.type].range)&&lineClear(s,u,target);
 }
 export function shot(s,id,targetId,suppress=false){
  const u=s.units[id],t=s.units[targetId];if(!u||!t||t.hp<=0||u.team===t.team||!inShotRange(s,u,t))return null;
- let damage=suppress?5:(CLASSES[u.type].shotDamage??CLASSES[u.type].damage);if(u.type!=='scout'&&terrain(t.x,t.y)==='cover')damage-=2;if(t.guarding)damage=Math.ceil(damage/2);
+ let damage=suppress?5:(CLASSES[u.type].shotDamage??CLASSES[u.type].damage);if(u.type!=='scout'&&terrain(t.x,t.y,s)==='cover')damage-=2;if(t.guarding)damage=Math.ceil(damage/2);
  return {id:t.id,damage:Math.max(1,damage),slow:suppress?2:0};
 }
 export function canControl(s,u){return !s.outcome&&s.phase==='player'&&u?.team==='ally'&&u.hp>0;}

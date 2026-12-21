@@ -1,9 +1,11 @@
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
+import {initial} from '../src/data.mjs';
 const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_PATH).href);
 const browser=await chromium.launch({headless:true,channel:'msedge'});
 const page=await browser.newPage({viewport:{width:1440,height:1080}}),errors=[];
+await page.context().addInitScript(s=>{if(!localStorage.getItem('aegis-front:v1'))localStorage.setItem('aegis-front:v1',JSON.stringify(s));},initial());
 page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());page.setDefaultTimeout(10000);
 await mkdir('test-output',{recursive:true});
 const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('aegis-front:v1')));
@@ -49,7 +51,7 @@ try{
  await end();assert.equal((await state()).units.a4.charged,false);await wait('a4');await end();assert.equal((await state()).units.a4.charged,true);console.log('PASS friendly shield also intercepts weak beam with damage confirmation, stationary cannon prepares 14');
 
  await page.evaluate(async()=>{const {initial}=await import('/src/data.mjs'),{apply}=await import('/src/rules.mjs');let s=apply(initial(),{id:'a2',type:'move',x:4,y:6}).state;s.selected='a2';s.version=2;for(const u of Object.values(s.units))delete u.guarding;delete s.pendingMove.origin.guarding;s.units.a1.shield={dir:'N',charge:1};localStorage.removeItem('aegis-front:backup:rules-v2');localStorage.setItem('legacy-test',JSON.stringify(s));localStorage.setItem('aegis-front:v1',JSON.stringify(s));});
- await page.reload();await idle();s=await state();assert.equal(s.version,3);assert.equal(s.mode,'jump');assert.equal(s.units.a2.x,4);assert.equal(s.units.a2.hp,20);assert.equal(await page.evaluate(()=>localStorage.getItem('aegis-front:backup:rules-v2')===localStorage.getItem('legacy-test')),true);await page.reload();assert.equal((await state()).units.a2.x,4);
+ await page.reload();await idle();s=await state();assert.equal(s.version,4);assert.equal(s.mode,'jump');assert.equal(s.units.a2.x,4);assert.equal(s.units.a2.hp,20);assert.equal(await page.evaluate(()=>localStorage.getItem('aegis-front:backup:rules-v2')===localStorage.getItem('legacy-test')),true);await page.reload();assert.equal((await state()).units.a2.x,4);
  assert.deepEqual(errors,[]);console.log('PASS version 2 original backup, no HP/position loss, automatic jump continuation and idempotent restore');
  const touch=await browser.newContext({viewport:{width:390,height:836},hasTouch:true,isMobile:true,reducedMotion:'reduce'}),tp=await touch.newPage();tp.on('dialog',d=>d.accept());tp.on('pageerror',e=>errors.push(e.message));
  await tp.goto('http://127.0.0.1:4179');await tp.locator('#flank-drill').tap();

@@ -7,11 +7,25 @@ export const CLASSES={
  cannon:{name:'빔 포격기',label:'LANCER',hp:16,move:2,range:10,damage:14,weakDamage:8,shotRange:3,shotDamage:5,color:'#dcabff',skill:'관통 빔',description:'이동 빔 8 · 한 턴 제자리 유지 후 14 · 체력 16'}
 };
 export const TERRAIN={wreck:[[5,0],[5,1],[5,3],[5,5],[5,7],[5,8],[8,6]],cover:[[3,2],[3,6],[7,2],[8,4],[9,6]]};
+export const MAPS={
+ legacy:{width:12,height:9,objective:{x:10,y:4},terrain:TERRAIN},
+ wide:{width:20,height:15,objective:{x:18,y:7},terrain:{
+  wreck:[...[0,1,3,4,5,6,8,9,11,12,13,14].map(y=>[8,y]),...[0,1,2,4,5,6,8,9,10,12,13,14].map(y=>[13,y]),[4,3],[5,12],[17,2],[18,12]],
+  cover:[[3,3],[6,2],[7,7],[9,7],[12,7],[14,7],[15,4],[16,10],[11,12],[17,11],[6,10],[10,3],[14,11]]
+ }}
+};
+export const mapOf=s=>MAPS[s?.mapId||'legacy'];
 export const key=(x,y)=>`${x},${y}`;
-export const terrain=(x,y)=>TERRAIN.wreck.some(p=>p[0]===x&&p[1]===y)?'wreck':TERRAIN.cover.some(p=>p[0]===x&&p[1]===y)?'cover':'floor';
+export const terrain=(x,y,s)=>mapOf(s).terrain.wreck.some(p=>p[0]===x&&p[1]===y)?'wreck':mapOf(s).terrain.cover.some(p=>p[0]===x&&p[1]===y)?'cover':'floor';
 export function initial(){
  const specs=[['a1','shield',2,4,'류 / 아이기스'],['a2','scout',2,6,'린 / 스트라이더'],['a3','line',1,3,'도윤 / 워든'],['a4','cannon',1,4,'세라 / 랜서'],['e1','cannon',10,4,'적 포격기'],['e2','shield',8,2,'적 방패기'],['e3','line',9,6,'적 전열기'],['e4','scout',9,7,'적 기동기'],['e5','line',10,2,'적 수비기']];
- return {version:3,turn:1,phase:'player',selected:'a1',mode:'move',layout:'dock',revision:0,log:['중계기 확보 작전 개시. 방패의 측후면과 포격기의 사선을 노리십시오.'],units:Object.fromEntries(specs.map(([id,type,x,y,name])=>[id,{id,type,x,y,name,team:id[0]==='a'?'ally':'enemy',hp:CLASSES[type].hp,moved:false,acted:false,guarding:false,facing:id[0]==='a'?'E':'W',charged:type==='cannon',shield:null,slow:0}])),objective:{x:10,y:4},outcome:null};
+ return {version:4,mapId:'legacy',turn:1,phase:'player',selected:'a1',mode:'move',layout:'dock',revision:0,log:['중계기 확보 작전 개시. 방패와 포격기의 사선을 확인하십시오.'],units:Object.fromEntries(specs.map(([id,type,x,y,name])=>[id,{id,type,x,y,name,team:id[0]==='a'?'ally':'enemy',hp:CLASSES[type].hp,moved:false,acted:false,guarding:false,facing:id[0]==='a'?'E':'W',charged:type==='cannon',shield:null,slow:0}])),objective:{x:10,y:4},outcome:null};
+}
+export function wideInitial(){
+ const s=initial();s.mapId='wide';s.objective={...MAPS.wide.objective};
+ const positions={a1:[3,7],a2:[3,10],a3:[2,6],a4:[2,7],e1:[18,7],e2:[15,6],e3:[16,10],e4:[16,11],e5:[17,4]};
+ for(const [id,[x,y]] of Object.entries(positions))Object.assign(s.units[id],{x,y});
+ s.log=['광역 중계 기지 · 중앙 사선과 상·하단 우회로를 이용해 중계기를 확보하세요.'];return s;
 }
 export function flankDrill(){
  const s=initial();s.scenario='flank';s.selected='a2';

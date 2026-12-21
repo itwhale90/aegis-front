@@ -1,9 +1,11 @@
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
+import {initial} from '../src/data.mjs';
 const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_PATH).href);
 const browser=await chromium.launch({headless:true,channel:'msedge'});
 const page=await browser.newPage({viewport:{width:1440,height:1080}}),errors=[];
+await page.context().addInitScript(s=>{if(!localStorage.getItem('aegis-front:v1'))localStorage.setItem('aegis-front:v1',JSON.stringify(s));},initial());
 page.on('pageerror',e=>errors.push(e.message));await mkdir('test-output',{recursive:true});
 const saved=()=>page.evaluate(()=>localStorage.getItem('aegis-front:v1'));
 const idle=()=>page.waitForFunction(()=>document.body.dataset.busy==='false');
