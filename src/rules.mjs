@@ -185,15 +185,16 @@ export function movePath(s,id,to){
 }
 
 // Legal move + optional jump plans, deduplicated by destination and shortest travel.
-export function travelPlans(s,id){
+export function travelPlans(s,id,{jumpOnly=false}={}){
  const u=s.units[id];if(!u||u.hp<=0||u.acted)return [];
  const plans=new Map();
  const add=p=>{const k=key(p.x,p.y),old=plans.get(k);if(!old||p.d<old.d||p.d===old.d&&p.steps.length<old.steps.length)plans.set(k,p);};
  const starts=[{x:u.x,y:u.y,d:0,path:[{x:u.x,y:u.y}]}];
  for(const p of moveOptions(s,id))if(p.x!==u.x||p.y!==u.y)starts.push({...p,path:movePath(s,id,p)});
  for(const p of starts){
+  if(!p.path.length)continue;
   const steps=p.path.length>1?[{type:'move',x:p.x,y:p.y}]:[];
-  const d=p.path.length-1;add({...p,d,steps,moveType:'move'});
+  const d=p.path.length-1;if(!jumpOnly)add({...p,d,steps,moveType:'move'});
   if(u.type!=='scout')continue;
   // Geometry only needs relocated occupancy; executeTravel validates real commands.
   const board=steps.length?{...s,units:{...s.units,[id]:{...u,x:p.x,y:p.y}}}:s;
