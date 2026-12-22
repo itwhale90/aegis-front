@@ -122,11 +122,11 @@ main{max-width:1800px;padding:12px 18px}.battle-shell{min-width:0}header{padding
 .pixel-effect{width:100%;height:100%;background-repeat:no-repeat;image-rendering:pixelated;pointer-events:none}
 
 /* The hull floats above its tile shadow without moving its name or HP. */
-#board .hover-air{animation:mech-hover 1.36s ease-in-out infinite}
-#board .hover-air .idle-flame{animation:boost-flicker .22s steps(2,end) infinite alternate}
+:is(#board,.codex-stage) .hover-air{animation:mech-hover 1.36s ease-in-out infinite}
+:is(#board,.codex-stage) .hover-air .idle-flame{animation:boost-flicker .22s steps(2,end) infinite alternate}
 @keyframes mech-hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 @keyframes boost-flicker{from{opacity:.48}to{opacity:.86}}
-@media(prefers-reduced-motion:reduce){#board .hover-air,#board .hover-air .idle-flame{animation:none}}
+@media(prefers-reduced-motion:reduce){:is(#board,.codex-stage) .hover-air,:is(#board,.codex-stage) .hover-air .idle-flame{animation:none}}
 .audio-controls{display:flex;align-items:center;gap:6px;flex-shrink:0}.audio-controls button{min-width:63px;padding:6px 8px;font-size:11px}.sound-volume{width:72px;min-width:0;accent-color:var(--mint);margin:0}.sound-level{min-width:29px;font-size:11px;color:#c2d9dc;font-variant-numeric:tabular-nums}.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}@media(max-width:640px){.top-actions{justify-content:flex-start}.audio-controls{flex-basis:100%}}
 .map-tools [data-board-view][aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
 body[data-map="elevation"] #map-viewport{height:clamp(420px,calc(100dvh - 228px),1050px);background:#273338}
