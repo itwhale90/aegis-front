@@ -61,20 +61,34 @@ torsoContext.scale(-1,1);
 torsoContext.drawImage(socket,0,0);
 torsoContext.restore();
 
-// Keep the original armor texture, but foreshorten the far arm and tuck
-// the elbow inward around its shoulder instead of mirroring the pose.
+// Keep the elbow and gauntlet pixels. The far shoulder has its own planes
+// so its bevels follow the torso lighting and its inner edge sits behind it.
 const nearArm=surface();
 const nearContext=nearArm.getContext('2d');
 nearContext.translate(361,148);
 nearContext.rotate(.17);
 nearContext.scale(-.61,.84);
 nearContext.translate(-139,-129);
-nearContext.drawImage(originals.shoulder,0,0);
+const elbowStart=181;
+nearContext.drawImage(originals.shoulder,0,elbowStart,crop.width,crop.height-elbowStart,0,elbowStart,crop.width,crop.height-elbowStart);
 nearContext.resetTransform();
 nearContext.globalCompositeOperation='source-atop';
 nearContext.fillStyle='#34283c30';
 nearContext.fillRect(0,0,crop.width,crop.height);
 nearContext.globalCompositeOperation='source-over';
+for(const [color,path] of [
+ ['#211b28','M327 148L343 129L369 115L391 113L409 125L424 148L428 171L417 189L396 201L365 202L341 190L328 170Z'],
+ ['#b6a0a2','M333 148L347 134L371 120L390 118L402 127L403 136L384 144L358 152L338 160Z'],
+ ['#cfb7aa','M351 133L372 120L390 118L399 124L378 132L363 142L346 145Z'],
+ ['#877485','M338 160L358 152L384 144L403 136L407 158L401 181L388 194L366 197L345 185Z'],
+ ['#66576d','M403 136L410 133L420 151L423 169L414 184L388 194L401 181L407 158Z'],
+ ['#594a60','M345 185L366 197L388 194L396 190L391 201L366 205L348 198Z'],
+ ['#4d4054','M374 122L379 121L373 137L368 150L366 162L361 161L364 149L369 135Z'],
+ ['#ac939d','M370 152L384 146L399 140L401 145L385 151L369 157Z']
+]){
+ nearContext.fillStyle=color;
+ nearContext.fill(new Path2D(path));
+}
 
 const anchors={
  torso:{part:'root',body:[260,236],rearShoulder:[139,129],shieldShoulder:[361,148],hips:[258,247]},
