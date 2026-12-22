@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>아이기스 · 부품 원화와 조립</title>
+<link rel="stylesheet" href="style.css">
+<style>
+ main{max-width:1020px}.workbench{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+ .card{background:#14232e;border:1px solid #365061;border-radius:8px;overflow:hidden}
+ h2,h3{font-size:14px;margin:0;padding:9px 12px}
+ .sheet{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .art{display:grid;place-items:center;min-height:126px;background:radial-gradient(#273946,#15242f)}
+ .art img{display:block;width:100%;max-width:172px;height:auto;image-rendering:pixelated}
+ #assembly .art{min-height:310px}#assembly canvas{width:min(100%,310px);height:auto;image-rendering:pixelated}
+ .controls{display:flex;gap:6px;flex-wrap:wrap;padding:10px}button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+ .back{color:var(--mint)}.note{color:#a9beca}
+ @media(max-width:680px){.workbench{grid-template-columns:1fr}#assembly .art{min-height:220px}#assembly canvas{max-width:240px}}
+</style>
+<main>
+ <a class="back" href="shield-preview.html">아이기스 동작 비교</a>
+ <h1>아이기스 부품 원화와 조립</h1>
+ <p class="note">팔은 양쪽을 따로 그렸습니다. 방패를 빼면 아래쪽 팔 전체가 드러납니다.</p>
+ <div class="workbench">
+  <section class="card" id="assembly"><h2>조립 결과</h2><div class="art"><canvas width="192" height="192" role="img" aria-label="조립한 아이기스"></canvas></div>
+   <div class="controls" role="group" aria-label="조립 상태">
+    <button data-state="intact" aria-pressed="true">전체 조립</button>
+    <button data-state="shield" aria-pressed="false">방패 분리</button>
+    <button data-state="arm" aria-pressed="false">팔 분리</button>
+   </div>
+  </section>
+  <section><h2>개별 부품 이미지</h2><div class="sheet" id="parts"></div></section>
+ </div>
+</main>
+<script type="module" src="src/aegis-parts.mjs"></script>
+</html>
