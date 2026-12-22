@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전장 시점 비교 · Aegis Front</title>
+<link rel="stylesheet" href="style.css">
+<style>
+ main{max-width:1300px}.back{color:var(--mint)}
+ .controls,.legend{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+ .controls button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+ .legend span{border:1px solid #557683;border-radius:4px;padding:3px 7px;font-size:12px}
+ .legend .beam-key{color:#ffc4ff}.legend .safe-key{color:#a8f7dd}
+ .views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .view{margin:0;overflow:hidden;background:#101e28;border:1px solid #354e5a;border-radius:8px}
+ figcaption{padding:9px 12px;font-weight:bold}.view svg{display:block;width:100%;height:auto}
+ .board-label{font:600 15px sans-serif;fill:#effbff;paint-order:stroke;stroke:#09131b;stroke-width:4px;stroke-linejoin:round}
+ #beam-result{color:#c2dce4;min-height:1.5em}
+ @media(max-width:800px){.views{grid-template-columns:1fr}}
+</style>
+<main>
+ <a class="back" href="shield-preview.html">아이기스 조명 시안</a>
+ <h1>전장 시점 비교</h1>
+ <div class="controls" role="group" aria-label="아이기스 위치">
+  <button id="hold" aria-pressed="true">사선 차단</button>
+  <button id="clear" aria-pressed="false">사선 비우기</button>
+ </div>
+ <div class="legend" aria-label="전장 표시">
+  <span>◇ 기체 점유</span><span class="beam-key">━ 빔 통과 · × 차단</span><span class="safe-key">╍ 차단으로 보호</span>
+ </div>
+ <p id="beam-result" aria-live="polite"></p>
+ <div class="views">
+  <figure class="view"><figcaption>기존 시점</figcaption><svg id="flat" viewBox="0 0 560 370" role="img" aria-label="기존 시점 전장"></svg></figure>
+  <figure class="view"><figcaption>사선 시점</figcaption><svg id="angled" viewBox="0 0 560 370" role="img" aria-label="사선 시점 전장"></svg></figure>
+ </div>
+</main>
+<script type="module" src="src/tactics-view-preview.mjs"></script>
+</html>
