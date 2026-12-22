@@ -19,17 +19,21 @@ let storage;try{storage=window.localStorage;}catch{storage={getItem:()=>null,set
 const loaded=load(storage);let s=loaded.state,protectedSave=!!loaded.warning;
 s.layout='dock';
 const d=s.draft;
+const relayCellSize=()=>innerWidth<640?64:72;
+const savedCellSize=d?.camera?.cellSize;
+const previousRelayScale=s.mapId==='elevation'&&!d?.camera?.relayScale;
+const cellSize=Number.isFinite(savedCellSize)?Math.max(16,Math.min(88,savedCellSize+(previousRelayScale?8:0))):s.mapId==='elevation'?relayCellSize():innerWidth<640?48:56;
 const validPoint=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<mapOf(s).width&&p.y<mapOf(s).height;
 const ui={dir:DIRS[d?.dir]?d.dir:s.units[s.selected]?.facing||'E',target:validPoint(d?.target)?d.target:null,aimLocked:!!d?.aimLocked,
  hover:null,busy:false,inspect:null,focus:{x:s.units[s.selected]?.x??2,y:s.units[s.selected]?.y??4},message:'',hiddenUnit:null,displayState:null,attackFacing:null,hitHealth:{},
  menu:validPoint(d?.menu?.cell)&&['enemy','self','action'].includes(d.menu.kind)?d.menu:null,
  weaponHover:null,selectionEpoch:0,cameraEpoch:0,replayEpoch:0,replaySelection:null,lastActionAt:-Infinity,view:d?.camera?.view==='angled'?'angled':'flat',rotation:s.mapId==='elevation'?normalizeRotation(d?.camera?.rotation):0,
- cellSize:Number.isFinite(d?.camera?.cellSize)?Math.max(16,Math.min(88,d.camera.cellSize)):innerWidth<640?48:56};
+ cellSize};
 if(!ui.menu&&ui.target&&s.mode==='attack')ui.menu={kind:'enemy',cell:ui.target,stage:'choices'};
 if(!ui.menu&&s.units[s.selected]&&s.mode!=='move')ui.menu={kind:'action',cell:ui.target||s.units[s.selected],stage:'aim'};
 let noticeTimer,hoverFrame,resizeFrame,orbiting=false;
 function notice(text){$('notice').textContent=text;$('notice').style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').style.display='none',4000);}
-function persist(){if(protectedSave||orbiting)return;const v=$('map-viewport');if(!save(storage,s,{dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,camera:{space:'padded',view:ui.view,rotation:ui.rotation,cellSize:ui.cellSize,left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
+function persist(){if(protectedSave||orbiting)return;const v=$('map-viewport');if(!save(storage,s,{dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,camera:{space:'padded',view:ui.view,rotation:ui.rotation,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
 function draw(){render(ui.displayState?{...ui.displayState,selected:ui.selectionEpoch===ui.replayEpoch?ui.replaySelection:s.selected,mode:s.mode,layout:s.layout}:s,ui);}
 function clearTarget(){ui.target=null;ui.aimLocked=false;ui.hover=null;ui.weaponHover=null;ui.inspect=null;ui.message='';ui.menu=null;}
 function openSelf(){const u=s.units[s.selected];if(!u)return;ui.menu={kind:'self',cell:{x:u.x,y:u.y},stage:'choices'};ui.hover=null;persist();draw();}
@@ -175,7 +179,18 @@ function askEndTurn(){
  if(remaining||s.pendingMove){$('turn-warning').textContent=`아직 행동 가능한 기체 ${remaining}기${s.pendingMove?' · 임시 이동은 현재 위치로 확정됩니다.':''}`;$('turn-dialog').showModal();}
  else endTurn();
 }
-function reset(factory=initial){if(ui.busy)return;if(!confirm('현재 전투를 끝내고 새 전투를 시작할까요?'))return;s=factory();ui.rotation=0;if(factory===elevationInitial)ui.view='angled';protectedSave=false;clearTimeout(noticeTimer);$('notice').style.display='none';clearTarget();const u=s.units[s.selected];ui.dir=u.facing;ui.focus={x:u.x,y:u.y};draw();focusIfOutside(s.selected);persist();}
+function reset(factory=initial){
+ if(ui.busy||!confirm('현재 전투를 끝내고 새 전투를 시작할까요?'))return;
+ s=factory();ui.rotation=0;
+ if(factory===elevationInitial){ui.view='angled';ui.cellSize=relayCellSize();}
+ protectedSave=false;clearTimeout(noticeTimer);$('notice').style.display='none';clearTarget();
+ const u=s.units[s.selected];ui.dir=u.facing;ui.focus={x:u.x,y:u.y};draw();
+ if(factory===elevationInitial){
+  const v=$('map-viewport'),p=boardProjection(s,ui.view).point(u);
+  v.scrollLeft=p.x*ui.cellSize/80;v.scrollTop=p.y*ui.cellSize/80;
+ }else focusIfOutside(s.selected);
+ persist();
+}
 
 function changeView(view){
  if(ui.busy||view===ui.view)return;
@@ -306,8 +321,9 @@ if(s.mode==='move'&&!ui.menu&&s.units[s.selected]?.type==='scout'&&s.units[s.sel
 draw();
 {
  const v=$('map-viewport'),m=mapOf(s),old=d?.camera,padded=old?.space==='padded';
- v.scrollLeft=(Number.isFinite(old?.left)?old.left:0)+(padded?0:v.clientWidth/2-Math.max(0,(v.clientWidth-m.width*ui.cellSize)/2));
- v.scrollTop=(Number.isFinite(old?.top)?old.top:0)+(padded?0:v.clientHeight/2);
+ const ratio=previousRelayScale&&savedCellSize>0?ui.cellSize/savedCellSize:1;
+ v.scrollLeft=(Number.isFinite(old?.left)?old.left*ratio:0)+(padded?0:v.clientWidth/2-Math.max(0,(v.clientWidth-m.width*ui.cellSize)/2));
+ v.scrollTop=(Number.isFinite(old?.top)?old.top*ratio:0)+(padded?0:v.clientHeight/2);
 }
 if(loaded.warning)notice(loaded.warning);else{persist();if(loaded.note)notice(loaded.note);}
 updateMinimapView(s,ui.cellSize,ui.view,ui.rotation);
