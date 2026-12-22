@@ -3,7 +3,7 @@ import {drawStack,makeLighting} from './shield-depth-preview.mjs';
 
 const unit = {type:'shield',team:'ally',hp:6,facing:'E',spriteSide:'E'};
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const panels = ['original','rig','stack','lit'].map(id => {
+const panels = ['original','rig','stack','lit','rig-lit'].map(id => {
  const panel = document.getElementById(id);
  panel.innerHTML = '<div class="zoom"><div class="shadow"></div><div class="body"></div><div class="cue"></div></div>';
  return panel;
@@ -53,6 +53,7 @@ for(let y=0;y<crop.height;y++){
  }
 }
 const height=53,width=height*crop.width/crop.height;
+const rigParts={}, litParts={};
 for(const name of names){
  const canvas=document.createElement('canvas');
  canvas.width=crop.width;
@@ -62,12 +63,23 @@ for(const name of names){
  Object.assign(canvas.style,{width:width+'px',height:height+'px',left:-width/2+'px',top:-53+'px'});
  canvas.getContext('2d').putImageData(layers[name],0,0);
  rig.append(canvas);
+ rigParts[name]=canvas;
+ const lit=previewCanvas(panels[4],96,96,width,height,-53);
+ lit.dataset.part=name;
+ const context=lit.getContext('2d');
+ context.drawImage(canvas,0,0,96,96);
+ litParts[name]={canvas:lit,alpha:context.getImageData(0,0,96,96).data};
 }
-const hull=rig.querySelector('[data-part="hull"]');
-const shoulder=rig.querySelector('[data-part="shoulder"]');
-const shield=rig.querySelector('[data-part="shield"]');
-shield.style.transformOrigin='66% 34%';
-shoulder.style.transformOrigin='33% 29%';
+for(const parts of [rigParts,Object.fromEntries(names.map(name=>[name,litParts[name].canvas]))]){
+ parts.shield.style.transformOrigin='66% 34%';
+ parts.shoulder.style.transformOrigin='33% 29%';
+}
+function angleAt(angles, progress){
+ if(!angles.length)return 0;
+ const index=progress*(angles.length-1);
+ const low=Math.floor(index);
+ return angles[low]+((angles[low+1]??angles[low])-angles[low])*(index-low);
+}
 
 const motions = {
  idle:{duration:1500, body:[[0,0],[0,-2],[0,0]], hull:[[0,0],[0,-1],[0,0]], shield:[[0,0],[1,0],[0,0]]},
@@ -110,14 +122,18 @@ function replay() {
   move(panel.querySelector('.body'),m.body);
   if(action!=='idle')play(panel.querySelector('.cue'),[{opacity:0},{opacity:0,offset:.44},{opacity:.85,offset:.5},{opacity:0,offset:.7},{opacity:0}]);
  }
- move(hull,m.hull);
- move(shoulder,m.hull,action==='bash'?[0,-8,12,12,0]:[]);
- move(shield,m.shield,action==='bash'?[0,-8,-12,-12,0]:action==='hit'?[0,0,16,-6,0]:[]);
- if(action!=='idle')play(shield,[
-  {filter:'none',offset:0},
-  {filter:'drop-shadow(2px 0 0 #70e3cf)',offset:.5},
-  {filter:'none',offset:1}
- ]);
+ const shoulderAngles=action==='bash'?[0,-8,12,12,0]:[];
+ const shieldAngles=action==='bash'?[0,-8,-12,-12,0]:action==='hit'?[0,0,16,-6,0]:[];
+ for(const parts of [rigParts,Object.fromEntries(names.map(name=>[name,litParts[name].canvas]))]){
+  move(parts.hull,m.hull);
+  move(parts.shoulder,m.hull,shoulderAngles);
+  move(parts.shield,m.shield,shieldAngles);
+  if(action!=='idle')play(parts.shield,[
+   {filter:'none',offset:0},
+   {filter:'drop-shadow(2px 0 0 #70e3cf)',offset:.5},
+   {filter:'none',offset:1}
+  ]);
+ }
  function paintDepth(now){
   const elapsed=Math.max(0,now-start)/m.duration;
   const progress=held?(action==='idle'?0:.5):action==='idle'?elapsed%1:Math.min(elapsed,1);
@@ -126,6 +142,16 @@ function replay() {
   drawStack(stackCanvas,yaw,action==='bash'?5*impulse:action==='hit'?-2*impulse:0);
   const phase=progress*Math.PI*2;
   paintLight(lightCanvas,action==='idle'?Math.sin(phase)*.95:.2+impulse*1.2,-.6,action==='hit'&&impulse>.3);
+  const lightX=.45+(action==='idle'?Math.sin(phase)*.55:impulse*.75), lightY=-.6;
+  for(const name of names){
+   // The light is in scene space; rotate it back into each armor piece's local axes.
+   const angle=angleAt(name==='shield'?shieldAngles:name==='shoulder'?shoulderAngles:[],progress)*Math.PI/180;
+   const cos=Math.cos(angle),sin=Math.sin(angle);
+   const part=litParts[name];
+   paintLight(part.canvas,lightX*cos+lightY*sin,-lightX*sin+lightY*cos,action==='hit'&&impulse>.3,{
+    alpha:part.alpha,amount:.3+impulse*.2
+   });
+  }
   if(!held&&(action==='idle'||elapsed<1))depthFrame=requestAnimationFrame(paintDepth);
  }
  paintDepth(start);

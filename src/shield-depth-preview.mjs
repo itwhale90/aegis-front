@@ -49,17 +49,19 @@ export function makeLighting(source){
   const length=Math.hypot(dx,dy,1);
   normals.set([dx/length,dy/length,1/length],i*3);
  }
- return (output,lx,ly,amber)=>{
+ return (output,lx,ly,amber,{alpha,amount=1}={})=>{
   const target=output.getContext('2d'),frame=target.createImageData(size,size);
   const length=Math.hypot(lx,ly,.75);
   for(let i=0;i<heights.length;i++){
    const k=i*4,n=i*3;
    const diffuse=Math.max(0,(normals[n]*lx+normals[n+1]*ly+normals[n+2]*.75)/length);
-   const strength=.65+diffuse*.55;
-   frame.data[k]=base.data[k]*strength+diffuse*(amber?72:6);
-   frame.data[k+1]=base.data[k+1]*strength+diffuse*(amber?32:43);
-   frame.data[k+2]=base.data[k+2]*strength+diffuse*(amber?8:68);
-   frame.data[k+3]=base.data[k+3];
+   const opacity=alpha?alpha[k+3]:base.data[k+3];
+   if(!opacity)continue;
+   const strength=1+amount*(-.35+diffuse*.55);
+   frame.data[k]=base.data[k]*strength+amount*diffuse*(amber?72:6);
+   frame.data[k+1]=base.data[k+1]*strength+amount*diffuse*(amber?32:43);
+   frame.data[k+2]=base.data[k+2]*strength+amount*diffuse*(amber?8:68);
+   frame.data[k+3]=opacity;
   }
   target.putImageData(frame,0,0);
  };
