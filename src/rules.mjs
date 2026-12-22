@@ -94,7 +94,7 @@ export function outcome(s){
  if(!alive(s).some(u=>u.team==='enemy'))return 'victory';
  if(s.turn>MAX_TURN)return 'defeat';return null;
 }
-export function apply(s,cmd,enemy=false){
+export function apply(s,cmd,enemy=false,{heightAt}={}){
  const next=structuredClone(s),u=next.units[cmd.id];
  if(s.outcome||!u||u.hp<=0||(!enemy&&!canControl(s,u))||(enemy&&(s.phase!=='enemy'||u.team!=='enemy')))return {state:s,events:[]};
  const events=[];let message='';
@@ -117,7 +117,7 @@ export function apply(s,cmd,enemy=false){
    if(u.type!=='shield')return {state:s,events:[]};u.guarding=true;message=`${u.name} 방어 · 받는 피해 절반`;events.push({kind:'shield',id:u.id,to:{x:u.x,y:u.y}});
   }else if(cmd.type==='beam'){
    if(u.type!=='cannon'||!DIRS[cmd.dir])return {state:s,events:[]};u.spriteSide=DIRS[cmd.dir][0]?spriteSide(u,DIRS[cmd.dir][0]):restingSpriteSide(u,Object.values(s.units));u.facing=cmd.dir;
-   const result=traceBeam(next,u.id,cmd.dir);events.push({kind:'beam',id:u.id,from:{x:u.x,y:u.y},dir:cmd.dir,...result});
+   const result=traceBeam(next,u.id,cmd.dir,{heightAt});events.push({kind:'beam',id:u.id,from:{x:u.x,y:u.y},dir:cmd.dir,...result});
    for(const h of result.hits){const t=next.units[h.id];Object.assign(t,healthAfterDamage(t,h.damage));}
    u.charged=false;message=`${u.name} 빔 발사 · ${result.hits.map(h=>`${next.units[h.id].name} ${h.blocked?'차단':`−${h.damage}`}`).join(' / ')||'피격 없음'}`;
   }else if(cmd.type==='attack'){

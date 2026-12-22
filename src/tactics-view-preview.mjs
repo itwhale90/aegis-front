@@ -1,5 +1,5 @@
 import {initial,key,terrain} from './data.mjs';
-import {traceBeam} from './rules.mjs';
+import {apply,moveOptions,totalHealth,traceBeam} from './rules.mjs';
 import {icon} from './sprites.mjs';
 
 const flat=document.getElementById('flat');
@@ -9,12 +9,16 @@ const clear=document.getElementById('clear');
 const result=document.getElementById('beam-result');
 const cells=Array.from({length:35},(_,i)=>({x:4+i%7,y:2+Math.floor(i/7)}));
 const buildings=[{x:8,y:5,height:93},{x:9,y:2,height:84}];
-const heightButtons=[...document.querySelectorAll('[data-launch-height]')];
-let blocking=true,launchHeight=1;
-const heightAt=(x,y)=>y!==4?0:({7:2,8:1,10:launchHeight}[x]??0);
+const fire=document.getElementById('fire-beam');
+const reset=document.getElementById('reset-beam');
+const record=document.getElementById('beam-record');
+const heightAt=(x,y)=>y!==4?0:({7:2,8:1,9:1}[x]??0);
+const records=new Map();
+let blocking=true,state=scenario(true),fired=null;
 
 function scenario(blocking){
  const state=initial();
+ state.phase='enemy';
  const positions={e1:[10,4],a1:[7,blocking?4:2],a3:[5,4],a2:[4,6]};
  state.units=Object.fromEntries(Object.entries(positions).map(([id,[x,y]])=>[id,{...state.units[id],x,y}]));
  return state;
@@ -37,7 +41,7 @@ function insidePolygon(x,y,points){
  return edges.every(edge=>edge>=0)||edges.every(edge=>edge<=0);
 }
 
-function draw(svg,project,state,trace,unblocked){
+function draw(svg,project,state,trace,unblocked,destinations){
  const path=new Set(trace.cells.map(({x,y})=>key(x,y)));
  const protectedPath=new Set(unblocked.cells.map(({x,y})=>key(x,y)).filter(cell=>!path.has(cell)));
  const hits=new Map(trace.hits.map(hit=>[hit.id,hit]));
@@ -58,12 +62,14 @@ function draw(svg,project,state,trace,unblocked){
   const inset=type==='floor'?'':polygon(ground(x,y,.23).map(([px,py])=>[px,py-4]),`fill="${type==='wreck'?'#7b7a76':'#78827a'}" stroke="#152329" stroke-width="3"`);
   const [markX,markY]=project(x+.30,y-.24);
   const mark=stopped?`<text x="${markX}" y="${markY+5}" text-anchor="middle" class="board-label" style="fill:${elevationStop?'#ffdc91':'#ffd7ed'}">${elevationStop?'▲':'×'}</text>`:'';
-  if(y===4&&[7,8,10].includes(x)){
+  if(y===4&&[7,8,9,10].includes(x)){
    const [labelX,labelY]=project(x-.27,y+.22);
    annotations.push(`<text x="${labelX}" y="${labelY+3}" text-anchor="middle" class="board-label" style="fill:#ffdc91;font-size:12px">${['0','½','1'][heightAt(x,y)]}</text>`);
   }
   if(status!=='clear') overlays.push(polygon(ground(x,y,.45),`fill="none" stroke="${outline}" stroke-width="2" ${status==='protected'?'stroke-dasharray="5 4"':''}`)+mark);
-  return `<g data-cell="${cell}" data-path="${status}">${polygon(ground(x,y),`fill="${fill}" stroke="#101d24" stroke-width="1.5"`)}${inset}</g>`;
+  const move=destinations.has(cell);
+  const input=move?`data-move-target="${x}" role="button" tabindex="0" aria-label="포격기 이동 · ${x===9?'반 칸 계단':'평지'}"`:'';
+  return `<g data-cell="${cell}" data-path="${status}" ${input}>${polygon(ground(x,y),`fill="${move?'#554d38':fill}" stroke="${move?'#ffdc91':'#101d24'}" stroke-width="${move?2.5:1.5}"`)}${inset}</g>`;
  }).join('');
  const gun=state.units.e1;
  // The visible crop ends before the rule's full beam range.
@@ -103,27 +109,76 @@ function draw(svg,project,state,trace,unblocked){
  svg.innerHTML=`${tiles}${depthLayer}<g data-overlay="tactical">${line}${overlays.join('')}${annotations.join('')}${labelsLayer.join('')}</g>`;
 }
 
-function render(){
- const state=scenario(blocking);
- const trace=traceBeam(state,'e1','W',{heightAt});
- // Compare with a clear line to identify which tiles and units were spared.
- const unblocked=traceBeam(scenario(false),'e1','W');
- for(const [svg,project] of views) draw(svg,project,state,trace,unblocked);
- hold.setAttribute('aria-pressed',String(blocking));
- clear.setAttribute('aria-pressed',String(!blocking));
- for(const button of heightButtons) button.setAttribute('aria-pressed',String(+button.dataset.launchHeight===launchHeight));
- result.textContent=trace.stop?.kind==='elevation'
-  ?`단차 차단 · 1칸 턱에서 멈춤 · ${blocking?'아이기스·워든':'워든'} 피해 없음`
-  :trace.hits.map(hit=>{
-  const label=hit.id==='a1'?'아이기스':'워든';
-  return hit.blocked?`${label} 차단 · 피해 ${hit.damage} · 워든 보호`:`${label} 피격 · 피해 ${hit.damage}`;
- }).join(' / ');
+function summarize(trace,damageOf=id=>trace.hits.find(hit=>hit.id===id)?.damage??0){
+ if(trace.stop?.kind==='elevation'){
+  const aegis=damageOf('a1'),warden=damageOf('a3');
+  if(blocking&&aegis!==warden)return `단차 차단 · 아이기스 피해 ${aegis} · 워든 피해 ${warden}`;
+  return `단차 차단 · ${blocking?'아이기스·워든':'워든'} 피해 ${warden}`;
+ }
+ return trace.hits.map(hit=>hit.blocked
+  ?`아이기스 차단 · 피해 ${damageOf(hit.id)} · ${damageOf('a3')===0?'워든 보호':`워든 피해 ${damageOf('a3')}`}`
+  :`워든 피격 · 피해 ${damageOf(hit.id)}`).join(' / ');
 }
 
-hold.addEventListener('click',()=>{blocking=true;render();});
-clear.addEventListener('click',()=>{blocking=false;render();});
-for(const button of heightButtons) button.addEventListener('click',()=>{
- launchHeight=Number(button.dataset.launchHeight);
+function render(){
+ const trace=fired??traceBeam(state,'e1','W',{heightAt});
+ // Compare with a clear line to identify which tiles and units were spared.
+ const clearLine=scenario(false);
+ Object.assign(clearLine.units.e1,state.units.e1);
+ const unblocked=traceBeam(clearLine,'e1','W');
+ const gun=state.units.e1;
+ const destinations=new Set(moveOptions(state,'e1').filter(({x,y,d})=>y===4&&[9,10].includes(x)&&x!==gun.x&&d<=1).map(({x,y})=>key(x,y)));
+ for(const [svg,project] of views) draw(svg,project,state,trace,unblocked,destinations);
+ hold.setAttribute('aria-pressed',String(blocking));
+ clear.setAttribute('aria-pressed',String(!blocking));
+ fire.disabled=gun.acted;
+ reset.disabled=!gun.acted&&!gun.moved;
+ result.textContent=`${fired?'실제 결과':'미리보기'} · ${fired?records.get(gun.x).actual:summarize(trace)}`;
+ record.hidden=!records.size;
+ record.tBodies[0].replaceChildren();
+ for(const [x,report] of [...records].sort(([a],[b])=>b-a)){
+  const row=record.tBodies[0].insertRow();
+  for(const value of [x===10?'평지 0':'계단 ½칸',report.preview,report.actual]) row.insertCell().textContent=value;
+ }
+}
+
+function setup(nextBlocking){
+ if(blocking!==nextBlocking) records.clear();
+ blocking=nextBlocking;
+ state=scenario(blocking);
+ fired=null;
+ render();
+}
+hold.addEventListener('click',()=>setup(true));
+clear.addEventListener('click',()=>setup(false));
+reset.addEventListener('click',()=>setup(blocking));
+for(const [svg] of views){
+ function move(target){
+  const cell=target.closest('[data-move-target]');
+  if(!cell) return;
+  const action=apply(state,{type:'move',id:'e1',x:Number(cell.dataset.moveTarget),y:4},true);
+  if(!action.events.length) return;
+  state=action.state;
+  render();
+ }
+ svg.addEventListener('click',event=>move(event.target));
+ svg.addEventListener('keydown',event=>{
+  if(!['Enter',' '].includes(event.key))return;
+  event.preventDefault();
+  move(event.target);
+  if(!fire.disabled)fire.focus();
+ });
+}
+fire.addEventListener('click',()=>{
+ const before=state;
+ const preview=summarize(traceBeam(before,'e1','W',{heightAt}));
+ const action=apply(before,{type:'beam',id:'e1',dir:'W'},true,{heightAt});
+ const event=action.events.find(event=>event.kind==='beam');
+ if(!event)return;
+ state=action.state;
+ fired=event;
+ const actual=summarize(event,id=>totalHealth(before.units[id])-totalHealth(state.units[id]));
+ records.set(state.units.e1.x,{preview,actual});
  render();
 });
 render();
