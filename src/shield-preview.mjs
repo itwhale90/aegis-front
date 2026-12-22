@@ -1,8 +1,9 @@
 import {icon} from './sprites.mjs';
+import {drawStack,makeLighting} from './shield-depth-preview.mjs';
 
 const unit = {type:'shield',team:'ally',hp:6,facing:'E',spriteSide:'E'};
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const panels = ['original','rig'].map(id => {
+const panels = ['original','rig','stack','lit'].map(id => {
  const panel = document.getElementById(id);
  panel.innerHTML = '<div class="zoom"><div class="shadow"></div><div class="body"></div><div class="cue"></div></div>';
  return panel;
@@ -20,6 +21,18 @@ source.height=crop.height;
 const ctx=source.getContext('2d');
 ctx.drawImage(atlas,crop.x,crop.y,crop.width,crop.height,0,0,crop.width,crop.height);
 const pixels=ctx.getImageData(0,0,crop.width,crop.height);
+const paintLight=makeLighting(source);
+function previewCanvas(panel,width,height,cssWidth,cssHeight,top){
+ const canvas=document.createElement('canvas');
+ canvas.width=width;
+ canvas.height=height;
+ canvas.className='part';
+ Object.assign(canvas.style,{width:cssWidth+'px',height:cssHeight+'px',left:-cssWidth/2+'px',top:top+'px'});
+ panel.querySelector('.body').append(canvas);
+ return canvas;
+}
+const stackCanvas=previewCanvas(panels[2],80,64,80,64,-58);
+const lightCanvas=previewCanvas(panels[3],96,96,53*crop.width/crop.height,53,-53);
 
 function mask(points){
  return new Path2D('M'+points.map(point=>point.join(',')).join('L')+'Z');
@@ -62,7 +75,9 @@ const motions = {
  hit:{duration:330, body:[[0,0],[0,0],[-6,1],[2,0],[0,0]], hull:[[0,0],[0,0],[-2,1],[1,0],[0,0]], shield:[[0,0],[0,0],[-6,1],[2,0],[0,0]]}
 };
 let action='idle', scale=1, frozen=false, animations=[];
+let depthFrame;
 function replay() {
+ cancelAnimationFrame(depthFrame);
  animations.forEach(animation => animation.cancel());
  animations=[];
  const m=motions[action], start=document.timeline.currentTime;
@@ -103,6 +118,17 @@ function replay() {
   {filter:'drop-shadow(2px 0 0 #70e3cf)',offset:.5},
   {filter:'none',offset:1}
  ]);
+ function paintDepth(now){
+  const elapsed=Math.max(0,now-start)/m.duration;
+  const progress=held?(action==='idle'?0:.5):action==='idle'?elapsed%1:Math.min(elapsed,1);
+  const impulse=Math.max(0,1-Math.abs(progress-.5)*4);
+  const yaw=action==='idle'?.4+Math.sin(progress*Math.PI*2)*.24:.4+(action==='bash'?.34:-.25)*impulse;
+  drawStack(stackCanvas,yaw,action==='bash'?5*impulse:action==='hit'?-2*impulse:0);
+  const phase=progress*Math.PI*2;
+  paintLight(lightCanvas,action==='idle'?Math.sin(phase)*.95:.2+impulse*1.2,-.6,action==='hit'&&impulse>.3);
+  if(!held&&(action==='idle'||elapsed<1))depthFrame=requestAnimationFrame(paintDepth);
+ }
+ paintDepth(start);
 }
 function select(attribute, value) {
  document.querySelectorAll(`[data-${attribute}]`).forEach(button => button.setAttribute('aria-pressed',String(button.dataset[attribute]===value)));
