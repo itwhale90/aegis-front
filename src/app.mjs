@@ -27,13 +27,13 @@ const validPoint=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x
 const ui={dir:DIRS[d?.dir]?d.dir:s.units[s.selected]?.facing||'E',target:validPoint(d?.target)?d.target:null,aimLocked:!!d?.aimLocked,
  hover:null,busy:false,inspect:null,focus:{x:s.units[s.selected]?.x??2,y:s.units[s.selected]?.y??4},message:'',hiddenUnit:null,displayState:null,attackFacing:null,hitHealth:{},
  menu:validPoint(d?.menu?.cell)&&['enemy','self','action'].includes(d.menu.kind)?d.menu:null,
- weaponHover:null,selectionEpoch:0,cameraEpoch:0,replayEpoch:0,replaySelection:null,lastActionAt:-Infinity,view:d?.camera?.view==='angled'?'angled':'flat',rotation:s.mapId==='elevation'?normalizeRotation(d?.camera?.rotation):0,
+ weaponHover:null,allEnemyRanges:d?.allEnemyRanges===true,selectionEpoch:0,cameraEpoch:0,replayEpoch:0,replaySelection:null,lastActionAt:-Infinity,view:d?.camera?.view==='angled'?'angled':'flat',rotation:s.mapId==='elevation'?normalizeRotation(d?.camera?.rotation):0,
  cellSize,tilt:s.mapId==='elevation'?clampTilt(d?.camera?.tilt):DEFAULT_TILT};
 if(!ui.menu&&ui.target&&s.mode==='attack')ui.menu={kind:'enemy',cell:ui.target,stage:'choices'};
 if(!ui.menu&&s.units[s.selected]&&s.mode!=='move')ui.menu={kind:'action',cell:ui.target||s.units[s.selected],stage:'aim'};
 let noticeTimer,hoverFrame,resizeFrame,orbiting=false,keyboardMoving=false;
 function notice(text){$('notice').textContent=text;$('notice').style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').style.display='none',4000);}
-function persist(){if(protectedSave||orbiting)return;const v=$('map-viewport');if(!save(storage,s,{dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,camera:{space:'padded',view:ui.view,rotation:ui.rotation,tilt:ui.tilt,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
+function persist(){if(protectedSave||orbiting)return;const v=$('map-viewport');if(!save(storage,s,{dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,allEnemyRanges:ui.allEnemyRanges,camera:{space:'padded',view:ui.view,rotation:ui.rotation,tilt:ui.tilt,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
 function draw(){render(ui.displayState?{...ui.displayState,selected:ui.selectionEpoch===ui.replayEpoch?ui.replaySelection:s.selected,mode:s.mode,layout:s.layout}:s,ui);}
 function clearTarget(){ui.target=null;ui.aimLocked=false;ui.hover=null;ui.weaponHover=null;ui.inspect=null;ui.message='';ui.menu=null;}
 function openSelf(){const u=s.units[s.selected];if(!u)return;ui.menu={kind:'self',cell:{x:u.x,y:u.y},stage:'choices'};ui.hover=null;persist();draw();}
@@ -270,6 +270,7 @@ function rotateBoard(delta,tiltDelta=0,anchor=null){
 
 document.addEventListener('click',async e=>{
  if(e.detail>1&&ui.menu?.stage==='warning')return;
+ if(e.target.closest('#enemy-ranges')){ui.allEnemyRanges=!ui.allEnemyRanges;ui.hover=null;persist();draw();return;}
  const eventPath=e.composedPath();
  const viewButton=e.target.closest('[data-board-view]');
  if(viewButton){changeView(viewButton.dataset.boardView);return;}

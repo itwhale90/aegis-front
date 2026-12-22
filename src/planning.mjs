@@ -1,5 +1,5 @@
-import {DIRS,terrain,mapOf} from './data.mjs';
-import {directionTo,at,shot,inShotRange,traceBeam,moveOptions,moveBase,travelPlans,executeTrial,trialOptions} from './rules.mjs';
+import {DIRS,terrain,mapOf,key} from './data.mjs';
+import {alive,directionTo,at,shot,inShotRange,traceBeam,moveOptions,moveBase,travelPlans,executeTrial,trialOptions,startSide} from './rules.mjs';
 import {cachedThreat,announcedBeams} from './threat-rules.mjs';
 
 export function suggestAttack(s,id,targetId){
@@ -36,19 +36,12 @@ export function shieldForecast(s,id,dir){
 }
 export function preview(s,ui){
  const u=s.units[s.selected];if(!u||u.hp<=0)return {dir:ui.dir};
- const locked=ui.target&&at(s,ui.target.x,ui.target.y);
- const pointed=!ui.busy&&!ui.menu&&ui.hover&&at(s,ui.hover.x,ui.hover.y);
- const hovered=pointed&&pointed.team!==u.team&&!u.acted?pointed:null;
- const target=locked||hovered;
- let mode=ui.weaponHover||s.mode,dir=directionFor(s,ui);
- if(hovered&&!ui.weaponHover&&['move','jump','attack'].includes(mode)){
-  const aligned=u.x===hovered.x||u.y===hovered.y;
-  mode=u.type==='cannon'&&aligned&&!shot(s,u.id,hovered.id)?'beam':'attack';
-  if(mode==='beam')dir=aimDirection(u,hovered)||dir;
- }
+ const target=ui.target&&at(s,ui.target.x,ui.target.y);
+ const mode=ui.weaponHover||s.mode,dir=directionFor(s,ui);
  const hit=mode==='attack'&&target?shot(s,u.id,target.id):null;
  const beam=mode==='beam'?traceBeam(s,u.id,dir):null;
- const showLine=!ui.busy&&!u.acted&&(hovered||ui.weaponHover||mode==='beam'&&ui.hover);
+ const hoveringEnemy=ui.hover&&at(s,ui.hover.x,ui.hover.y)?.team==='enemy';
+ const showLine=!ui.busy&&!u.acted&&(ui.weaponHover||mode==='beam'&&ui.hover&&!hoveringEnemy);
  const attackLine=showLine?(hit?{kind:'shot',to:target}:beam?.cells.length?{kind:'beam',to:beam.cells.at(-1)}:null):null;
  const blocker=beam?.stop?.id;
  const beamProtected=s.mapId==='elevation'&&blocker?traceBeam({
@@ -98,6 +91,30 @@ export function weaponRange(s,id,mode='attack',from=null,dir=null){
  const cells=[],{width:W,height:H}=mapOf(s);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if((x!==u.x||y!==u.y)&&terrain(x,y,s)!=='wreck'&&inShotRange(s,u,{x,y}))cells.push({x,y});
  return cells;
+}
+
+let enemyRangeCache={state:null,revision:null};
+export function enemyRanges(s,id){
+ if(enemyRangeCache.state!==s||enemyRangeCache.revision!==s.revision){
+  const enemyBoard=startSide(s,'enemy');
+  enemyRangeCache={state:s,revision:s.revision,board:enemyBoard,plans:new Map(),enemies:alive(enemyBoard).filter(unit=>unit.team==='enemy')};
+ }
+ const {board,plans,enemies}=enemyRangeCache;
+ const move=new Set(),attack=new Set();
+ for(const unit of enemies){
+  if(id&&unit.id!==id)continue;
+  if(!plans.has(unit.id)){
+   const positions=travelPlans(board,unit.id);
+   const movement=new Set(positions.filter(p=>p.x!==unit.x||p.y!==unit.y).map(p=>key(p.x,p.y)));
+   const shots=new Set((unit.type==='cannon'?traceBeam(board,unit.id,'W').cells:
+    positions.flatMap(from=>weaponRange(board,unit.id,'attack',from))).map(p=>key(p.x,p.y)));
+   plans.set(unit.id,{movement,shots});
+  }
+  const {movement,shots}=plans.get(unit.id);
+  for(const cell of movement)move.add(cell);
+  for(const cell of shots)attack.add(cell);
+ }
+ return {move,attack};
 }
 export function rangePreview(s,ui,from=null){
  const selected=s.units[s.selected];
