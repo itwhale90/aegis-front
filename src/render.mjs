@@ -1,7 +1,7 @@
-import {CLASSES,terrain,MAX_TURN,mapOf,elevationAt} from './data.mjs';
+import {CLASSES,DIRS,terrain,MAX_TURN,mapOf,elevationAt} from './data.mjs';
 import {alive,reachable,moveOptions,movePath,shot,canControl,beamDamage,pathSpriteSides,healthAfterDamage,healthLabel,totalHealth} from './rules.mjs';
 import {preview,rangePreview,shieldForecast} from './planning.mjs';
-import {icon,shieldArc} from './sprites.mjs';
+import {icon,shieldArc,spriteOrientation} from './sprites.mjs';
 import {hoverSprite} from './boost.mjs';
 import {renderContext} from './context-menu.mjs';
 import {threatPreview,announcedBeams} from './threats.mjs';
@@ -33,7 +33,10 @@ export function render(s,ui){
  document.body.dataset.busy=String(ui.busy);
  const {width:W,height:H}=mapOf(s);
  document.querySelector('h1').textContent=s.scenario==='flank'?'돌파 훈련 · 방패의 뒤편':s.mapId==='wide'?'광역 중계 기지':s.mapId==='elevation'?'고가 중계소':'침묵의 중계 기지';
- const projection=boardProjection(s,ui.view),point=p=>coords(projection.point(p));
+ const rotation=s.mapId==='elevation'?ui.rotation:0;
+ const projection=boardProjection(s,ui.view,rotation),point=p=>coords(projection.point(p));
+ const depth=p=>projection.vector(p.x,p.y).y;
+ const sideFor=side=>projection.iso&&projection.vector(1,0).x<0?(side==='W'?'E':'W'):side;
  const beamPoint=(source,target)=>{
   const p=projection.point(target);
   p.y+=projection.lift(target.x,target.y)-projection.lift(source.x,source.y);
@@ -44,6 +47,10 @@ export function render(s,ui){
  const viewport=$('map-viewport'),stage=$('map-stage');stage.style.width=`${width}px`;stage.style.height=`${height}px`;stage.style.padding=`${viewport.clientHeight/2}px ${viewport.clientWidth/2}px`;
  $('board').setAttribute('viewBox',projection.viewBox);$('board').setAttribute('aria-label',`전술 전장 ${W}열 ${H}행`);$('board').dataset.view=ui.view;
  for(const button of document.querySelectorAll('[data-board-view]')){button.setAttribute('aria-pressed',String(button.dataset.boardView===ui.view));button.disabled=ui.busy;}
+ $('board').dataset.rotation=String(projection.iso?rotation:0);
+ for(const button of document.querySelectorAll('[data-board-turn]')){
+  button.hidden=!projection.iso||s.mapId!=='elevation';button.disabled=ui.busy;
+ }
  $('map-size').textContent=`${W}×${H}`;
  const focusCell=document.activeElement?.closest?.('[data-x]');
  const focusPosition=focusCell?{x:focusCell.dataset.x,y:focusCell.dataset.y}:null;
@@ -58,11 +65,12 @@ export function render(s,ui){
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const t=terrain(x,y,s),m=moves.some(v=>v.x===x&&v.y===y),selected=same(ui.target,{x,y});
   const lift=projection.lift(x,y);
-  const rims=projection.iso&&lift?[[1,0,80,0,80,80],[0,1,0,80,80,80],[0,-1,0,0,80,0],[-1,0,0,0,0,80]].map(([dx,dy,x1,y1,x2,y2],i)=>{
+  const rims=projection.iso&&lift?[[1,0,80,0,80,80],[0,1,0,80,80,80],[0,-1,0,0,80,0],[-1,0,0,0,0,80]].map(([dx,dy,x1,y1,x2,y2])=>{
    const drop=lift-projection.lift(x+dx,y+dy);if(drop<=0)return '';
    const a=projection.ground(x*80+x1,y*80+y1),b=projection.ground(x*80+x2,y*80+y2);
    const edge=`M${a.x},${a.y-lift} L${b.x},${b.y-lift}`;
-   return `${i<2?`<path d="${edge} v${drop} L${a.x},${a.y-lift+drop} Z" fill="${i?'#324950':'#253840'}"/>`:''}<path d="${edge}" fill="none" stroke="${drop>=42?'#ffe2a0':'#b6ccc9'}" stroke-width="${drop>=42?2.5:1.5}" ${drop<42?'stroke-dasharray="4 3"':''}/>`;
+   const facing=projection.vector(dx,dy);
+   return `${facing.y>0?`<path d="${edge} v${drop} L${a.x},${a.y-lift+drop} Z" fill="${facing.x<0?'#324950':'#253840'}"/>`:''}<path d="${edge}" fill="none" stroke="${drop>=42?'#ffe2a0':'#b6ccc9'}" stroke-width="${drop>=42?2.5:1.5}" ${drop<42?'stroke-dasharray="4 3"':''}/>`;
   }).join(''):'';
   const level=elevationAt(s,x,y);
   const tile=`<g class="cell" role="button" tabindex="${same(ui.focus,{x,y})?0:-1}" aria-label="${x+1}열 ${y+1}행 ${t==='wreck'?'잔해':t==='cover'?'엄폐':''}${level?` 높이 ${level/2}칸`:''}" data-x="${x}" data-y="${y}">${rims}<g transform="${projection.tile(x,y)}">
@@ -78,19 +86,30 @@ export function render(s,ui){
  }
  const fixed=risk?.beams||announcedBeams(s);
  const protectedIds=new Set(p.shield?.protectedIds??[]);
+ const protectedTiles=new Map();
  if(projection.iso&&s.mapId==='elevation'&&!ui.busy&&!s.outcome){
-  for(const id of new Set(fixed.filter(plan=>plan.stop?.kind==='shield').map(plan=>plan.stop.id))){
-   if(s.units[id]?.team==='ally')for(const protectedId of shieldForecast(s,id).protectedIds)protectedIds.add(protectedId);
+  for(const plan of fixed){
+   const id=plan.stop?.id;if(s.units[id]?.team!=='ally')continue;
+   const [dx,dy]=DIRS[plan.dir];
+   for(const protectedId of shieldForecast(s,id).protectedIds){
+    const unit=s.units[protectedId],x=unit.x-plan.stop.x,y=unit.y-plan.stop.y,n=x*dx+y*dy;
+    if(n<=0||x*dy!==y*dx)continue;
+    protectedIds.add(protectedId);
+    for(let i=1;i<=n;i++){
+     const x=plan.stop.x+dx*i,y=plan.stop.y+dy*i;
+     protectedTiles.set(`${x},${y}`,{x,y});
+    }
+   }
   }
  }
  const lines=fixed.map(plan=>{
   const e=s.units[plan.sourceId],forecast=p.shield?.paths.find(v=>v.id===e.id)||plan,last=forecast.cells.at(-1)||e;
   return `<path class="committed-beam" data-source="${e.id}" d="M${point(e)} L${beamPoint(e,last)}" fill="none" stroke="#ef92ee" stroke-width="4" opacity=".8"/>${projection.iso&&forecast.stop?.kind==='elevation'?`<text transform="translate(${point(forecast.stop)})" y="-17" fill="#ffd27a" font-size="13" text-anchor="middle">▲ 단차 차단</text>`:''}`;
  }).join('');
- const livingUnits=alive(s);if(projection.iso)livingUnits.sort((a,b)=>a.x+a.y-b.x-b.y);
+ const livingUnits=alive(s);if(projection.iso)livingUnits.sort((a,b)=>depth(a)-depth(b));
  const destination=risk?.approach?.needsMove?risk.position:hoveredMove;
  const autoJump=risk?.approach?.moveType==='jump',activePath=autoJump?risk.approach.path.slice(0,-1):destination?movePath(s,u.id,destination):null;
- let guides='';
+ let guides=[...protectedTiles.values()].map(({x,y})=>`<g transform="${projection.tile(x,y)}"><rect class="protected-beam-tile" data-protected="${x},${y}" x="6" y="6" width="68" height="68" fill="#7ae7b822" stroke="#a4efca" stroke-width="2" stroke-dasharray="5 4"/></g>`).join('');
  const collision=p.hit?.collision;
  if(p.hit?.pushTo&&p.target){
   const from=p.target,to=p.hit.pushTo;
@@ -105,12 +124,14 @@ export function render(s,ui){
   guides+=`<g class="risk-destination" data-risk-x="${risk.position.x}" data-risk-y="${risk.position.y}" transform="translate(${point(risk.position)})"><rect x="-36" y="-33" width="72" height="72" rx="7" fill="none" stroke="${risk.beamCount?'#ef92ee':risk.possibleCount?'#ffbb72':'#9de5d2'}" stroke-width="4"/><path d="M-7,-18 L7,-18 L0,-7 Z" fill="${risk.beamCount?'#ef92ee':risk.possibleCount?'#ffbb72':'#9de5d2'}"/></g>`;
  }
  if(u&&!ui.busy&&s.mode==='beam'&&!ui.aimLocked){
-  const angles=projection.iso?[28,152,208,332]:[0,90,180,270];
+  const angles=Object.values(DIRS).map(([x,y])=>{
+   const v=projection.vector(x,y);return Math.atan2(v.y,v.x)*180/Math.PI;
+  });
   guides+=`<g class="map-aim" transform="translate(${point(u)})" fill="#a1ffe0" opacity=".8">${angles.map(angle=>`<path transform="rotate(${angle})" d="M56,0 L45,-7 L45,7 Z"/>`).join('')}</g>`;
  }
  if(destination&&!same(destination,u)){
   const path=autoJump?risk.approach.path:activePath||[u,destination];
-  guides+=`<g class="destination-ghost" transform="translate(${point(destination)})" opacity=".3">${icon(u,livingUnits,null,pathSpriteSides(u,livingUnits,path).at(-1),'boost')}</g>`;
+  guides+=`<g class="destination-ghost" transform="translate(${point(destination)})" opacity=".3">${icon(u,livingUnits,null,sideFor(pathSpriteSides(u,livingUnits,path).at(-1)),'boost')}</g>`;
  }
  if(activePath?.length>1)guides+=`<polyline class="move-path" points="${activePath.map(point).join(' ')}" fill="none" stroke="#a2ffe0" stroke-width="3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>`;
  const jumpEnd=autoJump?destination:s.mode==='jump'?(ui.target||ui.hover):null;
@@ -128,23 +149,25 @@ export function render(s,ui){
   const targetable=control&&!u.acted&&v.team==='enemy'&&shot(s,u.id,v.id);
   const label=size<34?{shield:'방',scout:'기',line:'전',cannon:'포'}[v.type]:short?{shield:'방패',scout:'기동',line:'전열',cannon:'포격'}[v.type]:c.name;
   const damage=hit?.damage||0;
+  const facing=ui.attackFacing?.id===v.id?ui.attackFacing.direction:selected&&beam?p.dir:null;
+  const screenSide=projection.iso?sideFor(spriteOrientation(v,livingUnits,selected?p.target:null,facing)):facing;
   return `<g class="map-unit ${ui.hiddenUnit===v.id?'anim-hidden':''}" data-unit="${v.id}" pointer-events="none" transform="translate(${point(v)})">
    <g class="world-fixed">
    ${projection.iso?`<path d="M0,-25 L47,0 L0,25 L-47,0 Z" fill="#10222c60" stroke="${selected?'#8ff7dc':v.team==='enemy'?'#e68d89':'#759e9a'}" stroke-width="${selected?2:1.2}"/>`:selected?'<rect x="-36" y="-33" width="72" height="72" rx="7" fill="#6dddc312" stroke="#8ff7dc" stroke-width="2"/>':range.owner===v.id?'<rect x="-34" y="-31" width="68" height="68" rx="5" fill="none" stroke="#edb9bb" stroke-dasharray="4 4" stroke-width="2"/>':''}
    ${targetable?'<path d="M-30,-26 h10 M-30,-26 v10 M30,-26 h-10 M30,-26 v10" fill="none" stroke="#ffd27a" stroke-width="3"/>':''}
    ${risk?.ordinary.some(t=>t.sourceId===v.id)?'<g class="threat-source possible-source"><rect x="-35" y="-32" width="70" height="70" rx="6" fill="none" stroke="#ffbb72" stroke-width="3" stroke-dasharray="6 4"/><path d="M-32,-20 L-23,-4 L-41,-4 Z" fill="#ffbb72"/></g>':''}
    ${risk?.beams.some(t=>t.sourceId===v.id&&t.relevant)?'<g class="threat-source beam-source"><path d="M-32,-23 L-22,-13 L-32,-3 L-42,-13 Z" fill="#ef92ee"/></g>':''}
-   </g>${hoverSprite(v,livingUnits,selected?p.target:null,ui.attackFacing?.id===v.id?ui.attackFacing.direction:selected&&beam?p.dir:null)}${shieldArc(selected&&p.shield?{...v,shield:{dir:p.dir,charge:2}}:v)}<g class="world-fixed">
+   </g>${hoverSprite(v,livingUnits,selected?p.target:null,screenSide)}${shieldArc(selected&&p.shield?{...v,shield:{dir:p.dir,charge:2}}:v)}<g class="world-fixed">
    ${v.team==='ally'&&v.acted?'<g class="spent-mark" transform="translate(26,-14)"><circle/><text text-anchor="middle" dominant-baseline="central">✓</text></g>':''}
    <g transform="translate(0,31)" role="img" aria-label="${healthLabel(healthUnit)}${damage?` · 예상 ${healthLabel({...healthUnit,...healthAfterDamage(healthUnit,damage)})}`:''}">${healthMeter(healthUnit,damage)}</g>
    <text class="unit-label ${v.team==='enemy'?'enemy-label':''}" x="0" y="${v.type==='shield'?-37:-32}" text-anchor="middle">${v.type==='cannon'&&size>=34?`포격 ${beamDamage(v)}`:label}${v.team==='enemy'&&size>=34?' ▾':''}</text>
    <text aria-hidden="true" class="hp-label" x="32" y="35">${healthUnit.hp}</text>
    ${hit?`<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label ${v.team==='ally'&&damage?'friendly-warning':''}" x="0" text-anchor="middle">${hit.blocked?`−${damage} ◆`:`${v.team==='ally'?'⚠ ':''}−${damage}`}</text></g>`:''}
    ${protectedIds.has(v.id)?'<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label" x="0" text-anchor="middle" fill="#97ffe2">◆ 보호</text></g>':''}
-   </g></g>`;
+   </g>${projection.iso?`<rect data-board-unit="${v.id}" data-board-x="${v.x}" data-board-y="${v.y}" x="-14" y="-25" width="28" height="36" fill="transparent" pointer-events="all" style="cursor:pointer"/>`:''}</g>`;
  }).join('');
  if(beam?.stop)guides+=`<g transform="translate(${point(beam.stop)})"><circle class="beam-stop" r="${projection.iso?22:34}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>${beam.stop.kind==='elevation'?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">▲ 단차 차단</text>':''}</g>`;
- if(projection.iso)cells.sort((a,b)=>a.x+a.y-b.x-b.y);
+ if(projection.iso)cells.sort((a,b)=>depth(a)-depth(b));
  board.innerHTML=`<defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#a2ffe0"/></marker><pattern id="hp-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f3a09b"/><path d="M0,6 L6,0" stroke="#702d43" stroke-width="2"/></pattern><pattern id="shield-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#8fc9ff"/><path d="M0,6 L6,0" stroke="#264c78" stroke-width="2"/></pattern></defs><g class="board-world">${cells.map(cell=>cell.tile).join('')}<g class="world-fixed tactical-guides" pointer-events="none">${lines}${guides}</g>${units}</g>`;
  board.dataset.rangeOwner=range.owner||'';board.dataset.rangeWeapon=range.mode||'';
  const riskStatus=$('risk-status');riskStatus.hidden=!risk;
