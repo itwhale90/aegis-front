@@ -17,11 +17,11 @@
 .game-shell .battle-view{gap:0;grid-template-columns:minmax(0,1fr) 150px}
 .game-shell #map-viewport{height:clamp(390px,calc(100dvh - 225px),1020px)}
 .game-shell .minimap-panel{background:#1f292d;border-color:#415054;border-radius:0;padding:10px}
-.game-shell .bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(165px,220px);gap:8px;margin-top:8px;align-items:start}
+.game-shell .bottom{margin-top:8px}
 .game-shell .squad{gap:6px}.game-shell .squad button{min-width:0;padding:7px 9px}.game-shell .squad button.selected{background:#2c4545;border-color:#87c8ba}
 .game-shell .squad b,.game-shell .squad small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .game-shell .squad small{color:#c7d0ca}.game-shell .squad-health{margin-top:2px}
-.game-shell .battle-log{width:100%;background:#1b2528;border-color:#3c4b50;padding:7px 9px}
+.game-shell .battle-log{width:100%;background:#1b2528;border-color:#3c4b50;padding:7px 9px;margin-bottom:8px}
 .game-shell .compact-command{display:block;min-height:0;margin-top:8px;padding:6px 9px;background:#253239;border-color:#49646a}
 .game-shell .compact-command .selection-strip{display:flex;flex-direction:row;align-items:center;margin:0;min-height:0;gap:6px}
 .game-shell .selection-strip #finish-move{background:#a9eadb;color:#182724;border-color:#a9eadb}
@@ -38,12 +38,26 @@
 .test-links a,.test-links button{color:#d8e5dd;text-align:left;padding:7px 8px;border:1px solid #44545a;border-radius:3px;background:#263237;text-decoration:none;font-size:12px}
 .test-links a:hover{background:#34464a}.game-shell .confirm{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:760px){
- .game-header{padding:6px 10px}.game-shell main{padding:8px}
+ .game-shell{height:100dvh;overflow:hidden}
+ .game-shell #app{display:flex;flex-direction:column;height:100%;overflow:hidden}
+ .game-header{padding:4px 9px;min-height:40px;flex:none}
+ .game-shell main{--squad-dock:50px;position:relative;display:flex;flex:1;flex-direction:column;min-height:0;width:100%;padding:5px 6px max(5px,env(safe-area-inset-bottom))}
  .game-shell .brief{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px}
- .game-shell .brief #end-turn{padding:7px 9px;white-space:nowrap}
- .game-shell .battle-view{grid-template-columns:minmax(0,1fr)}
- .game-shell .map-header{flex-wrap:wrap;padding:5px 6px}.game-shell .map-tools{margin-left:auto;justify-content:flex-start}
- .game-shell #map-viewport{height:clamp(320px,calc(100dvh - 250px),680px)}
- .game-shell .minimap-panel{grid-template-columns:86px 1fr;padding:5px 8px;gap:3px 10px}
- .game-shell .bottom{grid-template-columns:1fr}.game-shell .squad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .game-shell .brief{flex:none;margin-bottom:5px}.game-shell .brief p{font-size:10px;margin-top:2px}
+ .game-shell .brief #end-turn{padding:7px 9px;min-height:40px;white-space:nowrap}
+ .game-shell .battle-shell{display:flex;flex:1;flex-direction:column;min-height:0}
+ .game-shell .battle-view{position:relative;display:block;flex:1;min-height:0}
+ .game-shell .map-header{flex:none;flex-wrap:wrap;min-height:0;padding:4px 5px;gap:4px}.game-shell .map-tools{margin-left:auto;justify-content:flex-start;gap:3px}
+ .game-shell .map-tools button{min-height:30px;min-width:30px;padding:2px 5px}
+ .game-shell[data-map] #map-viewport{height:100%;min-height:0}
+ .game-shell .minimap-panel{position:absolute;top:7px;right:17px;z-index:2;display:block;width:86px;padding:3px;border:1px solid #9dbbb47d;border-radius:4px;background:#17272780}
+ .game-shell .minimap-panel strong,.game-shell .minimap-legend{display:none}
+ .game-shell #minimap{border:0;opacity:.82}.game-shell #minimap:active,.game-shell #minimap:focus-visible{opacity:1}
+ .game-shell #command{position:absolute;right:13px;bottom:calc(var(--squad-dock) + 11px + env(safe-area-inset-bottom));z-index:4;margin:0;max-width:calc(100% - 26px);padding:5px 7px;box-shadow:0 4px 14px #10181999}
+ .game-shell #command .selection-strip>div:first-child{display:none}.game-shell #command button{min-height:38px}
+ .game-shell #risk-status{position:absolute;left:6px;bottom:6px;pointer-events:none;background:#202b2de8;border:1px solid #495655;border-radius:3px}
+ .game-shell .bottom{flex:none;height:var(--squad-dock);margin-top:5px}
+ .game-shell .squad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;height:100%}
+ .game-shell .squad button{padding:3px 5px}.game-shell .squad b{font-size:10px}.game-shell .squad small{font-size:9px}
+ .game-shell .squad-health{height:8px;margin-top:1px}
 }
