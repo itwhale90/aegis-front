@@ -17,6 +17,7 @@
  .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
  button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
  .sub{color:#9eb5c5;margin:10px 0}.back{color:var(--mint)}
+ .fire{position:absolute;left:max(8px,calc(50% - 105px));bottom:26%;width:28px;height:40px;image-rendering:pixelated;pointer-events:none}
  @media(max-width:560px){.comparison{gap:6px}.sample{height:180px}h2{padding:8px;font-size:13px}.controls button{padding:6px 9px}}
 </style>
 <main>
@@ -27,7 +28,13 @@
   <button data-action="idle" aria-pressed="true">대기</button>
   <button data-action="bash" aria-pressed="false">방패 밀치기</button>
   <button data-action="hit" aria-pressed="false">피격</button>
+  <button data-action="block" aria-pressed="false">빔 차단</button>
   <button id="replay">다시 재생</button>
+ </div>
+ <div class="controls" role="group" aria-label="장면 조명">
+  <button data-fire="0" aria-pressed="true">기본 조명</button>
+  <button data-fire="1" aria-pressed="false">옆의 불빛</button>
+  <button data-fire="2" aria-pressed="false">강한 불빛</button>
  </div>
  <div class="controls" role="group" aria-label="공통 배율">
   <button data-scale=".5" aria-pressed="false">50%</button>
