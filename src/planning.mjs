@@ -100,7 +100,7 @@ export function enemyRanges(s,id){
   enemyRangeCache={state:s,revision:s.revision,board:enemyBoard,plans:new Map(),enemies:alive(enemyBoard).filter(unit=>unit.team==='enemy')};
  }
  const {board,plans,enemies}=enemyRangeCache;
- const move=new Set(),attack=new Set();
+ const move=new Set(),attack=new Map();
  for(const unit of enemies){
   if(id&&unit.id!==id)continue;
   if(!plans.has(unit.id)){
@@ -112,7 +112,7 @@ export function enemyRanges(s,id){
   }
   const {movement,shots}=plans.get(unit.id);
   for(const cell of movement)move.add(cell);
-  for(const cell of shots)attack.add(cell);
+  for(const cell of shots)attack.set(cell,(attack.get(cell)??0)+1);
  }
  return {move,attack};
 }

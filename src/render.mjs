@@ -78,6 +78,7 @@ export function render(s,ui){
  const hoveredEnemy=!ui.busy&&!ui.menu&&ui.hover&&alive(s).find(v=>v.team==='enemy'&&same(v,ui.hover));
  const showEnemyRanges=!ui.busy&&!s.outcome&&(ui.allEnemyRanges||hoveredEnemy);
  const ranges=showEnemyRanges?enemyRanges(s,ui.allEnemyRanges?null:hoveredEnemy.id):null;
+ const focusedRanges=ranges&&ui.allEnemyRanges&&hoveredEnemy?enemyRanges(s,hoveredEnemy.id):null;
  $('enemy-ranges').setAttribute('aria-pressed',String(ui.allEnemyRanges));
  $('enemy-range-key').hidden=!showEnemyRanges;
  const risk=hoveredEnemy?null:threatPreview(s,ui);
@@ -88,6 +89,9 @@ export function render(s,ui){
  const beam=p.beam,board=$('board'),short=board.getBoundingClientRect().width<650;
  const cells=[],terrainFaces=[];
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const cellKey=`${x},${y}`,attackers=ranges?.attack.get(cellKey)??0;
+  const attackFocus=!!focusedRanges?.attack.has(cellKey),moveFocus=!!focusedRanges?.move.has(cellKey);
+  const attackOpacity=focusedRanges?(attackFocus ? .38 : .09):Math.min(.68,.24+(attackers-1)*.14);
   const t=terrain(x,y,s),m=choosingMove&&moves.find(v=>v.x===x&&v.y===y),selected=same(ui.target,{x,y});
   const jumpTile=m?.moveType==='jump',moveColor=jumpTile?'#ffd27a':'#60c8bc';
   const lift=projection.lift(x,y);
@@ -114,8 +118,8 @@ export function render(s,ui){
    ${surface?.detail??''}
    ${m?`<rect class="move-range" data-travel="${jumpTile?'jump':'move'}" x="4" y="4" width="72" height="72" rx="3" fill="${moveColor}" ${marks?`fill-opacity=".24" stroke="${jumpTile?'#ffd27a':'#aceedd'}" stroke-opacity=".8" stroke-width="2"`:'opacity=".17"'}/><${jumpTile?'path d="M40,32 L48,40 L40,48 L32,40 Z"':'circle cx="40" cy="40" r="3"'} fill="${jumpTile?'#ffd27a':'#83e9d0'}"/>`:''}
    ${rangeCells.has(`${x},${y}`)?`<rect class="attack-range" data-weapon="${range.mode}" data-owner="${range.owner}" x="3" y="3" width="74" height="74" rx="3" fill="#e67c83" fill-opacity="${m&&!ui.weaponHover?'.09':'.24'}" stroke="#f19a9e" stroke-opacity=".65" stroke-dasharray="4 3"/>`:''}
-   ${ranges?.attack.has(`${x},${y}`)?'<rect class="enemy-attack-range" x="2" y="2" width="76" height="76" fill="#e76d65" fill-opacity=".26" stroke="#ec9189" stroke-opacity=".9" stroke-width="1.25" vector-effect="non-scaling-stroke" pointer-events="none"/>':''}
-   ${ranges?.move.has(`${x},${y}`)?'<rect class="enemy-move-range" x="5" y="5" width="70" height="70" fill="none" stroke="#ffdc89" stroke-width="1.6" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" pointer-events="none"/>':''}
+   ${attackers?`<rect class="enemy-attack-range" data-attackers="${attackers}" data-range-focus="${attackFocus}" x="2" y="2" width="76" height="76" fill="#e76d65" fill-opacity="${attackOpacity}" stroke="#ec9189" stroke-opacity="${focusedRanges&&!attackFocus ? .24 : .9}" stroke-width="${attackFocus?2:1.25}" vector-effect="non-scaling-stroke" pointer-events="none"/>`:''}
+   ${ranges?.move.has(cellKey)?`<rect class="enemy-move-range" data-range-focus="${moveFocus}" x="5" y="5" width="70" height="70" fill="none" stroke="#ffdc89" stroke-opacity="${focusedRanges&&!moveFocus ? .25 : 1}" stroke-width="${moveFocus?2.2:1.6}" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`:''}
    ${beam?.cells.some(v=>v.x===x&&v.y===y)?'<rect x="7" y="7" width="66" height="66" fill="#dcabff" opacity=".18"/>':''}
    ${marks?'':t==='wreck'?'<path d="M13,52 L17,20 L47,13 L67,33 L61,61 L29,67 Z" fill="#3d4c54" stroke="#5e6a6d" stroke-width="2"/><path d="M17,20 L39,40 L67,33 M39,40 L29,67" stroke="#212e38" stroke-width="4"/>':t==='cover'?'<path d="M13,49 L22,36 H64 V51 L55,58 H13 Z" fill="#687267" stroke="#8f9989" stroke-width="2"/>':''}
    ${x===s.objective.x&&y===s.objective.y?'<path d="M40,12 L67,40 L40,68 L13,40 Z" fill="#e5b95615" stroke="#ffd27a" stroke-dasharray="5 4" stroke-width="2"/><text x="40" y="74" fill="#ffd27a" font-size="10" text-anchor="middle">RELAY</text>':''}
