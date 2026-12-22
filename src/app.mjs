@@ -97,7 +97,8 @@ async function targetEnemy(t,pointer=null){
  const u=s.units[s.selected];if(!canControl(s,u)||u.acted){ui.inspect=t.id;draw();return;}
  const mode='attack';s.mode=mode;ui.inspect=null;ui.hover=null;ui.weaponHover=null;
  let result=null;
- const plan=approachPlan(s,u.id,t.id,mode);
+ const alreadyAimed=s.pendingMove?.id===u.id&&(shot(s,u.id,t.id)||beamDirectionTo(s,u.id,t.id));
+ const plan=alreadyAimed?null:approachPlan(s,u.id,t.id,mode);
  if(plan?.needsMove)result=executeTrial(s,u.id,plan.steps||[{type:plan.moveType||'move',x:plan.x,y:plan.y}]);
  ui.target={x:t.x,y:t.y};ui.aimLocked=false;
  ui.menu={kind:'enemy',cell:{x:t.x,y:t.y},stage:'choices',pointer};

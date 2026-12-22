@@ -192,7 +192,16 @@ export function render(s,ui){
   }).join(' ');
   guides+=`<path class="move-path${curved?' jump-path':''}" ${draft?'data-simulator-route="true"':''} d="${start} ${path}" fill="none" stroke="#a2ffe0" stroke-width="3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>`;
  }
- if(u&&beam?.cells.length)guides+=`<polyline class="beam-preview" points="${[u,...beam.cells].map(cell=>beamPoint(u,cell)).join(' ')}" fill="none" stroke="#dfb2ff" stroke-width="9" opacity=".55"/>`;
+ if(u&&p.attackLine){
+  const {kind,to}=p.attackLine,isBeam=kind==='beam';
+  const end=isBeam?beamPoint(u,to):point(to);
+  const path=`M${point(u)} L${end}`;
+  guides+=`<g class="attack-line ${isBeam?'beam-preview':'shot-line'}" data-from="${u.x},${u.y}" data-to="${to.x},${to.y}">
+   <path d="${path}" fill="none" stroke="#291b26" stroke-width="5" opacity=".7" vector-effect="non-scaling-stroke"/>
+   <path d="${path}" fill="none" stroke="${isBeam?'#ebadff':'#ffac94'}" stroke-width="2.5" ${isBeam?'':'stroke-dasharray="2 5"'} stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+   <circle transform="translate(${end})" r="6" fill="none" stroke="${isBeam?'#ebadff':'#ffac94'}" stroke-width="2" vector-effect="non-scaling-stroke"/>
+  </g>`;
+ }
  const origin=u&&s.pendingMove?.id===u.id?s.pendingMove.origin:null;
  if(origin)guides+=`<g transform="translate(${point(origin)})"><rect x="-30" y="-28" width="60" height="60" rx="6" fill="none" stroke="#9edecf" stroke-dasharray="4 4"/><text y="8" text-anchor="middle" fill="#9edecf" font-size="13">출발</text></g>`;
  const units=physical.map(v=>{
