@@ -97,7 +97,7 @@ export function render(s,ui){
    const edge=`M${a.x},${a.y-lift} L${b.x},${b.y-lift}`;
    const facing=projection.vector(dx,dy);
    if(marks&&facing.y>0)terrainFaces.push({source:'terrain-wall',points:[{x:a.x,y:a.y-lift,depth:a.y},{x:b.x,y:b.y-lift,depth:b.y},{x:b.x,y:b.y-lift+drop,depth:b.y},{x:a.x,y:a.y-lift+drop,depth:a.y}]});
-   return `${facing.y>0?`<path d="${edge} v${drop} L${a.x},${a.y-lift+drop} Z" fill="${facing.x<0?'#46595d':'#394a4f'}" stroke="#27373c"/>`:''}<path d="${edge}" fill="none" stroke="${steep?'#e5cc99':'#aebfbc'}" stroke-width="${steep?2.3:1.4}" ${steep?'':'stroke-dasharray="4 3"'}/>`;
+   return `${facing.y>0?`<path data-orbit-wall="${x*80+x1},${y*80+y1},${x*80+x2},${y*80+y2},${drop}" d="${edge} v${drop} L${a.x},${a.y-lift+drop} Z" fill="${facing.x<0?'#46595d':'#394a4f'}" stroke="#27373c"/>`:''}<path d="${edge}" fill="none" stroke="${steep?'#e5cc99':'#aebfbc'}" stroke-width="${steep?2.3:1.4}" ${steep?'':'stroke-dasharray="4 3"'}/>`;
   }).join(''):'';
   const level=elevationAt(s,x,y);
   const emphasized=same(hoveredEnemy,{x,y});

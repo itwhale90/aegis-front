@@ -204,16 +204,36 @@ function changeView(view){
  updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);positionContext(s,ui);persist();
 }
 
-function rotateBoard(delta,tiltDelta=0){
+function orbitAnchorAt(event){
+ const projection=boardProjection(s,ui.view,ui.rotation,ui.tilt);
+ const b=$('board').getBoundingClientRect(),v=$('map-viewport').getBoundingClientRect();
+ const x=(event.clientX-b.left)*projection.width/b.width,y=(event.clientY-b.top)*projection.height/b.height;
+ const cell=boardPoint(event);
+ let lift=cell?projection.lift(cell.x,cell.y):0;
+ const wall=event.target.closest('[data-orbit-wall]');
+ if(wall&&cell){
+  const [ax,ay,bx,by,drop]=wall.dataset.orbitWall.split(',').map(Number);
+  const a=projection.ground(ax,ay),b=projection.ground(bx,by);
+  if(Math.abs(b.x-a.x)>.01){
+   const t=Math.max(0,Math.min(1,(x-a.x)/(b.x-a.x)));
+   lift=Math.max(lift-drop,Math.min(lift,a.y+(b.y-a.y)*t-y));
+  }
+ }
+ return {...projection.inverse(x,y+lift),z:lift/projection.verticalScale,screenX:event.clientX-v.left,screenY:event.clientY-v.top};
+}
+
+function rotateBoard(delta,tiltDelta=0,anchor=null){
  if(ui.busy||ui.view!=='angled'||s.mapId!=='elevation')return;
  const tilt=clampTilt(ui.tilt+tiltDelta);
  if(!delta&&tilt===ui.tilt)return;
  const v=$('map-viewport'),u=s.units[s.selected],pivot=u?.hp>0?u:s.objective;
  const before=boardProjection(s,ui.view,ui.rotation,ui.tilt).point(pivot),factor=ui.cellSize/80;
- const x=before.x*factor-v.scrollLeft+v.clientWidth/2,y=before.y*factor-v.scrollTop+v.clientHeight/2;
+ const x=anchor?.screenX??before.x*factor-v.scrollLeft+v.clientWidth/2,y=anchor?.screenY??before.y*factor-v.scrollTop+v.clientHeight/2;
  const visible=x>=0&&y>=0&&x<=v.clientWidth&&y<=v.clientHeight;
  ui.rotation=normalizeRotation(ui.rotation+delta);ui.tilt=tilt;
- const after=boardProjection(s,ui.view,ui.rotation,ui.tilt).point(pivot);
+ const projection=boardProjection(s,ui.view,ui.rotation,ui.tilt);
+ const after=anchor?projection.ground(anchor.x,anchor.y):projection.point(pivot);
+ if(anchor)after.y-=anchor.z*projection.verticalScale;
  cancelAnimationFrame(hoverFrame);ui.cameraEpoch++;ui.hover=null;ui.weaponHover=null;
  if(ui.menu)delete ui.menu.pointer;
  draw();
@@ -349,7 +369,7 @@ function zoomTo(size,anchor=null){
 installMapGestures({viewport:$('map-viewport'),canPan:event=>{const p=boardPoint(event);return !validPoint(p)||!at(ui.displayState||s,p.x,p.y);},
  onStart:()=>{cancelAnimationFrame(hoverFrame);ui.pointerHeld=true;ui.hover=null;draw();},
  onEnd:()=>{ui.pointerHeld=false;persist();},onZoom:(factor,anchor)=>zoomTo(ui.cellSize*factor,anchor)});
-installMapOrbit({viewport:$('map-viewport'),enabled:()=>!ui.busy&&ui.view==='angled'&&s.mapId==='elevation',
+installMapOrbit({viewport:$('map-viewport'),enabled:()=>!ui.busy&&ui.view==='angled'&&s.mapId==='elevation',anchorAt:orbitAnchorAt,
  onStart:()=>{orbiting=true;$('map-viewport').classList.add('map-dragging');},onOrbit:rotateBoard,
  onEnd:()=>{orbiting=false;ui.pointerHeld=false;$('map-viewport').classList.remove('map-dragging');persist();}});
 installMinimap({getState:()=>s,getCellSize:()=>ui.cellSize,getView:()=>ui.view,getRotation:()=>ui.rotation,getTilt:()=>ui.tilt,onStart:()=>{ui.pointerHeld=true;cancelAnimationFrame(hoverFrame);ui.hover=null;draw();},onEnd:()=>{ui.pointerHeld=false;persist();},onNavigate:point=>{

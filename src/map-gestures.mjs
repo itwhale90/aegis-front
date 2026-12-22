@@ -69,14 +69,14 @@ export function installMapGestures({viewport,canPan,onStart,onEnd,onZoom}){
  },{passive:false});
 }
 
-export function installMapOrbit({viewport,enabled,onStart,onOrbit,onEnd}){
+export function installMapOrbit({viewport,enabled,anchorAt,onStart,onOrbit,onEnd}){
  let session=null,frame=0,suppress=false;
  const flush=()=>{
   if(frame)cancelAnimationFrame(frame);frame=0;
   if(!session?.moved)return;
   const dx=session.point.x-session.last.x,dy=session.point.y-session.last.y;
   session.last=session.point;
-  if(dx||dy)onOrbit(dx/180,-dy*.24);
+  if(dx||dy)onOrbit(dx/180,-dy*.24,session.anchor);
  };
  function finish(event,applyLast=false){
   if(!session||event&&event.pointerId!==session.id)return;
@@ -93,7 +93,7 @@ export function installMapOrbit({viewport,enabled,onStart,onOrbit,onEnd}){
   const r=viewport.getBoundingClientRect();
   if(event.clientX>=r.left+viewport.clientWidth||event.clientY>=r.top+viewport.clientHeight)return;
   const point={x:event.clientX,y:event.clientY};
-  session={id:event.pointerId,start:point,last:point,point,moved:false};
+  session={id:event.pointerId,start:point,last:point,point,anchor:anchorAt(event),moved:false};
  });
  window.addEventListener('pointermove',event=>{
   if(event.pointerId!==session?.id)return;
