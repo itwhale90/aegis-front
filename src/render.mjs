@@ -37,6 +37,7 @@ export function render(s,ui){
  const projection=boardProjection(s,ui.view,rotation),point=p=>coords(projection.point(p));
  const depth=p=>projection.vector(p.x,p.y).y;
  const sideFor=side=>projection.iso&&projection.vector(1,0).x<0?(side==='W'?'E':'W'):side;
+ const footprint=projection.iso?[[-33,-33],[33,-33],[33,33],[-33,33]].map(([x,y])=>coords(projection.vector(x,y))).join(' '):'';
  const beamPoint=(source,target)=>{
   const p=projection.point(target);
   p.y+=projection.lift(target.x,target.y)-projection.lift(source.x,source.y);
@@ -48,6 +49,7 @@ export function render(s,ui){
  $('board').setAttribute('viewBox',projection.viewBox);$('board').setAttribute('aria-label',`전술 전장 ${W}열 ${H}행`);$('board').dataset.view=ui.view;
  for(const button of document.querySelectorAll('[data-board-view]')){button.setAttribute('aria-pressed',String(button.dataset.boardView===ui.view));button.disabled=ui.busy;}
  $('board').dataset.rotation=String(projection.iso?rotation:0);
+ $('orbit-hint').hidden=!projection.iso||s.mapId!=='elevation';
  for(const button of document.querySelectorAll('[data-board-turn]')){
   button.hidden=!projection.iso||s.mapId!=='elevation';button.disabled=ui.busy;
  }
@@ -153,7 +155,7 @@ export function render(s,ui){
   const screenSide=projection.iso?sideFor(spriteOrientation(v,livingUnits,selected?p.target:null,facing)):facing;
   return `<g class="map-unit ${ui.hiddenUnit===v.id?'anim-hidden':''}" data-unit="${v.id}" pointer-events="none" transform="translate(${point(v)})">
    <g class="world-fixed">
-   ${projection.iso?`<path d="M0,-25 L47,0 L0,25 L-47,0 Z" fill="#10222c60" stroke="${selected?'#8ff7dc':v.team==='enemy'?'#e68d89':'#759e9a'}" stroke-width="${selected?2:1.2}"/>`:selected?'<rect x="-36" y="-33" width="72" height="72" rx="7" fill="#6dddc312" stroke="#8ff7dc" stroke-width="2"/>':range.owner===v.id?'<rect x="-34" y="-31" width="68" height="68" rx="5" fill="none" stroke="#edb9bb" stroke-dasharray="4 4" stroke-width="2"/>':''}
+   ${projection.iso?`<polygon class="unit-footprint" points="${footprint}" fill="#10222c60" stroke="${selected?'#8ff7dc':v.team==='enemy'?'#e68d89':'#759e9a'}" stroke-width="${selected?2:1.2}"/>`:selected?'<rect x="-36" y="-33" width="72" height="72" rx="7" fill="#6dddc312" stroke="#8ff7dc" stroke-width="2"/>':range.owner===v.id?'<rect x="-34" y="-31" width="68" height="68" rx="5" fill="none" stroke="#edb9bb" stroke-dasharray="4 4" stroke-width="2"/>':''}
    ${targetable?'<path d="M-30,-26 h10 M-30,-26 v10 M30,-26 h-10 M30,-26 v10" fill="none" stroke="#ffd27a" stroke-width="3"/>':''}
    ${risk?.ordinary.some(t=>t.sourceId===v.id)?'<g class="threat-source possible-source"><rect x="-35" y="-32" width="70" height="70" rx="6" fill="none" stroke="#ffbb72" stroke-width="3" stroke-dasharray="6 4"/><path d="M-32,-20 L-23,-4 L-41,-4 Z" fill="#ffbb72"/></g>':''}
    ${risk?.beams.some(t=>t.sourceId===v.id&&t.relevant)?'<g class="threat-source beam-source"><path d="M-32,-23 L-22,-13 L-32,-3 L-42,-13 Z" fill="#ef92ee"/></g>':''}

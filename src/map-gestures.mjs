@@ -68,3 +68,53 @@ export function installMapGestures({viewport,canPan,onStart,onEnd,onZoom}){
   wheelFrame=requestAnimationFrame(flushWheel);
  },{passive:false});
 }
+
+export function installMapOrbit({viewport,enabled,onStart,onTurn,onEnd}){
+ let session=null,frame=0,suppress=false;
+ const flush=()=>{
+  if(frame)cancelAnimationFrame(frame);frame=0;
+  if(!session?.moved)return;
+  const delta=session.x-session.lastX;
+  session.lastX=session.x;
+  if(delta)onTurn(delta/180);
+ };
+ function finish(event,applyLast=false){
+  if(!session||event&&event.pointerId!==session.id)return;
+  if(applyLast&&session.moved)session.x=event.clientX;
+  flush();
+  const {id,moved}=session;session=null;
+  if(viewport.hasPointerCapture(id))viewport.releasePointerCapture(id);
+  if(moved){suppress=true;onEnd();}
+ }
+ viewport.addEventListener('pointerdown',event=>{
+  if(event.button!==2)return;
+  suppress=false;
+  if(!enabled()||session||!event.isPrimary)return;
+  const r=viewport.getBoundingClientRect();
+  if(event.clientX>=r.left+viewport.clientWidth||event.clientY>=r.top+viewport.clientHeight)return;
+  session={id:event.pointerId,start:{x:event.clientX,y:event.clientY},lastX:event.clientX,x:event.clientX,moved:false};
+ });
+ window.addEventListener('pointermove',event=>{
+  if(event.pointerId!==session?.id)return;
+  if(!(event.buttons&2)){finish(event);return;}
+  const point={x:event.clientX,y:event.clientY};
+  if(!session.moved){
+   if(!dragged(session.start,point))return;
+   session.moved=true;viewport.setPointerCapture(event.pointerId);onStart();
+  }
+  event.preventDefault();session.x=point.x;
+  if(!frame)frame=requestAnimationFrame(flush);
+ },{capture:true,passive:false});
+ window.addEventListener('pointerup',event=>finish(event,true),true);
+ window.addEventListener('pointercancel',event=>finish(event),true);
+ viewport.addEventListener('lostpointercapture',event=>finish(event));
+ window.addEventListener('blur',()=>finish());
+ viewport.addEventListener('contextmenu',event=>{
+  if(!suppress&&!session?.moved)return;
+  event.preventDefault();event.stopImmediatePropagation();suppress=false;
+ },true);
+ window.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||!session?.moved)return;
+  finish();event.preventDefault();event.stopImmediatePropagation();
+ },true);
+}

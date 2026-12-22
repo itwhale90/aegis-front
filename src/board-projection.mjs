@@ -1,20 +1,21 @@
 import {elevationAt,mapOf} from './data.mjs';
 
 const angleX=.72,angleY=.38,rise=21;
-const quarterTurns=[[1,0],[0,1],[-1,0],[0,-1]];
-export const normalizeRotation=turn=>Number.isInteger(turn)?(turn%4+4)%4:0;
+export const normalizeRotation=turn=>Number.isFinite(turn)?(turn%4+4)%4:0;
 
 export function boardProjection(state,view,rotation=0){
  const map=mapOf(state),iso=view==='angled';
- const [cos,sin]=quarterTurns[iso?normalizeRotation(rotation):0];
+ const angle=iso?normalizeRotation(rotation)*Math.PI/2:0;
+ const cos=Number(Math.cos(angle).toFixed(12)),sin=Number(Math.sin(angle).toFixed(12));
  const vector=(x,y)=>iso?{
   x:((cos-sin)*x-(sin+cos)*y)*angleX,
   y:((cos+sin)*x+(cos-sin)*y)*angleY
  }:{x,y};
  const corners=[[0,0],[map.width*80,0],[0,map.height*80],[map.width*80,map.height*80]].map(([x,y])=>vector(x,y));
- const ox=iso?36-Math.min(...corners.map(p=>p.x)):0,oy=iso?92-Math.min(...corners.map(p=>p.y)):0;
- const width=iso?(map.width+map.height)*80*angleX+72:map.width*80;
- const height=iso?(map.width+map.height)*80*angleY+124:map.height*80;
+ const minX=Math.min(...corners.map(p=>p.x)),minY=Math.min(...corners.map(p=>p.y));
+ const ox=iso?36-minX:0,oy=iso?92-minY:0;
+ const width=iso?Math.max(...corners.map(p=>p.x))-minX+72:map.width*80;
+ const height=iso?Math.max(...corners.map(p=>p.y))-minY+124:map.height*80;
  const ground=(x,y)=>{const p=vector(x,y);return {x:ox+p.x,y:oy+p.y};};
  const inverse=(x,y)=>{
   if(!iso)return {x,y};

@@ -9,7 +9,7 @@ import {render} from './render.mjs';
 import {playEffect,LABELS} from './effects.mjs';
 import {preloadPixelFx} from './pixel-fx.mjs';
 import {positionContext} from './context-menu.mjs';
-import {installMapGestures} from './map-gestures.mjs';
+import {installMapGestures,installMapOrbit} from './map-gestures.mjs';
 import {installMinimap,updateMinimapView} from './minimap.mjs';
 import {installAudioControls} from './audio-controls.mjs';
 const $=id=>document.getElementById(id);
@@ -27,9 +27,9 @@ const ui={dir:DIRS[d?.dir]?d.dir:s.units[s.selected]?.facing||'E',target:validPo
  cellSize:Number.isFinite(d?.camera?.cellSize)?Math.max(16,Math.min(88,d.camera.cellSize)):innerWidth<640?48:56};
 if(!ui.menu&&ui.target&&s.mode==='attack')ui.menu={kind:'enemy',cell:ui.target,stage:'choices'};
 if(!ui.menu&&s.units[s.selected]&&s.mode!=='move')ui.menu={kind:'action',cell:ui.target||s.units[s.selected],stage:'aim'};
-let noticeTimer,hoverFrame,resizeFrame;
+let noticeTimer,hoverFrame,resizeFrame,orbiting=false;
 function notice(text){$('notice').textContent=text;$('notice').style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').style.display='none',4000);}
-function persist(){if(protectedSave)return;const v=$('map-viewport');if(!save(storage,s,{dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,camera:{space:'padded',view:ui.view,rotation:ui.rotation,cellSize:ui.cellSize,left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
+function persist(){if(protectedSave||orbiting)return;const v=$('map-viewport');if(!save(storage,s,{dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,camera:{space:'padded',view:ui.view,rotation:ui.rotation,cellSize:ui.cellSize,left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
 function draw(){render(ui.displayState?{...ui.displayState,selected:ui.selectionEpoch===ui.replayEpoch?ui.replaySelection:s.selected,mode:s.mode,layout:s.layout}:s,ui);}
 function clearTarget(){ui.target=null;ui.aimLocked=false;ui.hover=null;ui.weaponHover=null;ui.inspect=null;ui.message='';ui.menu=null;}
 function openSelf(){const u=s.units[s.selected];if(!u)return;ui.menu={kind:'self',cell:{x:u.x,y:u.y},stage:'choices'};ui.hover=null;persist();draw();}
@@ -265,7 +265,7 @@ const boardPoint=e=>{
 board.addEventListener('pointerdown',()=>{cancelAnimationFrame(hoverFrame);ui.pointerHeld=true;});
 document.addEventListener('pointerup',()=>{ui.pointerHeld=false;});
 document.addEventListener('pointercancel',()=>{ui.pointerHeld=false;});
-board.addEventListener('click',e=>{if(e.detail>1&&(ui.menu?.stage==='warning'||performance.now()-ui.lastActionAt<600))return;const p=boardPoint(e),r=board.getBoundingClientRect();if(validPoint(p))cell(p.x,p.y,e.detail?{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,clientX:e.clientX,clientY:e.clientY}:null);});
+board.addEventListener('click',e=>{if(orbiting||e.detail>1&&(ui.menu?.stage==='warning'||performance.now()-ui.lastActionAt<600))return;const p=boardPoint(e),r=board.getBoundingClientRect();if(validPoint(p))cell(p.x,p.y,e.detail?{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,clientX:e.clientX,clientY:e.clientY}:null);});
 board.addEventListener('contextmenu',e=>{e.preventDefault();cancel();});
 $('context-menu').addEventListener('contextmenu',e=>{e.preventDefault();cancel();});
 const popup=$('context-menu');
@@ -277,7 +277,7 @@ popup.addEventListener('focusin',e=>weaponPreview(hoverWeapon(e.target)));
 popup.addEventListener('focusout',e=>weaponPreview(hoverWeapon(e.relatedTarget)));
 popup.addEventListener('pointerdown',()=>{ui.pointerHeld=true;});
 board.addEventListener('pointermove',e=>{
- if(ui.busy||ui.pointerHeld||e.pointerType==='touch')return;
+ if(ui.busy||orbiting||ui.pointerHeld||e.pointerType==='touch')return;
  const p=boardPoint(e);
  if(!validPoint(p)){if(ui.hover){cancelAnimationFrame(hoverFrame);ui.hover=null;draw();}return;}
  if(ui.hover?.x===p.x&&ui.hover?.y===p.y)return;
@@ -322,7 +322,7 @@ function zoom(action){
  if(action==='zoom-fit'){v.scrollLeft=p.width*ui.cellSize/160;v.scrollTop=p.height*ui.cellSize/160;updateMinimapView(s,ui.cellSize,ui.view,ui.rotation);persist();}
 }
 function zoomTo(size,anchor=null){
- if(ui.busy)return;const v=$('map-viewport'),r=board.getBoundingClientRect(),vr=v.getBoundingClientRect();
+ if(ui.busy||orbiting)return;const v=$('map-viewport'),r=board.getBoundingClientRect(),vr=v.getBoundingClientRect();
  const p=anchor||{x:vr.left+v.clientWidth/2,y:vr.top+v.clientHeight/2},x=(p.x-r.left)/r.width,y=(p.y-r.top)/r.height;
  const nextSize=Math.max(16,Math.min(88,size));if(Math.abs(nextSize-ui.cellSize)<.001)return;
  cancelAnimationFrame(hoverFrame);ui.cellSize=nextSize;draw();const next=board.getBoundingClientRect();
@@ -331,6 +331,9 @@ function zoomTo(size,anchor=null){
 installMapGestures({viewport:$('map-viewport'),canPan:event=>{const p=boardPoint(event);return !validPoint(p)||!at(ui.displayState||s,p.x,p.y);},
  onStart:()=>{cancelAnimationFrame(hoverFrame);ui.pointerHeld=true;ui.hover=null;draw();},
  onEnd:()=>{ui.pointerHeld=false;persist();},onZoom:(factor,anchor)=>zoomTo(ui.cellSize*factor,anchor)});
+installMapOrbit({viewport:$('map-viewport'),enabled:()=>!ui.busy&&ui.view==='angled'&&s.mapId==='elevation',
+ onStart:()=>{orbiting=true;$('map-viewport').classList.add('map-dragging');},onTurn:rotateBoard,
+ onEnd:()=>{orbiting=false;ui.pointerHeld=false;$('map-viewport').classList.remove('map-dragging');persist();}});
 installMinimap({getState:()=>s,getCellSize:()=>ui.cellSize,getView:()=>ui.view,getRotation:()=>ui.rotation,onStart:()=>{ui.pointerHeld=true;cancelAnimationFrame(hoverFrame);ui.hover=null;draw();},onEnd:()=>{ui.pointerHeld=false;persist();},onNavigate:point=>{
  ui.cameraEpoch++;cancelAnimationFrame(hoverFrame);if(ui.hover!==null){ui.hover=null;draw();}
  const v=$('map-viewport'),center=boardProjection(s,ui.view,ui.rotation).ground(point.x*80,point.y*80);v.scrollLeft=center.x*ui.cellSize/80;v.scrollTop=center.y*ui.cellSize/80;
