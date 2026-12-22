@@ -9,27 +9,40 @@ const near=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
 const drop=(point,h)=>({x:point.x,y:point.y+h});
 const along=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
 
-function contains(points,x,y){
- const edges=points.map((a,i)=>{
-  const b=points[(i+1)%points.length];
-  return (b.x-a.x)*(y-a.y)-(b.y-a.y)*(x-a.x);
- });
- return edges.every(n=>n>=0)||edges.every(n=>n<=0);
+function clip(points,distance){
+ const visible=[];
+ for(let i=0;i<points.length;i++){
+  const a=points[(i+points.length-1)%points.length],b=points[i];
+  const da=distance(a),db=distance(b);
+  if((da<0)!==(db<0)){
+   const t=da/(da-db);
+   visible.push({...along(a,b,t),depth:a.depth+(b.depth-a.depth)*t});
+  }
+  if(db>=0)visible.push(b);
+ }
+ return visible;
 }
 
-function overlaps(unit,face){
- if(unit.depth+2>=face.depth)return false;
- return [-19,-9,0,9,19].some(x=>[-51,-40,-29,-18,-7,1].some(y=>contains(face.points,unit.x+x,unit.y+y)));
+function occlusion(unit,face){
+ if(face.source==='terrain-top'&&face.height<=unit.height)return null;
+ const front=clip(face.points,p=>p.depth-unit.depth-1);
+ // Clip to the hull's screen area. Contact rings and labels are separate layers.
+ let overlap=front;
+ for(const edge of [p=>p.x-unit.x+22,p=>unit.x+22-p.x,p=>p.y-unit.y+56,p=>unit.y-4-p.y])overlap=clip(overlap,edge);
+ const area=Math.abs(overlap.reduce((sum,p,i)=>{
+  const q=overlap[(i+1)%overlap.length];return sum+p.x*q.y-q.x*p.y;
+ },0))/2;
+ return area>=8?{points:front,source:face.source}:null;
 }
 
 function makeBuilding(projection,{id,x,y,w,d,height}){
  const lift=projection.lift(Math.floor(x),Math.floor(y));
  const base=[[x,y],[x+w,y],[x+w,y+d],[x,y+d]].map(([x,y])=>projection.ground(x*80,y*80));
- const roof=base.map(p=>drop(p,-lift-height));
- const ground=base.map(p=>drop(p,-lift));
+ const roof=base.map(p=>({...drop(p,-lift-height),depth:p.y}));
+ const ground=base.map(p=>({...drop(p,-lift),depth:p.y}));
  const sides=[[0,1,0,-1],[1,2,1,0],[2,3,0,1],[3,0,-1,0]];
  const faces=sides.filter(([, ,dx,dy])=>projection.vector(dx,dy).y>0).map(([i,j,dx,dy])=>({
-  points:[roof[i],roof[j],ground[j],ground[i]],depth:near(base[i],base[j]).y,
+  points:[roof[i],roof[j],ground[j],ground[i]],source:'building',
   color:projection.vector(dx,dy).x>0?'#46545b':'#59656a'
  }));
  const center=near(roof[0],roof[2]);
@@ -43,24 +56,24 @@ function makeBuilding(projection,{id,x,y,w,d,height}){
  }).join('');
  const vent=inset.map(p=>along(near(inset[0],center),p,.32));
  const detail=polygon(roof,'fill="#949a8d" stroke="#c2c4ae" stroke-width="2"')+polygon(inset,'fill="#757f77" stroke="#535e58" stroke-width="1.5"')+polygon(vent,'fill="#4c5a56" stroke="#b5baa7" stroke-width="1"');
- return {id,depth:near(base[0],base[2]).y,faces:[...faces,{points:roof,depth:near(base[0],base[2]).y}],art:walls+detail};
+ return {id,depth:near(base[0],base[2]).y,faces:[...faces,{points:roof,source:'building'}],art:walls+detail};
 }
 
-export function relayScenery(projection,units,walls){
- const subjects=units.map(unit=>({...projection.point(unit),id:unit.id,depth:projection.ground((unit.x+.5)*80,(unit.y+.5)*80).y}));
- const covered=new Map(subjects.map(unit=>[unit.id,walls.filter(face=>overlaps(unit,face)).map(face=>face.points)]));
+export function relayScenery(projection,units,terrainFaces){
+ const subjects=units.map(unit=>({...projection.point(unit),id:unit.id,height:projection.lift(unit.x,unit.y),depth:projection.ground((unit.x+.5)*80,(unit.y+.5)*80).y}));
+ const covered=new Map(subjects.map(unit=>[unit.id,terrainFaces.map(face=>occlusion(unit,face)).filter(Boolean)]));
  const art=buildings.map(building=>makeBuilding(projection,building)).sort((a,b)=>a.depth-b.depth).map(building=>{
   let faded=false;
   for(const unit of subjects){
-   const faces=building.faces.filter(face=>overlaps(unit,face));
+   const faces=building.faces.map(face=>occlusion(unit,face)).filter(Boolean);
    if(!faces.length)continue;
    faded=true;
-   covered.get(unit.id).push(...faces.map(face=>face.points));
+   covered.get(unit.id).push(...faces);
   }
   return `<g data-relay-building="${building.id}" data-faded="${faded}" opacity="${faded ? .36 : 1}">${building.art}</g>`;
  }).join('');
  const masks=subjects.filter(unit=>covered.get(unit.id).length).map(unit=>{
-  const shades=covered.get(unit.id).map(face=>polygon(face.map(p=>({x:p.x-unit.x,y:p.y-unit.y})),'fill="#606060"')).join('');
+  const shades=covered.get(unit.id).map(({points,source})=>polygon(points.map(p=>({x:p.x-unit.x,y:p.y-unit.y})),`data-occlusion-source="${source}" fill="#484848"`)).join('');
   return `<mask id="cover-${unit.id}" maskUnits="userSpaceOnUse" x="-64" y="-112" width="128" height="160"><rect x="-64" y="-112" width="128" height="160" fill="white"/>${shades}</mask>`;
  }).join('');
  return {art,masks,covered};

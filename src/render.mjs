@@ -79,16 +79,22 @@ export function render(s,ui){
  const choosingMove=!marks||s.mode==='jump'||hoveredMove||ui.menu?.kind==='self';
  const beam=p.beam,board=$('board'),short=board.getBoundingClientRect().width<650;
  const hoveredEnemy=marks&&!ui.busy&&ui.hover&&alive(s).find(v=>v.team==='enemy'&&same(v,ui.hover));
- const cells=[],wallFaces=[];
+ const cells=[],terrainFaces=[];
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const t=terrain(x,y,s),m=choosingMove&&moves.some(v=>v.x===x&&v.y===y),selected=same(ui.target,{x,y});
   const lift=projection.lift(x,y);
+  if(marks&&projection.iso&&lift){
+   const points=[[0,0],[80,0],[80,80],[0,80]].map(([dx,dy])=>{
+    const p=projection.ground(x*80+dx,y*80+dy);return {x:p.x,y:p.y-lift,depth:p.y};
+   });
+   terrainFaces.push({points,height:lift,source:'terrain-top'});
+  }
   const rims=projection.iso&&lift?[[1,0,80,0,80,80],[0,1,0,80,80,80],[0,-1,0,0,80,0],[-1,0,0,0,0,80]].map(([dx,dy,x1,y1,x2,y2])=>{
    const drop=lift-projection.lift(x+dx,y+dy);if(drop<=0)return '';
    const a=projection.ground(x*80+x1,y*80+y1),b=projection.ground(x*80+x2,y*80+y2);
    const edge=`M${a.x},${a.y-lift} L${b.x},${b.y-lift}`;
    const facing=projection.vector(dx,dy);
-   if(marks&&facing.y>0)wallFaces.push({depth:(a.y+b.y)/2,points:[{x:a.x,y:a.y-lift},{x:b.x,y:b.y-lift},{x:b.x,y:b.y-lift+drop},{x:a.x,y:a.y-lift+drop}]});
+   if(marks&&facing.y>0)terrainFaces.push({source:'terrain-wall',points:[{x:a.x,y:a.y-lift,depth:a.y},{x:b.x,y:b.y-lift,depth:b.y},{x:b.x,y:b.y-lift+drop,depth:b.y},{x:a.x,y:a.y-lift+drop,depth:a.y}]});
    return `${facing.y>0?`<path d="${edge} v${drop} L${a.x},${a.y-lift+drop} Z" fill="${facing.x<0?'#46595d':'#394a4f'}" stroke="#27373c"/>`:''}<path d="${edge}" fill="none" stroke="${drop>=42?'#e5cc99':'#aebfbc'}" stroke-width="${drop>=42?2.3:1.4}" ${drop<42?'stroke-dasharray="4 3"':''}/>`;
   }).join(''):'';
   const level=elevationAt(s,x,y);
@@ -133,7 +139,7 @@ export function render(s,ui){
   return `<path class="committed-beam" data-source="${e.id}" d="M${point(e)} L${beamPoint(e,last)}" fill="none" stroke="#ef92ee" stroke-width="4" opacity=".8"/>${projection.iso&&forecast.stop?.kind==='elevation'?`<text transform="translate(${point(forecast.stop)})" y="-17" fill="#ffd27a" font-size="13" text-anchor="middle">▲ 단차 차단</text>`:''}`;
  }).join('');
  const livingUnits=alive(s);if(projection.iso)livingUnits.sort((a,b)=>depth(a)-depth(b));
- const scenery=marks&&projection.iso?relayScenery(projection,livingUnits,wallFaces):null;
+ const scenery=marks&&projection.iso?relayScenery(projection,livingUnits,terrainFaces):null;
  const jumpLanding=marks&&s.mode==='jump'&&moves.find(v=>same(v,ui.target||ui.hover));
  const destination=risk?.approach?.needsMove?risk.position:jumpLanding||hoveredMove;
  const autoJump=risk?.approach?.moveType==='jump',activePath=autoJump?risk.approach.path.slice(0,-1):destination&&!jumpLanding?movePath(s,u.id,destination):null;
