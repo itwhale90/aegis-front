@@ -1,5 +1,5 @@
-import {icon,attackMount} from './sprites.mjs';
-import {boosterPlume,boosterSpecs,hoverShadow} from './boost.mjs';
+import {icon,attackMount,spriteGroundOffset} from './sprites.mjs';
+import {boosterPlume,boosterSpecs,hoverShadow,groundShadow} from './boost.mjs';
 import {DIRS,mapOf} from './data.mjs';
 import {pixelEffect} from './pixel-fx.mjs';
 import {pathSpriteSides} from './rules.mjs';
@@ -27,6 +27,7 @@ export async function playEffect(event,before,{
  host=document.getElementById('fx'),actors=document,viewBox,projection,allowMotion=false,feedback=true,onHealth=()=>{},recoil=true,worldRoot=actors===document?document.getElementById('board'):null
 }={}){
  const positionOf=projection?.point??xy;
+ const lift=type=>projection?.iso?spriteGroundOffset(type):0;
  host.replaceChildren();host.dataset.kind=event.kind;
  const soundHealth=new Map();
  const soundImpact=(id,damage,blocked=false)=>{
@@ -46,7 +47,9 @@ export async function playEffect(event,before,{
  const map=mapOf(before);
  const surface=el('svg',{viewBox:viewBox||projection?.viewBox||`0 0 ${map.width*80} ${map.height*80}`,'aria-hidden':'true'}),svg=el('g',{'class':'effect-world'});
  surface.append(svg);host.append(surface);let cancelKick=()=>{};
- const response=feedback?createHitFeedback({before,actors,svg,kind:event.kind,onHealth,positionOf}):null;
+ const response=feedback?createHitFeedback({before,actors,svg,kind:event.kind,onHealth,positionOf:unit=>{
+  const p=positionOf(unit);return {x:p.x,y:p.y+lift(unit.type)};
+ }}):null;
  const from=event.from&&positionOf(event.from),to=event.to&&positionOf(event.to);
  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const impact=async(position,damage,angle,name='hit-spark',blocked=false,contact,caption)=>{
@@ -86,7 +89,7 @@ export async function playEffect(event,before,{
    return {transform:`translate(${x}px,${y-lift}px)`};
   });
   const shadow=el('g');
-  shadow.innerHTML=hoverShadow;
+  shadow.innerHTML=projection?.iso?groundShadow:hoverShadow;
   svg.append(shadow);
   const shadowFrames=path.map(p=>{const {x,y}=positionOf(p);return {transform:`translate(${x}px,${y}px)`};});
   const motion=[animate(shadow,shadowFrames,duration,easing)];
@@ -96,7 +99,7 @@ export async function playEffect(event,before,{
    for(const {side,heading} of segments){
     const key=`${side}:${heading}`;
     if(groups.has(key))continue;
-    const pose=el('g');
+    const pose=el('g',projection?.iso?{transform:`translate(0 ${lift(unit.type)})`}:{});
     pose.innerHTML=(lag?'':boosterPlume(unit.type,side,heading,true))+icon(unit,[],null,side,'boost');
     actor.append(pose);groups.set(key,pose);
    }
@@ -160,7 +163,7 @@ export async function playEffect(event,before,{
    }else{
     attackPose();
     const mount=attackMount(unit.type,side);
-    const muzzle={x:from.x+mount.x,y:from.y+mount.y};
+    const muzzle={x:from.x+mount.x,y:from.y+mount.y+lift(unit.type)};
     const localEffect=(name,options)=>pixelEffect(actor||svg,name,actor?mount:muzzle,options);
     const angleTo=p=>Math.atan2(p.y-muzzle.y,p.x-muzzle.x)*180/Math.PI;
     if(event.kind==='shot'){

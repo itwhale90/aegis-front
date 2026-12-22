@@ -66,6 +66,7 @@ function spriteDirection(unit,units,target){
 
 const frameScale=(width,height)=>Math.min(66/width,53/height);
 const footLevel=type=>type==='shield'?18:24;
+export const spriteGroundOffset=type=>-footLevel(type)-5;
 
 export function attackMount(type,direction){
  const [left,top,width,height]=attackFrames[type];

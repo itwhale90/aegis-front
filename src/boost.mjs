@@ -1,4 +1,4 @@
-import {icon,spriteOrientation} from './sprites.mjs';
+import {icon,spriteGroundOffset,spriteOrientation} from './sprites.mjs';
 
 export const boosterSpecs={
  shield:{duration:2600,nozzle:[-14,1],color:'#7ce6e0',light:'#e5fff7'},
@@ -8,6 +8,7 @@ export const boosterSpecs={
 };
 
 export const hoverShadow='<ellipse class="hover-shadow" cy="27" rx="22" ry="4" fill="#071019" opacity=".55"/>';
+export const groundShadow='<ellipse class="ground-shadow" cx="0" cy="0" rx="18" ry="5" fill="#050d14" opacity=".78"/>';
 
 export function boosterPlume(type,side='E',heading=0,flight=false){
  const {color,light,nozzle:[nx,ny]}=boosterSpecs[type];
@@ -21,7 +22,8 @@ export function boosterPlume(type,side='E',heading=0,flight=false){
  </g>`;
 }
 
-export function hoverSprite(unit,units,target,forcedDirection){
+export function hoverSprite(unit,units,target,forcedDirection,grounded=false){
  const side=spriteOrientation(unit,units,target,forcedDirection);
- return `${hoverShadow}<g class="hover-air">${boosterPlume(unit.type,side)}${icon(unit,units,null,side,'boost')}</g>`;
+ const air=`<g class="hover-air">${boosterPlume(unit.type,side)}${icon(unit,units,null,side,'boost')}</g>`;
+ return grounded?`${groundShadow}<g class="grounded-sprite" transform="translate(0,${spriteGroundOffset(unit.type)})">${air}</g>`:`${hoverShadow}${air}`;
 }
