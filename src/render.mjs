@@ -8,13 +8,13 @@ import {threatPreview,announcedBeams} from './threats.mjs';
 import {renderMinimap} from './minimap.mjs';
 import {stopBeamKick} from './beam-kick.mjs';
 import {boardProjection} from './board-projection.mjs';
+import {relaySurface} from './relay-terrain.mjs';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const same=(a,b)=>a&&b&&a.x===b.x&&a.y===b.y;
 const coords=({x,y})=>`${x},${y}`;
 const groundCorners='M-34,-18 V-34 H-18 M18,-34 H34 V-18 M34,18 V34 H18 M-18,34 H-34 V18';
 const targetBrackets='M-26,-33 H-34 V-25 M26,-33 H34 V-25 M34,25 V33 H26 M-26,33 H-34 V25 M-40,-8 L-32,0 L-40,8 M40,-8 L32,0 L40,8';
-const relaySurfaces=['#536368','#59696b','#506267','#5f6c6b','#586a68'];
 
 function healthMeter(unit,damage=0){
  const max=CLASSES[unit.type],after=healthAfterDamage(unit,damage);
@@ -72,12 +72,15 @@ export function render(s,ui){
  const moves=control&&!u.acted&&!ui.busy&&!ui.weaponHover?(s.mode==='jump'?reachable(s,u.id,true):s.mode==='move'?moveOptions(s,u.id):[]):[];
  const hoveredMove=s.mode==='move'&&ui.hover?moves.find(v=>same(v,ui.hover)):null;
  const risk=threatPreview(s,ui);
- const range=rangePreview(s,risk?.approach?{...ui,hover:null}:ui,risk?.approach||hoveredMove),rangeCells=new Set(range.cells.map(v=>`${v.x},${v.y}`));
+ const range=rangePreview(s,risk?.approach?{...ui,hover:null}:ui,risk?.approach||hoveredMove);
+ const choosingAttack=!marks||ui.weaponHover||s.mode==='beam'||s.mode==='attack';
+ const rangeCells=new Set(choosingAttack?range.cells.map(v=>`${v.x},${v.y}`):[]);
+ const choosingMove=!marks||s.mode==='jump'||hoveredMove||ui.menu?.kind==='self';
  const beam=p.beam,board=$('board'),short=board.getBoundingClientRect().width<650;
  const hoveredEnemy=marks&&!ui.busy&&ui.hover&&alive(s).find(v=>v.team==='enemy'&&same(v,ui.hover));
  const cells=[];
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const t=terrain(x,y,s),m=moves.some(v=>v.x===x&&v.y===y),selected=same(ui.target,{x,y});
+  const t=terrain(x,y,s),m=choosingMove&&moves.some(v=>v.x===x&&v.y===y),selected=same(ui.target,{x,y});
   const lift=projection.lift(x,y);
   const rims=projection.iso&&lift?[[1,0,80,0,80,80],[0,1,0,80,80,80],[0,-1,0,0,80,0],[-1,0,0,0,0,80]].map(([dx,dy,x1,y1,x2,y2])=>{
    const drop=lift-projection.lift(x+dx,y+dy);if(drop<=0)return '';
@@ -88,15 +91,14 @@ export function render(s,ui){
   }).join(''):'';
   const level=elevationAt(s,x,y);
   const emphasized=same(hoveredEnemy,{x,y});
-  const variant=(x*17+y*13+x*y)%relaySurfaces.length;
-  const surface=marks?`<path d="M9,${17+variant*4} l11,-3 h${13+variant*2} M49,${60-variant*4} l10,-4 h11" fill="none" stroke="#d6d6bd" stroke-opacity=".15" stroke-width="2" pointer-events="none"/>`:'';
+  const surface=marks?relaySurface(x,y,t):null;
   const tile=`<g class="cell" role="button" tabindex="${same(ui.focus,{x,y})?0:-1}" aria-label="${x+1}열 ${y+1}행 ${t==='wreck'?'잔해':t==='cover'?'엄폐':''}${level?` 높이 ${level/2}칸`:''}" data-x="${x}" data-y="${y}">${rims}<g transform="${projection.tile(x,y)}">
-   <rect class="${emphasized?'enemy-hover-tile':'tile-surface'}" x="1" y="1" width="78" height="78" rx="${marks?1:3}" fill="${emphasized?'#ad5044':marks?relaySurfaces[variant]:t==='wreck'?'#24303b':(x+y)%2?'#17232c':'#1a2831'}" stroke="${emphasized?'#ffd1af':marks?'#39494c':'#2c3b45'}"/>
-   ${surface}
-   ${m?`<rect x="4" y="4" width="72" height="72" rx="3" fill="${s.mode==='jump'?'#ffd27a':'#60c8bc'}" opacity=".17"/><${s.mode==='jump'?'path d="M40,32 L48,40 L40,48 L32,40 Z"':'circle cx="40" cy="40" r="3"'} fill="${s.mode==='jump'?'#ffd27a':'#83e9d0'}"/>`:''}
+   <rect class="${emphasized?'enemy-hover-tile':'tile-surface'}" data-surface="${surface?.kind??'grid'}" x="${marks?0:1}" y="${marks?0:1}" width="${marks?80.1:78}" height="${marks?80.1:78}" rx="${marks?0:3}" fill="${emphasized?'#ad5044':surface?.fill??(t==='wreck'?'#24303b':(x+y)%2?'#17232c':'#1a2831')}" stroke="${emphasized?'#ffd1af':marks?'none':'#2c3b45'}"/>
+   ${surface?.detail??''}
+   ${m?`<rect class="move-range" x="4" y="4" width="72" height="72" rx="3" fill="${s.mode==='jump'?'#ffd27a':'#60c8bc'}" ${marks?'fill-opacity=".24" stroke="#aceedd" stroke-opacity=".8" stroke-width="2"':'opacity=".17"'}/><${s.mode==='jump'?'path d="M40,32 L48,40 L40,48 L32,40 Z"':'circle cx="40" cy="40" r="3"'} fill="${s.mode==='jump'?'#ffd27a':'#83e9d0'}"/>`:''}
    ${rangeCells.has(`${x},${y}`)?`<rect class="attack-range" data-weapon="${range.mode}" data-owner="${range.owner}" x="3" y="3" width="74" height="74" rx="3" fill="#e67c83" fill-opacity="${m&&!ui.weaponHover?'.09':'.24'}" stroke="#f19a9e" stroke-opacity=".65" stroke-dasharray="4 3"/>`:''}
    ${beam?.cells.some(v=>v.x===x&&v.y===y)?'<rect x="7" y="7" width="66" height="66" fill="#dcabff" opacity=".18"/>':''}
-   ${t==='wreck'?'<path d="M13,52 L17,20 L47,13 L67,33 L61,61 L29,67 Z" fill="#3d4c54" stroke="#5e6a6d" stroke-width="2"/><path d="M17,20 L39,40 L67,33 M39,40 L29,67" stroke="#212e38" stroke-width="4"/>':t==='cover'?'<path d="M13,49 L22,36 H64 V51 L55,58 H13 Z" fill="#687267" stroke="#8f9989" stroke-width="2"/>':''}
+   ${marks?'':t==='wreck'?'<path d="M13,52 L17,20 L47,13 L67,33 L61,61 L29,67 Z" fill="#3d4c54" stroke="#5e6a6d" stroke-width="2"/><path d="M17,20 L39,40 L67,33 M39,40 L29,67" stroke="#212e38" stroke-width="4"/>':t==='cover'?'<path d="M13,49 L22,36 H64 V51 L55,58 H13 Z" fill="#687267" stroke="#8f9989" stroke-width="2"/>':''}
    ${x===s.objective.x&&y===s.objective.y?'<path d="M40,12 L67,40 L40,68 L13,40 Z" fill="#e5b95615" stroke="#ffd27a" stroke-dasharray="5 4" stroke-width="2"/><text x="40" y="74" fill="#ffd27a" font-size="10" text-anchor="middle">RELAY</text>':''}
    ${selected&&!marks?'<rect x="5" y="5" width="70" height="70" rx="4" fill="none" stroke="#ffd27a" stroke-width="3"/>':''}
    ${projection.iso||marks?'':`<text x="6" y="13" fill="#607582" font-size="9">${String.fromCharCode(65+x)}${y+1}</text>`}</g>${projection.iso&&level&&!marks?`<text x="${projection.point({x,y}).x+16}" y="${projection.point({x,y}).y+4}" fill="#e0ece8" font-size="12">${['0','½','1','1½','2'][level]}</text>`:''}</g>`;
@@ -183,7 +185,7 @@ export function render(s,ui){
   const meterY=projection.iso?12:31;
   return `<g class="map-unit ${ui.hiddenUnit===v.id?'anim-hidden':''}" data-unit="${v.id}" pointer-events="none" transform="translate(${point(v)})">
    <g class="world-fixed">
-   ${projection.iso?`<polygon class="unit-footprint" points="${footprint}" fill="#10222c60" stroke="${selected?'#8ff7dc':v.team==='enemy'?'#e68d89':'#759e9a'}" stroke-width="${selected?2:1.2}"/>`:selected?'<rect x="-36" y="-33" width="72" height="72" rx="7" fill="#6dddc312" stroke="#8ff7dc" stroke-width="2"/>':range.owner===v.id?'<rect x="-34" y="-31" width="68" height="68" rx="5" fill="none" stroke="#edb9bb" stroke-dasharray="4 4" stroke-width="2"/>':''}
+   ${marks?`<ellipse class="team-ring" data-team="${v.team}" rx="24" ry="${projection.iso?9:12}" cy="${projection.iso?0:26}" fill="none" stroke="${v.team==='enemy'?'#ffad94':'#a7edff'}" ${v.team==='enemy'?'stroke-dasharray="5 3"':''} stroke-width="2" vector-effect="non-scaling-stroke"/>`:projection.iso?`<polygon class="unit-footprint" points="${footprint}" fill="#10222c60" stroke="${selected?'#8ff7dc':v.team==='enemy'?'#e68d89':'#759e9a'}" stroke-width="${selected?2:1.2}"/>`:selected?'<rect x="-36" y="-33" width="72" height="72" rx="7" fill="#6dddc312" stroke="#8ff7dc" stroke-width="2"/>':range.owner===v.id?'<rect x="-34" y="-31" width="68" height="68" rx="5" fill="none" stroke="#edb9bb" stroke-dasharray="4 4" stroke-width="2"/>':''}
    ${marks&&selected?groundMark('selected-corners','#a8fbe3'):''}
    ${marks&&!selected&&hoveredEnemy?.id!==v.id&&(p.target?.id===v.id||hit)?groundMark('target-brackets','#ff9c91'):!marks&&targetable?'<path d="M-30,-26 h10 M-30,-26 v10 M30,-26 h-10 M30,-26 v10" fill="none" stroke="#ffd27a" stroke-width="3"/>':''}
    ${hoveredEnemy?.id!==v.id&&risk?.ordinary.some(t=>t.sourceId===v.id)?'<g class="threat-source possible-source"><rect x="-35" y="-32" width="70" height="70" rx="6" fill="none" stroke="#ffbb72" stroke-width="3" stroke-dasharray="6 4"/><path d="M-32,-20 L-23,-4 L-41,-4 Z" fill="#ffbb72"/></g>':''}
