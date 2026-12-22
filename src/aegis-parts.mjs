@@ -38,6 +38,28 @@ legContext.putImageData(legPixels,0,0);
 
 const socket=surface();
 paintAegisSocket(socket.getContext('2d'));
+// Split the pods along their armor seams. The chest keeps the central
+// collar and its top plate, including the edge that meets the backpack.
+const backpack=surface();
+const backpackContext=backpack.getContext('2d');
+const backpackMask=new Path2D('M0 0H420V119L378 124L339 133L323 106L294 86L263 71L227 78L201 112L169 102L138 88L0 87Z');
+backpackContext.save();
+backpackContext.clip(backpackMask);
+backpackContext.drawImage(originals.hull,0,0);
+backpackContext.restore();
+// A shared mounting rail completes the hidden underside of the detached pods.
+backpackContext.globalCompositeOperation='destination-over';
+backpackContext.fillStyle='#211c29';
+backpackContext.fill(new Path2D('M161 71L202 62L296 66L342 83L338 102L202 100L173 91Z'));
+backpackContext.fillStyle='#54475a';
+backpackContext.fill(new Path2D('M155 68L201 58L298 61L347 80L344 106L328 108L295 91L204 90L173 98L154 88Z'));
+backpackContext.globalCompositeOperation='source-over';
+const breastplate=surface();
+const breastplateContext=breastplate.getContext('2d');
+breastplateContext.drawImage(originals.hull,0,0);
+breastplateContext.globalCompositeOperation='destination-out';
+breastplateContext.fill(backpackMask);
+breastplateContext.globalCompositeOperation='source-over';
 const exposedTorso=surface();
 const torsoContext=exposedTorso.getContext('2d');
 // Finish the portion of the chest hidden by the foreground arm.
@@ -50,16 +72,14 @@ for(const [color,path] of [
  torsoContext.fillStyle=color;
  torsoContext.fill(new Path2D(path));
 }
-torsoContext.drawImage(originals.hull,0,0);
-const coveredTorso=surface();
-coveredTorso.getContext('2d').drawImage(exposedTorso,0,0);
+torsoContext.drawImage(breastplate,0,0);
 // This viewing angle only exposes the foreground joint. The far arm
 // attaches behind the chest, where its socket is occluded by armor.
-torsoContext.save();
-torsoContext.translate(508,0);
-torsoContext.scale(-1,1);
-torsoContext.drawImage(socket,0,0);
-torsoContext.restore();
+const foregroundSocket=surface();
+const socketContext=foregroundSocket.getContext('2d');
+socketContext.translate(508,0);
+socketContext.scale(-1,1);
+socketContext.drawImage(socket,0,0);
 
 // Keep the elbow and gauntlet pixels. The far shoulder has its own planes
 // so its bevels follow the torso lighting and its inner edge sits behind it.
@@ -91,21 +111,23 @@ for(const [color,path] of [
 }
 
 const anchors={
- torso:{part:'root',body:[260,236],rearShoulder:[139,129],shieldShoulder:[361,148],hips:[258,247]},
+ torso:{part:'root',body:[260,236],rearShoulder:[139,129],shieldShoulder:[361,148],hips:[258,247],backMount:[258,95]},
  rearArm:{part:'rearShoulder',joint:[139,129]},
  nearArm:{part:'shieldShoulder',joint:[361,148],hand:[385,293]},
  legs:{part:'hips',joint:[258,247]},
+ backpack:{part:'backMount',joint:[258,95]},
  shield:{part:'hand',joint:[385,293]}
 };
 const parts=[
- ['torso','몸통 · 어깨 소켓',exposedTorso],
+ ['torso','몸통 · 흉부 장갑',exposedTorso],
  ['rearArm','화면 왼팔 · 앞쪽',originals.shoulder],
  ['nearArm','화면 오른팔 · 뒤쪽',nearArm],
  ['legs','다리 · 원본',originals.legs],
+ ['backpack','등 장비 · 부스터',backpack],
  ['shield','방패 · 원본',originals.shield]
 ];
-const paintOrder=['legs','nearArm','torso','rearArm','shield'];
-const sprites={legs:originals.legs,nearArm,torso:exposedTorso,rearArm:originals.shoulder,shield:originals.shield};
+const paintOrder=['legs','backpack','nearArm','torso','rearArm','shield'];
+const sprites={legs:originals.legs,backpack,nearArm,torso:exposedTorso,rearArm:originals.shoulder,shield:originals.shield};
 // Retain the existing part identifiers for previously exported art.
 const metadata={unit:'Aegis',facing:'east',sourceSize:[crop.width,crop.height],paintOrder,
  screenSides:{left:'rearArm',right:'nearArm'},parts:{}};
@@ -170,7 +192,8 @@ for(const [state,label] of states){
  const ctx=canvas.getContext('2d');
  for(const id of paintOrder){
   if(!hiddenByState[state].includes(id)){
-   ctx.drawImage(id==='torso'&&state!=='armless'?coveredTorso:sprites[id],0,0);
+   ctx.drawImage(sprites[id],0,0);
+   if(id==='torso'&&state==='armless')ctx.drawImage(foregroundSocket,0,0);
   }
  }
  frame.append(canvas);
