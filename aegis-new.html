@@ -2,7 +2,7 @@
 <html lang="ko">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>아이기스 · 신규 부품 원화</title>
+<title>메카 · 원본 스프라이트 분리</title>
 <link rel="stylesheet" href="style.css">
 <style>
  main{max-width:1080px}
@@ -18,91 +18,27 @@
  .comparison-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#385362}
  .comparison-pair figure{margin:0;min-width:0;background:#14232e}
  .comparison-pair figcaption{padding:6px;text-align:center;color:#c5d5df;font-size:12px}
- .comparison-pair svg{display:block;width:100%;height:100%;transform:translateY(3%) scale(1.14)}
- .comparison-pair[data-mech=aegis] svg{transform:translateY(8%) scale(1.32)}
  @media(max-width:640px){.comparison-list{grid-template-columns:1fr}}
  article{background:#14232e;border:1px solid #385362;border-radius:8px;overflow:hidden}
  h2{font-size:14px;margin:0;padding:9px 10px}
  .unit{position:relative;aspect-ratio:1;overflow:hidden;background:radial-gradient(#263948,#14232e)}
- .unit img{position:absolute;height:auto;image-rendering:pixelated}
- .legs{left:28%;top:50%;width:43%}
- .torso{left:32%;top:22%;width:37%}
- .right-arm{left:57%;top:12%;width:30%}
- .left-arm{left:12%;top:10%;width:35%}
- .shield{left:67%;top:34%;width:28%}
+ .unit canvas{position:absolute;inset:9%;width:82%;height:82%;object-fit:contain;image-rendering:pixelated}
  .part{display:grid;grid-template-rows:auto 1fr auto}
- .part img{display:block;width:100%;height:132px;object-fit:contain;padding:5px}
+ .part img{display:block;width:100%;height:132px;object-fit:contain;padding:5px;image-rendering:pixelated}
  .part a{padding:8px 10px;font-size:12px}
  @media(max-width:640px){.variants{gap:5px}.variants h2{font-size:11px;padding:6px}.parts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <main>
  <nav><a href="aegis-parts.html">기존 아이기스 부품 시안</a> · <a href="aegis-rig.html">공용 뼈대 시안</a></nav>
  <nav id="mechs" aria-label="기체 선택"></nav>
- <nav><a href="#comparison">네 기체 기존·변경 비교</a></nav>
- <h1 id="mech-title">메카 부품 원화</h1>
+ <nav><a href="#comparison">네 기체 원본·조립 비교</a></nav>
+ <h1 id="mech-title">원본 스프라이트 분리</h1>
  <p class="note" id="mech-note"></p>
  <section id="variants" class="variants" aria-label="부품 조립 비교"></section>
  <section id="parts" class="parts" aria-label="개별 PNG"></section>
- <nav><a id="mount-file" href="assets/aegis-classic/mounts.json" download>이 시점의 장착점 좌표 저장</a></nav>
  <section id="comparison" aria-labelledby="comparison-title">
-  <h2 id="comparison-title">기존 스프라이트와 새 조립 시안</h2>
+  <h2 id="comparison-title">원본 스프라이트와 부품 조립</h2>
   <div id="comparison-list" class="comparison-list"></div>
  </section>
 </main>
-<script type="module">
- import {icon} from './src/sprites.mjs';
- const catalog={
-  aegis:{label:'방패기 · 아이기스'},
-  warden:{label:'전열기 · 워든',weapon:'소총을 쥔 팔',layout:{legs:[34,50,36],torso:[33,13,36],'far-arm':[55,24,22],'weapon-arm':[17,22,52]}},
-  strider:{label:'기동기 · 스트라이더',weapon:'칼날을 쥔 팔',layout:{legs:[36,50,32],torso:[34,15,33],'far-arm':[55,23,21],'weapon-arm':[18,20,39]}},
-  lancer:{label:'포격기 · 랜서',weapon:'빔 포신이 달린 팔',layout:{legs:[27,49,49],torso:[33,16,34],'far-arm':[54,26,23],'weapon-arm':[17,24,64]}}
- };
- const requested=new URLSearchParams(location.search).get('mech');
- const key=Object.hasOwn(catalog,requested)?requested:'aegis', mech=catalog[key], isAegis=key==='aegis';
- document.getElementById('parts').classList.toggle('four',!isAegis);
- for(const [id,entry] of Object.entries(catalog)){
-  const link=document.createElement('a');
-  link.href=id==='aegis'?'aegis-new.html':'?mech='+id;
-  link.textContent=entry.label;
-  if(id===key)link.setAttribute('aria-current','page');
-  document.getElementById('mechs').append(link);
- }
- document.getElementById('mech-title').textContent=mech.label+' 부품 원화';
- document.getElementById('mech-note').textContent=isAegis?'양팔의 어깨 뒤에 부스터를 달았습니다.':'무기와 손 또는 전완을 한 장에 그렸습니다. 개별 부품 PNG를 내려받을 수 있습니다.';
- document.getElementById('mount-file').hidden=!isAegis;
- const names=isAegis?{torso:'몸통','left-arm':'앞팔 · 부스터','right-arm':'뒤팔 · 부스터',legs:'하체',shield:'방패'}:
-  {torso:'몸통','weapon-arm':mech.weapon,'far-arm':'보조 팔 · 부스터',legs:'하체'};
- const order=isAegis?['legs','right-arm','torso','left-arm','shield']:['legs','far-arm','torso','weapon-arm'];
- const asset=id=>(isAegis?'assets/aegis-classic/':'assets/mech-studio/'+key+'/')+id+'.png';
- const image=(id,assembly=false)=>{
-  const pos=assembly&&mech.layout?.[id];
-  const style=pos?' style="left:'+pos[0]+'%;top:'+pos[1]+'%;width:'+pos[2]+'%"':'';
-  return '<img class="'+id+'" src="'+asset(id)+'" alt="'+names[id]+'"'+style+'>';
- };
- const views=isAegis?[['전체 조립',[]],['방패 분리',['shield']],['양팔 분리',['left-arm','right-arm','shield']]]:
-  [['전체 조립',[]],['무장 팔 분리',['weapon-arm']],['양팔 분리',['weapon-arm','far-arm']]];
- for(const [title,hidden] of views){
-  document.querySelector('#variants').insertAdjacentHTML('beforeend','<article><h2>'+title+'</h2><div class="unit">'+order.filter(id=>!hidden.includes(id)).map(id=>image(id,true)).join('')+'</div></article>');
- }
- for(const [id,label] of Object.entries(names)){
-  document.querySelector('#parts').insertAdjacentHTML('beforeend','<article class="part"><h2>'+label+'</h2>'+image(id)+'<a download href="'+asset(id)+'">PNG 저장</a></article>');
- }
- const types={aegis:'shield',warden:'line',strider:'scout',lancer:'cannon'};
- for(const [id,entry] of Object.entries(catalog)){
-  const unit={type:types[id],team:'ally',hp:6,facing:'E',spriteSide:'E'};
-  const original='<svg viewBox="-43 -45 86 86" aria-hidden="true">'+icon(unit,[],null,'E','boost')+'</svg>';
-  const layerOrder=id==='aegis'?['legs','right-arm','torso','left-arm','shield']:['legs','far-arm','torso','weapon-arm'];
-  const root=id==='aegis'?'assets/aegis-classic/':'assets/mech-studio/'+id+'/';
-  const assembled=layerOrder.map(part=>{
-   const position=entry.layout?.[part];
-   const style=position?' style="left:'+position[0]+'%;top:'+position[1]+'%;width:'+position[2]+'%"':'';
-   return '<img class="'+part+'" src="'+root+part+'.png" alt=""'+style+'>';
-  }).join('');
-  document.getElementById('comparison-list').insertAdjacentHTML('beforeend',
-   '<article><h2>'+entry.label+'</h2><div class="comparison-pair" data-mech="'+id+'"><figure><div class="unit">'+original+
-   '</div><figcaption>기존 스프라이트</figcaption></figure><figure><div class="unit">'+assembled+
-   '</div><figcaption>새 부품 조립</figcaption></figure></div></article>');
- }
- if(location.hash==='#comparison')document.getElementById('comparison').scrollIntoView();
-</script>
-</html>
+<script type="module" src="./src/original-mech-preview.mjs"></script>
