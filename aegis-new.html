@@ -10,6 +10,10 @@
  .variants,.parts{display:grid;gap:10px;margin:12px 0 20px}
  .variants{grid-template-columns:repeat(3,minmax(0,1fr))}
  .parts{grid-template-columns:repeat(5,minmax(0,1fr))}
+ @media(min-width:641px){.parts.four{grid-template-columns:repeat(4,minmax(0,1fr))}}
+ #mechs{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+ #mechs a{display:inline-block;border:1px solid #385362;border-radius:5px;padding:6px 10px;text-decoration:none}
+ #mechs a[aria-current=page]{background:#183b37;border-color:var(--mint)}
  article{background:#14232e;border:1px solid #385362;border-radius:8px;overflow:hidden}
  h2{font-size:14px;margin:0;padding:9px 10px}
  .unit{position:relative;aspect-ratio:1;overflow:hidden;background:radial-gradient(#263948,#14232e)}
@@ -26,19 +30,46 @@
 </style>
 <main>
  <nav><a href="aegis-parts.html">기존 아이기스 부품 시안</a> · <a href="aegis-rig.html">공용 뼈대 시안</a></nav>
- <h1>새 아이기스 부품 원화</h1>
- <p class="note">양팔의 어깨 뒤에 부스터를 달았습니다. 조립에는 아래의 PNG 다섯 장을 사용합니다.</p>
+ <nav id="mechs" aria-label="기체 선택"></nav>
+ <h1 id="mech-title">메카 부품 원화</h1>
+ <p class="note" id="mech-note"></p>
  <section id="variants" class="variants" aria-label="부품 조립 비교"></section>
  <section id="parts" class="parts" aria-label="개별 PNG"></section>
- <nav><a href="assets/aegis-classic/mounts.json" download>이 시점의 장착점 좌표 저장</a></nav>
+ <nav><a id="mount-file" href="assets/aegis-classic/mounts.json" download>이 시점의 장착점 좌표 저장</a></nav>
 </main>
 <script type="module">
- const names={torso:'몸통','left-arm':'앞팔 · 부스터','right-arm':'뒤팔 · 부스터',legs:'하체',shield:'방패'};
- const order=['legs','right-arm','torso','left-arm','shield'];
- const asset=id=>'assets/aegis-classic/'+id+'.png';
- const image=id=>'<img class="'+id+'" src="'+asset(id)+'" alt="'+names[id]+'">';
- for(const [title,hidden] of [['전체 조립',[]],['방패 분리',['shield']],['양팔 분리',['left-arm','right-arm','shield']]]){
-  document.querySelector('#variants').insertAdjacentHTML('beforeend','<article><h2>'+title+'</h2><div class="unit">'+order.filter(id=>!hidden.includes(id)).map(image).join('')+'</div></article>');
+ const catalog={
+  aegis:{label:'방패기 · 아이기스'},
+  warden:{label:'전열기 · 워든',weapon:'소총을 쥔 팔',layout:{legs:[34,50,36],torso:[33,13,36],'far-arm':[55,24,22],'weapon-arm':[17,22,52]}},
+  strider:{label:'기동기 · 스트라이더',weapon:'칼날을 쥔 팔',layout:{legs:[36,50,32],torso:[34,15,33],'far-arm':[55,23,21],'weapon-arm':[18,20,39]}},
+  lancer:{label:'포격기 · 랜서',weapon:'빔 포신이 달린 팔',layout:{legs:[27,49,49],torso:[33,16,34],'far-arm':[54,26,23],'weapon-arm':[17,24,64]}}
+ };
+ const requested=new URLSearchParams(location.search).get('mech');
+ const key=Object.hasOwn(catalog,requested)?requested:'aegis', mech=catalog[key], isAegis=key==='aegis';
+ document.getElementById('parts').classList.toggle('four',!isAegis);
+ for(const [id,entry] of Object.entries(catalog)){
+  const link=document.createElement('a');
+  link.href=id==='aegis'?'aegis-new.html':'?mech='+id;
+  link.textContent=entry.label;
+  if(id===key)link.setAttribute('aria-current','page');
+  document.getElementById('mechs').append(link);
+ }
+ document.getElementById('mech-title').textContent=mech.label+' 부품 원화';
+ document.getElementById('mech-note').textContent=isAegis?'양팔의 어깨 뒤에 부스터를 달았습니다.':'무기와 손 또는 전완을 한 장에 그렸습니다. 개별 부품 PNG를 내려받을 수 있습니다.';
+ document.getElementById('mount-file').hidden=!isAegis;
+ const names=isAegis?{torso:'몸통','left-arm':'앞팔 · 부스터','right-arm':'뒤팔 · 부스터',legs:'하체',shield:'방패'}:
+  {torso:'몸통','weapon-arm':mech.weapon,'far-arm':'보조 팔 · 부스터',legs:'하체'};
+ const order=isAegis?['legs','right-arm','torso','left-arm','shield']:['legs','far-arm','torso','weapon-arm'];
+ const asset=id=>(isAegis?'assets/aegis-classic/':'assets/mech-studio/'+key+'/')+id+'.png';
+ const image=(id,assembly=false)=>{
+  const pos=assembly&&mech.layout?.[id];
+  const style=pos?' style="left:'+pos[0]+'%;top:'+pos[1]+'%;width:'+pos[2]+'%"':'';
+  return '<img class="'+id+'" src="'+asset(id)+'" alt="'+names[id]+'"'+style+'>';
+ };
+ const views=isAegis?[['전체 조립',[]],['방패 분리',['shield']],['양팔 분리',['left-arm','right-arm','shield']]]:
+  [['전체 조립',[]],['무장 팔 분리',['weapon-arm']],['양팔 분리',['weapon-arm','far-arm']]];
+ for(const [title,hidden] of views){
+  document.querySelector('#variants').insertAdjacentHTML('beforeend','<article><h2>'+title+'</h2><div class="unit">'+order.filter(id=>!hidden.includes(id)).map(id=>image(id,true)).join('')+'</div></article>');
  }
  for(const [id,label] of Object.entries(names)){
   document.querySelector('#parts').insertAdjacentHTML('beforeend','<article class="part"><h2>'+label+'</h2>'+image(id)+'<a download href="'+asset(id)+'">PNG 저장</a></article>');
