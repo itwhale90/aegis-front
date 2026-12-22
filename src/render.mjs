@@ -118,6 +118,7 @@ export function render(s,ui){
   cells.push({x,y,tile});
  }
  const fixed=risk?.beams||announcedBeams(s);
+ const moving=!ui.weaponHover&&['move','jump'].includes(s.mode);
  const protectedIds=new Set(p.shield?.protectedIds??[]);
  const protectedTiles=new Map();
  const showProtected=(plan,ids)=>{
@@ -139,7 +140,7 @@ export function render(s,ui){
   }
  }
  if(marks&&beam?.stop&&p.beamProtected?.length)showProtected({...beam,dir:p.dir},p.beamProtected);
- const lines=fixed.map(plan=>{
+ const lines=(moving?[]:fixed).map(plan=>{
   const e=s.units[plan.sourceId],forecast=p.shield?.paths.find(v=>v.id===e.id)||plan,last=forecast.cells.at(-1)||e;
   return `<path class="committed-beam" data-source="${e.id}" d="M${point(e)} L${beamPoint(e,last)}" fill="none" stroke="#ef92ee" stroke-width="4" opacity=".8"/>${projection.iso&&forecast.stop?.kind==='elevation'?`<text transform="translate(${point(forecast.stop)})" y="-17" fill="#ffd27a" font-size="13" text-anchor="middle">▲ 단차 차단</text>`:''}`;
  }).join('');
@@ -162,7 +163,7 @@ export function render(s,ui){
   guides+=`<path class="collision-preview" d="M${x-8},${y-8}l16,16m0,-16l-16,16" stroke="#ffbd70" stroke-width="4"/>`;
  }
 
- if(risk){
+ if(risk&&!moving){
   guides+=risk.ordinary.map(t=>`<path class="possible-threat" data-source="${t.sourceId}" d="M${point(s.units[t.sourceId])} L${point(risk.position)}" fill="none" stroke="#ffbb72" stroke-width="2.5" stroke-dasharray="9 7" opacity=".85"/>`).join('');
   const color=risk.beamCount?'#ef92ee':risk.possibleCount?'#ffbb72':'#9de5d2';
   guides+=`<g class="risk-destination" data-risk-x="${risk.position.x}" data-risk-y="${risk.position.y}" transform="translate(${point(risk.position)})">${marks?'':`<rect x="-36" y="-33" width="72" height="72" rx="7" fill="none" stroke="${color}" stroke-width="4"/>`}<path d="M-7,-18 L7,-18 L0,-7 Z" fill="${color}"/></g>`;
@@ -206,8 +207,8 @@ export function render(s,ui){
    ${marks?`<ellipse class="team-ring" data-team="${v.team}" rx="24" ry="${projection.iso?9:12}" cy="${projection.iso?0:26}" fill="none" stroke="${v.team==='enemy'?'#ffad94':'#a7edff'}" ${v.team==='enemy'?'stroke-dasharray="5 3"':''} stroke-width="2" vector-effect="non-scaling-stroke"/>`:projection.iso?`<polygon class="unit-footprint" points="${footprint}" fill="#10222c60" stroke="${selected?'#8ff7dc':v.team==='enemy'?'#e68d89':'#759e9a'}" stroke-width="${selected?2:1.2}"/>`:selected?'<rect x="-36" y="-33" width="72" height="72" rx="7" fill="#6dddc312" stroke="#8ff7dc" stroke-width="2"/>':range.owner===v.id?'<rect x="-34" y="-31" width="68" height="68" rx="5" fill="none" stroke="#edb9bb" stroke-dasharray="4 4" stroke-width="2"/>':''}
    ${marks&&selected?groundMark('selected-corners','#a8fbe3'):''}
    ${marks&&!selected&&hoveredEnemy?.id!==v.id&&(p.target?.id===v.id||hit)?groundMark('target-brackets','#ff9c91'):!marks&&targetable?'<path d="M-30,-26 h10 M-30,-26 v10 M30,-26 h-10 M30,-26 v10" fill="none" stroke="#ffd27a" stroke-width="3"/>':''}
-   ${hoveredEnemy?.id!==v.id&&risk?.ordinary.some(t=>t.sourceId===v.id)?'<g class="threat-source possible-source"><rect x="-35" y="-32" width="70" height="70" rx="6" fill="none" stroke="#ffbb72" stroke-width="3" stroke-dasharray="6 4"/><path d="M-32,-20 L-23,-4 L-41,-4 Z" fill="#ffbb72"/></g>':''}
-   ${risk?.beams.some(t=>t.sourceId===v.id&&t.relevant)?'<g class="threat-source beam-source"><path d="M-32,-23 L-22,-13 L-32,-3 L-42,-13 Z" fill="#ef92ee"/></g>':''}
+   ${!moving&&hoveredEnemy?.id!==v.id&&risk?.ordinary.some(t=>t.sourceId===v.id)?'<g class="threat-source possible-source"><rect x="-35" y="-32" width="70" height="70" rx="6" fill="none" stroke="#ffbb72" stroke-width="3" stroke-dasharray="6 4"/><path d="M-32,-20 L-23,-4 L-41,-4 Z" fill="#ffbb72"/></g>':''}
+   ${!moving&&risk?.beams.some(t=>t.sourceId===v.id&&t.relevant)?'<g class="threat-source beam-source"><path d="M-32,-23 L-22,-13 L-32,-3 L-42,-13 Z" fill="#ef92ee"/></g>':''}
    </g>${covered?`<g class="covered-hull" mask="url(#cover-${v.id})">`:''}${hoverSprite(v,livingUnits,selected?p.target:null,screenSide,projection.iso)}${shieldArc(selected&&p.shield?{...v,shield:{dir:p.dir,charge:2}}:v)}${covered?'</g>':''}<g class="world-fixed">
    ${v.team==='ally'&&v.acted?'<g class="spent-mark" transform="translate(26,-14)"><circle/><text text-anchor="middle" dominant-baseline="central">✓</text></g>':''}
    <g transform="translate(0,${meterY})" role="img" aria-label="${healthLabel(healthUnit)}${damage?` · 예상 ${healthLabel({...healthUnit,...healthAfterDamage(healthUnit,damage)})}`:''}">${healthMeter(healthUnit,damage)}</g>
@@ -219,12 +220,12 @@ export function render(s,ui){
  }).join('');
  const simulatorArt=simulator?`<g class="move-simulator" data-move-simulator="${simulator.id}" data-x-preview="${simulator.x}" data-y-preview="${simulator.y}" transform="translate(${point(simulator)})" pointer-events="none">
   <g class="simulator-motion"><g transform="${groundAxes}"><rect x="-33" y="-33" width="66" height="66" fill="#7ae2ff28" stroke="#adf1ff" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/></g>
-  <g transform="translate(0,${projection.iso?spriteGroundOffset(simulator.type):0})">${icon(simulator,livingUnits,null,sideFor(spriteOrientation(simulator,livingUnits,null)),'boost')}</g></g>
+  <g class="simulator-hull" filter="url(#simulator-silhouette)" transform="translate(0,${projection.iso?spriteGroundOffset(simulator.type):0})">${icon(simulator,livingUnits,null,sideFor(spriteOrientation(simulator,livingUnits,null)),'boost')}</g></g>
   ${projection.iso?`<rect data-board-unit="${simulator.id}" data-board-x="${simulator.x}" data-board-y="${simulator.y}" x="-14" y="-25" width="28" height="36" fill="transparent" pointer-events="all" style="cursor:pointer"/>`:''}
  </g>`:'';
  if(beam?.stop)guides+=`<g transform="translate(${point(beam.stop)})"><circle class="beam-stop" r="${projection.iso?22:34}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>${beam.stop.kind==='elevation'?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">▲ 단차 차단</text>':marks&&beam.stop.kind==='shield'?'<text text-anchor="middle" y="22" fill="#ffd27a" font-size="12">◆ 방패 차단</text>':''}</g>`;
  if(projection.iso)cells.sort((a,b)=>depth(a)-depth(b));
- board.innerHTML=`<defs>${scenery?.masks??''}<marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#a2ffe0"/></marker><pattern id="hp-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f3a09b"/><path d="M0,6 L6,0" stroke="#702d43" stroke-width="2"/></pattern><pattern id="shield-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#8fc9ff"/><path d="M0,6 L6,0" stroke="#264c78" stroke-width="2"/></pattern></defs><g class="board-world">${cells.map(cell=>cell.tile).join('')}<g class="relay-buildings" pointer-events="none">${scenery?.art??''}</g><g class="world-fixed tactical-guides" pointer-events="none">${lines}${guides}</g>${units}${simulatorArt}</g>`;
+ board.innerHTML=`<defs>${scenery?.masks??''}<filter id="simulator-silhouette" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feMorphology in="SourceAlpha" operator="dilate" radius="1" result="edge"/><feFlood flood-color="#a9edff"/><feComposite in2="edge" operator="in" result="rim"/><feFlood flood-color="#43ccf3"/><feComposite in2="SourceAlpha" operator="in" result="body"/><feMerge><feMergeNode in="rim"/><feMergeNode in="body"/></feMerge></filter><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#a2ffe0"/></marker><pattern id="hp-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f3a09b"/><path d="M0,6 L6,0" stroke="#702d43" stroke-width="2"/></pattern><pattern id="shield-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#8fc9ff"/><path d="M0,6 L6,0" stroke="#264c78" stroke-width="2"/></pattern></defs><g class="board-world">${cells.map(cell=>cell.tile).join('')}<g class="relay-buildings" pointer-events="none">${scenery?.art??''}</g><g class="world-fixed tactical-guides" pointer-events="none">${lines}${guides}</g>${units}${simulatorArt}</g>`;
  const motion=ui.simulatorMotion;
  if(simulator&&motion?.id===simulator.id&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   const elapsed=performance.now()-motion.started;
