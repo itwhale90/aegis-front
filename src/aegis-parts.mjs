@@ -14,12 +14,49 @@ const originals=Object.fromEntries(Object.entries(layers).map(([id,pixels])=>{
  return [id,canvas];
 }));
 
+// The adjoining arm leaves small disconnected strokes in the original leg mask.
+const legContext=originals.legs.getContext('2d');
+const legPixels=legContext.getImageData(0,0,crop.width,crop.height);
+const visited=new Uint8Array(crop.width*crop.height);
+for(let start=0;start<visited.length;start++){
+ if(visited[start]||legPixels.data[start*4+3]<32)continue;
+ const region=[start];
+ visited[start]=1;
+ for(let cursor=0;cursor<region.length;cursor++){
+  const index=region[cursor],x=index%crop.width,y=Math.floor(index/crop.width);
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+   if(x+dx<0||x+dx>=crop.width||y+dy<0||y+dy>=crop.height)continue;
+   const neighbor=index+dy*crop.width+dx;
+   if(visited[neighbor]||legPixels.data[neighbor*4+3]<32)continue;
+   visited[neighbor]=1;
+   region.push(neighbor);
+  }
+ }
+ if(region.length<280)for(const index of region)legPixels.data[index*4+3]=0;
+}
+legContext.putImageData(legPixels,0,0);
+
 const socket=surface();
 paintAegisSocket(socket.getContext('2d'));
 const exposedTorso=surface();
 const torsoContext=exposedTorso.getContext('2d');
+// Finish the portion of the chest hidden by the foreground arm.
+for(const [color,path] of [
+ ['#211c29','M141 101 L181 84 L220 113 L227 174 L211 215 L177 226 L148 205 L131 173 L132 126 Z'],
+ ['#b7a0a4','M143 113 L181 91 L208 111 L195 133 L150 150 L137 141 Z'],
+ ['#786674','M137 146 L150 153 L195 137 L211 114 L219 172 L203 208 L178 219 L153 200 L138 172 Z'],
+ ['#4f4254','M173 157 L196 145 L204 171 L193 195 L167 207 L151 188 Z']
+]){
+ torsoContext.fillStyle=color;
+ torsoContext.fill(new Path2D(path));
+}
 torsoContext.drawImage(originals.hull,0,0);
 torsoContext.drawImage(socket,0,0);
+torsoContext.save();
+torsoContext.translate(508,0);
+torsoContext.scale(-1,1);
+torsoContext.drawImage(socket,0,0);
+torsoContext.restore();
 
 // Reuse the painted armor from the opposite arm to reconstruct the hidden
 // side. Mirror the local art and shorten its reach to fit the near shoulder.
@@ -38,12 +75,16 @@ const anchors={
 };
 const parts=[
  ['torso','몸통 · 어깨 소켓',exposedTorso],
- ['rearArm','반대편 팔 · 원본',originals.shoulder],
- ['nearArm','방패 쪽 팔 · 원본 기반 보완',nearArm],
+ ['rearArm','화면 왼팔 · 앞쪽',originals.shoulder],
+ ['nearArm','화면 오른팔 · 뒤쪽',nearArm],
  ['legs','다리 · 원본',originals.legs],
  ['shield','방패 · 원본',originals.shield]
 ];
-const metadata={unit:'Aegis',facing:'east',sourceSize:[crop.width,crop.height],parts:{}};
+const paintOrder=['legs','nearArm','torso','rearArm','shield'];
+const sprites={legs:originals.legs,nearArm,torso:exposedTorso,rearArm:originals.shoulder,shield:originals.shield};
+// Retain the existing part identifiers for previously exported art.
+const metadata={unit:'Aegis',facing:'east',sourceSize:[crop.width,crop.height],paintOrder,
+ screenSides:{left:'rearArm',right:'nearArm'},parts:{}};
 function trim(canvas){
  const {width,height}=canvas;
  const data=canvas.getContext('2d').getImageData(0,0,width,height).data;
@@ -86,8 +127,10 @@ anchorLink.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.s
 const states=[
  ['intact','전체 조립'],
  ['shield','방패 분리'],
- ['arm','팔 분리']
+ ['arm','오른팔 분리'],
+ ['armless','양팔 분리']
 ];
+const hiddenByState={intact:[],shield:['shield'],arm:['shield','nearArm'],armless:['shield','nearArm','rearArm']};
 const gallery=document.getElementById('assemblies');
 for(const [state,label] of states){
  const article=document.createElement('article');
@@ -101,11 +144,9 @@ for(const [state,label] of states){
  canvas.setAttribute('role','img');
  canvas.setAttribute('aria-label',label+' 아이기스');
  const ctx=canvas.getContext('2d');
- for(const layer of [originals.legs,state==='intact'?originals.hull:exposedTorso,originals.shoulder]){
-  ctx.drawImage(layer,0,0);
+ for(const id of paintOrder){
+  if(!hiddenByState[state].includes(id))ctx.drawImage(sprites[id],0,0);
  }
- if(state==='intact')ctx.drawImage(originals.shield,0,0);
- if(state==='shield')ctx.drawImage(nearArm,0,0);
  frame.append(canvas);
  article.append(heading,frame);
  gallery.append(article);
