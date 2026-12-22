@@ -121,7 +121,7 @@ export function installMapOrbit({viewport,enabled,anchorAt,onStart,onOrbit,onEnd
 }
 
 export function installKeyboardPan({viewport,enabled,onStart}){
- const directions={KeyW:[0,-1],KeyA:[-1,0],KeyS:[0,1],KeyD:[1,0],KeyQ:[-1,0],KeyE:[1,0]};
+ const directions={KeyW:[0,-1],KeyA:[-1,0],KeyS:[0,1],KeyD:[1,0]};
  const pressed=new Set();
  let frame=0,last=0;
  function pan(distance){

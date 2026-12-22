@@ -331,6 +331,11 @@ board.addEventListener('keydown',e=>{
 function cycle(delta){const units=readyUnits(s);if(!units.length)return;let index=units.findIndex(u=>u.id===s.selected);select(units[(index+delta+units.length)%units.length].id);}
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]'))return;
+ if((e.code==='KeyQ'||e.code==='KeyE')&&ui.view==='angled'&&s.mapId==='elevation'&&!orbiting&&
+    !e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.isComposing&&
+    !e.target.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])')){
+  e.preventDefault();if(!e.repeat)rotateBoard(e.code==='KeyQ'?-1:1);return;
+ }
  if(e.repeat&&['Enter','1','2'].includes(e.key))return;
  if(e.key.toLowerCase()==='m'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();$('minimap').focus({preventScroll:true});$('minimap').scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});return;}
  if(e.key==='Escape'){e.preventDefault();cancel();}
