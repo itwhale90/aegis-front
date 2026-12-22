@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "unit": "Aegis",
+  "view": "three-quarter east",
+  "coordinates": "Normalized to each PNG including transparent margins",
+  "paintOrder": ["legs", "right-arm", "torso", "left-arm", "shield"],
+  "parts": {
+    "torso": { "mounts": { "leftShoulder": [0.2, 0.346], "rightShoulder": [0.914, 0.359], "hip": [0.473, 0.812] } },
+    "left-arm": { "mount": "torso.leftShoulder", "pivot": [0.783, 0.508] },
+    "right-arm": { "mount": "torso.rightShoulder", "pivot": [0.294, 0.502], "mounts": { "shieldGrip": [0.8, 0.85] } },
+    "legs": { "mount": "torso.hip", "pivot": [0.5, 0.11] },
+    "shield": { "mount": "right-arm.shieldGrip", "pivot": [0.5, 0.413] }
+  }
+}
