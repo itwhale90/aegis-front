@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>고가 중계소 · Aegis Front</title>
+<link rel="stylesheet" href="style.css">
+<style>
+ main{max-width:1160px}.back{color:var(--mint)}
+ .stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:14px;margin-top:12px}
+ .field{min-width:0;background:#101e28;border:1px solid #39515e;border-radius:8px}
+ .field svg{display:block;width:100%;height:auto;overflow:visible}
+ .tile,.token{cursor:pointer}.tile:focus-visible,.token:focus-visible{outline:none}
+ .tile:focus-visible polygon,.tile:hover polygon{stroke:#fff1bc;stroke-width:3}
+ .token:focus-visible polygon{stroke:#fff1bc;stroke-width:3}
+ .map-text{font:700 13px sans-serif;fill:#eefaff;paint-order:stroke;stroke:#111d24;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+ .actions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.stage .actions button{flex:0 1 auto}
+ button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+ .stage-log{padding-left:19px;color:#bbd0dc;margin:8px 0;max-height:170px;overflow:auto}
+ #stage-preview{min-height:3em;color:#ffda91}.stage-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+ @media(max-width:740px){.stage{grid-template-columns:1fr}}
+</style>
+<main>
+ <a class="back" href="tactics-view-preview.html">사선 전장 비교</a>
+ <div class="stage-head"><h1>고가 중계소</h1><button id="stage-reset">다시 시작</button></div>
+ <p>중계소를 점령하거나 적을 전멸시키세요. 적 랜서는 턴 종료 때 중앙 골목으로 빔을 쏩니다.</p>
+ <div class="stage">
+  <div class="field"><svg id="stage-board" viewBox="-36 0 786 475" role="group" aria-label="사선 전투 지도"></svg></div>
+  <aside aria-label="전투 명령">
+   <strong id="stage-turn"></strong>
+   <div id="stage-roster" class="actions" aria-label="아군 선택"></div>
+   <p id="stage-unit"></p>
+   <div id="stage-actions" class="actions"></div>
+   <p id="stage-preview" aria-live="polite"></p>
+   <button id="stage-end" class="primary">아군 턴 종료</button>
+   <ol class="stage-log" id="stage-log" aria-label="전투 기록"></ol>
+  </aside>
+ </div>
+</main>
+<script type="module" src="src/elevation-stage.mjs"></script>
+</html>

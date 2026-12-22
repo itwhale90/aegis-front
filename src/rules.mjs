@@ -1,15 +1,19 @@
-import {MAX_TURN,DIRS,CLASSES,terrain,key,mapOf} from './data.mjs';
+import {MAX_TURN,DIRS,CLASSES,terrain,key,mapOf,elevationAt} from './data.mjs';
 export const alive=s=>Object.values(s.units).filter(u=>u.hp>0);
 export const at=(s,x,y)=>alive(s).find(u=>u.x===x&&u.y===y);
 export const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 export const inside=(x,y,s)=>x>=0&&y>=0&&x<mapOf(s).width&&y<mapOf(s).height;
+function canStep(s,from,x,y){
+ const rise=elevationAt(s,x,y)-elevationAt(s,from.x,from.y);
+ return rise>=-2&&rise<=1;
+}
 export function reachable(s,id,jump=false){
  const u=s.units[id];if(!u||u.hp<=0||jump&&(u.type!=='scout'||u.travel==='jump'||u.acted))return [];
  const limit=Math.max(1,(jump?3:CLASSES[u.type].move)-(u.slow||0));
  const {width:W,height:H}=mapOf(s);
- if(jump)return Array.from({length:W*H},(_,i)=>({x:i%W,y:Math.floor(i/W)})).filter(p=>distance(u,p)<=limit&&distance(u,p)>0&&terrain(p.x,p.y,s)!=='wreck'&&!at(s,p.x,p.y));
+ if(jump)return Array.from({length:W*H},(_,i)=>({x:i%W,y:Math.floor(i/W)})).filter(p=>distance(u,p)<=limit&&distance(u,p)>0&&terrain(p.x,p.y,s)!=='wreck'&&!at(s,p.x,p.y)&&elevationAt(s,p.x,p.y)-elevationAt(s,u.x,u.y)<=2);
  const seen=new Set([key(u.x,u.y)]),queue=[{x:u.x,y:u.y,d:0,path:[{x:u.x,y:u.y}]}],out=[];
- for(let i=0;i<queue.length;i++){const p=queue[i];if(p.d>=limit)continue;for(const [dx,dy] of Object.values(DIRS)){const x=p.x+dx,y=p.y+dy,k=key(x,y);if(!inside(x,y,s)||seen.has(k)||terrain(x,y,s)==='wreck'||at(s,x,y))continue;seen.add(k);const n={x,y,d:p.d+1,path:[...p.path,{x,y}]};queue.push(n);out.push(n);}}
+ for(let i=0;i<queue.length;i++){const p=queue[i];if(p.d>=limit)continue;for(const [dx,dy] of Object.values(DIRS)){const x=p.x+dx,y=p.y+dy,k=key(x,y);if(!inside(x,y,s)||seen.has(k)||terrain(x,y,s)==='wreck'||at(s,x,y)||!canStep(s,p,x,y))continue;seen.add(k);const n={x,y,d:p.d+1,path:[...p.path,{x,y}]};queue.push(n);out.push(n);}}
  return out;
 }
 export function blocksBeam(u){
@@ -51,7 +55,7 @@ export function pathSpriteSides(unit,units,path){
  });
 }
 export function faceToward(u,p){u.facing=directionTo(u,p)||u.facing;if(u.shield)u.shield.dir=u.facing;}
-export function traceBeam(s,id,dir,{heightAt}={}){
+export function traceBeam(s,id,dir,{heightAt=(x,y)=>elevationAt(s,x,y)}={}){
  const u=s.units[id],d=DIRS[dir];if(!u||!d)return {cells:[],hits:[],stop:null};
  const originHeight=heightAt?.(u.x,u.y)??0;
  const cells=[],hits=[];let stop=null;
@@ -104,6 +108,7 @@ export function apply(s,cmd,enemy=false,{heightAt}={}){
   if(u.acted||(jump&&u.type!=='scout')||!option||(u.x===cmd.x&&u.y===cmd.y))return {state:s,events:[]};
   const origin=next.pendingMove?.id===u.id?next.pendingMove.origin:{x:u.x,y:u.y,shield:structuredClone(u.shield),facing:u.facing,spriteSide:spriteSide(u),charged:u.charged,guarding:!!u.guarding};
   const path=jump?[{x:u.x,y:u.y},{x:cmd.x,y:cmd.y}]:movePath(s,u.id,cmd);
+  if(path.length<2)return {state:s,events:[]};
   events.push({kind:jump?'jump':'move',id:u.id,from:{x:u.x,y:u.y},to:{x:cmd.x,y:cmd.y},path});
   u.spriteSide=pathSpriteSides(u,Object.values(s.units),path).at(-1);
   const last=path.at(-1),previous=path.at(-2);faceToward(u,{x:u.x+last.x-previous.x,y:u.y+last.y-previous.y});u.x=cmd.x;u.y=cmd.y;u.moved=!(u.x===origin.x&&u.y===origin.y);u.guarding=false;if(u.type==='cannon')u.charged=false;
@@ -167,11 +172,11 @@ function repositionPath(s,u,to){
  for(let i=0;i<queue.length;i++){
   const p=queue[i];if(p.x===to.x&&p.y===to.y)return p.path;
   for(const [dx,dy] of Object.values(DIRS)){
-   const x=p.x+dx,y=p.y+dy,k=key(x,y);if(seen.has(k)||!allowed.has(k))continue;
+   const x=p.x+dx,y=p.y+dy,k=key(x,y);if(seen.has(k)||!allowed.has(k)||!canStep(s,p,x,y))continue;
    seen.add(k);queue.push({x,y,path:[...p.path,{x,y}]});
   }
  }
- return [{x:u.x,y:u.y},to];
+ return mapOf(s).heights?[]:[{x:u.x,y:u.y},to];
 }
 export function movePath(s,id,to){
  const option=moveOptions(s,id).find(p=>p.x===to.x&&p.y===to.y);

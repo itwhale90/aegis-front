@@ -10,12 +10,21 @@ export const CLASSES={
 export const TERRAIN={wreck:[[5,0],[5,1],[5,3],[5,5],[5,7],[5,8],[8,6]],cover:[[3,2],[3,6],[7,2],[8,4],[9,6]]};
 export const MAPS={
  legacy:{width:12,height:9,objective:{x:10,y:4},terrain:TERRAIN},
+ elevation:{width:8,height:6,objective:{x:7,y:0},terrain:{wreck:[],cover:[[1,2],[6,2]]},heights:[
+  [0,0,0,0,1,2,3,4],
+  [0,0,0,1,1,2,2,2],
+  [0,0,0,0,0,0,0,0],
+  [0,0,0,0,0,0,0,0],
+  [0,0,0,2,2,2,2,0],
+  [0,0,1,1,2,2,2,0]
+ ]},
  wide:{width:20,height:15,objective:{x:18,y:7},terrain:{
   wreck:[...[0,1,3,4,5,6,8,9,11,12,13,14].map(y=>[8,y]),...[0,1,2,4,5,6,8,9,10,12,13,14].map(y=>[13,y]),[4,3],[5,12],[17,2],[18,12]],
   cover:[[3,3],[6,2],[7,7],[9,7],[12,7],[14,7],[15,4],[16,10],[11,12],[17,11],[6,10],[10,3],[14,11]]
  }}
 };
 export const mapOf=s=>MAPS[s?.mapId||'legacy'];
+export const elevationAt=(s,x,y)=>mapOf(s).heights?.[y]?.[x]??0;
 export const key=(x,y)=>`${x},${y}`;
 export const terrain=(x,y,s)=>mapOf(s).terrain.wreck.some(p=>p[0]===x&&p[1]===y)?'wreck':mapOf(s).terrain.cover.some(p=>p[0]===x&&p[1]===y)?'cover':'floor';
 export function initial(){
