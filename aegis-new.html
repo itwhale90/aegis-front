@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>아이기스 · 신규 부품 원화</title>
+<link rel="stylesheet" href="style.css">
+<style>
+ main{max-width:1080px}
+ nav a,.part a{color:var(--mint)}
+ .variants,.parts{display:grid;gap:10px;margin:12px 0 20px}
+ .variants{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .parts{grid-template-columns:repeat(5,minmax(0,1fr))}
+ article{background:#14232e;border:1px solid #385362;border-radius:8px;overflow:hidden}
+ h2{font-size:14px;margin:0;padding:9px 10px}
+ .unit{position:relative;aspect-ratio:1;overflow:hidden;background:radial-gradient(#263948,#14232e)}
+ .unit img{position:absolute;height:auto;image-rendering:pixelated}
+ .legs{left:30%;top:41%;width:42%}
+ .torso{left:29%;top:9%;width:44%}
+ .right-arm{left:61%;top:20%;width:23%}
+ .left-arm{left:20%;top:19%;width:25%}
+ .shield{left:15%;top:42%;width:23%}
+ .part{display:grid;grid-template-rows:auto 1fr auto}
+ .part img{display:block;width:100%;height:132px;object-fit:contain;padding:5px}
+ .part a{padding:8px 10px;font-size:12px}
+ @media(max-width:640px){.variants{gap:5px}.variants h2{font-size:11px;padding:6px}.parts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<main>
+ <nav><a href="aegis-parts.html">기존 아이기스 부품 시안</a></nav>
+ <h1>새 아이기스 부품 원화</h1>
+ <p class="note">양팔의 어깨 뒤에 부스터를 달았습니다. 조립에는 아래의 PNG 다섯 장을 사용합니다.</p>
+ <section id="variants" class="variants" aria-label="부품 조립 비교"></section>
+ <section id="parts" class="parts" aria-label="개별 PNG"></section>
+ <nav><a href="assets/aegis-new/mounts.json" download>이 시점의 장착점 좌표 저장</a></nav>
+</main>
+<script type="module">
+ const names={torso:'몸통','left-arm':'앞팔 · 부스터','right-arm':'뒤팔 · 부스터',legs:'하체',shield:'방패'};
+ const order=['legs','right-arm','torso','left-arm','shield'];
+ const asset=id=>'assets/aegis-new/'+id+'.png';
+ const image=id=>'<img class="'+id+'" src="'+asset(id)+'" alt="'+names[id]+'">';
+ for(const [title,hidden] of [['전체 조립',[]],['방패 분리',['shield']],['양팔 분리',['left-arm','right-arm','shield']]]){
+  document.querySelector('#variants').insertAdjacentHTML('beforeend','<article><h2>'+title+'</h2><div class="unit">'+order.filter(id=>!hidden.includes(id)).map(image).join('')+'</div></article>');
+ }
+ for(const [id,label] of Object.entries(names)){
+  document.querySelector('#parts').insertAdjacentHTML('beforeend','<article class="part"><h2>'+label+'</h2>'+image(id)+'<a download href="'+asset(id)+'">PNG 저장</a></article>');
+ }
+</script>
+</html>
