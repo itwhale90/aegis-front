@@ -1,5 +1,5 @@
 import {loadAegisSource} from './aegis-source.mjs';
-import {icon} from './sprites.mjs';
+import {attackSpriteSource,icon} from './sprites.mjs';
 import {aegisFaces,drawStack,makeLighting} from './shield-depth-preview.mjs';
 import {installDamagePreview} from './shield-damage-preview.mjs';
 
@@ -13,18 +13,30 @@ const panels = ['original','rig','stack','lit','rig-lit'].map(id => {
 const [original, rig] = panels.map(panel => panel.querySelector('.body'));
 
 const {crop,source,names,layers}=await loadAegisSource();
-const paintLight=makeLighting(source);
+const paintLight=makeLighting(source,{faces:aegisFaces});
+const {url,frame:[attackX,attackY,attackWidth,attackHeight]}=attackSpriteSource(unit.type);
+const attackAtlas=new Image();
+attackAtlas.src=url;
+await attackAtlas.decode();
+const attackSource=document.createElement('canvas');
+attackSource.width=attackWidth;
+attackSource.height=attackHeight;
+attackSource.getContext('2d').drawImage(attackAtlas,attackX,attackY,attackWidth,attackHeight,0,0,attackWidth,attackHeight);
+const paintAttack=makeLighting(attackSource);
 const paintArmor=makeLighting(source,{faces:aegisFaces});
-const fireCanvas=document.createElement('canvas');
-fireCanvas.className='fire';
-fireCanvas.width=28;
-fireCanvas.height=40;
-fireCanvas.hidden=true;
-panels[4].prepend(fireCanvas);
-const beam=document.createElement('div');
-beam.className='cue';
-Object.assign(beam.style,{width:'90px',height:'3px',margin:'-27px 0 0 18px',background:'#ceffff',boxShadow:'0 0 4px #82d5ff'});
-panels[4].querySelector('.zoom').append(beam);
+const litEffects=[panels[3],panels[4]].map(panel=>{
+ const fireCanvas=document.createElement('canvas');
+ fireCanvas.className='fire';
+ fireCanvas.width=28;
+ fireCanvas.height=40;
+ fireCanvas.hidden=true;
+ panel.prepend(fireCanvas);
+ const beam=document.createElement('div');
+ beam.className='cue';
+ Object.assign(beam.style,{width:'90px',height:'3px',margin:'-27px 0 0 18px',background:'#ceffff',boxShadow:'0 0 4px #82d5ff'});
+ panel.querySelector('.zoom').append(beam);
+ return {fireCanvas,beam};
+});
 
 function paintFire(canvas,flicker,strength){
  const ctx=canvas.getContext('2d');
@@ -51,6 +63,7 @@ function previewCanvas(panel,width,height,cssWidth,cssHeight,top){
 }
 const stackCanvas=previewCanvas(panels[2],80,64,80,64,-58);
 const lightCanvas=previewCanvas(panels[3],96,96,53*crop.width/crop.height,53,-53);
+const attackDisplayScale=Math.min(66/attackWidth,53/attackHeight);
 
 const height=53,width=height*crop.width/crop.height;
 const zoomDamage=installDamagePreview(layers,paintFire);
@@ -124,7 +137,7 @@ function replay() {
   move(panel.querySelector('.body'),m.body);
   if(action!=='idle'&&action!=='block')play(panel.querySelector('.cue'),[{opacity:0},{opacity:0,offset:.44},{opacity:.85,offset:.5},{opacity:0,offset:.7},{opacity:0}]);
  }
- if(action==='block')play(beam,[{opacity:0},{opacity:0,offset:.46},{opacity:1,offset:.5},{opacity:0,offset:.68},{opacity:0}]);
+ if(action==='block')for(const {beam} of litEffects)play(beam,[{opacity:0},{opacity:0,offset:.46},{opacity:1,offset:.5},{opacity:0,offset:.68},{opacity:0}]);
  const shoulderAngles=action==='bash'?[0,-8,12,12,0]:[];
  const shieldAngles=action==='bash'?[0,-8,-12,-12,0]:action==='hit'?[0,0,16,-6,0]:[];
  for(const parts of [rigParts,Object.fromEntries(names.map(name=>[name,litParts[name].canvas]))]){
@@ -144,13 +157,21 @@ function replay() {
   const yaw=action==='idle'?.4+Math.sin(progress*Math.PI*2)*.24:.4+(action==='bash'?.34:-.25)*impulse;
   drawStack(stackCanvas,yaw,action==='bash'?5*impulse:action==='hit'?-2*impulse:0);
   const phase=progress*Math.PI*2;
-  paintLight(lightCanvas,action==='idle'?Math.sin(phase)*.95:.2+impulse*1.2,-.6,action==='hit'&&impulse>.3);
   const flicker=held?.55:.55+.22*Math.sin(now/83)+.17*Math.sin(now/37);
-  fireCanvas.hidden=!fire;
-  paintFire(fireCanvas,flicker,fire);
+  for(const {fireCanvas} of litEffects){
+   fireCanvas.hidden=!fire;
+   if(fire)paintFire(fireCanvas,flicker,fire);
+  }
   const lightX=fire?-1.3:.45+(action==='idle'?Math.sin(phase)*.55:action==='block'?0:impulse*.75);
   const lightY=fire?.26:-.6;
   const contact=action==='block'?Math.max(0,1-Math.abs(progress-.5)*8):0;
+  const attacking=action==='bash'&&progress>=.26&&progress<.85;
+  const displayWidth=attacking?attackWidth*attackDisplayScale:width;
+  const displayHeight=attacking?attackHeight*attackDisplayScale:height;
+  lightCanvas.dataset.frame=attacking?'attack':'idle';
+  Object.assign(lightCanvas.style,{width:`${displayWidth}px`,height:`${displayHeight}px`,left:`${-displayWidth/2}px`,top:`${-displayHeight}px`});
+  const paint=attacking?paintAttack:paintLight;
+  paint(lightCanvas,lightX,lightY,!!fire,{amount:fire?(fire===2?1.55:.85)*(.82+.26*flicker):0,contact});
   for(const name of names){
    // The light is in scene space; rotate it back into each armor piece's local axes.
    const angle=angleAt(name==='shield'?shieldAngles:name==='shoulder'?shoulderAngles:[],progress)*Math.PI/180;

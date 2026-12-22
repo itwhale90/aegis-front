@@ -22,6 +22,9 @@ const boostFrames={
 export function boostSpriteSource(type){
  return {url:boostUrl,frame:[...boostFrames[type]]};
 }
+export function attackSpriteSource(type){
+ return {url:type==='cannon'?cannonAttackUrl:attackUrl,frame:[...attackFrames[type]]};
+}
 const stride={
  shield:{beat:110,pace:168,frames:[[63,30,278,275],[369,23,592,272],[675,38,900,275],[996,21,1213,272]]},
  scout:{beat:67,pace:99,frames:[[43,332,270,591],[359,328,580,585],[669,338,896,592],[985,328,1207,585]]},

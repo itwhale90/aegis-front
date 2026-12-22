@@ -65,7 +65,7 @@ export function makeLighting(source,{faces=[]}={}){
   normals.set([dx/length,dy/length,1/length],i*3);
  }
  return (output,lx,ly,amber,{alpha,amount=1,contact=0}={})=>{
-  const target=output.getContext('2d'),frame=target.createImageData(size,size);
+  const target=output.getContext('2d',{willReadFrequently:true}),frame=target.createImageData(size,size);
   const length=Math.hypot(lx,ly,.75);
   for(let i=0;i<heights.length;i++){
    const k=i*4,n=i*3;
