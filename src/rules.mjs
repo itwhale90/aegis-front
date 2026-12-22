@@ -51,10 +51,13 @@ export function pathSpriteSides(unit,units,path){
  });
 }
 export function faceToward(u,p){u.facing=directionTo(u,p)||u.facing;if(u.shield)u.shield.dir=u.facing;}
-export function traceBeam(s,id,dir){
+export function traceBeam(s,id,dir,{heightAt}={}){
  const u=s.units[id],d=DIRS[dir];if(!u||!d)return {cells:[],hits:[],stop:null};
+ const originHeight=heightAt?.(u.x,u.y)??0;
  const cells=[],hits=[];let stop=null;
  for(let n=1;n<=CLASSES[u.type].range;n++){const x=u.x+d[0]*n,y=u.y+d[1]*n;if(!inside(x,y,s))break;const p={x,y};cells.push(p);
+  // Heights are integer half-tile levels, measured from the firing tile.
+  if(heightAt&&heightAt(x,y)-originHeight>=2){stop={...p,kind:'elevation'};break;}
   if(terrain(x,y,s)==='wreck'){stop={...p,kind:'wreck'};break;}
   const target=at(s,x,y);if(!target)continue;
   if(blocksBeam(target)){hits.push({id:target.id,damage:target.guarding?Math.ceil(beamDamage(u)/2):beamDamage(u),blocked:true});stop={...p,kind:'shield',id:target.id};break;}

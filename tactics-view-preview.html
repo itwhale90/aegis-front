@@ -25,8 +25,12 @@
   <button id="hold" aria-pressed="true">사선 차단</button>
   <button id="clear" aria-pressed="false">사선 비우기</button>
  </div>
+ <div class="controls" role="group" aria-label="발사 칸 높이">
+  <button data-launch-height="0" aria-pressed="false">발사 높이 0</button>
+  <button data-launch-height="1" aria-pressed="true">발사 높이 ½칸</button>
+ </div>
  <div class="legend" aria-label="전장 표시">
-  <span>◇ 기체 점유</span><span class="beam-key">━ 빔 통과 · × 차단</span><span class="safe-key">╍ 차단으로 보호</span>
+  <span>◇ 기체 점유</span><span class="beam-key">━ 빔 통과 · × 아이기스 차단</span><span style="color:#ffdc91">▲ 단차 차단</span><span class="safe-key">╍ 차단으로 보호</span>
  </div>
  <p id="beam-result" aria-live="polite"></p>
  <div class="views">
