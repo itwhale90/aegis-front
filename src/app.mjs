@@ -9,7 +9,7 @@ import {render} from './render.mjs';
 import {playEffect,LABELS} from './effects.mjs';
 import {preloadPixelFx} from './pixel-fx.mjs';
 import {positionContext} from './context-menu.mjs';
-import {installMapGestures,installMapOrbit,installKeyboardPan} from './map-gestures.mjs';
+import {installMapGestures,installMapOrbit,installKeyboardCamera} from './map-gestures.mjs';
 import {installMinimap,updateMinimapView} from './minimap.mjs';
 import {installAudioControls} from './audio-controls.mjs';
 const $=id=>document.getElementById(id);
@@ -31,7 +31,7 @@ const ui={dir:DIRS[d?.dir]?d.dir:s.units[s.selected]?.facing||'E',target:validPo
  cellSize,tilt:s.mapId==='elevation'?clampTilt(d?.camera?.tilt):DEFAULT_TILT};
 if(!ui.menu&&ui.target&&s.mode==='attack')ui.menu={kind:'enemy',cell:ui.target,stage:'choices'};
 if(!ui.menu&&s.units[s.selected]&&s.mode!=='move')ui.menu={kind:'action',cell:ui.target||s.units[s.selected],stage:'aim'};
-let noticeTimer,hoverFrame,resizeFrame,orbiting=false;
+let noticeTimer,hoverFrame,resizeFrame,orbiting=false,keyboardMoving=false;
 function notice(text){$('notice').textContent=text;$('notice').style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').style.display='none',4000);}
 function persist(){if(protectedSave||orbiting)return;const v=$('map-viewport');if(!save(storage,s,{dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,camera:{space:'padded',view:ui.view,rotation:ui.rotation,tilt:ui.tilt,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
 function draw(){render(ui.displayState?{...ui.displayState,selected:ui.selectionEpoch===ui.replayEpoch?ui.replaySelection:s.selected,mode:s.mode,layout:s.layout}:s,ui);}
@@ -239,7 +239,7 @@ function rotateBoard(delta,tiltDelta=0,anchor=null){
  draw();
  v.scrollLeft=after.x*factor+(visible?v.clientWidth/2-x:0);
  v.scrollTop=after.y*factor+(visible?v.clientHeight/2-y:0);
- updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);positionContext(s,ui);persist();
+ updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);positionContext(s,ui);if(!keyboardMoving)persist();
 }
 
 document.addEventListener('click',async e=>{
@@ -331,11 +331,6 @@ board.addEventListener('keydown',e=>{
 function cycle(delta){const units=readyUnits(s);if(!units.length)return;let index=units.findIndex(u=>u.id===s.selected);select(units[(index+delta+units.length)%units.length].id);}
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]'))return;
- if((e.code==='KeyQ'||e.code==='KeyE')&&ui.view==='angled'&&s.mapId==='elevation'&&!orbiting&&
-    !e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.isComposing&&
-    !e.target.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])')){
-  e.preventDefault();if(!e.repeat)rotateBoard(e.code==='KeyQ'?-1:1);return;
- }
  if(e.repeat&&['Enter','1','2'].includes(e.key))return;
  if(e.key.toLowerCase()==='m'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();$('minimap').focus({preventScroll:true});$('minimap').scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});return;}
  if(e.key==='Escape'){e.preventDefault();cancel();}
@@ -358,7 +353,7 @@ updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);
 if(!d?.camera)requestAnimationFrame(()=>focusIfOutside(s.selected));
 window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(draw);});
 window.addEventListener('scroll',()=>{positionContext(s,ui);updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);},{passive:true,capture:true});
-$('map-viewport').addEventListener('scroll',()=>{positionContext(s,ui);updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);persist();},{passive:true});
+$('map-viewport').addEventListener('scroll',()=>{positionContext(s,ui);updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);if(!keyboardMoving)persist();},{passive:true});
 function zoom(action){
  const v=$('map-viewport'),p=boardProjection(s,ui.view,ui.rotation,ui.tilt);
  const size=action==='zoom-fit'?Math.floor(Math.min(v.clientWidth*80/p.width,v.clientHeight*80/p.height)):ui.cellSize+(action==='zoom-in'?8:-8);
@@ -378,11 +373,13 @@ installMapGestures({viewport:$('map-viewport'),canPan:event=>{const p=boardPoint
 installMapOrbit({viewport:$('map-viewport'),enabled:()=>!ui.busy&&ui.view==='angled'&&s.mapId==='elevation',anchorAt:orbitAnchorAt,
  onStart:()=>{orbiting=true;$('map-viewport').classList.add('map-dragging');},onOrbit:rotateBoard,
  onEnd:()=>{orbiting=false;ui.pointerHeld=false;$('map-viewport').classList.remove('map-dragging');persist();}});
-installKeyboardPan({viewport:$('map-viewport'),enabled:()=>!orbiting&&!ui.pointerHeld&&!document.querySelector('dialog[open]'),onStart:()=>{
- ui.cameraEpoch++;cancelAnimationFrame(hoverFrame);ui.hover=null;
- if(ui.menu)delete ui.menu.pointer;
- if(!ui.busy)draw();
-}});
+installKeyboardCamera({viewport:$('map-viewport'),enabled:()=>!orbiting&&!ui.pointerHeld&&!document.querySelector('dialog[open]'),
+ canOrbit:()=>!ui.busy&&ui.view==='angled'&&s.mapId==='elevation',onOrbit:rotateBoard,
+ onStart:()=>{
+  keyboardMoving=true;ui.cameraEpoch++;cancelAnimationFrame(hoverFrame);ui.hover=null;
+  if(ui.menu)delete ui.menu.pointer;
+  if(!ui.busy)draw();
+ },onEnd:()=>{keyboardMoving=false;persist();}});
 installMinimap({getState:()=>s,getCellSize:()=>ui.cellSize,getView:()=>ui.view,getRotation:()=>ui.rotation,getTilt:()=>ui.tilt,onStart:()=>{ui.pointerHeld=true;cancelAnimationFrame(hoverFrame);ui.hover=null;draw();},onEnd:()=>{ui.pointerHeld=false;persist();},onNavigate:point=>{
  ui.cameraEpoch++;cancelAnimationFrame(hoverFrame);if(ui.hover!==null){ui.hover=null;draw();}
  const v=$('map-viewport'),center=boardProjection(s,ui.view,ui.rotation,ui.tilt).ground(point.x*80,point.y*80);v.scrollLeft=center.x*ui.cellSize/80;v.scrollTop=center.y*ui.cellSize/80;

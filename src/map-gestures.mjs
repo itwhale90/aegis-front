@@ -120,31 +120,39 @@ export function installMapOrbit({viewport,enabled,anchorAt,onStart,onOrbit,onEnd
  },true);
 }
 
-export function installKeyboardPan({viewport,enabled,onStart}){
+export function installKeyboardCamera({viewport,enabled,canOrbit,onStart,onOrbit,onEnd}){
  const directions={KeyW:[0,-1],KeyA:[-1,0],KeyS:[0,1],KeyD:[1,0]};
+ const turns={KeyQ:-1,KeyE:1};
  const pressed=new Set();
  let frame=0,last=0;
- function pan(distance){
-  let x=0,y=0;
-  for(const code of pressed){const [dx,dy]=directions[code];x+=dx;y+=dy;}
+ function move(elapsed){
+  let x=0,y=0,turn=0;
+  for(const code of pressed){
+   const [dx,dy]=directions[code]??[0,0];x+=dx;y+=dy;turn+=turns[code]??0;
+  }
+  if(turn&&canOrbit())onOrbit(turn*elapsed/500);
   x=Math.sign(x);y=Math.sign(y);
   const length=Math.hypot(x,y)||1;
+  const distance=elapsed*.84;
   viewport.scrollLeft+=distance*x/length;viewport.scrollTop+=distance*y/length;
  }
- function stop(){pressed.clear();cancelAnimationFrame(frame);frame=0;}
+ function stop(){
+  pressed.clear();if(!frame)return;
+  cancelAnimationFrame(frame);frame=0;onEnd();
+ }
  function tick(now){
   if(!enabled()||!pressed.size){stop();return;}
-  pan(Math.min(32,now-last)*.42);last=now;
+  move(Math.max(0,Math.min(32,now-last)));last=now;
   frame=requestAnimationFrame(tick);
  }
  window.addEventListener('keydown',event=>{
-  if(!directions[event.code]||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||event.isComposing||
+  if(!(directions[event.code]||turns[event.code]&&canOrbit())||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||event.isComposing||
      event.target.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])')||!enabled())return;
   event.preventDefault();
   if(pressed.has(event.code))return;
   pressed.add(event.code);
   if(frame)return;
-  onStart();pan(14);last=performance.now();frame=requestAnimationFrame(tick);
+  onStart();move(1000/30);last=performance.now();frame=requestAnimationFrame(tick);
  });
  window.addEventListener('keyup',event=>{pressed.delete(event.code);if(!pressed.size)stop();});
  window.addEventListener('blur',stop);
