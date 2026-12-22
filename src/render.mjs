@@ -38,7 +38,7 @@ export function render(s,ui){
  const {width:W,height:H}=mapOf(s);
  document.querySelector('h1').textContent=s.scenario==='flank'?'돌파 훈련 · 방패의 뒤편':s.mapId==='wide'?'광역 중계 기지':s.mapId==='elevation'?'고가 중계소':'침묵의 중계 기지';
  const rotation=s.mapId==='elevation'?ui.rotation:0;
- const projection=boardProjection(s,ui.view,rotation),point=p=>coords(projection.point(p));
+ const projection=boardProjection(s,ui.view,rotation,ui.tilt),point=p=>coords(projection.point(p));
  const marks=s.mapId==='elevation';
  document.body.dataset.map=s.mapId;
  const east=projection.vector(1,0),south=projection.vector(0,1);
@@ -61,6 +61,7 @@ export function render(s,ui){
  $('board').setAttribute('viewBox',projection.viewBox);$('board').setAttribute('aria-label',`전술 전장 ${W}열 ${H}행`);$('board').dataset.view=ui.view;
  for(const button of document.querySelectorAll('[data-board-view]')){button.setAttribute('aria-pressed',String(button.dataset.boardView===ui.view));button.disabled=ui.busy;}
  $('board').dataset.rotation=String(projection.iso?rotation:0);
+ $('board').dataset.tilt=String(projection.iso?ui.tilt:90);
  $('orbit-hint').hidden=!projection.iso||s.mapId!=='elevation';
  for(const button of document.querySelectorAll('[data-board-turn]')){
   button.hidden=!projection.iso||s.mapId!=='elevation';button.disabled=ui.busy;
@@ -91,11 +92,12 @@ export function render(s,ui){
   }
   const rims=projection.iso&&lift?[[1,0,80,0,80,80],[0,1,0,80,80,80],[0,-1,0,0,80,0],[-1,0,0,0,0,80]].map(([dx,dy,x1,y1,x2,y2])=>{
    const drop=lift-projection.lift(x+dx,y+dy);if(drop<=0)return '';
+   const steep=elevationAt(s,x,y)-elevationAt(s,x+dx,y+dy)>=2;
    const a=projection.ground(x*80+x1,y*80+y1),b=projection.ground(x*80+x2,y*80+y2);
    const edge=`M${a.x},${a.y-lift} L${b.x},${b.y-lift}`;
    const facing=projection.vector(dx,dy);
    if(marks&&facing.y>0)terrainFaces.push({source:'terrain-wall',points:[{x:a.x,y:a.y-lift,depth:a.y},{x:b.x,y:b.y-lift,depth:b.y},{x:b.x,y:b.y-lift+drop,depth:b.y},{x:a.x,y:a.y-lift+drop,depth:a.y}]});
-   return `${facing.y>0?`<path d="${edge} v${drop} L${a.x},${a.y-lift+drop} Z" fill="${facing.x<0?'#46595d':'#394a4f'}" stroke="#27373c"/>`:''}<path d="${edge}" fill="none" stroke="${drop>=42?'#e5cc99':'#aebfbc'}" stroke-width="${drop>=42?2.3:1.4}" ${drop<42?'stroke-dasharray="4 3"':''}/>`;
+   return `${facing.y>0?`<path d="${edge} v${drop} L${a.x},${a.y-lift+drop} Z" fill="${facing.x<0?'#46595d':'#394a4f'}" stroke="#27373c"/>`:''}<path d="${edge}" fill="none" stroke="${steep?'#e5cc99':'#aebfbc'}" stroke-width="${steep?2.3:1.4}" ${steep?'':'stroke-dasharray="4 3"'}/>`;
   }).join(''):'';
   const level=elevationAt(s,x,y);
   const emphasized=same(hoveredEnemy,{x,y});

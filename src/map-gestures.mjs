@@ -69,18 +69,18 @@ export function installMapGestures({viewport,canPan,onStart,onEnd,onZoom}){
  },{passive:false});
 }
 
-export function installMapOrbit({viewport,enabled,onStart,onTurn,onEnd}){
+export function installMapOrbit({viewport,enabled,onStart,onOrbit,onEnd}){
  let session=null,frame=0,suppress=false;
  const flush=()=>{
   if(frame)cancelAnimationFrame(frame);frame=0;
   if(!session?.moved)return;
-  const delta=session.x-session.lastX;
-  session.lastX=session.x;
-  if(delta)onTurn(delta/180);
+  const dx=session.point.x-session.last.x,dy=session.point.y-session.last.y;
+  session.last=session.point;
+  if(dx||dy)onOrbit(dx/180,-dy*.24);
  };
  function finish(event,applyLast=false){
   if(!session||event&&event.pointerId!==session.id)return;
-  if(applyLast&&session.moved)session.x=event.clientX;
+  if(applyLast&&session.moved)session.point={x:event.clientX,y:event.clientY};
   flush();
   const {id,moved}=session;session=null;
   if(viewport.hasPointerCapture(id))viewport.releasePointerCapture(id);
@@ -92,7 +92,8 @@ export function installMapOrbit({viewport,enabled,onStart,onTurn,onEnd}){
   if(!enabled()||session||!event.isPrimary)return;
   const r=viewport.getBoundingClientRect();
   if(event.clientX>=r.left+viewport.clientWidth||event.clientY>=r.top+viewport.clientHeight)return;
-  session={id:event.pointerId,start:{x:event.clientX,y:event.clientY},lastX:event.clientX,x:event.clientX,moved:false};
+  const point={x:event.clientX,y:event.clientY};
+  session={id:event.pointerId,start:point,last:point,point,moved:false};
  });
  window.addEventListener('pointermove',event=>{
   if(event.pointerId!==session?.id)return;
@@ -102,7 +103,7 @@ export function installMapOrbit({viewport,enabled,onStart,onTurn,onEnd}){
    if(!dragged(session.start,point))return;
    session.moved=true;viewport.setPointerCapture(event.pointerId);onStart();
   }
-  event.preventDefault();session.x=point.x;
+  event.preventDefault();session.point=point;
   if(!frame)frame=requestAnimationFrame(flush);
  },{capture:true,passive:false});
  window.addEventListener('pointerup',event=>finish(event,true),true);

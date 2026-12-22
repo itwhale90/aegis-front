@@ -1,5 +1,5 @@
 import {wideInitial as initial,flankDrill,elevationInitial,DIRS,mapOf} from './data.mjs';
-import {boardProjection,normalizeRotation} from './board-projection.mjs';
+import {boardProjection,normalizeRotation,clampTilt,DEFAULT_TILT} from './board-projection.mjs';
 import {at,alive,moveOptions,reachable,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTravel} from './rules.mjs';
 import {approachPlan,aimDirection,cancelLevel,beamDirectionTo} from './planning.mjs';
 import {readyUnits,nextReady,automaticSelection,focusIfOutside,focusNodeIfOutside} from './selection.mjs';
@@ -28,12 +28,12 @@ const ui={dir:DIRS[d?.dir]?d.dir:s.units[s.selected]?.facing||'E',target:validPo
  hover:null,busy:false,inspect:null,focus:{x:s.units[s.selected]?.x??2,y:s.units[s.selected]?.y??4},message:'',hiddenUnit:null,displayState:null,attackFacing:null,hitHealth:{},
  menu:validPoint(d?.menu?.cell)&&['enemy','self','action'].includes(d.menu.kind)?d.menu:null,
  weaponHover:null,selectionEpoch:0,cameraEpoch:0,replayEpoch:0,replaySelection:null,lastActionAt:-Infinity,view:d?.camera?.view==='angled'?'angled':'flat',rotation:s.mapId==='elevation'?normalizeRotation(d?.camera?.rotation):0,
- cellSize};
+ cellSize,tilt:s.mapId==='elevation'?clampTilt(d?.camera?.tilt):DEFAULT_TILT};
 if(!ui.menu&&ui.target&&s.mode==='attack')ui.menu={kind:'enemy',cell:ui.target,stage:'choices'};
 if(!ui.menu&&s.units[s.selected]&&s.mode!=='move')ui.menu={kind:'action',cell:ui.target||s.units[s.selected],stage:'aim'};
 let noticeTimer,hoverFrame,resizeFrame,orbiting=false;
 function notice(text){$('notice').textContent=text;$('notice').style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').style.display='none',4000);}
-function persist(){if(protectedSave||orbiting)return;const v=$('map-viewport');if(!save(storage,s,{dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,camera:{space:'padded',view:ui.view,rotation:ui.rotation,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
+function persist(){if(protectedSave||orbiting)return;const v=$('map-viewport');if(!save(storage,s,{dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,camera:{space:'padded',view:ui.view,rotation:ui.rotation,tilt:ui.tilt,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
 function draw(){render(ui.displayState?{...ui.displayState,selected:ui.selectionEpoch===ui.replayEpoch?ui.replaySelection:s.selected,mode:s.mode,layout:s.layout}:s,ui);}
 function clearTarget(){ui.target=null;ui.aimLocked=false;ui.hover=null;ui.weaponHover=null;ui.inspect=null;ui.message='';ui.menu=null;}
 function openSelf(){const u=s.units[s.selected];if(!u)return;ui.menu={kind:'self',cell:{x:u.x,y:u.y},stage:'choices'};ui.hover=null;persist();draw();}
@@ -66,7 +66,7 @@ async function present(result,before){
     const direction=attack?(dx?spriteSide(attacker,dx):restingSpriteSide(attacker,Object.values(frame.before.units))):null;
     ui.attackFacing=direction?{id:event.id,direction}:null;
     ui.animLabel=LABELS[event.kind];ui.hiddenUnit=['move','jump'].includes(event.kind)?event.id:null;draw();
-    await playEffect(event,frame.before,{projection:boardProjection(frame.before,ui.view,ui.rotation),onHealth:(id,after)=>{ui.hitHealth[id]=after;}});
+    await playEffect(event,frame.before,{projection:boardProjection(frame.before,ui.view,ui.rotation,ui.tilt),onHealth:(id,after)=>{ui.hitHealth[id]=after;}});
    }
    ui.hiddenUnit=null;ui.attackFacing=null;ui.displayState=frame.state;draw();
   }
@@ -181,7 +181,7 @@ function askEndTurn(){
 }
 function reset(factory=initial){
  if(ui.busy||!confirm('현재 전투를 끝내고 새 전투를 시작할까요?'))return;
- s=factory();ui.rotation=0;
+ s=factory();ui.rotation=0;ui.tilt=DEFAULT_TILT;
  if(factory===elevationInitial){ui.view='angled';ui.cellSize=relayCellSize();}
  protectedSave=false;clearTimeout(noticeTimer);$('notice').style.display='none';clearTarget();
  const u=s.units[s.selected];ui.dir=u.facing;ui.focus={x:u.x,y:u.y};draw();
@@ -194,30 +194,32 @@ function reset(factory=initial){
 
 function changeView(view){
  if(ui.busy||view===ui.view)return;
- const v=$('map-viewport'),prior=boardProjection(s,ui.view,ui.rotation),m=mapOf(s);
+ const v=$('map-viewport'),prior=boardProjection(s,ui.view,ui.rotation,ui.tilt),m=mapOf(s);
  const anchor=prior.inverse(v.scrollLeft*80/ui.cellSize,v.scrollTop*80/ui.cellSize);
  const clamp=(n,max)=>Math.max(0,Math.min(max,n));
- const next=boardProjection(s,view,ui.rotation).ground(clamp(anchor.x,m.width*80),clamp(anchor.y,m.height*80));
+ const next=boardProjection(s,view,ui.rotation,ui.tilt).ground(clamp(anchor.x,m.width*80),clamp(anchor.y,m.height*80));
  cancelAnimationFrame(hoverFrame);ui.cameraEpoch++;ui.view=view;ui.hover=null;ui.weaponHover=null;
  if(ui.menu)delete ui.menu.pointer;
  draw();v.scrollLeft=next.x*ui.cellSize/80;v.scrollTop=next.y*ui.cellSize/80;
- updateMinimapView(s,ui.cellSize,ui.view,ui.rotation);positionContext(s,ui);persist();
+ updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);positionContext(s,ui);persist();
 }
 
-function rotateBoard(delta){
+function rotateBoard(delta,tiltDelta=0){
  if(ui.busy||ui.view!=='angled'||s.mapId!=='elevation')return;
+ const tilt=clampTilt(ui.tilt+tiltDelta);
+ if(!delta&&tilt===ui.tilt)return;
  const v=$('map-viewport'),u=s.units[s.selected],pivot=u?.hp>0?u:s.objective;
- const before=boardProjection(s,ui.view,ui.rotation).point(pivot),factor=ui.cellSize/80;
+ const before=boardProjection(s,ui.view,ui.rotation,ui.tilt).point(pivot),factor=ui.cellSize/80;
  const x=before.x*factor-v.scrollLeft+v.clientWidth/2,y=before.y*factor-v.scrollTop+v.clientHeight/2;
  const visible=x>=0&&y>=0&&x<=v.clientWidth&&y<=v.clientHeight;
- ui.rotation=normalizeRotation(ui.rotation+delta);
- const after=boardProjection(s,ui.view,ui.rotation).point(pivot);
+ ui.rotation=normalizeRotation(ui.rotation+delta);ui.tilt=tilt;
+ const after=boardProjection(s,ui.view,ui.rotation,ui.tilt).point(pivot);
  cancelAnimationFrame(hoverFrame);ui.cameraEpoch++;ui.hover=null;ui.weaponHover=null;
  if(ui.menu)delete ui.menu.pointer;
  draw();
  v.scrollLeft=after.x*factor+(visible?v.clientWidth/2-x:0);
  v.scrollTop=after.y*factor+(visible?v.clientHeight/2-y:0);
- updateMinimapView(s,ui.cellSize,ui.view,ui.rotation);positionContext(s,ui);persist();
+ updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);positionContext(s,ui);persist();
 }
 
 document.addEventListener('click',async e=>{
@@ -326,33 +328,33 @@ draw();
  v.scrollTop=(Number.isFinite(old?.top)?old.top*ratio:0)+(padded?0:v.clientHeight/2);
 }
 if(loaded.warning)notice(loaded.warning);else{persist();if(loaded.note)notice(loaded.note);}
-updateMinimapView(s,ui.cellSize,ui.view,ui.rotation);
+updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);
 if(!d?.camera)requestAnimationFrame(()=>focusIfOutside(s.selected));
 window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(draw);});
-window.addEventListener('scroll',()=>{positionContext(s,ui);updateMinimapView(s,ui.cellSize,ui.view,ui.rotation);},{passive:true,capture:true});
-$('map-viewport').addEventListener('scroll',()=>{positionContext(s,ui);updateMinimapView(s,ui.cellSize,ui.view,ui.rotation);persist();},{passive:true});
+window.addEventListener('scroll',()=>{positionContext(s,ui);updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);},{passive:true,capture:true});
+$('map-viewport').addEventListener('scroll',()=>{positionContext(s,ui);updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);persist();},{passive:true});
 function zoom(action){
- const v=$('map-viewport'),p=boardProjection(s,ui.view,ui.rotation);
+ const v=$('map-viewport'),p=boardProjection(s,ui.view,ui.rotation,ui.tilt);
  const size=action==='zoom-fit'?Math.floor(Math.min(v.clientWidth*80/p.width,v.clientHeight*80/p.height)):ui.cellSize+(action==='zoom-in'?8:-8);
  zoomTo(size);
- if(action==='zoom-fit'){v.scrollLeft=p.width*ui.cellSize/160;v.scrollTop=p.height*ui.cellSize/160;updateMinimapView(s,ui.cellSize,ui.view,ui.rotation);persist();}
+ if(action==='zoom-fit'){v.scrollLeft=p.width*ui.cellSize/160;v.scrollTop=p.height*ui.cellSize/160;updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);persist();}
 }
 function zoomTo(size,anchor=null){
  if(ui.busy||orbiting)return;const v=$('map-viewport'),r=board.getBoundingClientRect(),vr=v.getBoundingClientRect();
  const p=anchor||{x:vr.left+v.clientWidth/2,y:vr.top+v.clientHeight/2},x=(p.x-r.left)/r.width,y=(p.y-r.top)/r.height;
  const nextSize=Math.max(16,Math.min(88,size));if(Math.abs(nextSize-ui.cellSize)<.001)return;
  cancelAnimationFrame(hoverFrame);ui.cellSize=nextSize;draw();const next=board.getBoundingClientRect();
- v.scrollLeft+=next.left+x*next.width-p.x;v.scrollTop+=next.top+y*next.height-p.y;updateMinimapView(s,ui.cellSize,ui.view,ui.rotation);persist();positionContext(s,ui);
+ v.scrollLeft+=next.left+x*next.width-p.x;v.scrollTop+=next.top+y*next.height-p.y;updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);persist();positionContext(s,ui);
 }
 installMapGestures({viewport:$('map-viewport'),canPan:event=>{const p=boardPoint(event);return !validPoint(p)||!at(ui.displayState||s,p.x,p.y);},
  onStart:()=>{cancelAnimationFrame(hoverFrame);ui.pointerHeld=true;ui.hover=null;draw();},
  onEnd:()=>{ui.pointerHeld=false;persist();},onZoom:(factor,anchor)=>zoomTo(ui.cellSize*factor,anchor)});
 installMapOrbit({viewport:$('map-viewport'),enabled:()=>!ui.busy&&ui.view==='angled'&&s.mapId==='elevation',
- onStart:()=>{orbiting=true;$('map-viewport').classList.add('map-dragging');},onTurn:rotateBoard,
+ onStart:()=>{orbiting=true;$('map-viewport').classList.add('map-dragging');},onOrbit:rotateBoard,
  onEnd:()=>{orbiting=false;ui.pointerHeld=false;$('map-viewport').classList.remove('map-dragging');persist();}});
-installMinimap({getState:()=>s,getCellSize:()=>ui.cellSize,getView:()=>ui.view,getRotation:()=>ui.rotation,onStart:()=>{ui.pointerHeld=true;cancelAnimationFrame(hoverFrame);ui.hover=null;draw();},onEnd:()=>{ui.pointerHeld=false;persist();},onNavigate:point=>{
+installMinimap({getState:()=>s,getCellSize:()=>ui.cellSize,getView:()=>ui.view,getRotation:()=>ui.rotation,getTilt:()=>ui.tilt,onStart:()=>{ui.pointerHeld=true;cancelAnimationFrame(hoverFrame);ui.hover=null;draw();},onEnd:()=>{ui.pointerHeld=false;persist();},onNavigate:point=>{
  ui.cameraEpoch++;cancelAnimationFrame(hoverFrame);if(ui.hover!==null){ui.hover=null;draw();}
- const v=$('map-viewport'),center=boardProjection(s,ui.view,ui.rotation).ground(point.x*80,point.y*80);v.scrollLeft=center.x*ui.cellSize/80;v.scrollTop=center.y*ui.cellSize/80;
+ const v=$('map-viewport'),center=boardProjection(s,ui.view,ui.rotation,ui.tilt).ground(point.x*80,point.y*80);v.scrollLeft=center.x*ui.cellSize/80;v.scrollTop=center.y*ui.cellSize/80;
  const r=v.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)v.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
- updateMinimapView(s,ui.cellSize,ui.view,ui.rotation);persist();
+ updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);persist();
 }});

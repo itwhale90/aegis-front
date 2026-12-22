@@ -35,7 +35,8 @@ function occlusion(unit,face){
  return area>=8?{points:front,source:face.source}:null;
 }
 
-function makeBuilding(projection,{id,x,y,w,d,height}){
+function makeBuilding(projection,{id,x,y,w,d,height:worldHeight}){
+ const height=worldHeight*projection.verticalScale;
  const lift=projection.lift(Math.floor(x),Math.floor(y));
  const base=[[x,y],[x+w,y],[x+w,y+d],[x,y+d]].map(([x,y])=>projection.ground(x*80,y*80));
  const roof=base.map(p=>({...drop(p,-lift-height),depth:p.y}));
