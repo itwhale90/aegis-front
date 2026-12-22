@@ -240,15 +240,8 @@ export function render(s,ui){
    animation.currentTime=elapsed;
    const route=board.querySelector('[data-simulator-route]');
    if(route){
-    const settled=route.getAttribute('d'),from=point(draft.origin),to=projection.point(simulator);
-    const track=()=>{
-     if(!route.isConnected)return;
-     if(animation.playState!=='running'){route.setAttribute('d',settled);return;}
-     const remaining=1-(animation.effect.getComputedTiming().progress??0);
-     route.setAttribute('d',`M${from} L${to.x+motion.dx*remaining},${to.y+motion.dy*remaining}`);
-     requestAnimationFrame(track);
-    };
-    track();
+    route.setAttribute('visibility','hidden');
+    animation.finished.then(()=>route.removeAttribute('visibility'),()=>{});
    }
   }
  }
