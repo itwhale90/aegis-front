@@ -1,5 +1,6 @@
 import {icon} from './sprites.mjs';
 import {aegisFaces,drawStack,makeLighting} from './shield-depth-preview.mjs';
+import {installDamagePreview} from './shield-damage-preview.mjs';
 
 const unit = {type:'shield',team:'ally',hp:6,facing:'E',spriteSide:'E'};
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -34,8 +35,8 @@ beam.className='cue';
 Object.assign(beam.style,{width:'90px',height:'3px',margin:'-27px 0 0 18px',background:'#ceffff',boxShadow:'0 0 4px #82d5ff'});
 panels[4].querySelector('.zoom').append(beam);
 
-function paintFire(flicker,strength){
- const ctx=fireCanvas.getContext('2d');
+function paintFire(canvas,flicker,strength){
+ const ctx=canvas.getContext('2d');
  ctx.clearRect(0,0,28,40);
  if(!strength)return;
  const tip=Math.round(8-flicker*4-(strength-1)*4);
@@ -79,6 +80,7 @@ for(let y=0;y<crop.height;y++){
  }
 }
 const height=53,width=height*crop.width/crop.height;
+const zoomDamage=installDamagePreview(layers,paintFire);
 const rigParts={}, litParts={};
 for(const name of names){
  const canvas=document.createElement('canvas');
@@ -172,7 +174,7 @@ function replay() {
   paintLight(lightCanvas,action==='idle'?Math.sin(phase)*.95:.2+impulse*1.2,-.6,action==='hit'&&impulse>.3);
   const flicker=held?.55:.55+.22*Math.sin(now/83)+.17*Math.sin(now/37);
   fireCanvas.hidden=!fire;
-  paintFire(flicker,fire);
+  paintFire(fireCanvas,flicker,fire);
   const lightX=fire?-1.3:.45+(action==='idle'?Math.sin(phase)*.55:action==='block'?0:impulse*.75);
   const lightY=fire?.26:-.6;
   const contact=action==='block'?Math.max(0,1-Math.abs(progress-.5)*8):0;
@@ -202,6 +204,7 @@ document.querySelectorAll('[data-scale]').forEach(button=>button.addEventListene
  scale=Number(button.dataset.scale);
  select('scale',button.dataset.scale);
  panels.forEach(panel=>panel.querySelector('.zoom').style.transform=`scale(${scale})`);
+ zoomDamage(scale);
 }));
 document.getElementById('replay').addEventListener('click',replay);
 document.querySelectorAll('[data-fire]').forEach(button=>button.addEventListener('click',()=>{

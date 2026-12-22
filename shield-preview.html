@@ -18,12 +18,26 @@
  button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
  .sub{color:#9eb5c5;margin:10px 0}.back{color:var(--mint)}
  .fire{position:absolute;left:max(8px,calc(50% - 105px));bottom:26%;width:28px;height:40px;image-rendering:pixelated;pointer-events:none}
+ .damage-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .damage-grid .sample{height:168px}
+ @media(max-width:560px){.damage-grid .sample{height:126px}.damage-grid .fire{width:18px;height:25px}.damage-grid h2{font-size:11px;min-height:50px}}
  @media(max-width:560px){.comparison{gap:6px}.sample{height:180px}h2{padding:8px;font-size:13px}.controls button{padding:6px 9px}}
 </style>
 <main>
  <a class="back" href="walk-preview.html">이동과 공격 시안으로</a>
  <h1>아이기스 동작 비교</h1>
+ <p class="sub">위의 세 장면에서 장갑 파손을 비교할 수 있습니다. 아래 배율 버튼은 모든 시안에 적용됩니다.</p>
  <p class="sub">첫 줄은 같은 아이기스 리깅입니다. 오른쪽은 장갑에 반사광을 더했습니다. 아래에서 다른 방식도 비교할 수 있습니다.</p>
+ <div class="controls" role="group" aria-label="장갑 파손 시안" id="damage-preview">
+  <button data-damage-light="0" aria-pressed="true">기본 조명</button>
+  <button data-damage-light="1" aria-pressed="false">파손 시안 불빛</button>
+  <button data-damage-light="2" aria-pressed="false">파손 시안 강한 불빛</button>
+ </div>
+ <section class="comparison damage-grid" aria-label="아이기스 부품 파손 비교">
+  <article><h2>정상</h2><div class="sample" data-damage="intact"></div></article>
+  <article><h2>방패 파손 · 팔 노출</h2><div class="sample" data-damage="shield"></div></article>
+  <article><h2>팔 파손 · 연결부 노출</h2><div class="sample" data-damage="arm"></div></article>
+ </section>
  <div class="controls" role="group" aria-label="동작">
   <button data-action="idle" aria-pressed="true">대기</button>
   <button data-action="bash" aria-pressed="false">방패 밀치기</button>
