@@ -34,7 +34,10 @@ export function renderContext(s,ui){
    if(collision)body+=`<p class="context-forecast${blocker?.team==='ally'?' context-warning':''}">${blocker?
     `${blocker.team==='ally'?'⚠ 아군 ':''}${esc(name(blocker))} 충돌 피해 ${collision.damage} · ${damagePreview(blocker,collision.damage)}`:
     '잔해 충돌 · 현재 칸에서 멈춤'}</p>`;
-   if(u.type==='cannon')body+=button('beam',beamDamage(u)===CLASSES.cannon.damage?'고출력 빔':'기동 빔',`직선 관통 ${beamDamage(u)} · 아군도 피격`);
+   if(u.type==='cannon'){
+    body+=button('beam',beamDamage(u)===CLASSES.cannon.damage?'고출력 빔':'기동 빔',`직선 관통 ${beamDamage(u)} · 아군도 피격`);
+    if(s.mapId==='elevation')body+='<p class="context-forecast" data-beam-hover-summary hidden></p>';
+   }
   }else body='<p>대상을 다시 선택하세요.</p>';
  }else if(self){
   body=button('attack',CLASSES[u.type].attackName??(u.type==='line'?'3연사':'기본 사격'),`피해 ${CLASSES[u.type].shotDamage??CLASSES[u.type].damage}`);
@@ -71,6 +74,17 @@ export function renderContext(s,ui){
   try{host.innerHTML=html;
    if(focused){const candidate=[...host.querySelectorAll('button')].find(b=>b.outerHTML===focused);candidate?.focus({preventScroll:true});}
   }finally{ui.menuRendering=false;}
+ }
+ const beamHover=host.querySelector('[data-beam-hover-summary]');
+ if(beamHover){
+  const active=ui.weaponHover==='beam'&&p.beam;
+  beamHover.hidden=!active;
+  if(active){
+   const stop={elevation:'▲ 단차 차단',shield:'◆ 방패 차단',wreck:'잔해 차단'}[p.beam.stop?.kind];
+   const hits=p.beam.hits.map(hit=>`${name(s.units[hit.id])} −${hit.damage}`);
+   const protectedUnits=p.beamProtected?.map(id=>name(s.units[id])).join('·');
+   beamHover.textContent=[stop,...hits,protectedUnits?`${protectedUnits} 보호`:null].filter(Boolean).join(' · ')||'피격 없음';
+  }
  }
  host.hidden=false;if(!ui.weaponHover||host.dataset.viewport!==`${innerWidth},${innerHeight}`)positionContext(s,ui);
 }

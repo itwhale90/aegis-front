@@ -12,6 +12,8 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const same=(a,b)=>a&&b&&a.x===b.x&&a.y===b.y;
 const coords=({x,y})=>`${x},${y}`;
+const groundCorners='M-34,-18 V-34 H-18 M18,-34 H34 V-18 M34,18 V34 H18 M-18,34 H-34 V18';
+const targetBrackets='M-26,-33 H-34 V-25 M26,-33 H34 V-25 M34,25 V33 H26 M-26,33 H-34 V25 M-40,-8 L-32,0 L-40,8 M40,-8 L32,0 L40,8';
 
 function healthMeter(unit,damage=0){
  const max=CLASSES[unit.type],after=healthAfterDamage(unit,damage);
@@ -35,6 +37,13 @@ export function render(s,ui){
  document.querySelector('h1').textContent=s.scenario==='flank'?'돌파 훈련 · 방패의 뒤편':s.mapId==='wide'?'광역 중계 기지':s.mapId==='elevation'?'고가 중계소':'침묵의 중계 기지';
  const rotation=s.mapId==='elevation'?ui.rotation:0;
  const projection=boardProjection(s,ui.view,rotation),point=p=>coords(projection.point(p));
+ const marks=s.mapId==='elevation';
+ const east=projection.vector(1,0),south=projection.vector(0,1);
+ const groundAxes=`matrix(${east.x},${east.y},${south.x},${south.y},0,0)`;
+ const groundMark=(kind,color)=>{
+  const selected=kind==='selected-corners';
+  return `<path class="${kind}" d="${selected?groundCorners:targetBrackets}" transform="${groundAxes}" fill="none" stroke="${color}" stroke-width="${selected?3.5:2.5}" vector-effect="non-scaling-stroke" stroke-linecap="round"/>`;
+ };
  const depth=p=>projection.vector(p.x,p.y).y;
  const sideFor=side=>projection.iso&&projection.vector(1,0).x<0?(side==='W'?'E':'W'):side;
  const footprint=projection.iso?[[-33,-33],[33,-33],[33,33],[-33,33]].map(([x,y])=>coords(projection.vector(x,y))).join(' '):'';
@@ -82,35 +91,40 @@ export function render(s,ui){
    ${beam?.cells.some(v=>v.x===x&&v.y===y)?'<rect x="7" y="7" width="66" height="66" fill="#dcabff" opacity=".18"/>':''}
    ${t==='wreck'?'<path d="M13,52 L17,20 L47,13 L67,33 L61,61 L29,67 Z" fill="#3d4c54" stroke="#5e6a6d" stroke-width="2"/><path d="M17,20 L39,40 L67,33 M39,40 L29,67" stroke="#212e38" stroke-width="4"/>':t==='cover'?'<path d="M13,49 L22,36 H64 V51 L55,58 H13 Z" fill="#687267" stroke="#8f9989" stroke-width="2"/>':''}
    ${x===s.objective.x&&y===s.objective.y?'<path d="M40,12 L67,40 L40,68 L13,40 Z" fill="#e5b95615" stroke="#ffd27a" stroke-dasharray="5 4" stroke-width="2"/><text x="40" y="74" fill="#ffd27a" font-size="10" text-anchor="middle">RELAY</text>':''}
-   ${selected?'<rect x="5" y="5" width="70" height="70" rx="4" fill="none" stroke="#ffd27a" stroke-width="3"/>':''}
+   ${selected&&!marks?'<rect x="5" y="5" width="70" height="70" rx="4" fill="none" stroke="#ffd27a" stroke-width="3"/>':''}
    ${projection.iso?'':`<text x="6" y="13" fill="#607582" font-size="9">${String.fromCharCode(65+x)}${y+1}</text>`}</g>${projection.iso&&level?`<text x="${projection.point({x,y}).x+16}" y="${projection.point({x,y}).y+4}" fill="#e0ece8" font-size="12">${['0','½','1','1½','2'][level]}</text>`:''}</g>`;
   cells.push({x,y,tile});
  }
  const fixed=risk?.beams||announcedBeams(s);
  const protectedIds=new Set(p.shield?.protectedIds??[]);
  const protectedTiles=new Map();
+ const showProtected=(plan,ids)=>{
+  const [dx,dy]=DIRS[plan.dir];
+  for(const id of ids){
+   const unit=s.units[id],x=unit.x-plan.stop.x,y=unit.y-plan.stop.y,n=x*dx+y*dy;
+   if(n<=0||x*dy!==y*dx)continue;
+   protectedIds.add(id);
+   for(let i=1;i<=n;i++){
+    const x=plan.stop.x+dx*i,y=plan.stop.y+dy*i;
+    protectedTiles.set(`${x},${y}`,{x,y});
+   }
+  }
+ };
  if(projection.iso&&s.mapId==='elevation'&&!ui.busy&&!s.outcome){
   for(const plan of fixed){
    const id=plan.stop?.id;if(s.units[id]?.team!=='ally')continue;
-   const [dx,dy]=DIRS[plan.dir];
-   for(const protectedId of shieldForecast(s,id).protectedIds){
-    const unit=s.units[protectedId],x=unit.x-plan.stop.x,y=unit.y-plan.stop.y,n=x*dx+y*dy;
-    if(n<=0||x*dy!==y*dx)continue;
-    protectedIds.add(protectedId);
-    for(let i=1;i<=n;i++){
-     const x=plan.stop.x+dx*i,y=plan.stop.y+dy*i;
-     protectedTiles.set(`${x},${y}`,{x,y});
-    }
-   }
+   showProtected(plan,shieldForecast(s,id).protectedIds);
   }
  }
+ if(marks&&beam?.stop&&p.beamProtected?.length)showProtected({...beam,dir:p.dir},p.beamProtected);
  const lines=fixed.map(plan=>{
   const e=s.units[plan.sourceId],forecast=p.shield?.paths.find(v=>v.id===e.id)||plan,last=forecast.cells.at(-1)||e;
   return `<path class="committed-beam" data-source="${e.id}" d="M${point(e)} L${beamPoint(e,last)}" fill="none" stroke="#ef92ee" stroke-width="4" opacity=".8"/>${projection.iso&&forecast.stop?.kind==='elevation'?`<text transform="translate(${point(forecast.stop)})" y="-17" fill="#ffd27a" font-size="13" text-anchor="middle">▲ 단차 차단</text>`:''}`;
  }).join('');
  const livingUnits=alive(s);if(projection.iso)livingUnits.sort((a,b)=>depth(a)-depth(b));
- const destination=risk?.approach?.needsMove?risk.position:hoveredMove;
- const autoJump=risk?.approach?.moveType==='jump',activePath=autoJump?risk.approach.path.slice(0,-1):destination?movePath(s,u.id,destination):null;
+ const jumpLanding=marks&&s.mode==='jump'&&moves.find(v=>same(v,ui.target||ui.hover));
+ const destination=risk?.approach?.needsMove?risk.position:jumpLanding||hoveredMove;
+ const autoJump=risk?.approach?.moveType==='jump',activePath=autoJump?risk.approach.path.slice(0,-1):destination&&!jumpLanding?movePath(s,u.id,destination):null;
  let guides=[...protectedTiles.values()].map(({x,y})=>`<g transform="${projection.tile(x,y)}"><rect class="protected-beam-tile" data-protected="${x},${y}" x="6" y="6" width="68" height="68" fill="#7ae7b822" stroke="#a4efca" stroke-width="2" stroke-dasharray="5 4"/></g>`).join('');
  const collision=p.hit?.collision;
  if(p.hit?.pushTo&&p.target){
@@ -123,7 +137,8 @@ export function render(s,ui){
 
  if(risk){
   guides+=risk.ordinary.map(t=>`<path class="possible-threat" data-source="${t.sourceId}" d="M${point(s.units[t.sourceId])} L${point(risk.position)}" fill="none" stroke="#ffbb72" stroke-width="2.5" stroke-dasharray="9 7" opacity=".85"/>`).join('');
-  guides+=`<g class="risk-destination" data-risk-x="${risk.position.x}" data-risk-y="${risk.position.y}" transform="translate(${point(risk.position)})"><rect x="-36" y="-33" width="72" height="72" rx="7" fill="none" stroke="${risk.beamCount?'#ef92ee':risk.possibleCount?'#ffbb72':'#9de5d2'}" stroke-width="4"/><path d="M-7,-18 L7,-18 L0,-7 Z" fill="${risk.beamCount?'#ef92ee':risk.possibleCount?'#ffbb72':'#9de5d2'}"/></g>`;
+  const color=risk.beamCount?'#ef92ee':risk.possibleCount?'#ffbb72':'#9de5d2';
+  guides+=`<g class="risk-destination" data-risk-x="${risk.position.x}" data-risk-y="${risk.position.y}" transform="translate(${point(risk.position)})">${marks?'':`<rect x="-36" y="-33" width="72" height="72" rx="7" fill="none" stroke="${color}" stroke-width="4"/>`}<path d="M-7,-18 L7,-18 L0,-7 Z" fill="${color}"/></g>`;
  }
  if(u&&!ui.busy&&s.mode==='beam'&&!ui.aimLocked){
   const angles=Object.values(DIRS).map(([x,y])=>{
@@ -135,6 +150,7 @@ export function render(s,ui){
   const path=autoJump?risk.approach.path:activePath||[u,destination];
   const destinationPoint=projection.point(destination);
   if(projection.iso)destinationPoint.y+=spriteGroundOffset(u.type);
+  if(marks)guides+=`<g transform="${projection.tile(destination.x,destination.y)}"><rect class="destination-footprint" x="7" y="7" width="66" height="66" rx="2" fill="#89e4f038" stroke="${autoJump||jumpLanding?'#ffdc91':'#9df2ff'}" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/></g>`;
   guides+=`<g class="destination-ghost" transform="translate(${coords(destinationPoint)})" opacity=".3">${icon(u,livingUnits,null,sideFor(pathSpriteSides(u,livingUnits,path).at(-1)),'boost')}</g>`;
  }
  if(activePath?.length>1)guides+=`<polyline class="move-path" points="${activePath.map(point).join(' ')}" fill="none" stroke="#a2ffe0" stroke-width="3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>`;
@@ -160,7 +176,8 @@ export function render(s,ui){
   return `<g class="map-unit ${ui.hiddenUnit===v.id?'anim-hidden':''}" data-unit="${v.id}" pointer-events="none" transform="translate(${point(v)})">
    <g class="world-fixed">
    ${projection.iso?`<polygon class="unit-footprint" points="${footprint}" fill="#10222c60" stroke="${selected?'#8ff7dc':v.team==='enemy'?'#e68d89':'#759e9a'}" stroke-width="${selected?2:1.2}"/>`:selected?'<rect x="-36" y="-33" width="72" height="72" rx="7" fill="#6dddc312" stroke="#8ff7dc" stroke-width="2"/>':range.owner===v.id?'<rect x="-34" y="-31" width="68" height="68" rx="5" fill="none" stroke="#edb9bb" stroke-dasharray="4 4" stroke-width="2"/>':''}
-   ${targetable?'<path d="M-30,-26 h10 M-30,-26 v10 M30,-26 h-10 M30,-26 v10" fill="none" stroke="#ffd27a" stroke-width="3"/>':''}
+   ${marks&&selected?groundMark('selected-corners','#a8fbe3'):''}
+   ${marks&&!selected&&(p.target?.id===v.id||hit||targetable&&same(ui.hover,v))?groundMark('target-brackets','#ff9c91'):!marks&&targetable?'<path d="M-30,-26 h10 M-30,-26 v10 M30,-26 h-10 M30,-26 v10" fill="none" stroke="#ffd27a" stroke-width="3"/>':''}
    ${risk?.ordinary.some(t=>t.sourceId===v.id)?'<g class="threat-source possible-source"><rect x="-35" y="-32" width="70" height="70" rx="6" fill="none" stroke="#ffbb72" stroke-width="3" stroke-dasharray="6 4"/><path d="M-32,-20 L-23,-4 L-41,-4 Z" fill="#ffbb72"/></g>':''}
    ${risk?.beams.some(t=>t.sourceId===v.id&&t.relevant)?'<g class="threat-source beam-source"><path d="M-32,-23 L-22,-13 L-32,-3 L-42,-13 Z" fill="#ef92ee"/></g>':''}
    </g>${hoverSprite(v,livingUnits,selected?p.target:null,screenSide,projection.iso)}${shieldArc(selected&&p.shield?{...v,shield:{dir:p.dir,charge:2}}:v)}<g class="world-fixed">
@@ -172,7 +189,7 @@ export function render(s,ui){
    ${protectedIds.has(v.id)?'<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label" x="0" text-anchor="middle" fill="#97ffe2">◆ 보호</text></g>':''}
    </g>${projection.iso?`<rect data-board-unit="${v.id}" data-board-x="${v.x}" data-board-y="${v.y}" x="-14" y="-25" width="28" height="36" fill="transparent" pointer-events="all" style="cursor:pointer"/>`:''}</g>`;
  }).join('');
- if(beam?.stop)guides+=`<g transform="translate(${point(beam.stop)})"><circle class="beam-stop" r="${projection.iso?22:34}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>${beam.stop.kind==='elevation'?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">▲ 단차 차단</text>':''}</g>`;
+ if(beam?.stop)guides+=`<g transform="translate(${point(beam.stop)})"><circle class="beam-stop" r="${projection.iso?22:34}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>${beam.stop.kind==='elevation'?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">▲ 단차 차단</text>':marks&&beam.stop.kind==='shield'?'<text text-anchor="middle" y="22" fill="#ffd27a" font-size="12">◆ 방패 차단</text>':''}</g>`;
  if(projection.iso)cells.sort((a,b)=>depth(a)-depth(b));
  board.innerHTML=`<defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#a2ffe0"/></marker><pattern id="hp-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f3a09b"/><path d="M0,6 L6,0" stroke="#702d43" stroke-width="2"/></pattern><pattern id="shield-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#8fc9ff"/><path d="M0,6 L6,0" stroke="#264c78" stroke-width="2"/></pattern></defs><g class="board-world">${cells.map(cell=>cell.tile).join('')}<g class="world-fixed tactical-guides" pointer-events="none">${lines}${guides}</g>${units}</g>`;
  board.dataset.rangeOwner=range.owner||'';board.dataset.rangeWeapon=range.mode||'';

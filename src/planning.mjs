@@ -37,8 +37,13 @@ export function shieldForecast(s,id,dir){
 export function preview(s,ui){
  const u=s.units[s.selected];if(!u||u.hp<=0)return {dir:ui.dir};
  const mode=ui.weaponHover||s.mode,dir=directionFor(s,ui),target=ui.target&&at(s,ui.target.x,ui.target.y);
+ const beam=mode==='beam'?traceBeam(s,u.id,dir):null;
+ const blocker=beam?.stop?.id;
+ const beamProtected=s.mapId==='elevation'&&blocker?traceBeam({
+  ...s,units:{...s.units,[blocker]:{...s.units[blocker],hp:0}}
+ },u.id,dir).hits.filter(hit=>!beam.hits.some(actual=>actual.id===hit.id)).map(hit=>hit.id):[];
  return {mode,dir,target,hit:mode==='attack'&&target?shot(s,u.id,target.id):null,
-  beam:mode==='beam'?traceBeam(s,u.id,dir):null,
+  beam,beamProtected,
   shield:mode==='shield'?shieldForecast(s,u.id,dir):null};
 }
 export function beamDirectionTo(s,id,targetId){
