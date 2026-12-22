@@ -24,7 +24,7 @@ function pushTarget(actors,event,hold,xy){
 }
 
 export async function playEffect(event,before,{
- host=document.getElementById('fx'),actors=document,viewBox,projection,allowMotion=false,feedback=true,onHealth=()=>{},recoil=true,worldRoot=actors===document?document.getElementById('board'):null
+ host=document.getElementById('fx'),actors=document,viewBox,projection,allowMotion=false,feedback=true,onHealth=()=>{},recoil=true,renderSprite=icon,worldRoot=actors===document?document.getElementById('board'):null
 }={}){
  const positionOf=projection?.point??xy;
  const lift=type=>projection?.iso?spriteGroundOffset(type):0;
@@ -100,7 +100,7 @@ export async function playEffect(event,before,{
     const key=`${side}:${heading}`;
     if(groups.has(key))continue;
     const pose=el('g',projection?.iso?{transform:`translate(0 ${lift(unit.type)})`}:{});
-    pose.innerHTML=(lag?'':boosterPlume(unit.type,side,heading,true))+icon(unit,[],null,side,'boost');
+    pose.innerHTML=(lag?'':boosterPlume(unit.type,side,heading,true))+renderSprite(unit,[],null,side,'boost');
     actor.append(pose);groups.set(key,pose);
    }
    svg.append(actor);
@@ -131,7 +131,7 @@ export async function playEffect(event,before,{
   function attackPose(){
    if(!actor)return;
    const pose=document.createElementNS(NS,'g');
-   pose.innerHTML=icon(unit,[],null,side,'attack');
+   pose.innerHTML=renderSprite(unit,[],null,side,'attack');
    actor.replaceChildren(...pose.firstElementChild.childNodes);
   }
   try{

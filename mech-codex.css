@@ -10,7 +10,7 @@
 .codex-card{min-width:0;overflow:hidden;border:1px solid #2e4956;border-radius:10px;background:#13232e}
 .codex-card h3{font-size:16px;margin:3px 0 0}
 .codex-card header,.codex-card footer{padding:10px}
-.codex-stage{position:relative;aspect-ratio:280/112;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#344d59,#192b38 74%)}
+.codex-stage{position:relative;aspect-ratio:240/98;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#344d59,#192b38 74%)}
 .codex-stage>svg,.codex-effects,.codex-effects>svg{display:block;width:100%;height:100%}
 .codex-effects{position:absolute;inset:0;pointer-events:none}
 .codex-card footer{display:grid;gap:8px}
