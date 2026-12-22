@@ -28,9 +28,14 @@ function validFormat(s,legacy){
   const p=s.pendingMove,u=s.units[p.id];
   if(!u||u.team!=='ally'||u.hp<=0||u.acted||!u.moved||!point(p.origin,map)||!shield(p.origin.shield)||terrain(p.origin.x,p.origin.y,{mapId:version<4?'legacy':s.mapId})==='wreck')return false;
   if(version>=2&&(!DIRS[p.origin.facing]||typeof p.origin.charged!=='boolean'))return false;
-  if(!Array.isArray(p.path)||p.path.length<2||p.path.length>CLASSES[u.type].move+1||!p.path.every(v=>point(v,map)))return false;
+  if(p.jump!==undefined&&(p.jump!==true||version<7||u.travel!=='jump'||u.type!=='scout'))return false;
+  if(!Array.isArray(p.path)||p.path.length<2||p.path.length>CLASSES[u.type].move+1+(p.jump?1:0)||!p.path.every(v=>point(v,map)))return false;
   if(p.path[0].x!==p.origin.x||p.path[0].y!==p.origin.y||p.path.at(-1).x!==u.x||p.path.at(-1).y!==u.y)return false;
-  if(p.path.some((v,i)=>i>0&&Math.abs(v.x-p.path[i-1].x)+Math.abs(v.y-p.path[i-1].y)!==1))return false;
+  if(p.path.some((v,i)=>{
+   if(!i)return false;
+   const distance=Math.abs(v.x-p.path[i-1].x)+Math.abs(v.y-p.path[i-1].y);
+   return p.jump&&i===p.path.length-1?distance<1||distance>3:distance!==1;
+  }))return false;
  }
  return true;
 }

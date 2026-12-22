@@ -1,5 +1,5 @@
 import {CLASSES,DIRS} from './data.mjs';
-import {alive,apply,shot,startSide,travelPlans,executeTravel} from './rules.mjs';
+import {alive,apply,shot,startSide,travelPlans,executeTrial} from './rules.mjs';
 
 import {intention} from './ai.mjs';
 
@@ -18,7 +18,7 @@ export function announcedBeams(s){
 function projectedPosition(s,id,to,type){
  const u=s.units[id];if(!to||!Number.isInteger(to.x)||!Number.isInteger(to.y)||!u||u.hp<=0||u.team!=='ally')return null;
  if(u.x===to.x&&u.y===to.y)return s;
- const result=Array.isArray(type)?executeTravel(s,id,type):apply(s,{id,type,x:to.x,y:to.y});return result.state===s?null:result.state;
+ const result=Array.isArray(type)?executeTrial(s,id,type):apply(s,{id,type,x:to.x,y:to.y});return result.state===s?null:result.state;
 }
 export function threatAt(s,id,to,type='move'){
  const projected=projectedPosition(s,id,to,type);if(!projected)return null;

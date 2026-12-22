@@ -1,5 +1,5 @@
 import {CLASSES,DIRS,terrain,MAX_TURN,mapOf,elevationAt} from './data.mjs';
-import {alive,reachable,moveOptions,movePath,shot,canControl,beamDamage,pathSpriteSides,healthAfterDamage,healthLabel,totalHealth} from './rules.mjs';
+import {alive,trialOptions,shot,canControl,beamDamage,pathSpriteSides,healthAfterDamage,healthLabel,totalHealth} from './rules.mjs';
 import {preview,rangePreview,shieldForecast} from './planning.mjs';
 import {icon,shieldArc,spriteGroundOffset,spriteOrientation} from './sprites.mjs';
 import {hoverSprite} from './boost.mjs';
@@ -72,8 +72,9 @@ export function render(s,ui){
  const focusPosition=focusCell?{x:focusCell.dataset.x,y:focusCell.dataset.y}:null;
  document.body.classList.remove('side');
  const u=s.units[s.selected],control=canControl(s,u),p=preview(s,ui);
- const moves=control&&!u.acted&&!ui.busy&&!ui.weaponHover?(s.mode==='jump'?reachable(s,u.id,true):s.mode==='move'?moveOptions(s,u.id):[]):[];
- const hoveredMove=s.mode==='move'&&ui.hover?moves.find(v=>same(v,ui.hover)):null;
+ const options=control&&!u.acted&&!ui.busy&&!ui.weaponHover&&['move','jump'].includes(s.mode)?trialOptions(s,u.id):{walk:[],jump:[]};
+ const moves=s.mode==='jump'?options.jump:[...options.walk,...options.jump];
+ const hoveredMove=moves.find(v=>same(v,ui.target||ui.hover));
  const risk=threatPreview(s,ui);
  const range=rangePreview(s,risk?.approach?{...ui,hover:null}:ui,risk?.approach||hoveredMove);
  const choosingAttack=!marks||ui.weaponHover||s.mode==='beam'||s.mode==='attack';
@@ -83,7 +84,8 @@ export function render(s,ui){
  const hoveredEnemy=marks&&!ui.busy&&ui.hover&&alive(s).find(v=>v.team==='enemy'&&same(v,ui.hover));
  const cells=[],terrainFaces=[];
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const t=terrain(x,y,s),m=choosingMove&&moves.some(v=>v.x===x&&v.y===y),selected=same(ui.target,{x,y});
+  const t=terrain(x,y,s),m=choosingMove&&moves.find(v=>v.x===x&&v.y===y),selected=same(ui.target,{x,y});
+  const jumpTile=m?.moveType==='jump',moveColor=jumpTile?'#ffd27a':'#60c8bc';
   const lift=projection.lift(x,y);
   if(marks&&projection.iso&&lift){
    const points=[[0,0],[80,0],[80,80],[0,80]].map(([dx,dy])=>{
@@ -106,7 +108,7 @@ export function render(s,ui){
   const tile=`<g class="cell" role="button" tabindex="${same(ui.focus,{x,y})?0:-1}" aria-label="${x+1}열 ${y+1}행 ${t==='wreck'?'잔해':t==='cover'?'엄폐':''}${level?` 높이 ${level/2}칸`:''}" data-x="${x}" data-y="${y}">${rims}<g transform="${projection.tile(x,y)}">
    <rect class="${emphasized?'enemy-hover-tile':'tile-surface'}" data-surface="${surface?.kind??'grid'}" x="${marks?0:1}" y="${marks?0:1}" width="${marks?80.1:78}" height="${marks?80.1:78}" rx="${marks?0:3}" fill="${emphasized?'#ad5044':surface?.fill??(t==='wreck'?'#24303b':(x+y)%2?'#17232c':'#1a2831')}" stroke="${emphasized?'#ffd1af':marks?'none':'#2c3b45'}"/>
    ${surface?.detail??''}
-   ${m?`<rect class="move-range" x="4" y="4" width="72" height="72" rx="3" fill="${s.mode==='jump'?'#ffd27a':'#60c8bc'}" ${marks?'fill-opacity=".24" stroke="#aceedd" stroke-opacity=".8" stroke-width="2"':'opacity=".17"'}/><${s.mode==='jump'?'path d="M40,32 L48,40 L40,48 L32,40 Z"':'circle cx="40" cy="40" r="3"'} fill="${s.mode==='jump'?'#ffd27a':'#83e9d0'}"/>`:''}
+   ${m?`<rect class="move-range" data-travel="${jumpTile?'jump':'move'}" x="4" y="4" width="72" height="72" rx="3" fill="${moveColor}" ${marks?`fill-opacity=".24" stroke="${jumpTile?'#ffd27a':'#aceedd'}" stroke-opacity=".8" stroke-width="2"`:'opacity=".17"'}/><${jumpTile?'path d="M40,32 L48,40 L40,48 L32,40 Z"':'circle cx="40" cy="40" r="3"'} fill="${jumpTile?'#ffd27a':'#83e9d0'}"/>`:''}
    ${rangeCells.has(`${x},${y}`)?`<rect class="attack-range" data-weapon="${range.mode}" data-owner="${range.owner}" x="3" y="3" width="74" height="74" rx="3" fill="#e67c83" fill-opacity="${m&&!ui.weaponHover?'.09':'.24'}" stroke="#f19a9e" stroke-opacity=".65" stroke-dasharray="4 3"/>`:''}
    ${beam?.cells.some(v=>v.x===x&&v.y===y)?'<rect x="7" y="7" width="66" height="66" fill="#dcabff" opacity=".18"/>':''}
    ${marks?'':t==='wreck'?'<path d="M13,52 L17,20 L47,13 L67,33 L61,61 L29,67 Z" fill="#3d4c54" stroke="#5e6a6d" stroke-width="2"/><path d="M17,20 L39,40 L67,33 M39,40 L29,67" stroke="#212e38" stroke-width="4"/>':t==='cover'?'<path d="M13,49 L22,36 H64 V51 L55,58 H13 Z" fill="#687267" stroke="#8f9989" stroke-width="2"/>':''}
@@ -143,9 +145,8 @@ export function render(s,ui){
  }).join('');
  const livingUnits=alive(s);if(projection.iso)livingUnits.sort((a,b)=>depth(a)-depth(b));
  const scenery=marks&&projection.iso?relayScenery(projection,livingUnits,terrainFaces):null;
- const jumpLanding=marks&&s.mode==='jump'&&moves.find(v=>same(v,ui.target||ui.hover));
- const destination=risk?.approach?.needsMove?risk.position:jumpLanding||hoveredMove;
- const autoJump=risk?.approach?.moveType==='jump',activePath=autoJump?risk.approach.path.slice(0,-1):destination&&!jumpLanding?movePath(s,u.id,destination):null;
+ const destination=risk?.approach?.needsMove?risk.approach:hoveredMove;
+ const autoJump=destination?.moveType==='jump',activePath=autoJump?destination.path.slice(0,-1):destination?.path;
  let guides=[...protectedTiles.values()].map(({x,y})=>`<g transform="${projection.tile(x,y)}"><rect class="protected-beam-tile" data-protected="${x},${y}" x="6" y="6" width="68" height="68" fill="#7ae7b822" stroke="#a4efca" stroke-width="2" stroke-dasharray="5 4"/></g>`).join('');
  if(hoveredEnemy)guides+=`<g transform="${projection.tile(hoveredEnemy.x,hoveredEnemy.y)}"><rect class="enemy-hover-outline" x="2" y="2" width="76" height="76" fill="none" stroke="#ffd1af" stroke-width="3.5" vector-effect="non-scaling-stroke"/></g>`;
  const collision=p.hit?.collision;
@@ -169,15 +170,15 @@ export function render(s,ui){
   guides+=`<g class="map-aim" transform="translate(${point(u)})" fill="#a1ffe0" opacity=".8">${angles.map(angle=>`<path transform="rotate(${angle})" d="M56,0 L45,-7 L45,7 Z"/>`).join('')}</g>`;
  }
  if(destination&&!same(destination,u)){
-  const path=autoJump?risk.approach.path:activePath||[u,destination];
+  const path=destination.path??[u,destination];
   const destinationPoint=projection.point(destination);
   if(projection.iso)destinationPoint.y+=spriteGroundOffset(u.type);
-  if(marks)guides+=`<g transform="${projection.tile(destination.x,destination.y)}"><rect class="destination-footprint" x="7" y="7" width="66" height="66" rx="2" fill="#89e4f038" stroke="${autoJump||jumpLanding?'#ffdc91':'#9df2ff'}" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/></g>`;
+  if(marks)guides+=`<g transform="${projection.tile(destination.x,destination.y)}"><rect class="destination-footprint" x="7" y="7" width="66" height="66" rx="2" fill="#89e4f038" stroke="${autoJump?'#ffdc91':'#9df2ff'}" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/></g>`;
   guides+=`<g class="destination-ghost" transform="translate(${coords(destinationPoint)})" opacity=".3">${icon(u,livingUnits,null,sideFor(pathSpriteSides(u,livingUnits,path).at(-1)),'boost')}</g>`;
  }
  if(activePath?.length>1)guides+=`<polyline class="move-path" points="${activePath.map(point).join(' ')}" fill="none" stroke="#a2ffe0" stroke-width="3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>`;
- const jumpEnd=autoJump?destination:s.mode==='jump'?(ui.target||ui.hover):null;
- const jumpStart=autoJump?risk.approach.jumpFrom:u;
+ const jumpEnd=autoJump?destination:null;
+ const jumpStart=autoJump?destination.jumpFrom:u;
  if(u&&jumpEnd&&(autoJump||moves.some(v=>same(v,jumpEnd)))){
   const a=projection.point(jumpStart),b=projection.point(jumpEnd);
   guides+=`<path class="jump-path" d="M${coords(a)} Q${(a.x+b.x)/2},${Math.min(a.y,b.y)-57} ${coords(b)}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>`;
@@ -237,5 +238,5 @@ export function render(s,ui){
 
 function command(s,ui,u){
  if(!u)return '';
- return `<div class="selection-strip"><div><b>${CLASSES[u.type].name}</b> <span>${healthLabel(u)}${u.acted?' · ✓':''}</span><small>${u.type==='cannon'?`빔 ${beamDamage(u)} · 한 턴 제자리 유지 후 ${CLASSES.cannon.damage}`:u.type==='shield'?`빔을 받아 뒤를 보호${u.guarding?' · 방어 중':''}`:CLASSES[u.type].description}</small></div>${s.pendingMove?.id===u.id?`<button id="undo-move" ${ui.busy?'disabled':''}>↶</button>`:''}</div>`;
+ return `<div class="selection-strip"><div><b>${CLASSES[u.type].name}</b> <span>${healthLabel(u)}${u.acted?' · ✓':''}</span><small>${u.type==='cannon'?`빔 ${beamDamage(u)} · 한 턴 제자리 유지 후 ${CLASSES.cannon.damage}`:u.type==='shield'?`빔을 받아 뒤를 보호${u.guarding?' · 방어 중':''}`:CLASSES[u.type].description}</small></div>${s.pendingMove?.id===u.id?`<div><button id="finish-move" ${ui.busy?'disabled':''}>이동 확정</button> <button id="undo-move" aria-label="이동 취소" ${ui.busy?'disabled':''}>↶</button></div>`:''}</div>`;
 }

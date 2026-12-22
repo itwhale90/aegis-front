@@ -98,7 +98,7 @@ export function outcome(s){
  if(!alive(s).some(u=>u.team==='enemy'))return 'victory';
  if(s.turn>MAX_TURN)return 'defeat';return null;
 }
-export function apply(s,cmd,enemy=false,{heightAt}={}){
+export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
  const next=structuredClone(s),u=next.units[cmd.id];
  if(s.outcome||!u||u.hp<=0||(!enemy&&!canControl(s,u))||(enemy&&(s.phase!=='enemy'||u.team!=='enemy')))return {state:s,events:[]};
  const events=[];let message='';
@@ -112,7 +112,13 @@ export function apply(s,cmd,enemy=false,{heightAt}={}){
   events.push({kind:jump?'jump':'move',id:u.id,from:{x:u.x,y:u.y},to:{x:cmd.x,y:cmd.y},path});
   u.spriteSide=pathSpriteSides(u,Object.values(s.units),path).at(-1);
   const last=path.at(-1),previous=path.at(-2);faceToward(u,{x:u.x+last.x-previous.x,y:u.y+last.y-previous.y});u.x=cmd.x;u.y=cmd.y;u.moved=!(u.x===origin.x&&u.y===origin.y);u.guarding=false;if(u.type==='cannon')u.charged=false;
-  if(jump){u.moved=true;u.travel='jump';delete next.pendingMove;}
+  if(jump){
+   u.moved=true;u.travel='jump';
+   if(provisionalJump&&!enemy){
+    const walk=next.pendingMove?.path??[path[0]];
+    next.pendingMove={id:u.id,origin,path:[...walk,path[1]],jump:true};
+   }else delete next.pendingMove;
+  }
   else if(u.moved)next.pendingMove={id:u.id,origin,path:option.path};
   else {Object.assign(u,origin);delete next.pendingMove;}
   message=`${u.name} ${jump?'도약':'이동 위치 변경'}`;
@@ -154,15 +160,23 @@ export function moveBase(s,id){
  const n=structuredClone(s);Object.assign(n.units[id],n.pendingMove.origin,{moved:false});return n;
 }
 export function moveOptions(s,id){
- const u=s.units[id];if(!u||u.acted||u.hp<=0||(u.moved&&s.pendingMove?.id!==id))return [];
+ const u=s.units[id];if(!u||u.acted||u.hp<=0||u.travel==='jump'||(u.moved&&s.pendingMove?.id!==id))return [];
  const base=moveBase(s,id),origin=base.units[id];
  return [{x:origin.x,y:origin.y,d:0,path:[{x:origin.x,y:origin.y}]},...reachable(base,id)];
 }
 export function undoMove(s,id){
  if(s.outcome||s.phase!=='player'||s.pendingMove?.id!==id)return {state:s,events:[]};
  const n=structuredClone(s),p=n.pendingMove,u=n.units[id],from={x:u.x,y:u.y};
- Object.assign(u,p.origin,{moved:false});delete n.pendingMove;n.revision++;
+ Object.assign(u,p.origin,{moved:false});delete u.travel;delete n.pendingMove;n.revision++;
  n.log=[`${u.name} 이동 취소`,...n.log].slice(0,30);
+ if(p.jump){
+  const reverse=p.path.toReversed(),landing=reverse[1];
+  const jump={kind:'jump',id,from,to:landing,path:reverse.slice(0,2)};
+  const walk={kind:'move',id,from:landing,to:{x:u.x,y:u.y},path:reverse.slice(1)};
+  if(walk.path.length<2)return {state:n,events:[jump]};
+  const midway={...s,units:{...s.units,[id]:{...s.units[id],...landing}}};
+  return {state:n,events:[jump,walk],frames:[{before:s,state:midway,events:[jump]},{before:midway,state:n,events:[walk]}]};
+ }
  return {state:n,events:[{kind:'move',id,from,to:{x:u.x,y:u.y},path:p.path.toReversed()}]};
 }
 
@@ -202,8 +216,36 @@ export function travelPlans(s,id,{jumpOnly=false}={}){
  }
  return [...plans.values()];
 }
-export function executeTravel(s,id,steps){
+export function executeTravel(s,id,steps,options){
  let state=s;const events=[],frames=[];
- for(const step of steps){const before=state,r=apply(state,{id,...step},s.units[id]?.team==='enemy');if(r.state===state)return {state:s,events:[],frames:[]};state=r.state;events.push(...r.events);frames.push({before,state,events:r.events});}
+ for(const step of steps){const before=state,r=apply(state,{id,...step},s.units[id]?.team==='enemy',options);if(r.state===state)return {state:s,events:[],frames:[]};state=r.state;events.push(...r.events);frames.push({before,state,events:r.events});}
  return {state,events,frames};
+}
+
+function rewindTrial(s,id){
+ return s.pendingMove?.id===id&&s.pendingMove.jump?undoMove(s,id):{state:s,events:[]};
+}
+
+let travelCache={state:null};
+export function trialOptions(s,id){
+ if(travelCache.state===s&&travelCache.id===id)return travelCache.options;
+ const base=rewindTrial(s,id).state,u=base.units[id];
+ const walk=moveOptions(base,id).map(p=>{
+  const path=movePath(base,id,p),rewind=base===s&&s.pendingMove?.id===id&&!path.length;
+  return {...p,path:path.length?path:p.path,moveType:'move',steps:path.length>1||rewind?[{type:'move',x:p.x,y:p.y,...(rewind?{rewind:true}:{})}]:[]};
+ }).filter(p=>p.steps.length||base!==s&&p.x===u.x&&p.y===u.y);
+ const jump=u?.type==='scout'?travelPlans(base,id,{jumpOnly:true}):[];
+ const options={walk,jump};travelCache={state:s,id,options};return options;
+}
+
+export function executeTrial(s,id,steps){
+ const rewind=steps[0]?.rewind?undoMove(s,id):rewindTrial(s,id);
+ const origin=rewind.state.units[id];
+ const path=steps[0]?.rewind&&steps[0].x===origin.x&&steps[0].y===origin.y?steps.slice(1):steps;
+ const result=executeTravel(rewind.state,id,path,{provisionalJump:true});
+ if(path.length&&!result.events.length)return {state:s,events:[]};
+ if(!rewind.events.length)return result;
+ return {state:result.state,events:[...rewind.events,...result.events],frames:[
+  ...(rewind.frames??[{before:s,state:rewind.state,events:rewind.events}]),...result.frames
+ ]};
 }

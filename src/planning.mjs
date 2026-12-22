@@ -1,5 +1,5 @@
 import {DIRS,terrain,mapOf} from './data.mjs';
-import {directionTo,at,shot,inShotRange,traceBeam,moveOptions,moveBase,travelPlans,executeTravel} from './rules.mjs';
+import {directionTo,at,shot,inShotRange,traceBeam,moveOptions,moveBase,travelPlans,executeTrial,trialOptions} from './rules.mjs';
 import {cachedThreat,announcedBeams} from './threat-rules.mjs';
 
 export function suggestAttack(s,id,targetId){
@@ -59,10 +59,11 @@ export function approachPlan(s,id,targetId,mode='attack'){
  const key=`${s.revision}:${id}:${targetId}:${mode}`;
  if(approachCache.state===s&&approachCache.plans.has(key))return approachCache.plans.get(key);
  if(approachCache.state!==s){approachCache.state=s;approachCache.plans=new Map();}
- const options=travelPlans(s,id),candidates=[];
+ const trial=s.pendingMove?.id===id&&s.pendingMove.jump?trialOptions(s,id):null;
+ const options=trial?[{...current,steps:[]},...trial.walk,...trial.jump]:travelPlans(s,id),candidates=[];
  for(const p of options){
   const needsMove=p.x!==u.x||p.y!==u.y;
-  const projected=needsMove?executeTravel(s,id,p.steps).state:s;
+  const projected=needsMove?executeTrial(s,id,p.steps).state:s;
   if(needsMove&&projected===s)continue;
   const dir=beamDirectionTo(projected,id,targetId);
   const hit=shot(projected,id,targetId)||(dir&&traceBeam(projected,id,dir).hits.find(h=>h.id===targetId));if(!hit)continue;

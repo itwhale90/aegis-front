@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {initial} from '../src/data.mjs';
-import {apply,reachable,shot,traceBeam,startSide,travelPlans,executeTravel} from '../src/rules.mjs';
+import {apply,reachable,shot,traceBeam,startSide,travelPlans,executeTravel,executeTrial,trialOptions,undoMove} from '../src/rules.mjs';
 import {threatAt} from '../src/threats.mjs';
 import {load,SAVE_KEY,valid} from '../src/storage.mjs';
 
@@ -12,6 +12,19 @@ test('이동 후 도약은 현재 위치의 3칸 범위이며 도약·일반 이
  s=apply(s,{id:'a2',type:'jump',x:7,y:6}).state;assert.equal(s.units.a2.acted,false);
  assert.equal(apply(s,{id:'a2',type:'jump',x:9,y:6}).state,s);assert.equal(apply(s,{id:'a2',type:'move',x:7,y:7}).state,s);
  assert.ok(reachable(startSide(s,'ally'),'a2',true).length>0);
+});
+test('실전 임시 도약은 저장 후에도 원래 이동 범위로 재지정하거나 취소할 수 있다',()=>{
+ const start=initial();
+ const result=executeTrial(start,'a2',[{type:'move',x:4,y:6},{type:'jump',x:7,y:6}]);
+ assert.equal(result.state.pendingMove.jump,true);assert.equal(result.state.units.a2.acted,false);
+ const stored=load({getItem:key=>key===SAVE_KEY?JSON.stringify(result.state):null}).state;
+ const option=trialOptions(stored,'a2').walk.find(p=>p.x===3&&p.y===6);
+ const revised=executeTrial(stored,'a2',option.steps);
+ assert.deepEqual(revised.events.map(e=>e.kind),['jump','move','move']);
+ assert.equal(revised.state.units.a2.travel,undefined);
+ assert.deepEqual(undoMove(revised.state,'a2').state.units.a2,start.units.a2);
+ const done=apply(stored,{id:'a2',type:'wait'}).state;
+ assert.equal(done.units.a2.x,7);assert.equal(done.units.a2.acted,true);assert.equal(done.pendingMove,undefined);
 });
 test('적의 이동+도약+근접 위협은 일반 이동 또는 도약만으로 닿지 않는 칸까지 표시한다',()=>{
  const s=initial();for(const u of Object.values(s.units))u.hp=0;
