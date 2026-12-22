@@ -51,7 +51,10 @@ for(const [color,path] of [
  torsoContext.fill(new Path2D(path));
 }
 torsoContext.drawImage(originals.hull,0,0);
-torsoContext.drawImage(socket,0,0);
+const coveredTorso=surface();
+coveredTorso.getContext('2d').drawImage(exposedTorso,0,0);
+// This viewing angle only exposes the foreground joint. The far arm
+// attaches behind the chest, where its socket is occluded by armor.
 torsoContext.save();
 torsoContext.translate(508,0);
 torsoContext.scale(-1,1);
@@ -145,7 +148,9 @@ for(const [state,label] of states){
  canvas.setAttribute('aria-label',label+' 아이기스');
  const ctx=canvas.getContext('2d');
  for(const id of paintOrder){
-  if(!hiddenByState[state].includes(id))ctx.drawImage(sprites[id],0,0);
+  if(!hiddenByState[state].includes(id)){
+   ctx.drawImage(id==='torso'&&state!=='armless'?coveredTorso:sprites[id],0,0);
+  }
  }
  frame.append(canvas);
  article.append(heading,frame);
