@@ -54,7 +54,8 @@ export function renderMinimap(s,ui){
  const x=(s.objective.x+.5)*SCALE,y=(s.objective.y+.5)*SCALE;
  const objective=`<path class="mini-objective" d="M${x},${y-6} L${x+6},${y} L${x},${y+6} L${x-6},${y} Z" fill="#ffd27a30" stroke="#ffd27a" stroke-width="1.5"/>`;
  const units=alive(s).map(u=>{
-  const x=(u.x+.5)*SCALE,y=(u.y+.5)*SCALE;
+  const position=!ui.busy&&s.pendingMove?.id===u.id?s.pendingMove.origin:u;
+  const x=(position.x+.5)*SCALE,y=(position.y+.5)*SCALE;
   const marker=u.team==='ally'?`<circle class="mini-ally" cx="${x}" cy="${y}" r="2.7" fill="${u.acted?'#6b9c91':'#7df0cc'}"/>`:`<path class="mini-enemy" d="M${x},${y-3.5} L${x+3.5},${y+3} L${x-3.5},${y+3} Z" fill="#ff928c"/>`;
   return `<g data-mini-unit="${u.id}" data-team="${u.team}">${u.id===s.selected?`<circle class="mini-selected" cx="${x}" cy="${y}" r="4.6" fill="none" stroke="#f2ffff" stroke-width="1"/>`:''}${marker}</g>`;
  }).join('');

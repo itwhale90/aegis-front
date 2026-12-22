@@ -249,3 +249,13 @@ export function executeTrial(s,id,steps){
   ...(rewind.frames??[{before:s,state:rewind.state,events:rewind.events}]),...result.frames
  ]};
 }
+
+export function replayTrial(s,id){
+ const pending=s.pendingMove;
+ if(pending?.id!==id)return [];
+ const steps=[];
+ const walk=pending.jump?pending.path.at(-2):pending.path.at(-1);
+ if(walk.x!==pending.origin.x||walk.y!==pending.origin.y)steps.push({type:'move',x:walk.x,y:walk.y});
+ if(pending.jump){const landing=pending.path.at(-1);steps.push({type:'jump',x:landing.x,y:landing.y});}
+ return executeTravel(undoMove(s,id).state,id,steps,{provisionalJump:true}).frames;
+}
