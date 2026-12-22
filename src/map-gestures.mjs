@@ -119,3 +119,34 @@ export function installMapOrbit({viewport,enabled,anchorAt,onStart,onOrbit,onEnd
   finish();event.preventDefault();event.stopImmediatePropagation();
  },true);
 }
+
+export function installKeyboardPan({viewport,enabled,onStart}){
+ const directions={KeyW:[0,-1],KeyA:[-1,0],KeyS:[0,1],KeyD:[1,0],KeyQ:[-1,0],KeyE:[1,0]};
+ const pressed=new Set();
+ let frame=0,last=0;
+ function pan(distance){
+  let x=0,y=0;
+  for(const code of pressed){const [dx,dy]=directions[code];x+=dx;y+=dy;}
+  x=Math.sign(x);y=Math.sign(y);
+  const length=Math.hypot(x,y)||1;
+  viewport.scrollLeft+=distance*x/length;viewport.scrollTop+=distance*y/length;
+ }
+ function stop(){pressed.clear();cancelAnimationFrame(frame);frame=0;}
+ function tick(now){
+  if(!enabled()||!pressed.size){stop();return;}
+  pan(Math.min(32,now-last)*.42);last=now;
+  frame=requestAnimationFrame(tick);
+ }
+ window.addEventListener('keydown',event=>{
+  if(!directions[event.code]||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||event.isComposing||
+     event.target.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])')||!enabled())return;
+  event.preventDefault();
+  if(pressed.has(event.code))return;
+  pressed.add(event.code);
+  if(frame)return;
+  onStart();pan(14);last=performance.now();frame=requestAnimationFrame(tick);
+ });
+ window.addEventListener('keyup',event=>{pressed.delete(event.code);if(!pressed.size)stop();});
+ window.addEventListener('blur',stop);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+}

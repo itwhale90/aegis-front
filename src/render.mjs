@@ -63,6 +63,7 @@ export function render(s,ui){
  $('board').dataset.rotation=String(projection.iso?rotation:0);
  $('board').dataset.tilt=String(projection.iso?ui.tilt:90);
  $('orbit-hint').hidden=!projection.iso||s.mapId!=='elevation';
+ const resetAngle=$('reset-board-angle');resetAngle.hidden=$('orbit-hint').hidden;resetAngle.disabled=ui.busy;
  for(const button of document.querySelectorAll('[data-board-turn]')){
   button.hidden=!projection.iso||s.mapId!=='elevation';button.disabled=ui.busy;
  }

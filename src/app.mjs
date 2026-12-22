@@ -9,7 +9,7 @@ import {render} from './render.mjs';
 import {playEffect,LABELS} from './effects.mjs';
 import {preloadPixelFx} from './pixel-fx.mjs';
 import {positionContext} from './context-menu.mjs';
-import {installMapGestures,installMapOrbit} from './map-gestures.mjs';
+import {installMapGestures,installMapOrbit,installKeyboardPan} from './map-gestures.mjs';
 import {installMinimap,updateMinimapView} from './minimap.mjs';
 import {installAudioControls} from './audio-controls.mjs';
 const $=id=>document.getElementById(id);
@@ -249,6 +249,7 @@ document.addEventListener('click',async e=>{
  if(viewButton){changeView(viewButton.dataset.boardView);return;}
  const turnButton=e.target.closest('[data-board-turn]');
  if(turnButton){rotateBoard(Number(turnButton.dataset.boardTurn));return;}
+ if(e.target.closest('#reset-board-angle')){rotateBoard(-ui.rotation,DEFAULT_TILT-ui.tilt);return;}
  if(!$('context-menu').hidden&&!eventPath.some(node=>['board','context-menu'].includes(node.id)))dismissMenu();
  const b=e.target.closest('button');
  if(!b){
@@ -372,6 +373,11 @@ installMapGestures({viewport:$('map-viewport'),canPan:event=>{const p=boardPoint
 installMapOrbit({viewport:$('map-viewport'),enabled:()=>!ui.busy&&ui.view==='angled'&&s.mapId==='elevation',anchorAt:orbitAnchorAt,
  onStart:()=>{orbiting=true;$('map-viewport').classList.add('map-dragging');},onOrbit:rotateBoard,
  onEnd:()=>{orbiting=false;ui.pointerHeld=false;$('map-viewport').classList.remove('map-dragging');persist();}});
+installKeyboardPan({viewport:$('map-viewport'),enabled:()=>!orbiting&&!ui.pointerHeld&&!document.querySelector('dialog[open]'),onStart:()=>{
+ ui.cameraEpoch++;cancelAnimationFrame(hoverFrame);ui.hover=null;
+ if(ui.menu)delete ui.menu.pointer;
+ if(!ui.busy)draw();
+}});
 installMinimap({getState:()=>s,getCellSize:()=>ui.cellSize,getView:()=>ui.view,getRotation:()=>ui.rotation,getTilt:()=>ui.tilt,onStart:()=>{ui.pointerHeld=true;cancelAnimationFrame(hoverFrame);ui.hover=null;draw();},onEnd:()=>{ui.pointerHeld=false;persist();},onNavigate:point=>{
  ui.cameraEpoch++;cancelAnimationFrame(hoverFrame);if(ui.hover!==null){ui.hover=null;draw();}
  const v=$('map-viewport'),center=boardProjection(s,ui.view,ui.rotation,ui.tilt).ground(point.x*80,point.y*80);v.scrollLeft=center.x*ui.cellSize/80;v.scrollTop=center.y*ui.cellSize/80;
