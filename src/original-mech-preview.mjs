@@ -1,5 +1,6 @@
 import {boostSpriteSource} from './sprites.mjs';
 import {mechs,splitMech} from './original-mech-parts.mjs';
+import {aegisSwapViews} from './aegis-swap.mjs';
 
 const requested=new URLSearchParams(location.search).get('mech');
 const selected=Object.hasOwn(mechs,requested)?requested:'aegis';
@@ -31,12 +32,15 @@ for(const [id,mech] of Object.entries(mechs)){
 }
 
 title.textContent=mechs[selected].label;
-note.textContent='PNG는 모두 원본 프레임과 같은 크기입니다. 같은 좌표에 겹치면 원래 자세가 복원됩니다. 분리 상태에는 원본에 보이는 면만 표시합니다.';
+note.textContent=selected==='aegis'
+ ?'방패 뒤 팔과 어깨 소켓을 보완했습니다. 아래 PNG는 원본에서 분리한 레이어입니다.'
+ :'PNG를 같은 좌표에 겹치면 원래 자세가 복원됩니다. 분리 상태에는 원본에 보이는 면을 표시합니다.';
 atlas.src=boostSpriteSource(mechs[selected].type).url;
 try{
  await atlas.decode();
+ const split=Object.fromEntries(Object.entries(mechs).map(([id,mech])=>[id,splitMech(atlas,mech)]));
  for(const [id,mech] of Object.entries(mechs)){
-  const {source,parts,assemble}=splitMech(atlas,mech);
+  const {source,parts,assemble}=split[id];
   const article=add(comparison,'article');
   add(article,'h2',mech.label);
   const pair=add(article,'div','','comparison-pair');
@@ -48,12 +52,16 @@ try{
   }
   if(id!==selected) continue;
 
+  if(id==='aegis') variants.classList.add('swap-views');
   const gear=parts.find(({id})=>id==='gear');
-  const views=[['전체 조립',[]],gear?[`${gear.label} 분리`,['gear']]:['뒤팔 분리',['far']],['양팔 분리',['near','far','gear']]];
-  for(const [label,hidden] of views){
+  const views=id==='aegis'?await aegisSwapViews(split.aegis,split.warden):[
+   ['전체 조립',assemble()],gear?[`${gear.label} 분리`,assemble(['gear'])]:['뒤팔 분리',assemble(['far'])],
+   ['양팔 분리',assemble(['near','far','gear'])]
+  ];
+  for(const [label,canvas] of views){
    const card=add(variants,'article');
    add(card,'h2',label);
-   show(assemble(hidden),card,`${mech.label} ${label}`);
+   show(canvas,card,`${mech.label} ${label}`);
   }
   for(const part of [...parts].reverse()){
    const card=add(partsList,'article','','part');

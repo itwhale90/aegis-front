@@ -9,6 +9,8 @@
  nav a,.part a{color:var(--mint)}
  .variants,.parts{display:grid;gap:10px;margin:12px 0 20px}
  .variants{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .variants.swap-views{grid-template-columns:repeat(4,minmax(0,1fr))}
+ @media(max-width:640px){.variants.swap-views{grid-template-columns:repeat(2,minmax(0,1fr))}}
  .parts{grid-template-columns:repeat(5,minmax(0,1fr))}
  @media(min-width:641px){.parts.four{grid-template-columns:repeat(4,minmax(0,1fr))}}
  #mechs{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
