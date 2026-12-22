@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>아이기스 · 공용 뼈대 시안</title>
+<link rel="stylesheet" href="style.css">
+<style>
+ main{max-width:1200px}a{color:var(--mint)}
+ .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+ button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+ .rigs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+ article{background:#142530;border:1px solid #365160;border-radius:8px;overflow:hidden}
+ h2{font-size:14px;margin:0;padding:10px}
+ canvas{display:block;width:100%;height:auto}
+ .legend{color:#b7c7d2;font-size:12px}.legend b{margin-right:12px}
+ @media(max-width:640px){.rigs{grid-template-columns:1fr}}
+</style>
+<main>
+ <a href="aegis-new.html">아이기스 부품 원화</a>
+ <h1>아이기스 공용 뼈대</h1>
+ <div class="controls" role="group" aria-label="자세">
+  <button data-pose="idle" aria-pressed="true">대기</button>
+  <button data-pose="aim" aria-pressed="false">조준</button>
+  <button data-pose="recoil" aria-pressed="false">반동</button>
+  <button id="replay">연속 재생</button>
+  <button id="joints" aria-pressed="true">장착점 표시</button>
+ </div>
+ <p class="legend" id="mount-legend"><b style="color:#ffd587">● 어깨</b><b style="color:#82ffdb">● 손 그립</b><b style="color:#ff9b9b">● 총구</b></p>
+ <div class="rigs" id="rigs"></div>
+ <p><a href="assets/aegis-rig/rig.json" download>뼈대·장착점 JSON</a> · <a href="assets/aegis-rig/shoot-arm.png" download>사격 팔 PNG</a> · <a href="assets/aegis-rig/compact.png" download>소총 PNG</a> · <a href="assets/aegis-rig/long.png" download>장거리 소총 PNG</a></p>
+</main>
+<script type="module" src="src/aegis-rig-preview.mjs"></script>
+</html>
