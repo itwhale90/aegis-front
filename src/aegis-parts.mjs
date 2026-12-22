@@ -1,113 +1,112 @@
-// Each artwork uses the same 192 × 192 assembly coordinates.
-const ink='#17232d', shadow='#414858', steel='#796f7a', plate='#b4a3a5', light='#e0cbb5', glow='#73dfd0', copper='#d7955e';
-const art={
- torso:{label:'몸통 · 머리와 연결부',shapes:[
-  [ink,'61,57 78,41 111,38 134,55 143,78 135,109 110,125 77,115 61,93'],
-  [shadow,'66,61 79,48 112,43 130,58 137,79 128,106 107,119 82,110 68,90'],
-  [light,'67,62 81,48 111,45 130,58 110,72 84,73'],
-  [plate,'68,65 84,73 110,72 130,58 136,77 120,94 86,97 70,86'],
-  [steel,'86,97 120,94 131,84 126,106 107,117 85,108'],
-  [ink,'87,77 114,74 123,80 112,89 92,90'],
-  [glow,'91,78 113,76 118,80 110,86 94,87'],
-  [ink,'82,29 93,19 115,22 126,33 125,49 110,59 88,52 81,43'],
-  [light,'85,30 94,23 113,25 122,34 106,38 86,35'],
-  [steel,'85,36 106,39 122,35 121,47 110,55 89,49'],
-  [glow,'105,42 121,39 119,46 107,50'],
-  [ink,'122,57 135,55 147,66 145,82 131,90 119,81'],
-  [copper,'124,62 134,59 143,68 141,79 132,85 123,79'],
-  [shadow,'127,67 134,64 139,69 138,77 132,81 127,77'],
-  [glow,'132,68 136,70 135,76 131,77']
- ]},
- arms:{label:'팔 · 후방 팔과 방패 쪽 팔',shapes:[]},
- far:{shapes:[
-  [ink,'61,51 76,54 81,69 72,86 62,95 61,114 47,123 35,114 38,95 44,83 43,64'],
-  [light,'46,65 60,55 73,57 77,68 63,77 47,75'],
-  [steel,'47,75 64,78 77,68 70,83 56,90 45,84'],
-  [copper,'48,87 59,91 54,100 43,97'],
-  [plate,'42,99 55,102 59,110 51,119 39,112']
- ]},
- near:{shapes:[
-  [ink,'126,51 144,49 157,58 162,74 153,89 151,103 163,118 157,138 143,145 130,136 129,119 134,103 124,88 119,71'],
-  [light,'123,64 132,55 144,53 155,61 159,72 145,79 125,75'],
-  [plate,'125,75 145,79 159,72 151,86 136,91 124,84'],
-  [shadow,'135,91 150,87 147,103 153,111 140,116 133,106'],
-  [copper,'138,94 146,91 145,103 138,105'],
-  [light,'139,115 152,111 160,119 155,130 137,132 133,124'],
-  [steel,'137,132 155,130 152,138 143,141 133,135'],
-  [glow,'141,116 150,113 151,117 142,120']
- ]},
- legs:{label:'다리 · 하체와 발',shapes:[
-  [ink,'77,103 109,102 126,113 130,131 120,146 116,166 128,178 123,184 101,184 92,172 94,152 101,138 90,132 79,143 77,164 67,176 46,177 42,169 54,156 56,132 64,115'],
-  [shadow,'78,107 105,108 122,116 125,129 115,145 112,167 123,178 104,180 97,171 101,152 110,132 89,127 73,141 72,161 64,172 48,173 48,169 59,157 60,134 69,117'],
-  [light,'64,127 76,115 89,118 92,129 75,141 61,140'],
-  [plate,'62,143 75,144 71,158 64,167 53,168 60,157'],
-  [light,'106,115 120,118 124,128 117,140 102,138 101,130'],
-  [plate,'102,145 117,143 111,164 118,173 105,177 99,169'],
-  [copper,'63,139 74,140 73,146 62,148'],
-  [glow,'105,141 115,139 113,145 104,147']
- ]},
- weapon:{label:'무기 · 공방 겸용 방패',shapes:[
-  [ink,'145,75 161,67 176,74 184,97 186,130 183,154 168,172 151,168 143,155 138,119 138,94'],
-  [light,'143,93 148,80 161,71 174,78 177,87 159,92 143,108'],
-  [steel,'143,108 159,92 177,87 182,105 182,132 179,151 166,167 153,163 147,153'],
-  [shadow,'159,98 177,90 179,114 179,141 167,157 157,153 152,126'],
-  [plate,'148,139 153,152 166,160 179,148 177,155 165,167 153,162 147,153'],
-  [glow,'162,101 168,99 170,132 166,137 163,127'],
-  [copper,'146,113 150,111 153,132 149,134']
- ]}
-};
-function image(shapes){
+import {loadAegisSource} from './aegis-source.mjs';
+import {paintAegisSocket} from './shield-damage-preview.mjs';
+
+const {crop,layers}=await loadAegisSource();
+function surface(width=crop.width,height=crop.height){
  const canvas=document.createElement('canvas');
- canvas.width=canvas.height=192;
- const ctx=canvas.getContext('2d');
- for(const [color,points] of shapes){
-  ctx.fillStyle=color;
-  ctx.fill(new Path2D('M'+points.replaceAll(' ','L')+'Z'));
- }
+ canvas.width=width;
+ canvas.height=height;
  return canvas;
 }
-const sprites=Object.fromEntries(['torso','far','near','legs','weapon'].map(id=>[id,image(art[id].shapes)]));
-function thumbnail(ids){
- const canvas=image([]);
- const ctx=canvas.getContext('2d');
- ids.forEach(id=>ctx.drawImage(sprites[id],0,0));
- const pixels=ctx.getImageData(0,0,192,192).data;
- let left=192,right=0,top=192,bottom=0;
- for(let y=0;y<192;y++)for(let x=0;x<192;x++){
-  if(!pixels[(y*192+x)*4+3])continue;
+const originals=Object.fromEntries(Object.entries(layers).map(([id,pixels])=>{
+ const canvas=surface();
+ canvas.getContext('2d').putImageData(pixels,0,0);
+ return [id,canvas];
+}));
+
+const socket=surface();
+paintAegisSocket(socket.getContext('2d'));
+const exposedTorso=surface();
+const torsoContext=exposedTorso.getContext('2d');
+torsoContext.drawImage(originals.hull,0,0);
+torsoContext.drawImage(socket,0,0);
+
+// Reuse the painted armor from the opposite arm to reconstruct the hidden
+// side. Mirror the local art and shorten its reach to fit the near shoulder.
+const nearArm=surface();
+const nearContext=nearArm.getContext('2d');
+nearContext.translate(472,37);
+nearContext.scale(-.78,.94);
+nearContext.drawImage(originals.shoulder,0,0);
+
+const anchors={
+ torso:{part:'root',body:[260,236],rearShoulder:[139,129],shieldShoulder:[354,151],hips:[258,247]},
+ rearArm:{part:'rearShoulder',joint:[139,129]},
+ nearArm:{part:'shieldShoulder',joint:[354,151],hand:[418,312]},
+ legs:{part:'hips',joint:[258,247]},
+ shield:{part:'hand',joint:[418,312]}
+};
+const parts=[
+ ['torso','몸통 · 어깨 소켓',exposedTorso],
+ ['rearArm','반대편 팔 · 원본',originals.shoulder],
+ ['nearArm','방패 쪽 팔 · 원본 기반 보완',nearArm],
+ ['legs','다리 · 원본',originals.legs],
+ ['shield','방패 · 원본',originals.shield]
+];
+const metadata={unit:'Aegis',facing:'east',sourceSize:[crop.width,crop.height],parts:{}};
+function trim(canvas){
+ const {width,height}=canvas;
+ const data=canvas.getContext('2d').getImageData(0,0,width,height).data;
+ let left=width,right=0,top=height,bottom=0;
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  if(!data[(y*width+x)*4+3])continue;
   left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
  }
- const width=right-left+1,height=bottom-top+1;
- const preview=image([]);
- preview.getContext('2d').drawImage(canvas,left,top,width,height,Math.round((192-width)/2),Math.round((192-height)/2),width,height);
- return preview.toDataURL();
+ const result=surface(right-left+1,bottom-top+1);
+ result.getContext('2d').drawImage(canvas,left,top,result.width,result.height,0,0,result.width,result.height);
+ return {canvas:result,offset:[left,top]};
 }
-for(const [id,ids] of [['torso',['torso']],['arms',['far','near']],['legs',['legs']],['weapon',['weapon']]]){
+const partGrid=document.getElementById('parts');
+for(const [id,label,canvas] of parts){
+ const trimmed=trim(canvas);
  const article=document.createElement('article');
  article.className='card';
  const heading=document.createElement('h3');
- heading.textContent=art[id].label;
+ heading.textContent=label;
  const frame=document.createElement('div');
  frame.className='art';
  const img=new Image();
- img.alt=art[id].label;
- img.src=thumbnail(ids);
+ img.alt=label;
+ img.src=trimmed.canvas.toDataURL();
+ const link=document.createElement('a');
+ link.className='asset-link';
+ link.href=img.src;
+ link.download=id+'.png';
+ link.textContent='PNG 저장';
  frame.append(img);
- article.append(heading,frame);
- document.getElementById('parts').append(article);
+ article.append(heading,frame,link);
+ partGrid.append(article);
+ const {part,...points}=anchors[id];
+ metadata.parts[id]={mount:part,offset:trimmed.offset,size:[trimmed.canvas.width,trimmed.canvas.height],
+  anchors:Object.fromEntries(Object.entries(points).map(([name,[x,y]])=>[name,[x-trimmed.offset[0],y-trimmed.offset[1]]]))};
 }
-const canvas=document.querySelector('#assembly canvas');
-const ctx=canvas.getContext('2d');
-function assemble(state){
- ctx.clearRect(0,0,192,192);
- ctx.fillStyle='#0b151e';
- ctx.beginPath();ctx.ellipse(108,181,60,7,0,0,Math.PI*2);ctx.fill();
- for(const id of ['far','legs','torso',...(state==='arm'?[]:['near']),...(state==='intact'?['weapon']:[])]){
-  ctx.drawImage(sprites[id],-13,0);
+const anchorLink=document.getElementById('anchor-download');
+anchorLink.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(metadata,null,2));
+
+const states=[
+ ['intact','전체 조립'],
+ ['shield','방패 분리'],
+ ['arm','팔 분리']
+];
+const gallery=document.getElementById('assemblies');
+for(const [state,label] of states){
+ const article=document.createElement('article');
+ article.className='card';
+ const heading=document.createElement('h2');
+ heading.textContent=label;
+ const frame=document.createElement('div');
+ frame.className='art';
+ const canvas=surface();
+ canvas.dataset.state=state;
+ canvas.setAttribute('role','img');
+ canvas.setAttribute('aria-label',label+' 아이기스');
+ const ctx=canvas.getContext('2d');
+ for(const layer of [originals.legs,state==='intact'?originals.hull:exposedTorso,originals.shoulder]){
+  ctx.drawImage(layer,0,0);
  }
+ if(state==='intact')ctx.drawImage(originals.shield,0,0);
+ if(state==='shield')ctx.drawImage(nearArm,0,0);
+ frame.append(canvas);
+ article.append(heading,frame);
+ gallery.append(article);
 }
-document.querySelectorAll('[data-state]').forEach(button=>button.addEventListener('click',()=>{
- document.querySelectorAll('[data-state]').forEach(option=>option.setAttribute('aria-pressed',String(option===button)));
- assemble(button.dataset.state);
-}));
-assemble('intact');

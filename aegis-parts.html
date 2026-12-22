@@ -4,30 +4,26 @@
 <title>아이기스 · 부품 원화와 조립</title>
 <link rel="stylesheet" href="style.css">
 <style>
- main{max-width:1020px}.workbench{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+ main{max-width:1020px}.workbench{display:grid;gap:18px;margin-top:16px}
  .card{background:#14232e;border:1px solid #365061;border-radius:8px;overflow:hidden}
  h2,h3{font-size:14px;margin:0;padding:9px 12px}
- .sheet{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .sheet{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+ .assemblies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
  .art{display:grid;place-items:center;min-height:126px;background:radial-gradient(#273946,#15242f)}
- .art img{display:block;width:100%;max-width:172px;height:auto;image-rendering:pixelated}
- #assembly .art{min-height:310px}#assembly canvas{width:min(100%,310px);height:auto;image-rendering:pixelated}
- .controls{display:flex;gap:6px;flex-wrap:wrap;padding:10px}button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+ .art img{display:block;max-width:90%;max-height:135px;width:auto;height:auto;image-rendering:pixelated}
+ .assemblies .art{min-height:0;padding:10px}.assemblies canvas{width:100%;max-width:255px;height:auto;image-rendering:pixelated}
+ .asset-link{display:block;padding:7px 12px;color:var(--mint);font-size:12px}
  .back{color:var(--mint)}.note{color:#a9beca}
- @media(max-width:680px){.workbench{grid-template-columns:1fr}#assembly .art{min-height:220px}#assembly canvas{max-width:240px}}
+ @media(max-width:680px){.sheet{grid-template-columns:repeat(2,minmax(0,1fr))}.assemblies{gap:5px}.assemblies h2{padding:7px;font-size:11px}.assemblies .art{padding:4px}}
 </style>
 <main>
  <a class="back" href="shield-preview.html">아이기스 동작 비교</a>
  <h1>아이기스 부품 원화와 조립</h1>
- <p class="note">팔은 양쪽을 따로 그렸습니다. 방패를 빼면 아래쪽 팔 전체가 드러납니다.</p>
+ <p class="note">기존 아이기스 원본에서 부품을 분리했습니다. 방패 뒤의 팔은 반대쪽 원본 팔을 바탕으로 보완했습니다.</p>
  <div class="workbench">
-  <section class="card" id="assembly"><h2>조립 결과</h2><div class="art"><canvas width="192" height="192" role="img" aria-label="조립한 아이기스"></canvas></div>
-   <div class="controls" role="group" aria-label="조립 상태">
-    <button data-state="intact" aria-pressed="true">전체 조립</button>
-    <button data-state="shield" aria-pressed="false">방패 분리</button>
-    <button data-state="arm" aria-pressed="false">팔 분리</button>
-   </div>
-  </section>
+  <section id="assemblies" class="assemblies" aria-label="세 조립 상태 비교"></section>
   <section><h2>개별 부품 이미지</h2><div class="sheet" id="parts"></div></section>
+  <p class="note">팔 교체는 팔의 관절점을 몸통의 어깨점에 맞춥니다. 방패는 팔의 손 장착점에 붙습니다. <a id="anchor-download" class="back" download="aegis-mounts.json">장착점 좌표 저장</a></p>
  </div>
 </main>
 <script type="module" src="src/aegis-parts.mjs"></script>

@@ -35,6 +35,9 @@ function paintAttachment(context, art){
   context.fill(new Path2D('M'+points.replaceAll(' ','L')+'Z'));
  }
 }
+export function paintAegisSocket(context){
+ paintAttachment(context,socketArt);
+}
 export function installDamagePreview(layers, paintFire){
  const cards=[...document.querySelectorAll('[data-damage]')].map(stage=>{
   const source=document.createElement('canvas');
