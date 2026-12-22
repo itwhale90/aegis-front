@@ -1,5 +1,5 @@
 import {CLASSES} from './data.mjs';
-import {icon} from './sprites.mjs';
+import {icon, spriteGroundOffset} from './sprites.mjs';
 
 const entries = Object.entries(CLASSES).map(([type, mech]) => ({
  type,
@@ -29,8 +29,10 @@ function addCards(container, mechs) {
   card.innerHTML = `
    <header><small>${mech.label}</small><h3>${mech.name}</h3></header>
    <div class="codex-stage">
-    <div class="codex-actor" aria-hidden="true"></div>
-    <div class="codex-fx" aria-hidden="true"></div>
+    <div class="codex-flight" aria-hidden="true">
+     <div class="codex-actor"></div>
+     <div class="codex-fx"></div>
+    </div>
    </div>
    <footer>
     <div class="codex-actions" role="group" aria-label="${mech.name} 동작">
@@ -43,17 +45,22 @@ function addCards(container, mechs) {
   const status = card.querySelector('.codex-status');
   const buttons = Array.from(card.querySelectorAll('button'));
 
+  const unit = {type: mech.type, team: 'ally', x: 0, y: 0};
+  function draw(pose) {
+   if (mech.image) {
+    if (!actor.firstElementChild) actor.innerHTML = `<img src="assets/cavalry/${mech.image}" alt="">`;
+    return;
+   }
+   const lift = spriteGroundOffset(mech.type) + 16;
+   actor.innerHTML = `<svg viewBox="-46 -51 92 98"><g transform="translate(0 ${lift})">${icon(unit, [unit], null, 'E', pose)}</g></svg>`;
+  }
+
   function render(pose) {
    actor.getAnimations().forEach(animation => animation.cancel());
    effect.getAnimations().forEach(animation => animation.cancel());
    actor.style.filter = '';
    delete effect.dataset.effect;
-   if (mech.image) {
-    if (!actor.firstElementChild) actor.innerHTML = `<img src="assets/cavalry/${mech.image}" alt="">`;
-   } else {
-    const unit = {type: mech.type, team: 'ally', x: 0, y: 0};
-    actor.innerHTML = `<svg viewBox="-43 -46 86 79"><g>${icon(unit, [unit], null, 'E', pose === 'attack' ? 'attack' : 'idle')}</g></svg>`;
-   }
+   draw(pose === 'attack' ? 'attack' : 'boost');
    buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.pose === pose)));
    status.textContent = pose === 'attack' ? mech.attack : poses[pose];
    if (pose === 'idle') return;
@@ -63,11 +70,17 @@ function addCards(container, mechs) {
     if (pose === 'hit') actor.style.filter = 'brightness(1.35)';
     return;
    }
-   actor.animate(motion[action], {duration: 360, easing: 'ease-out'});
+   const movement = actor.animate(motion[action], {duration: 420, easing: 'ease-out'});
    const flashes = action === 'shot'
     ? [1, 0, 1, 0, 1, 0].map(opacity => ({opacity}))
     : [{opacity: 0}, {opacity: 1, offset: .23}, {opacity: 0}];
    effect.animate(flashes, {duration: 360, fill: 'forwards'});
+   movement.onfinish = () => {
+    delete effect.dataset.effect;
+    draw('boost');
+    buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.pose === 'idle')));
+    status.textContent = poses.idle;
+   };
   }
   buttons.forEach(button => button.addEventListener('click', () => render(button.dataset.pose)));
   render('idle');

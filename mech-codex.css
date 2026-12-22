@@ -11,9 +11,13 @@
 .codex-card h3{font-size:16px;margin:3px 0 0}
 .codex-card header,.codex-card footer{padding:10px}
 .codex-stage{position:relative;display:grid;place-items:center;aspect-ratio:4/3;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 65%,#344d59,#192b38 74%)}
-.codex-stage::before{content:"";position:absolute;width:50%;height:8%;bottom:13%;border-radius:50%;background:#080e16a6}
-.codex-actor{width:86%;height:89%;position:relative;display:grid;place-items:center}
+.codex-stage::before{content:"";position:absolute;width:47%;height:7%;bottom:11%;border-radius:50%;background:#080e16a6}
+.codex-flight{position:absolute;inset:0;animation:codex-hover 2.4s ease-in-out infinite}
+.codex-actor{position:absolute;inset:0;display:grid;place-items:center}
 .codex-actor svg,.codex-actor img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;image-rendering:pixelated}
+.codex-actor img{position:absolute;width:79%;height:72%;bottom:21%}
+@keyframes codex-hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){.codex-flight{animation:none}}
 .codex-fx{position:absolute;pointer-events:none}
 .codex-fx[data-effect="beam"]{left:72%;top:45%;width:30%;height:5px;background:#e0b5ff;box-shadow:0 0 8px 2px #a36af0}
 .codex-fx[data-effect="shot"]{left:71%;top:45%;width:20%;height:3px;background:#ffd283}
