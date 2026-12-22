@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>아이기스 · 방패기 동작 비교</title>
+<link rel="stylesheet" href="style.css">
+<style>
+ main{max-width:980px}.comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+ article{border:1px solid #385363;border-radius:8px;overflow:hidden;background:#10202b}
+ h2{font-size:15px;margin:0;padding:12px;border-bottom:1px solid #385363}
+ .sample{position:relative;height:246px;overflow:hidden;background:linear-gradient(#142632 72%,#223743 72%,#182a35)}
+ .zoom{position:absolute;left:50%;top:72%;width:0;height:0}
+ .body,.shadow,.cue{position:absolute;left:0;top:0}.body{width:0;height:0}
+ .shadow{width:44px;height:8px;margin:-5px 0 0 -22px;background:#08121b99;border-radius:50%}
+ .part{position:absolute;width:64px;height:64px;left:-32px;top:-56px;image-rendering:pixelated}
+ .cue{width:12px;height:4px;margin:-26px 0 0 28px;background:#ffd497;opacity:0}
+ .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+ button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
+ .sub{color:#9eb5c5;margin:10px 0}.back{color:var(--mint)}
+ @media(max-width:560px){.comparison{gap:6px}.sample{height:180px}h2{padding:8px;font-size:13px}.controls button{padding:6px 9px}}
+</style>
+<main>
+ <a class="back" href="walk-preview.html">이동과 공격 시안으로</a>
+ <h1>아이기스 동작 비교</h1>
+ <p class="sub">두 화면을 동시에 재생합니다. 부품 분리 쪽은 새로 그린 시험용 장갑입니다.</p>
+ <div class="controls" role="group" aria-label="동작">
+  <button data-action="idle" aria-pressed="true">대기</button>
+  <button data-action="bash" aria-pressed="false">방패 밀치기</button>
+  <button data-action="hit" aria-pressed="false">피격</button>
+  <button id="replay">다시 재생</button>
+ </div>
+ <div class="controls" role="group" aria-label="공통 배율">
+  <button data-scale=".5" aria-pressed="false">50%</button>
+  <button data-scale="1" aria-pressed="true">100%</button>
+  <button data-scale="2" aria-pressed="false">200%</button>
+  <button id="pose" aria-pressed="false">핵심 자세 고정</button>
+ </div>
+ <section class="comparison">
+  <article><h2>현재 · 통 스프라이트</h2><div class="sample" id="original"></div></article>
+  <article><h2>시안 · 부품 분리</h2><div class="sample" id="rig"></div></article>
+ </section>
+</main>
+<script type="module" src="src/shield-preview.mjs"></script>
+</html>
