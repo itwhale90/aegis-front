@@ -62,12 +62,10 @@ export function render(s,ui){
  for(const button of document.querySelectorAll('[data-board-view]')){button.setAttribute('aria-pressed',String(button.dataset.boardView===ui.view));button.disabled=ui.busy;}
  $('board').dataset.rotation=String(projection.iso?rotation:0);
  $('board').dataset.tilt=String(projection.iso?ui.tilt:90);
- $('orbit-hint').hidden=!projection.iso||s.mapId!=='elevation';
- const resetAngle=$('reset-board-angle');resetAngle.hidden=$('orbit-hint').hidden;resetAngle.disabled=ui.busy;
+ const resetAngle=$('reset-board-angle');resetAngle.hidden=!projection.iso||s.mapId!=='elevation';resetAngle.disabled=ui.busy;
  for(const button of document.querySelectorAll('[data-board-turn]')){
   button.hidden=!projection.iso||s.mapId!=='elevation';button.disabled=ui.busy;
  }
- $('map-size').textContent=`${W}×${H}`;
  const focusCell=document.activeElement?.closest?.('[data-x]');
  const focusPosition=focusCell?{x:focusCell.dataset.x,y:focusCell.dataset.y}:null;
  document.body.classList.remove('side');
@@ -265,26 +263,26 @@ export function render(s,ui){
   }
  }
  board.dataset.rangeOwner=range.owner||'';board.dataset.rangeWeapon=range.mode||'';
- const riskStatus=$('risk-status');riskStatus.hidden=!risk;
- riskStatus.textContent=risk?`${risk.kind==='approach'?'접근 칸':risk.kind==='current'?'현재 칸':risk.kind==='jump'?'착지 칸':'이동 칸'} · △ 이동·사격 가능 ${risk.possibleCount} · ◆ 고정 빔 ${risk.beamCount}${risk.blockedCount?` · 차단 ${risk.blockedCount}`:''}`:'';
+ const riskStatus=$('risk-status');riskStatus.hidden=!risk||!(risk.possibleCount||risk.beamCount||risk.blockedCount);
+ riskStatus.textContent=risk?[risk.possibleCount?`공격 가능 적 ${risk.possibleCount}기`:null,risk.beamCount?`고정 빔 ${risk.beamCount}기`:null,risk.blockedCount?`차단 ${risk.blockedCount}`:null].filter(Boolean).join(' · '):'';
  board.style.setProperty('--label-scale',Math.max(1,projection.width/board.getBoundingClientRect().width));board.dataset.overview=String(size<34);
  if(focusPosition)board.querySelector(`[data-x="${focusPosition.x}"][data-y="${focusPosition.y}"]`)?.focus({preventScroll:true});
- $('turn').innerHTML=`TURN ${String(s.turn).padStart(2,'0')} / ${MAX_TURN}<small>${s.outcome?'작전 종료':ui.busy?'행동 연출 중':'아군 행동 단계'}</small>`;
- $('status').textContent=ui.busy?'진행 중':s.outcome?'종료':range.owner&&range.owner!==s.selected?`${CLASSES[s.units[range.owner].type].name} 사거리`:({move:'',attack:CLASSES[u?.type]?.attackName||'사격',jump:'도약',beam:'빔 조준',shield:'방어',wait:'대기'})[ui.weaponHover||s.mode]||'';
+ $('turn').innerHTML=`${s.turn} / ${MAX_TURN}턴${s.outcome?'<small>작전 종료</small>':ui.busy?'<small>진행 중</small>':''}`;
  $('end-turn').disabled=ui.busy||!!s.outcome;
  const focused=document.activeElement?.id;
  $('command').innerHTML=command(s,ui,u,p);
+ $('command').hidden=!s.pendingMove||s.pendingMove.id!==u?.id||ui.busy;
  if(focused&&['execute','cancel'].includes(focused))$(focused)?.focus({preventScroll:true});
  $('squad').innerHTML=Object.values(s.units).filter(v=>v.team==='ally').map(v=>`<button data-select="${v.id}" class="${v.id===s.selected?'selected':''}" ${v.hp<=0?'disabled':''}><b style="color:${CLASSES[v.type].color}">${CLASSES[v.type].name} ${v.acted?'✓':''}</b><small>${esc(v.name.split(' / ')[0])} · ${v.hp>0?healthLabel(v):'전투 불능'}</small><svg class="squad-health" viewBox="-28 -13 56 18" aria-hidden="true">${healthMeter(v)}</svg></button>`).join('');
  $('latest').textContent=s.log[0];$('log').innerHTML=s.log.map(l=>`<li>${esc(l)}</li>`).join('');
  $('result').hidden=!s.outcome||ui.busy;
- if(s.outcome)$('result').innerHTML=`<span class="eyebrow">OPERATION REPORT</span><h2>${s.outcome==='victory'?'MISSION CLEAR':'MISSION FAILED'}</h2><p>${s.outcome==='victory'?'중계 기지 확보. 통신망이 연결되었습니다.':'다른 사선으로 접근해보세요.'}</p><p>${s.turn}턴 · 생존 ${alive(s).filter(v=>v.team==='ally').length}/4기</p><button data-new class="primary">다른 전술로 재도전</button>`;
+ if(s.outcome)$('result').innerHTML=`<h2>${s.outcome==='victory'?'작전 성공':'작전 실패'}</h2><p>${s.turn}턴 · 생존 ${alive(s).filter(v=>v.team==='ally').length}/4기</p><button data-new class="primary">재도전</button>`;
  $('command').classList.add('compact-command');
  renderContext(s,ui);
  renderMinimap(s,ui);
 }
 
 function command(s,ui,u){
- if(!u)return '';
- return `<div class="selection-strip"><div><b>${CLASSES[u.type].name}</b> <span>${healthLabel(u)}${u.acted?' · ✓':''}</span><small>${u.type==='cannon'?`빔 ${beamDamage(u)} · 한 턴 제자리 유지 후 ${CLASSES.cannon.damage}`:u.type==='shield'?`빔을 받아 뒤를 보호${u.guarding?' · 방어 중':''}`:CLASSES[u.type].description}</small></div>${s.pendingMove?.id===u.id?`<div><button id="finish-move" ${ui.busy?'disabled':''}>이동 확정</button> <button id="undo-move" aria-label="이동 취소" ${ui.busy?'disabled':''}>↶</button></div>`:''}</div>`;
+ if(!u||s.pendingMove?.id!==u.id)return '';
+ return `<div class="selection-strip"><div><b>${CLASSES[u.type].name}</b> <span>이동 예정</span></div><div><button id="finish-move" ${ui.busy?'disabled':''}>이동 확정</button><button id="undo-move" ${ui.busy?'disabled':''}>취소</button></div></div>`;
 }

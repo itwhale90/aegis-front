@@ -1,4 +1,4 @@
-import {wideInitial as initial,flankDrill,elevationInitial,DIRS,mapOf} from './data.mjs';
+import {wideInitial,flankDrill,elevationInitial,DIRS,mapOf} from './data.mjs';
 import {boardProjection,normalizeRotation,clampTilt,DEFAULT_TILT} from './board-projection.mjs';
 import {at,alive,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTrial,trialOptions,replayTrial} from './rules.mjs';
 import {approachPlan,aimDirection,cancelLevel,beamDirectionTo} from './planning.mjs';
@@ -27,7 +27,7 @@ const validPoint=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x
 const ui={dir:DIRS[d?.dir]?d.dir:s.units[s.selected]?.facing||'E',target:validPoint(d?.target)?d.target:null,aimLocked:!!d?.aimLocked,
  hover:null,busy:false,inspect:null,focus:{x:s.units[s.selected]?.x??2,y:s.units[s.selected]?.y??4},message:'',hiddenUnit:null,displayState:null,attackFacing:null,hitHealth:{},
  menu:validPoint(d?.menu?.cell)&&['enemy','self','action'].includes(d.menu.kind)?d.menu:null,
- weaponHover:null,allEnemyRanges:d?.allEnemyRanges===true,selectionEpoch:0,cameraEpoch:0,replayEpoch:0,replaySelection:null,lastActionAt:-Infinity,view:d?.camera?.view==='angled'?'angled':'flat',rotation:s.mapId==='elevation'?normalizeRotation(d?.camera?.rotation):0,
+ weaponHover:null,allEnemyRanges:d?.allEnemyRanges===true,selectionEpoch:0,cameraEpoch:0,replayEpoch:0,replaySelection:null,lastActionAt:-Infinity,view:d?.camera?.view??(s.mapId==='elevation'?'angled':'flat'),rotation:s.mapId==='elevation'?normalizeRotation(d?.camera?.rotation):0,
  cellSize,tilt:s.mapId==='elevation'?clampTilt(d?.camera?.tilt):DEFAULT_TILT};
 if(!ui.menu&&ui.target&&s.mode==='attack')ui.menu={kind:'enemy',cell:ui.target,stage:'choices'};
 if(!ui.menu&&s.units[s.selected]&&s.mode!=='move')ui.menu={kind:'action',cell:ui.target||s.units[s.selected],stage:'aim'};
@@ -205,16 +205,19 @@ function askEndTurn(){
  if(remaining||s.pendingMove){$('turn-warning').textContent=`아직 행동 가능한 기체 ${remaining}기${s.pendingMove?' · 확정하지 않은 이동은 취소됩니다.':''}`;$('turn-dialog').showModal();}
  else endTurn();
 }
-function reset(factory=initial){
+function centerRelay(){
+ const v=$('map-viewport'),projection=boardProjection(s,ui.view,ui.rotation,ui.tilt),scale=ui.cellSize/80;
+ const p=projection.point(s.units[s.selected]??s.objective);
+ v.scrollLeft=scale*(projection.width*scale<=v.clientWidth?projection.width/2:p.x);
+ v.scrollTop=scale*(projection.height*scale<=v.clientHeight?projection.height/2:p.y);
+}
+function reset(factory=elevationInitial){
  if(ui.busy||!confirm('현재 전투를 끝내고 새 전투를 시작할까요?'))return;
- s=factory();ui.rotation=0;ui.tilt=DEFAULT_TILT;
+ s=factory();ui.rotation=0;ui.tilt=DEFAULT_TILT;$('game-menu').close();
  if(factory===elevationInitial){ui.view='angled';ui.cellSize=relayCellSize();}
  protectedSave=false;clearTimeout(noticeTimer);$('notice').style.display='none';clearTarget();
  const u=s.units[s.selected];ui.dir=u.facing;ui.focus={x:u.x,y:u.y};draw();
- if(factory===elevationInitial){
-  const v=$('map-viewport'),p=boardProjection(s,ui.view).point(u);
-  v.scrollLeft=p.x*ui.cellSize/80;v.scrollTop=p.y*ui.cellSize/80;
- }else focusIfOutside(s.selected);
+ if(factory===elevationInitial)centerRelay();else focusIfOutside(s.selected);
  persist();
 }
 
@@ -270,6 +273,9 @@ function rotateBoard(delta,tiltDelta=0,anchor=null){
 
 document.addEventListener('click',async e=>{
  if(e.detail>1&&ui.menu?.stage==='warning')return;
+ if(e.target.closest('#open-game-menu')){$('game-menu').showModal();return;}
+ if(e.target.closest('#close-game-menu')){$('game-menu').close();return;}
+ if(e.target.closest('#help')){$('game-menu').close();$('help-dialog').showModal();return;}
  if(e.target.closest('#enemy-ranges')){ui.allEnemyRanges=!ui.allEnemyRanges;ui.hover=null;persist();draw();return;}
  const eventPath=e.composedPath();
  const viewButton=e.target.closest('[data-board-view]');
@@ -284,12 +290,12 @@ document.addEventListener('click',async e=>{
   if(ui.menu&&!inside)dismissMenu();return;
  }
  if(b.disabled)return;
- if(b.id==='help'){$('help-dialog').showModal();return;}
  if(b.id==='close-help'){$('help-dialog').close();return;}
  if(['zoom-in','zoom-out','zoom-fit'].includes(b.id)){zoom(b.id);return;}
  if(b.id==='cancel-turn'){$('turn-dialog').close();return;}
  if(b.id==='confirm-turn'){$('turn-dialog').close();await endTurn();return;}
- if(b.id==='restart'||b.hasAttribute('data-new')){reset();return;}
+ if(b.id==='restart'){reset(wideInitial);return;}
+ if(b.hasAttribute('data-new')){reset(s.scenario==='flank'?flankDrill:s.mapId==='wide'?wideInitial:elevationInitial);return;}
  if(b.id==='flank-drill'){reset(flankDrill);return;}
  if(b.id==='elevation-stage'){reset(elevationInitial);return;}
  if(b.dataset.select){select(b.dataset.select);return;}
@@ -376,6 +382,7 @@ draw();
  const ratio=previousRelayScale&&savedCellSize>0?ui.cellSize/savedCellSize:1;
  v.scrollLeft=(Number.isFinite(old?.left)?old.left*ratio:0)+(padded?0:v.clientWidth/2-Math.max(0,(v.clientWidth-m.width*ui.cellSize)/2));
  v.scrollTop=(Number.isFinite(old?.top)?old.top*ratio:0)+(padded?0:v.clientHeight/2);
+ if(!old&&s.mapId==='elevation')centerRelay();
 }
 if(loaded.warning)notice(loaded.warning);else{persist();if(loaded.note)notice(loaded.note);}
 updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);
