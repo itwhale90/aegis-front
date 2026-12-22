@@ -16,7 +16,8 @@
  .actions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.stage .actions button{flex:0 1 auto}
  button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
  .stage-log{padding-left:19px;color:#bbd0dc;margin:8px 0;max-height:170px;overflow:auto}
- #stage-preview{min-height:3em;color:#ffda91}.stage-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+ #stage-preview{min-height:3em;color:#ffda91;white-space:pre-line}.stage-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+ .stage-key{display:flex;gap:8px 12px;flex-wrap:wrap;padding:4px 10px 10px;font-size:12px}
  @media(max-width:740px){.stage{grid-template-columns:1fr}}
 </style>
 <main>
@@ -24,7 +25,9 @@
  <div class="stage-head"><h1>고가 중계소</h1><button id="stage-reset">다시 시작</button></div>
  <p>중계소를 점령하거나 적을 전멸시키세요. 적 랜서는 턴 종료 때 중앙 골목으로 빔을 쏩니다.</p>
  <div class="stage">
-  <div class="field"><svg id="stage-board" viewBox="-36 0 786 475" role="group" aria-label="사선 전투 지도"></svg></div>
+  <div class="field"><svg id="stage-board" viewBox="-36 0 786 475" role="group" aria-label="사선 전투 지도"></svg>
+   <div class="stage-key" aria-label="지도 표시"><span style="color:#94ebf6">━ 이동</span><span style="color:#ffdc91">╍ 도약</span><span style="color:#b6ccc9">┄ 반 칸 턱</span><span style="color:#ffe2a0">━ 한 칸 이상 턱</span><span style="color:#ff995c">┈ 적 빔</span></div>
+  </div>
   <aside aria-label="전투 명령">
    <strong id="stage-turn"></strong>
    <div id="stage-roster" class="actions" aria-label="아군 선택"></div>

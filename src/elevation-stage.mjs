@@ -28,10 +28,10 @@ const point=({x,y})=>project(x,y,height(x,y));
 const corners=(x,y,h,r=.5)=>[[x-r,y-r],[x+r,y-r],[x+r,y+r],[x-r,y+r]].map(([a,b])=>project(a,b,h));
 const poly=(points,attrs)=>`<polygon points="${points.map(p=>p.join(',')).join(' ')}" ${attrs}/>`;
 
-function beamText(beam){
+function beamText(beam,omitProtection=false){
  const parts=beam.stop?[beamLabels[beam.stop.kind]]:[];
  parts.push(...beam.hits.map(hit=>`${names[hit.id]} 피해 ${hit.damage}`));
- if(beam.stop?.id==='a1'&&state.units.a3.hp>0&&state.units.a3.y===3&&state.units.a3.x<beam.stop.x)parts.push('워든 보호');
+ if(!omitProtection&&beam.id==='e1'&&beam.stop?.id==='a1'&&state.units.a3.hp>0&&state.units.a3.y===3&&state.units.a3.x<beam.stop.x)parts.push('워든 보호');
  return parts.join(' · ')||'피격 없음';
 }
 
@@ -52,22 +52,40 @@ function aimDirection(unit,target){
  return null;
 }
 
+function protectedByAegis(projected,beam){
+ if(beam?.stop?.id!=='a1')return [];
+ const withoutShield={...projected,units:{...projected.units,a1:{...projected.units.a1,hp:0}}};
+ const hitIds=new Set(beam.hits.map(hit=>hit.id));
+ return traceBeam(withoutShield,'e1','W').hits.map(hit=>hit.id)
+  .filter(id=>id!=='a1'&&!hitIds.has(id)&&projected.units[id].team==='ally');
+}
+
 function render(){
  const unit=state.units[selected];
  const canAct=!state.outcome&&unit.hp>0&&!unit.acted;
  const {width,height:rows}=mapOf(state);
  const cells=Array.from({length:width*rows},(_,i)=>({x:i%width,y:Math.floor(i/width)})).sort((a,b)=>a.x+a.y-b.x-b.y);
- const options=canAct&&mode==='move'?moveOptions(state,selected).filter(p=>movePath(state,selected,p).length>1):canAct&&mode==='jump'?reachable(state,selected,true):[];
+ const moving=canAct&&(mode==='move'||mode==='jump');
+ const walks=moving?moveOptions(state,selected).filter(p=>movePath(state,selected,p).length>1):[];
+ const jumps=moving&&unit.type==='scout'?reachable(state,selected,true):[];
+ const options=mode==='jump'?jumps:walks;
  const available=new Set(options.map(p=>key(p.x,p.y)));
  const targets=new Set(canAct&&mode==='attack'?alive(state).filter(t=>shot(state,selected,t.id)).map(t=>t.id):[]);
  const dir=canAct&&mode==='beam'?aimDirection(unit,hover??{x:unit.x+1,y:unit.y}):null;
  const aimed=dir?traceBeam(state,selected,dir):null;
- const threat=state.units.e1.hp>0?traceBeam(state,'e1','W'):null;
- const shown=aimed??lastBeam??threat;
+ const walking=hover&&walks.some(p=>p.x===hover.x&&p.y===hover.y);
+ const jumping=hover&&jumps.some(p=>p.x===hover.x&&p.y===hover.y);
+ const walkPath=walking?movePath(state,selected,hover):[];
+ const planned=walking&&unit.type==='cannon'?apply(state,{type:'move',id:selected,...hover}).state:null;
+ const projected=planned??state;
+ const plannedBeam=planned?traceBeam(planned,selected,'E'):null;
+ const threat=projected.units.e1.hp>0?traceBeam(startSide(projected,'enemy'),'e1','W'):null;
+ const protectedIds=protectedByAegis(projected,threat);
+ const shown=aimed??plannedBeam??lastBeam??threat;
  const path=new Set(shown?.cells.map(p=>key(p.x,p.y)));
- const protectedLine=shown?.stop?.id==='a1'&&shown.stop.y===3&&state.units.a3.hp>0&&state.units.a3.y===3&&state.units.a3.x<shown.stop.x;
- const step=hover&&available.has(key(hover.x,hover.y));
- const walkPath=step?(mode==='jump'?[unit,hover]:movePath(state,selected,hover)):[];
+ const danger=new Set(planned?threat?.cells.map(p=>key(p.x,p.y)):[]);
+ const protectedCells=new Set(protectedIds.map(id=>projected.units[id]).flatMap(({x,y})=>
+  Array.from({length:threat.stop.x-x},(_,i)=>key(x+i,y))));
  const routeColor=mode==='jump'?'#ffdc91':'#94ebf6';
  const layers=[];
  const unitLabels=[];
@@ -77,8 +95,16 @@ function render(){
   const objective=x===state.objective.x&&y===state.objective.y;
   const movable=available.has(key(x,y)), inBeam=path.has(key(x,y));
   const [cx,cy]=project(x,y,h);
+  const edges=[[[x,y-1],0,1],[[x+1,y],1,2],[[x,y+1],2,3],[[x-1,y],3,0]];
+  const rims=edges.map(([[nx,ny],a,b])=>{
+   if(nx<0||ny<0||nx>=width||ny>=rows)return '';
+   const drop=h-height(nx,ny);
+   if(drop<=0)return '';
+   return `<polyline class="height-rim" points="${top[a].join(',')} ${top[b].join(',')}" fill="none" stroke="${drop>=2?'#ffe2a0':'#b6ccc9'}" stroke-width="${drop>=2?3:1.8}" ${drop>=2?'':'stroke-dasharray="4 3"'} pointer-events="none"/>`;
+  }).join('');
   if(inBeam)layers.push(poly(corners(x,y,h,.43),'fill="#c15e9b55" stroke="#f2a2d8" stroke-width="2"'));
-  if(protectedLine&&y===shown.stop.y&&x>=state.units.a3.x&&x<shown.stop.x){
+  if(danger.has(key(x,y)))layers.push(poly(corners(x,y,h,.37),'fill="none" stroke="#ff995c" stroke-width="2" stroke-dasharray="2 4"'));
+  if(protectedCells.has(key(x,y))){
    layers.push(poly(corners(x,y,h,.43),'fill="#408e7055" stroke="#9df2cc" stroke-width="2" stroke-dasharray="5 4"'));
   }
   const shades=['#30444d','#3e575e','#4c625f','#586961','#666e5d'];
@@ -86,29 +112,34 @@ function render(){
    ${h>belowX?poly([top[1],top[2],right[2],right[1]],'fill="#23343d" stroke="#15252d"'):''}
    ${h>belowY?poly([top[2],top[3],left[3],left[2]],'fill="#344b53" stroke="#15252d"'):''}
    ${poly(top,`fill="${objective?'#72603a':shades[h]}" stroke="${movable?routeColor:'#192a32'}" stroke-width="${movable?2:1.5}"`)}
+   ${rims}
    <text x="${cx}" y="${cy+4}" text-anchor="middle" class="map-text">${objective?'◆':h?heights[h]:terrain(x,y,state)==='cover'?'▱':''}</text>
   </g>`;
  }).join('');
  const beams=shown?.cells??[];
  if(beams.length){
-  const from=shown.from??(aimed?unit:state.units.e1),to=beams.at(-1);
+  const from=shown.from??(planned?planned.units[selected]:aimed?unit:state.units.e1),to=beams.at(-1);
   const flightHeight=height(from.x,from.y);
   const points=[project(from.x,from.y,flightHeight),project(to.x,to.y,flightHeight)];
-  layers.push(`<polyline points="${points.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#ffc9ef" stroke-width="3" ${aimed||!lastBeam?'stroke-dasharray="6 4"':''}/>`);
+  layers.push(`<polyline points="${points.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#ffc9ef" stroke-width="3" ${aimed||planned||!lastBeam?'stroke-dasharray="6 4"':''}/>`);
   if(shown.stop){
    const [x,y]=point(shown.stop);
    layers.push(`<text x="${x+16}" y="${y+11}" class="map-text" style="fill:#ffda91">${shown.stop.kind==='elevation'?'▲':'×'}</text>`);
   }
  }
- if(walkPath.length>1){
+ if(walking){
   const points=walkPath.map(point);
-  const shape=mode==='jump'?`M ${points[0].join(' ')} Q ${(points[0][0]+points[1][0])/2} ${Math.min(points[0][1],points[1][1])-45} ${points[1].join(' ')}`:`M ${points.map(p=>p.join(' ')).join(' L ')}`;
-  layers.push(`<path d="${shape}" fill="none" stroke="${routeColor}" stroke-width="4" ${mode==='jump'?'stroke-dasharray="5 4"':''}/>`);
+  layers.push(`<polyline data-route="walk" points="${points.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#94ebf6" stroke-width="4"/>`);
+ }
+ if(jumping){
+  const [a,b]=[unit,hover].map(point);
+  const mid=[(a[0]+b[0])/2+14,Math.min(a[1],b[1])-48];
+  layers.push(`<path data-route="jump" d="M ${a.join(' ')} Q ${mid.join(' ')} ${b.join(' ')}" fill="none" stroke="#ffdc91" stroke-width="4" stroke-dasharray="6 4"/>`);
  }
  const tokens=alive(state).sort((a,b)=>a.x+a.y-b.x-b.y).map(u=>{
   const [x,y]=point(u);
   const color=u.id===selected?'#fff0a6':targets.has(u.id)?'#ffbc9a':u.team==='ally'?'#8debc9':'#ee8e89';
-  const safe=protectedLine&&u.id==='a3';
+  const safe=protectedIds.includes(u.id);
   unitLabels.push(`<text x="${x}" y="${y+19}" class="map-text" text-anchor="middle" style="fill:${color}">${names[u.id]}${safe?' · 보호':''}</text>`);
   return `<g class="token" ${mode==='jump'?'pointer-events="none"':''} data-unit="${u.id}" role="button" tabindex="0" aria-label="${names[u.id]}" data-cell="${u.x},${u.y}">
    ${poly(corners(u.x,u.y,height(u.x,u.y),.32),`fill="#101c26" stroke="${color}" stroke-width="2"`)}
@@ -118,7 +149,16 @@ function render(){
  board.innerHTML=`${floor}<g pointer-events="none">${layers.join('')}</g>${tokens}<g pointer-events="none">${unitLabels.join('')}</g>`;
  document.getElementById('stage-turn').textContent=state.outcome?state.outcome==='victory'?'작전 성공':'작전 실패':`TURN ${state.turn} / ${MAX_TURN}`;
  document.getElementById('stage-unit').textContent=`${names[selected]} · ${healthLabel(unit)}${unit.acted?' · 행동 완료':''}`;
- message.textContent=aimed?`빔 예상 · ${beamText(aimed)}`:step?`${mode==='jump'?'도약':`이동 ${walkPath.length-1}칸`} · 높이 ${heights[height(hover.x,hover.y)]}`:lastBeam?`최근 발사 · ${beamText(lastBeam)}`:threat?`적 빔 예고 · ${beamText(threat)}`:'';
+ const forecast=[];
+ if(aimed)forecast.push(`빔 예상 · ${beamText(aimed)}`);
+ if(walking||jumping)forecast.push([walking?`이동 ${walkPath.length-1}칸`:null,jumping?'도약 1회':null,`높이 ${heights[height(hover.x,hover.y)]}`].filter(Boolean).join(' · '));
+ if(plannedBeam)forecast.push(`이동 후 동쪽 빔 · ${beamText(plannedBeam)}`);
+ if(threat&&(planned||!forecast.length&&!lastBeam)){
+  const protection=protectedIds.length?` · ${protectedIds.map(id=>names[id]).join('·')} 보호`:'';
+  forecast.push(`적 빔 예고 · ${beamText(threat,true)}${protection}`);
+ }
+ if(!forecast.length&&lastBeam)forecast.push(`최근 발사 · ${beamText(lastBeam)}`);
+ message.textContent=forecast.join('\n');
  end.disabled=!!state.outcome;
  updateButtons(roster,alive(state).filter(u=>u.team==='ally').map(u=>({id:u.id,label:names[u.id],active:u.id===selected})));
  updateButtons(actions,[
