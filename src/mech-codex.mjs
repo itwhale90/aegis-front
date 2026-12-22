@@ -1,15 +1,12 @@
 import {audio} from './audio.mjs';
-import {boosterPlume, hoverShadow, hoverSprite} from './boost.mjs';
+import {hoverSprite} from './boost.mjs';
 import {CLASSES, MAPS} from './data.mjs';
 import {playEffect} from './effects.mjs';
 import {preloadPixelFx} from './pixel-fx.mjs';
 import {apply} from './rules.mjs';
-import {icon} from './sprites.mjs';
 
 const grid = document.querySelector('#battle-cards');
 const viewBox = '0 -20 240 98';
-const STRIDER_READY_FRAME = '196 151 385 572';
-const STRIDER_ATTACK_FRAME = '878 212 853 485';
 const poses = {idle: '대기', attack: '공격', hit: '피격'};
 const ground = (column, row) => ({x: 19 + column * 42, y: 34 + row * 42});
 const projection = {ground, point: cell => ground(cell.x, cell.y)};
@@ -41,23 +38,7 @@ function sceneFor(type) {
 
 function place(unit) {
  const {x, y} = projection.point(unit);
- const side = unit.facing;
- const body = unit.type === 'scout'
-  ? `${hoverShadow}<g class="hover-air">${boosterPlume(unit.type, side)}${codexSprite(unit, [], null, side, 'boost')}</g>`
-  : hoverSprite(unit, [], null, side);
- return `<g data-unit="${unit.id}" transform="translate(${x} ${y})">${body}</g>`;
-}
-
-function codexSprite(unit, units, target, side, pose) {
- if (unit.type !== 'scout') return icon(unit, units, target, side, pose);
- const attacking = pose === 'attack';
- const frame = attacking ? STRIDER_ATTACK_FRAME : STRIDER_READY_FRAME;
- const align = side === 'W' ? 'scale(-1 1)' : '';
- return `<g class="unit-shape"><g transform="${align}">
-  <svg x="${attacking ? -33 : -35}" y="-36" width="${attacking ? 92 : 74}" height="62" viewBox="${frame}" data-mech="scout" data-pose="${pose}" aria-hidden="true">
-   <image href="assets/strider-amber-blade.png" width="1774" height="887"/>
-  </svg>
- </g></g>`;
+ return `<g data-unit="${unit.id}" transform="translate(${x} ${y})">${hoverSprite(unit, [], null, unit.facing)}</g>`;
 }
 
 for (const [type, mech] of Object.entries(CLASSES)) {
@@ -80,8 +61,8 @@ for (const [type, mech] of Object.entries(CLASSES)) {
  const host = card.querySelector('.codex-effects');
  const buttons = [...card.querySelectorAll('button')];
  const status = card.querySelector('.codex-status');
- const attack = type === 'scout' ? '황색 빔 검' : mech.attackName ?? (type === 'cannon' ? '기동 빔' : '3연사');
- const options = {host, actors, projection, viewBox, worldRoot: actors.ownerSVGElement, renderSprite: codexSprite};
+ const attack = mech.attackName ?? (type === 'cannon' ? '기동 빔' : '3연사');
+ const options = {host, actors, projection, viewBox, worldRoot: actors.ownerSVGElement};
  const initial = sceneFor(type);
  let selected = 'idle';
  let playing = false;

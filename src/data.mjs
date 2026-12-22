@@ -3,7 +3,7 @@ export const SAVE_VERSION=7;
 export const DIRS={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
 export const CLASSES={
  shield:{name:'방패기',label:'AEGIS',hp:6,shieldHp:2,move:3,range:1,damage:2,attackKind:'bash',attackName:'방패 밀치기',color:'#6dddc3',skill:'방어',description:'높은 체력 · 빔을 받아 뒤를 보호 · 방어 시 피해 절반'},
- scout:{name:'기동기',label:'STRIDER',hp:5,move:5,range:1,damage:3,attackKind:'melee',attackName:'근접 베기',color:'#ffd27a',skill:'도약',description:'근접 3 · 이동 5 + 도약 3 후 공격 · 낮은 체력'},
+ scout:{name:'기동기',label:'STRIDER',hp:5,move:5,range:1,damage:3,attackKind:'melee',attackName:'황색 빔 검',color:'#ffd27a',skill:'도약',description:'근접 3 · 이동 5 + 도약 3 후 공격 · 낮은 체력'},
  line:{name:'전열기',label:'WARDEN',hp:6,move:4,range:4,damage:2,color:'#91baff',description:'3연사 · 총 피해 2 · 사거리 4'},
  cannon:{name:'빔 포격기',label:'LANCER',hp:4,move:2,range:9,damage:3,weakDamage:2,shotRange:2,shotDamage:1,color:'#dcabff',skill:'관통 빔',description:'기동 빔 2 · 준비 빔 3 · 직선 사거리 9'}
 };
