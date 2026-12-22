@@ -2,12 +2,12 @@
   "frame": [800, 600],
   "shoulder": [416, 178.3],
   "arms": {
-    "guard": { "asset": "../aegis-classic/right-arm.png", "scale": 0.634, "pivot": [83.5, 232.5], "grip": [238, 393.5] },
-    "shoot": { "asset": "shoot-arm.png", "scale": 0.43, "pivot": [212, 248], "grip": [469, 482] }
+    "guard": { "asset": "../aegis-classic/right-arm.png", "scale": 0.634, "pivot": [116.7, 167.7], "grip": [238, 393.5] },
+    "shoot": { "asset": "shoot-arm.png", "scale": 0.43, "pivot": [212, 248], "grip": [326, 482], "wristCut": [[0,0],[552,0],[552,352],[392,352],[324,438],[310,518],[337,612],[0,612]] }
   },
   "weapons": {
-    "shield": { "asset": "../aegis-classic/shield.png", "scale": 0.566, "grip": [198, 134] },
-    "compact": { "asset": "compact.png", "scale": 0.33, "grip": [206, 222], "muzzle": [547, 124] },
-    "long": { "asset": "long.png", "scale": 0.365, "grip": [232, 231], "muzzle": [847, 124] }
+    "shield": { "asset": "../aegis-classic/shield.png", "scale": 0.566, "grip": [160, 207] },
+    "compact": { "asset": "compact-grip.png", "scale": 0.25, "grip": [90, 371], "muzzle": [916, 232] },
+    "long": { "asset": "long-grip.png", "scale": 0.20, "grip": [119, 350], "muzzle": [1506, 212] }
   }
 }

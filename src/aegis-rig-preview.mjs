@@ -27,8 +27,8 @@ const cards=cases.map(([label,arm,weapon])=>{
 });
 const poses={
  idle:{shoot:.26,guard:0},
- aim:{shoot:-.075,guard:-.2},
- recoil:{shoot:-.22,guard:-.1}
+ aim:{shoot:-.075,guard:.035},
+ recoil:{shoot:-.22,guard:.065}
 };
 function drawPart(context,asset,at,scale,pivot=[0,0]){
  context.drawImage(asset,at[0]-pivot[0]*scale,at[1]-pivot[1]*scale,asset.width*scale,asset.height*scale);
@@ -61,6 +61,15 @@ function render(pose,flash=0){
   ctx.save();
   ctx.translate(...rig.shoulder);
   ctx.rotate(rotation);
+  if(arm.wristCut){
+   ctx.beginPath();
+   arm.wristCut.forEach(([x,y],i)=>{
+    const point=[(x-arm.pivot[0])*arm.scale,(y-arm.pivot[1])*arm.scale];
+    if(i)ctx.lineTo(...point);else ctx.moveTo(...point);
+   });
+   ctx.closePath();
+   ctx.clip();
+  }
   drawPart(ctx,assets[armId],[0,0],arm.scale,arm.pivot);
   ctx.restore();
   drawPart(ctx,fixed[1],[192,132],222/344);
