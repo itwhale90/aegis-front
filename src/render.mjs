@@ -151,7 +151,7 @@ export function render(s,ui){
  if(projection.iso)physical.sort((a,b)=>depth(a)-depth(b));
  const scenery=marks&&projection.iso?relayScenery(projection,physical,terrainFaces):null;
  const destination=risk?.approach?.needsMove?risk.approach:hoveredMove;
- const autoJump=destination?.moveType==='jump',activePath=autoJump?destination.path.slice(0,-1):destination?.path;
+ const autoJump=destination?.moveType==='jump';
  let guides=[...protectedTiles.values()].map(({x,y})=>`<g transform="${projection.tile(x,y)}"><rect class="protected-beam-tile" data-protected="${x},${y}" x="6" y="6" width="68" height="68" fill="#7ae7b822" stroke="#a4efca" stroke-width="2" stroke-dasharray="5 4"/></g>`).join('');
  if(hoveredEnemy)guides+=`<g transform="${projection.tile(hoveredEnemy.x,hoveredEnemy.y)}"><rect class="enemy-hover-outline" x="2" y="2" width="76" height="76" fill="none" stroke="#ffd1af" stroke-width="3.5" vector-effect="non-scaling-stroke"/></g>`;
  const collision=p.hit?.collision;
@@ -179,14 +179,18 @@ export function render(s,ui){
   const destinationPoint=projection.point(destination);
   if(projection.iso)destinationPoint.y+=spriteGroundOffset(u.type);
   if(marks)guides+=`<g transform="${projection.tile(destination.x,destination.y)}"><rect class="destination-footprint" x="7" y="7" width="66" height="66" rx="2" fill="#89e4f038" stroke="${autoJump?'#ffdc91':'#9df2ff'}" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/></g>`;
-  guides+=`<g class="destination-ghost" transform="translate(${coords(destinationPoint)})" opacity=".3">${icon(u,livingUnits,null,sideFor(pathSpriteSides(u,livingUnits,path).at(-1)),'boost')}</g>`;
+  if(!simulator)guides+=`<g class="destination-ghost" transform="translate(${coords(destinationPoint)})" opacity=".3">${icon(u,livingUnits,null,sideFor(pathSpriteSides(u,livingUnits,path).at(-1)),'boost')}</g>`;
  }
- if(activePath?.length>1)guides+=`<polyline class="move-path" points="${activePath.map(point).join(' ')}" fill="none" stroke="#a2ffe0" stroke-width="3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>`;
- const jumpEnd=autoJump?destination:null;
- const jumpStart=autoJump?destination.jumpFrom:u;
- if(u&&jumpEnd&&(autoJump||moves.some(v=>same(v,jumpEnd)))){
-  const a=projection.point(jumpStart),b=projection.point(jumpEnd);
-  guides+=`<path class="jump-path" d="M${coords(a)} Q${(a.x+b.x)/2},${Math.min(a.y,b.y)-57} ${coords(b)}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>`;
+ const movementPath=draft?.path??destination?.path;
+ const curved=draft?draft.jump:autoJump;
+ if(movementPath?.length>1){
+  const points=movementPath.map(projection.point);
+  const start=`M${coords(points[0])}`;
+  const path=points.slice(1).map((b,i)=>{
+   const a=points[i];
+   return curved&&i===points.length-2?`Q${(a.x+b.x)/2},${Math.min(a.y,b.y)-57} ${coords(b)}`:`L${coords(b)}`;
+  }).join(' ');
+  guides+=`<path class="move-path${curved?' jump-path':''}" ${draft?'data-simulator-route="true"':''} d="${start} ${path}" fill="none" stroke="#a2ffe0" stroke-width="3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>`;
  }
  if(u&&beam?.cells.length)guides+=`<polyline class="beam-preview" points="${[u,...beam.cells].map(cell=>beamPoint(u,cell)).join(' ')}" fill="none" stroke="#dfb2ff" stroke-width="9" opacity=".55"/>`;
  const origin=u&&s.pendingMove?.id===u.id?s.pendingMove.origin:null;
@@ -234,6 +238,18 @@ export function render(s,ui){
     {transform:`translate(${motion.dx}px,${motion.dy}px)`},{transform:'translate(0,0)'}
    ],{duration:motion.duration,easing:'ease-out'});
    animation.currentTime=elapsed;
+   const route=board.querySelector('[data-simulator-route]');
+   if(route){
+    const settled=route.getAttribute('d'),from=point(draft.origin),to=projection.point(simulator);
+    const track=()=>{
+     if(!route.isConnected)return;
+     if(animation.playState!=='running'){route.setAttribute('d',settled);return;}
+     const remaining=1-(animation.effect.getComputedTiming().progress??0);
+     route.setAttribute('d',`M${from} L${to.x+motion.dx*remaining},${to.y+motion.dy*remaining}`);
+     requestAnimationFrame(track);
+    };
+    track();
+   }
   }
  }
  board.dataset.rangeOwner=range.owner||'';board.dataset.rangeWeapon=range.mode||'';
