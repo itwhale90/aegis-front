@@ -1,19 +1,22 @@
 import {DIRS,CLASSES} from './data.mjs';
 import {beamDamage} from './rules.mjs';
 const active=new WeakMap();
-export function beamKickPlan(event,before,{reducedMotion=false,scale=1}={}){
+export function beamKickPlan(event,before,{reducedMotion=false,scale=1,projection}={}){
  const u=before.units[event.id],dir=DIRS[event.dir];
  if(reducedMotion||event.kind!=='beam'||!dir||u?.type!=='cannon'||beamDamage(u)!==CLASSES.cannon.damage)return null;
  const size=2.4/(Number.isFinite(scale)&&scale>0?scale:1);
- return {duration:80,frames:[[0,0],[.2,1],[.55,-.23],[1,0]].map(([offset,amount])=>({offset,x:dir[0]*size*amount||0,y:dir[1]*size*amount||0}))};
+ const origin=projection?.ground(0,0),aim=projection?.ground(...dir);
+ const [dx,dy]=projection?.iso?[aim.x-origin.x,aim.y-origin.y]:dir;
+ const length=Math.hypot(dx,dy);
+ return {duration:80,frames:[[0,0],[.2,1],[.55,-.23],[1,0]].map(([offset,amount])=>({offset,x:dx/length*size*amount||0,y:dy/length*size*amount||0}))};
 }
 export function stopBeamKick(root){if(root)active.get(root)?.();}
-export function startBeamKick(root,effectWorld,event,before){
+export function startBeamKick(root,effectWorld,event,before,projection){
  if(!root)return ()=>{};
  stopBeamKick(root);
  const doc=root.ownerDocument,win=doc.defaultView,media=win.matchMedia('(prefers-reduced-motion: reduce)');
  const scale=root.getBoundingClientRect().width/root.viewBox.baseVal.width;
- const plan=beamKickPlan(event,before,{reducedMotion:media.matches,scale}),world=root.querySelector('.board-world');
+ const plan=beamKickPlan(event,before,{reducedMotion:media.matches,scale,projection}),world=root.querySelector('.board-world');
  if(!plan||!world)return ()=>{};
  const animations=[],origin=doc.timeline.currentTime;let ended=false;
  const cancel=()=>{

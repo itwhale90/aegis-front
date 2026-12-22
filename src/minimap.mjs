@@ -1,7 +1,25 @@
 import {mapOf} from './data.mjs';
 import {alive} from './rules.mjs';
+import {boardProjection} from './board-projection.mjs';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const SCALE=10;
+
+function clipFrame(points,width,height){
+ for(const [axis,edge,sign] of [['x',0,1],['x',width,-1],['y',0,1],['y',height,-1]]){
+  const clipped=[];
+  for(let i=0;i<points.length;i++){
+   const a=points[(i+points.length-1)%points.length],b=points[i];
+   const outsideA=(a[axis]-edge)*sign<0,outsideB=(b[axis]-edge)*sign<0;
+   if(outsideA!==outsideB){
+    const t=(edge-a[axis])/(b[axis]-a[axis]);
+    clipped.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,[axis]:edge});
+   }
+   if(!outsideB)clipped.push(b);
+  }
+  points=clipped;
+ }
+ return points;
+}
 
 export function minimapView(map,camera,viewport,cellSize){
  const clip=viewport.clip||{x:0,y:0,width:viewport.width,height:viewport.height};
@@ -12,10 +30,19 @@ export function minimapView(map,camera,viewport,cellSize){
 export function minimapPoint(point,rect,map){
  return {x:clamp((point.x-rect.left)/rect.width,0,1)*map.width,y:clamp((point.y-rect.top)/rect.height,0,1)*map.height};
 }
-export function updateMinimapView(s,cellSize){
+export function updateMinimapView(s,cellSize,view){
  const v=document.getElementById('map-viewport'),frame=document.getElementById('minimap-view');if(!v||!frame)return;
  const r=v.getBoundingClientRect(),left=clamp(-r.left,0,v.clientWidth),top=clamp(-r.top,0,v.clientHeight);
  const right=clamp(innerWidth-r.left,0,v.clientWidth),bottom=clamp(innerHeight-r.top,0,v.clientHeight);
+ if(view==='angled'){
+  const projection=boardProjection(s,view);
+  const points=[[left,top],[right,top],[right,bottom],[left,bottom]].map(([x,y])=>{
+   const p=projection.inverse((v.scrollLeft-v.clientWidth/2+x)*80/cellSize,(v.scrollTop-v.clientHeight/2+y)*80/cellSize);
+   return {x:p.x*SCALE/80,y:p.y*SCALE/80};
+  });
+  const map=mapOf(s),clipped=clipFrame(points,map.width*SCALE,map.height*SCALE);
+  frame.setAttribute('points',clipped.map(p=>`${p.x},${p.y}`).join(' '));frame.style.display=right>left&&bottom>top&&clipped.length>=3?'':'none';return;
+ }
  const box=minimapView(mapOf(s),{left:v.scrollLeft,top:v.scrollTop},{width:v.clientWidth,height:v.clientHeight,clip:{x:left,y:top,width:Math.max(0,right-left),height:Math.max(0,bottom-top)}},cellSize);
  for(const [key,value] of Object.entries(box))frame.setAttribute(key,String(value*SCALE));
  frame.style.display=box.width&&box.height?'':'none';
@@ -31,10 +58,11 @@ export function renderMinimap(s,ui){
   const marker=u.team==='ally'?`<circle class="mini-ally" cx="${x}" cy="${y}" r="2.7" fill="${u.acted?'#6b9c91':'#7df0cc'}"/>`:`<path class="mini-enemy" d="M${x},${y-3.5} L${x+3.5},${y+3} L${x-3.5},${y+3} Z" fill="#ff928c"/>`;
   return `<g data-mini-unit="${u.id}" data-team="${u.team}">${u.id===s.selected?`<circle class="mini-selected" cx="${x}" cy="${y}" r="4.6" fill="none" stroke="#f2ffff" stroke-width="1"/>`:''}${marker}</g>`;
  }).join('');
- host.innerHTML=`<rect width="100%" height="100%" fill="#0b1720"/><g pointer-events="none">${terrain}${objective}${units}<rect id="minimap-view" fill="#ffffff0b" stroke="#f4fbff" stroke-width="1.4" vector-effect="non-scaling-stroke"/></g>`;
- updateMinimapView(s,ui.cellSize);
+ const frame=ui.view==='angled'?'polygon':'rect';
+ host.innerHTML=`<rect width="100%" height="100%" fill="#0b1720"/><g pointer-events="none">${terrain}${objective}${units}<${frame} id="minimap-view" fill="#ffffff0b" stroke="#f4fbff" stroke-width="1.4" vector-effect="non-scaling-stroke"/></g>`;
+ updateMinimapView(s,ui.cellSize,ui.view);
 }
-export function installMinimap({getState,getCellSize,onNavigate,onStart=()=>{},onEnd=()=>{}}){
+export function installMinimap({getState,getCellSize,getView=()=> 'flat',onNavigate,onStart=()=>{},onEnd=()=>{}}){
  const host=document.getElementById('minimap'),v=document.getElementById('map-viewport');
  let active=null,suppressUntil=0;
  const navigate=event=>onNavigate(minimapPoint({x:event.clientX,y:event.clientY},host.getBoundingClientRect(),mapOf(getState())));
@@ -60,7 +88,8 @@ export function installMinimap({getState,getCellSize,onNavigate,onStart=()=>{},o
   if(!dirs[event.key]&&!['Enter',' ','Home'].includes(event.key))return;
   event.preventDefault();event.stopPropagation();
   const step=dirs[event.key],u=s.units[s.selected];
-  const point=step?{x:clamp(v.scrollLeft/size+step[0],0,m.width),y:clamp(v.scrollTop/size+step[1],0,m.height)}:event.key==='Home'&&u?{x:u.x+.5,y:u.y+.5}:{x:s.objective.x+.5,y:s.objective.y+.5};
+  const camera=boardProjection(s,getView()).inverse(v.scrollLeft*80/size,v.scrollTop*80/size);
+  const point=step?{x:clamp(camera.x/80+step[0],0,m.width),y:clamp(camera.y/80+step[1],0,m.height)}:event.key==='Home'&&u?{x:u.x+.5,y:u.y+.5}:{x:s.objective.x+.5,y:s.objective.y+.5};
   onNavigate(point);
  });
 }

@@ -10,7 +10,7 @@ export const CLASSES={
 export const TERRAIN={wreck:[[5,0],[5,1],[5,3],[5,5],[5,7],[5,8],[8,6]],cover:[[3,2],[3,6],[7,2],[8,4],[9,6]]};
 export const MAPS={
  legacy:{width:12,height:9,objective:{x:10,y:4},terrain:TERRAIN},
- elevation:{width:8,height:6,objective:{x:7,y:0},terrain:{wreck:[],cover:[[1,2],[6,2]]},heights:[
+ elevation:{width:8,height:6,unitCount:7,objective:{x:7,y:0},terrain:{wreck:[],cover:[[1,2],[6,2]]},heights:[
   [0,0,0,0,1,2,3,4],
   [0,0,0,1,1,2,2,2],
   [0,0,0,0,0,0,0,0],
@@ -36,6 +36,13 @@ export function wideInitial(){
  const positions={a1:[3,7],a2:[3,10],a3:[2,6],a4:[2,7],e1:[18,7],e2:[15,6],e3:[16,10],e4:[16,11],e5:[17,4]};
  for(const [id,[x,y]] of Object.entries(positions))Object.assign(s.units[id],{x,y});
  s.log=['광역 중계 기지 · 중앙 사선과 상·하단 우회로를 이용해 중계기를 확보하세요.'];return s;
+}
+export function elevationInitial(){
+ const s=initial();s.mapId='elevation';s.objective={...MAPS.elevation.objective};s.selected='a2';
+ const positions={a1:[4,3],a2:[2,4],a3:[3,3],a4:[2,1],e1:[7,3],e3:[7,1],e4:[5,4]};
+ s.units=Object.fromEntries(Object.entries(positions).map(([id,[x,y]])=>[id,{...s.units[id],x,y}]));
+ s.log=['고가 중계소 · 계단과 도약으로 고지를 확보하고 중앙 빔을 차단하세요.'];
+ return s;
 }
 export function flankDrill(){
  const s=initial();s.scenario='flank';s.selected='a2';

@@ -128,3 +128,4 @@ main{max-width:1800px;padding:12px 18px}.battle-shell{min-width:0}header{padding
 @keyframes boost-flicker{from{opacity:.48}to{opacity:.86}}
 @media(prefers-reduced-motion:reduce){#board .hover-air,#board .hover-air .idle-flame{animation:none}}
 .audio-controls{display:flex;align-items:center;gap:6px;flex-shrink:0}.audio-controls button{min-width:63px;padding:6px 8px;font-size:11px}.sound-volume{width:72px;min-width:0;accent-color:var(--mint);margin:0}.sound-level{min-width:29px;font-size:11px;color:#c2d9dc;font-variant-numeric:tabular-nums}.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}@media(max-width:640px){.top-actions{justify-content:flex-start}.audio-controls{flex-basis:100%}}
+.map-tools [data-board-view][aria-pressed=true]{border-color:var(--mint);color:var(--mint)}

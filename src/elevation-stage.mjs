@@ -1,4 +1,4 @@
-import {CLASSES,MAX_TURN,elevationAt,initial,key,mapOf,terrain} from './data.mjs';
+import {CLASSES,MAX_TURN,elevationAt,elevationInitial,key,mapOf,terrain} from './data.mjs';
 import {alive,apply,at,executeTravel,healthLabel,moveOptions,movePath,shot,startSide,traceBeam,travelPlans} from './rules.mjs';
 import {icon} from './sprites.mjs';
 
@@ -13,11 +13,8 @@ const beamLabels={elevation:'▲ 단차 차단',shield:'× 아이기스 차단',
 let state,selected,mode,hover,lastBeam,log,draft,motion;
 
 function setup(){
- state=initial();
- state.mapId='elevation';
- state.objective={...mapOf(state).objective};
- const positions={a1:[4,3],a2:[2,4],a3:[3,3],a4:[2,1],e1:[7,3],e3:[7,1],e4:[5,4]};
- state.units=Object.fromEntries(Object.entries(positions).map(([id,[x,y]])=>[id,{...state.units[id],x,y,name:names[id]}]));
+ state=elevationInitial();
+ for(const unit of Object.values(state.units))unit.name=names[unit.id];
  selected='a2';mode='move';hover=null;lastBeam=null;log=[];draft=null;motion?.cancel();motion=null;
  render();
 }

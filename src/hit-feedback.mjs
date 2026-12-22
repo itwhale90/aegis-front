@@ -11,7 +11,7 @@ export function hitResponse(unit,damage,{kind='shot',blocked=false,emphasize=tru
  return {type,after,hold,recoil,duration:emphasize?230:62};
 }
 
-export function createHitFeedback({before,actors,svg,kind,onHealth=()=>{}}){
+export function createHitFeedback({before,actors,svg,kind,onHealth=()=>{},positionOf=unit=>({x:unit.x*80+40,y:unit.y*80+37})}){
  const health=new Map(),sessions=new Map();
  function stop(id){const session=sessions.get(id);if(!session)return;session.cleanup();sessions.delete(id);}
  function hit(id,damage,angle,{blocked=false,emphasize=true}={}){
@@ -43,7 +43,7 @@ export function createHitFeedback({before,actors,svg,kind,onHealth=()=>{}}){
    {transform:transform(plan.type==='defeat'?.7:0),opacity:plan.type==='defeat'?0:1,offset:1}
   ],{duration:plan.duration,easing:'ease-out',fill:'both'});
   const nodes=[],animations=[motion];
-  const point={x:unit.x*80+40,y:unit.y*80+30};
+  const point=positionOf(unit);point.y-=7;
   if(['blocked','shield','shield-break','defeat'].includes(plan.type)){
    const layer=el('g',{'data-hit-accent':plan.type,transform:`translate(${point.x} ${point.y})`});svg.append(layer);nodes.push(layer);
    if(plan.type==='shield-break'||plan.type==='defeat'){

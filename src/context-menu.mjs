@@ -80,9 +80,16 @@ export function positionContext(s,ui){
  if(!ui.menu||!host||host.hidden||!board)return;
  const r=board.getBoundingClientRect(),cell=ui.menu.cell;
  const {width:cols,height:rows}=mapOf(s);
+ const screen=u=>{
+  const unit=board.querySelector(`[data-unit="${u.id}"]`),cell=board.querySelector(`[data-x="${u.x}"][data-y="${u.y}"]`);
+  const rect=(unit??cell)?.getBoundingClientRect();
+  if(ui.view==='angled'&&rect)return {x:rect.left+rect.width/2,y:rect.top+rect.height/2};
+  return {x:r.left+(u.x+.5)/cols*r.width,y:r.top+(u.y+.5)/rows*r.height};
+ };
  const pointer=ui.menu.pointer,validPointer=pointer&&Number.isFinite(pointer.x)&&Number.isFinite(pointer.y)&&pointer.x>=0&&pointer.x<=1&&pointer.y>=0&&pointer.y<=1;
  const client=pointer&&Number.isFinite(pointer.clientX)&&Number.isFinite(pointer.clientY);
- const x=client?pointer.clientX:r.left+(validPointer?pointer.x:(cell.x+.5)/cols)*r.width,y=client?pointer.clientY:r.top+(validPointer?pointer.y:(cell.y+.5)/rows)*r.height;
+ const center=screen(cell);
+ const x=client?pointer.clientX:validPointer?r.left+pointer.x*r.width:center.x,y=client?pointer.clientY:validPointer?r.top+pointer.y*r.height:center.y;
  host.style.width=`${Math.min(194,innerWidth-16)}px`;
  host.style.maxHeight=`${Math.max(120,Math.min(300,innerHeight-16))}px`;
  const bounds=host.getBoundingClientRect();
@@ -91,10 +98,16 @@ export function positionContext(s,ui){
   host.style.left=`${placed.x}px`;host.style.top=`${placed.y}px`;host.dataset.anchor=`${cell.x},${cell.y}`;host.dataset.viewport=`${innerWidth},${innerHeight}`;return;
  }
  const p=preview(s,ui),priority=new Set([s.selected,p.target?.id,...(p.beam?.hits.map(h=>h.id)||[]),...(p.shield?.protectedIds||[]),...(p.shield?.paths.map(v=>v.id)||[])]);
- const tile=u=>({x:r.left+u.x/cols*r.width-5,y:r.top+u.y/rows*r.height-9,width:r.width/cols+10,height:r.height/rows+16});
+ const tile=u=>{
+  if(ui.view==='angled'){
+   const bounds=board.querySelector(`[data-unit="${u.id}"]`)?.getBoundingClientRect();
+   if(bounds)return {x:bounds.left-5,y:bounds.top-5,width:bounds.width+10,height:bounds.height+10};
+  }
+  return {x:r.left+u.x/cols*r.width-5,y:r.top+u.y/rows*r.height-9,width:r.width/cols+10,height:r.height/rows+16};
+ };
  const primary=alive(s).filter(u=>priority.has(u.id)).map(tile),soft=alive(s).filter(u=>!priority.has(u.id)).map(tile);
  const corridors=[];
- const addLine=(u,last)=>{if(!last)return;const a={x:r.left+(u.x+.5)/cols*r.width,y:r.top+(u.y+.5)/rows*r.height},b={x:r.left+(last.x+.5)/cols*r.width,y:r.top+(last.y+.5)/rows*r.height};corridors.push({x:Math.min(a.x,b.x)-7,y:Math.min(a.y,b.y)-7,width:Math.abs(a.x-b.x)+14,height:Math.abs(a.y-b.y)+14});};
+ const addLine=(u,last)=>{if(!last)return;const a=screen(u),b=screen(last);corridors.push({x:Math.min(a.x,b.x)-7,y:Math.min(a.y,b.y)-7,width:Math.abs(a.x-b.x)+14,height:Math.abs(a.y-b.y)+14});};
  if(p.beam?.cells.length)addLine(s.units[s.selected],p.beam.cells.at(-1));
  for(const path of p.shield?.paths||[])addLine(s.units[path.id],path.cells.at(-1));
  const placed=placeMenu({viewport:{width:innerWidth,height:innerHeight},width:bounds.width,height:bounds.height,anchor:{x,y},protectedRects:primary,softRects:soft,corridors,preferredRect:{x:r.left,y:r.top,width:r.width,height:r.height}});
