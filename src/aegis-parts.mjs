@@ -61,20 +61,27 @@ torsoContext.scale(-1,1);
 torsoContext.drawImage(socket,0,0);
 torsoContext.restore();
 
-// Reuse the painted armor from the opposite arm to reconstruct the hidden
-// side. Mirror the local art and shorten its reach to fit the near shoulder.
+// Keep the original armor texture, but foreshorten the far arm and tuck
+// the elbow inward around its shoulder instead of mirroring the pose.
 const nearArm=surface();
 const nearContext=nearArm.getContext('2d');
-nearContext.translate(472,37);
-nearContext.scale(-.78,.94);
+nearContext.translate(361,148);
+nearContext.rotate(.17);
+nearContext.scale(-.61,.84);
+nearContext.translate(-139,-129);
 nearContext.drawImage(originals.shoulder,0,0);
+nearContext.resetTransform();
+nearContext.globalCompositeOperation='source-atop';
+nearContext.fillStyle='#34283c30';
+nearContext.fillRect(0,0,crop.width,crop.height);
+nearContext.globalCompositeOperation='source-over';
 
 const anchors={
- torso:{part:'root',body:[260,236],rearShoulder:[139,129],shieldShoulder:[354,151],hips:[258,247]},
+ torso:{part:'root',body:[260,236],rearShoulder:[139,129],shieldShoulder:[361,148],hips:[258,247]},
  rearArm:{part:'rearShoulder',joint:[139,129]},
- nearArm:{part:'shieldShoulder',joint:[354,151],hand:[418,312]},
+ nearArm:{part:'shieldShoulder',joint:[361,148],hand:[385,293]},
  legs:{part:'hips',joint:[258,247]},
- shield:{part:'hand',joint:[418,312]}
+ shield:{part:'hand',joint:[385,293]}
 };
 const parts=[
  ['torso','몸통 · 어깨 소켓',exposedTorso],
