@@ -155,6 +155,9 @@ async function cell(x,y,pointer=null){
   dismissMenu();if(closeOnly)return;
  }
  if(t?.id===s.selected&&t.team==='ally'){
+  if(s.pendingMove?.id===t.id&&s.mode==='move'){
+   await confirmMove();return;
+  }
   s.mode='move';clearTarget();openSelf();return;
  }
  if(canControl(s,u)&&!u.acted){
@@ -215,6 +218,10 @@ async function fireWeapon(mode){
   if(dir){ui.dir=dir;ui.aimLocked=true;ui.menu.stage='confirm';await commit();}return;
  }
  setMode(mode,true);
+}
+async function confirmMove(){
+ setMode('wait',false);
+ await commit();
 }
 async function commit({confirmedFriendly=false}={}){
  if(ui.busy)return;const u=s.units[s.selected];if(!canControl(s,u)||u.acted)return;
@@ -352,7 +359,7 @@ document.addEventListener('click',async e=>{
  if(b.hasAttribute('data-context-move')){clearTarget();s.mode='move';persist();draw();return;}
  if(b.hasAttribute('data-context-undo')){discardTrial();clearTarget();s.mode='move';persist();draw();return;}
  if(b.hasAttribute('data-context-wait')){setMode('wait',true);await commit();return;}
- if(b.id==='finish-move'){setMode('wait',false);await commit();return;}
+ if(b.id==='finish-move'){await confirmMove();return;}
  if(b.dataset.contextMode){await fireWeapon(b.dataset.contextMode);return;}
  if(b.dataset.contextDir){ui.dir=b.dataset.contextDir;ui.aimLocked=true;ui.hover=null;persist();draw();return;}
  if(b.hasAttribute('data-context-execute')){if(s.mode==='beam'&&ui.menu?.stage==='warning'&&e.detail>1)return;await commit({confirmedFriendly:s.mode==='beam'&&ui.menu?.stage==='warning'});return;}

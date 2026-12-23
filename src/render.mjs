@@ -1,7 +1,7 @@
 import {CLASSES,DIRS,MAX_TURN} from './data.mjs';
 import {terrain,mapOf,elevationAt} from './stages.mjs';
 import {alive,trialOptions,shot,canControl,beamDamage,pathSpriteSides,healthAfterDamage,healthLabel,totalHealth} from './rules.mjs';
-import {preview,rangePreview,shieldForecast,enemyRanges} from './planning.mjs';
+import {preview,rangePreview,weaponRange,shieldForecast,enemyRanges} from './planning.mjs';
 import {icon,shieldArc,spriteGroundOffset,spriteOrientation} from './sprites.mjs';
 import {hoverSprite} from './boost.mjs';
 import {renderContext} from './context-menu.mjs';
@@ -71,7 +71,8 @@ export function render(s,ui){
  const focusPosition=focusCell?{x:focusCell.dataset.x,y:focusCell.dataset.y}:null;
  document.body.classList.remove('side');
  const u=s.units[s.selected],control=canControl(s,u),p=preview(s,ui);
- const options=control&&!u.acted&&!ui.busy&&!ui.weaponHover&&['move','jump'].includes(s.mode)?trialOptions(s,u.id):{walk:[],jump:[]};
+ const pending=control&&!u.acted&&!ui.busy&&s.pendingMove?.id===u.id;
+ const options=control&&!u.acted&&!ui.busy&&(pending||!ui.weaponHover&&['move','jump'].includes(s.mode))?trialOptions(s,u.id):{walk:[],jump:[]};
  const moves=s.mode==='jump'?options.jump:[...options.walk,...options.jump];
  const hoveredMove=moves.find(v=>same(v,ui.target||ui.hover));
  const hoveredEnemy=!ui.busy&&!ui.menu&&ui.hover&&alive(s).find(v=>v.team==='enemy'&&same(v,ui.hover));
@@ -81,10 +82,13 @@ export function render(s,ui){
  $('enemy-ranges').setAttribute('aria-pressed',String(ui.allEnemyRanges));
  $('enemy-range-key').hidden=!showEnemyRanges;
  const risk=hoveredEnemy?null:threatPreview(s,ui);
- const range=rangePreview(s,risk?.approach?{...ui,hover:null}:ui,risk?.approach||hoveredMove);
- const choosingAttack=!marks||ui.weaponHover||s.mode==='beam'||s.mode==='attack';
- const rangeCells=new Set(choosingAttack&&!hoveredEnemy?range.cells.map(v=>`${v.x},${v.y}`):[]);
- const choosingMove=!marks||s.mode==='jump'||hoveredMove||ui.menu?.kind==='self';
+ const draftWeapon=u?.type==='cannon'?'beam':'attack';
+ const range=pending&&!ui.weaponHover&&['move','attack'].includes(s.mode)
+  ?{owner:u.id,mode:draftWeapon,cells:weaponRange(s,u.id,draftWeapon)}
+  :rangePreview(s,risk?.approach?{...ui,hover:null}:ui,risk?.approach||hoveredMove);
+ const choosingAttack=pending||!marks||ui.weaponHover||s.mode==='beam'||s.mode==='attack';
+ const rangeCells=new Set(choosingAttack&&(pending||!hoveredEnemy)?range.cells.map(v=>`${v.x},${v.y}`):[]);
+ const choosingMove=pending||!marks||s.mode==='jump'||hoveredMove||ui.menu?.kind==='self';
  const beam=p.beam,board=$('board'),short=board.getBoundingClientRect().width<650;
  const cells=[],terrainFaces=[];
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
