@@ -32,6 +32,7 @@
 .game-shell .dialog-heading h2{margin:0;font-size:20px}.game-shell .dialog-heading button{padding:4px 9px}
 .operation-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .operation-list button{min-height:42px;text-align:left;font-weight:650}.operation-list button:first-child{border-color:#79b5aa}
+.camera-tilt-setting{display:flex;align-items:center;gap:6px;font-size:12px}.camera-tilt-setting input{margin:0;accent-color:var(--mint)}
 .menu-settings{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;flex-wrap:wrap}
 .game-shell #test-maps{width:100%;background:#192226;border-color:#44545a}
 .test-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding-top:8px}

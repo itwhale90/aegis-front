@@ -17,6 +17,12 @@ const $=id=>document.getElementById(id);
 installAudioControls($('audio-controls'));
 preloadPixelFx();
 let storage;try{storage=window.localStorage;}catch{storage={getItem:()=>null,setItem:()=>{throw Error();}};}
+const tiltSetting=$('allow-orbit-tilt');
+const orbitTiltKey='aegis-front:orbit-tilt:v1';
+try{tiltSetting.checked=storage.getItem(orbitTiltKey)==='true';}catch{/* default to locked pitch */}
+tiltSetting.addEventListener('change',()=>{
+ try{storage.setItem(orbitTiltKey,String(tiltSetting.checked));}catch{/* keep the current session setting */}
+});
 const depthField=new URLSearchParams(location.search).get('field')==='depth';
 $('depth-field-link').hidden=depthField;
 $('return-to-operation').hidden=!depthField;
@@ -440,7 +446,8 @@ installMapGestures({viewport:$('map-viewport'),canPan:event=>{const p=boardPoint
  onStart:()=>{cancelAnimationFrame(hoverFrame);ui.pointerHeld=true;ui.hover=null;draw();},
  onEnd:()=>{ui.pointerHeld=false;persist();},onZoom:(factor,anchor)=>zoomTo(ui.cellSize*factor,anchor)});
 installMapOrbit({viewport:$('map-viewport'),enabled:()=>!ui.busy&&ui.view==='angled'&&canOrbitMap(),anchorAt:orbitAnchorAt,
- onStart:()=>{orbiting=true;$('map-viewport').classList.add('map-dragging');},onOrbit:rotateBoard,
+ onStart:()=>{orbiting=true;$('map-viewport').classList.add('map-dragging');},
+ onOrbit:(delta,tiltDelta,anchor)=>rotateBoard(delta,tiltSetting.checked?tiltDelta:0,anchor),
  onEnd:()=>{orbiting=false;ui.pointerHeld=false;$('map-viewport').classList.remove('map-dragging');persist();}});
 installKeyboardCamera({viewport:$('map-viewport'),enabled:()=>!orbiting&&!ui.pointerHeld&&!document.querySelector('dialog[open]'),
  canOrbit:()=>!ui.busy&&ui.view==='angled'&&canOrbitMap(),onOrbit:rotateBoard,

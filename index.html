@@ -71,7 +71,11 @@
   </div>
   <a id="depth-field-link" class="codex-menu-link" href="?field=depth">광역 기동 시험장 →</a>
   <a id="return-to-operation" class="codex-menu-link" href="./" hidden>작전으로 돌아가기 →</a>
-  <div class="menu-settings"><div id="audio-controls"></div><button id="help">조작 안내</button></div>
+  <div class="menu-settings">
+   <div id="audio-controls"></div>
+   <label class="camera-tilt-setting"><input id="allow-orbit-tilt" type="checkbox"> 우클릭 드래그로 기울기 조절</label>
+   <button id="help">조작 안내</button>
+  </div>
   <a class="codex-menu-link" href="mech-codex.html">기체 도감 →</a>
   <details class="battle-log"><summary>작전 기록 <span id="latest"></span></summary><ol id="log"></ol></details>
   <details id="test-maps">
@@ -96,7 +100,7 @@
   <div class="dialog-heading"><h2 id="help-title">조작 안내</h2><button id="close-help">닫기</button></div>
   <dl>
    <dt>이동과 공격</dt><dd>이동할 칸을 클릭하면 홀로그램이 이동합니다. 이동 확정이나 공격으로 행동을 끝냅니다. 적을 선택하고 무장에 마우스를 올리면 피해를 미리 볼 수 있습니다.</dd>
-   <dt>전장 보기</dt><dd>휠로 확대·축소하고 WASD나 빈 곳 드래그로 화면을 옮깁니다. 고가 중계소의 사선 보기에서는 우클릭 드래그로 회전과 기울기를 바꾸고 Q/E로 회전합니다.</dd>
+   <dt>전장 보기</dt><dd>휠로 확대·축소하고 WASD나 빈 곳 드래그로 화면을 옮깁니다. 고가 중계소의 사선 보기에서는 우클릭 좌우 드래그나 Q/E로 회전합니다. 상하 드래그로 기울기를 바꾸려면 메뉴에서 기울기 조절을 켜세요.</dd>
    <dt>단차와 빔</dt><dd>반 칸 턱은 이동으로 오릅니다. 한 칸 턱은 도약으로 오르거나 일반 이동으로 내려올 수 있습니다. 빔은 발사 위치보다 한 칸 이상 높은 지형과 첫 방패기에 막힙니다.</dd>
    <dt>취소</dt><dd>Esc로 미리보기를 취소합니다. 확정하지 않은 이동은 다른 기체를 고르거나 턴을 끝내면 출발 위치로 돌아갑니다.</dd>
   </dl>
