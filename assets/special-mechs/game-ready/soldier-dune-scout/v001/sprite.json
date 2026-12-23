@@ -1,0 +1,50 @@
+{
+  "mechId": "soldier-dune-scout",
+  "name": "사막 연합군 기동형",
+  "role": "사막 연합군 · 기동형 · 중형 쌍검",
+  "faction": "사막 연합군",
+  "factionStatus": "provisional visual grouping; country names are not canon",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    627,
+    727
+  ],
+  "bodyHeight": 989,
+  "attackKind": "melee",
+  "effectOrigin": [
+    1125,
+    912
+  ],
+  "effectDirection": null,
+  "nozzles": [
+    [
+      376,
+      276
+    ],
+    [
+      326,
+      915
+    ]
+  ],
+  "alphaBounds": [
+    175,
+    133,
+    1157,
+    1121
+  ],
+  "boundsAlphaThreshold": 32,
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true,
+    "minimumMargin": 96,
+    "originalHashVerified": true
+  },
+  "integrationStatus": "asset-only; not wired into battlefield"
+}

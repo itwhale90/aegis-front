@@ -1,0 +1,182 @@
+[
+  {
+    "id": "25-arbalest",
+    "canvas": [
+      1254,
+      1254
+    ],
+    "transparentPixels": 1120274,
+    "opaquePixels": 879,
+    "bounds": [
+      205,
+      175,
+      1071,
+      1052
+    ]
+  },
+  {
+    "id": "26-citadel",
+    "canvas": [
+      1254,
+      1254
+    ],
+    "transparentPixels": 866092,
+    "opaquePixels": 1548,
+    "bounds": [
+      109,
+      97,
+      1139,
+      1139
+    ]
+  },
+  {
+    "id": "27-revenant",
+    "canvas": [
+      1254,
+      1254
+    ],
+    "transparentPixels": 1099977,
+    "opaquePixels": 1254,
+    "bounds": [
+      136,
+      126,
+      1170,
+      1091
+    ]
+  },
+  {
+    "id": "28-hussar",
+    "canvas": [
+      1254,
+      1254
+    ],
+    "transparentPixels": 1063772,
+    "opaquePixels": 923,
+    "bounds": [
+      164,
+      140,
+      1057,
+      1084
+    ]
+  },
+  {
+    "id": "29-rivet",
+    "canvas": [
+      1254,
+      1254
+    ],
+    "transparentPixels": 951777,
+    "opaquePixels": 895,
+    "bounds": [
+      89,
+      129,
+      1197,
+      1057
+    ]
+  },
+  {
+    "id": "30-odyssey",
+    "canvas": [
+      1254,
+      1254
+    ],
+    "transparentPixels": 1073706,
+    "opaquePixels": 1772,
+    "bounds": [
+      146,
+      128,
+      1113,
+      1122
+    ]
+  },
+  {
+    "id": "31-headhunter",
+    "canvas": [
+      1254,
+      1254
+    ],
+    "transparentPixels": 1010470,
+    "opaquePixels": 1616,
+    "bounds": [
+      175,
+      147,
+      1157,
+      1057
+    ]
+  },
+  {
+    "id": "32-firefly",
+    "canvas": [
+      1254,
+      1254
+    ],
+    "transparentPixels": 1287269,
+    "opaquePixels": 854,
+    "bounds": [
+      238,
+      162,
+      982,
+      1010
+    ]
+  },
+  {
+    "id": "33-breakwater",
+    "canvas": [
+      1254,
+      1254
+    ],
+    "transparentPixels": 931518,
+    "opaquePixels": 651,
+    "bounds": [
+      164,
+      130,
+      1161,
+      1134
+    ]
+  },
+  {
+    "id": "34-prism",
+    "canvas": [
+      1254,
+      1254
+    ],
+    "transparentPixels": 1011039,
+    "opaquePixels": 1042,
+    "bounds": [
+      81,
+      84,
+      1182,
+      1161
+    ]
+  },
+  {
+    "id": "35-redoubt",
+    "canvas": [
+      1254,
+      1254
+    ],
+    "transparentPixels": 762420,
+    "opaquePixels": 1357,
+    "bounds": [
+      50,
+      97,
+      1171,
+      1093
+    ]
+  },
+  {
+    "id": "36-phoenix",
+    "canvas": [
+      1254,
+      1254
+    ],
+    "transparentPixels": 1086273,
+    "opaquePixels": 777,
+    "bounds": [
+      46,
+      107,
+      1208,
+      1133
+    ]
+  }
+]

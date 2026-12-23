@@ -1,0 +1,53 @@
+{
+  "mechId": "soldier-boreal-line",
+  "name": "북방 기동군 전열형",
+  "role": "북방 기동군 · 전열형 · 기본 소총",
+  "faction": "북방 기동군",
+  "factionStatus": "provisional visual grouping; country names are not canon",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    627,
+    790
+  ],
+  "bodyHeight": 1006,
+  "attackKind": "shot",
+  "effectOrigin": [
+    1053,
+    571
+  ],
+  "effectDirection": [
+    1,
+    0
+  ],
+  "nozzles": [
+    [
+      389,
+      213
+    ],
+    [
+      339,
+      828
+    ]
+  ],
+  "alphaBounds": [
+    259,
+    140,
+    1094,
+    1145
+  ],
+  "boundsAlphaThreshold": 32,
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true,
+    "minimumMargin": 108,
+    "originalHashVerified": true
+  },
+  "integrationStatus": "asset-only; not wired into battlefield"
+}

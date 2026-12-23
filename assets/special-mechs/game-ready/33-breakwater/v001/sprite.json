@@ -1,0 +1,49 @@
+{
+  "mechId": "33-breakwater",
+  "name": "브레이크워터",
+  "role": "작살 발사기",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "sourceConcept": null,
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    650,
+    715
+  ],
+  "bodyHeight": 765,
+  "attackKind": "shot",
+  "effectOrigin": [
+    1150,
+    575
+  ],
+  "effectDirection": [
+    1,
+    0
+  ],
+  "nozzles": [
+    [
+      400,
+      240
+    ],
+    [
+      700,
+      230
+    ]
+  ],
+  "alphaBounds": [
+    164,
+    130,
+    1161,
+    1134
+  ],
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true
+  },
+  "integrationStatus": "asset-only; motion parameters are starting estimates, not wired into battle"
+}

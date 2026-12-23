@@ -1,0 +1,53 @@
+{
+  "mechId": "soldier-dune-cannon",
+  "name": "사막 연합군 포격형",
+  "role": "사막 연합군 · 포격형 · 수평 빔",
+  "faction": "사막 연합군",
+  "factionStatus": "provisional visual grouping; country names are not canon",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    602,
+    765
+  ],
+  "bodyHeight": 1043,
+  "attackKind": "beam",
+  "effectOrigin": [
+    1053,
+    199
+  ],
+  "effectDirection": [
+    1,
+    0
+  ],
+  "nozzles": [
+    [
+      276,
+      401
+    ],
+    [
+      288,
+      828
+    ]
+  ],
+  "alphaBounds": [
+    216,
+    98,
+    1105,
+    1140
+  ],
+  "boundsAlphaThreshold": 32,
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true,
+    "minimumMargin": 98,
+    "originalHashVerified": true
+  },
+  "integrationStatus": "asset-only; not wired into battlefield"
+}

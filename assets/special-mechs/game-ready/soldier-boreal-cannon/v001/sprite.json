@@ -1,0 +1,53 @@
+{
+  "mechId": "soldier-boreal-cannon",
+  "name": "북방 기동군 포격형",
+  "role": "북방 기동군 · 포격형 · 수평 빔",
+  "faction": "북방 기동군",
+  "factionStatus": "provisional visual grouping; country names are not canon",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    602,
+    765
+  ],
+  "bodyHeight": 1034,
+  "attackKind": "beam",
+  "effectOrigin": [
+    1112,
+    303
+  ],
+  "effectDirection": [
+    1,
+    0
+  ],
+  "nozzles": [
+    [
+      389,
+      213
+    ],
+    [
+      339,
+      828
+    ]
+  ],
+  "alphaBounds": [
+    241,
+    127,
+    1167,
+    1160
+  ],
+  "boundsAlphaThreshold": 32,
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true,
+    "minimumMargin": 86,
+    "originalHashVerified": true
+  },
+  "integrationStatus": "asset-only; not wired into battlefield"
+}

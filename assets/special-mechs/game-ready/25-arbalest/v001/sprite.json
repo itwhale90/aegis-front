@@ -1,0 +1,49 @@
+{
+  "mechId": "25-arbalest",
+  "name": "아바레스트",
+  "role": "석궁형 레일 발사기",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "sourceConcept": "assets/special-mechs/concepts/25-arbalest.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    650,
+    700
+  ],
+  "bodyHeight": 705,
+  "attackKind": "shot",
+  "effectOrigin": [
+    1055,
+    620
+  ],
+  "effectDirection": [
+    1,
+    0
+  ],
+  "nozzles": [
+    [
+      430,
+      815
+    ],
+    [
+      810,
+      810
+    ]
+  ],
+  "alphaBounds": [
+    205,
+    175,
+    1071,
+    1052
+  ],
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true
+  },
+  "integrationStatus": "asset-only; motion parameters are starting estimates, not wired into battle"
+}

@@ -12,7 +12,7 @@ const viewBox='0 -24 400 140';
 const actions={
  shield:[['bash','방패 밀치기 재생'],['block','차단 재생'],['break','쉴드 파손 재생'],['defeat','격파 재생']],
  scout:[['melee','근접 베기 재생'],['defeat','격파 재생']],
- line:[['shot','3연사 재생'],['defeat','격파 재생']],
+ line:[['shot','5연사 재생'],['defeat','격파 재생']],
  cannon:[['beam','고출력 빔 재생'],['weak-beam','기동 빔 재생'],['defeat','격파 재생']]
 };
 const cards=[];

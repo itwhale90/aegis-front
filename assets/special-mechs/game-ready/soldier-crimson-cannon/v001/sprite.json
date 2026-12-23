@@ -1,0 +1,53 @@
+{
+  "mechId": "soldier-crimson-cannon",
+  "name": "적흑 중장군 포격형",
+  "role": "적흑 중장군 · 포격형 · 수평 빔",
+  "faction": "적흑 중장군",
+  "factionStatus": "provisional visual grouping; country names are not canon",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    602,
+    765
+  ],
+  "bodyHeight": 1084,
+  "attackKind": "beam",
+  "effectOrigin": [
+    1117,
+    231
+  ],
+  "effectDirection": [
+    1,
+    0
+  ],
+  "nozzles": [
+    [
+      197,
+      370
+    ],
+    [
+      314,
+      1016
+    ]
+  ],
+  "alphaBounds": [
+    147,
+    89,
+    1181,
+    1172
+  ],
+  "boundsAlphaThreshold": 32,
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true,
+    "minimumMargin": 72,
+    "originalHashVerified": true
+  },
+  "integrationStatus": "asset-only; not wired into battlefield"
+}

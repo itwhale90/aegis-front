@@ -1,0 +1,53 @@
+{
+  "mechId": "soldier-dune-line",
+  "name": "사막 연합군 전열형",
+  "role": "사막 연합군 · 전열형 · 기본 소총",
+  "faction": "사막 연합군",
+  "factionStatus": "provisional visual grouping; country names are not canon",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    627,
+    790
+  ],
+  "bodyHeight": 998,
+  "attackKind": "shot",
+  "effectOrigin": [
+    1042,
+    583
+  ],
+  "effectDirection": [
+    1,
+    0
+  ],
+  "nozzles": [
+    [
+      376,
+      276
+    ],
+    [
+      326,
+      915
+    ]
+  ],
+  "alphaBounds": [
+    222,
+    134,
+    1077,
+    1131
+  ],
+  "boundsAlphaThreshold": 32,
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true,
+    "minimumMargin": 122,
+    "originalHashVerified": true
+  },
+  "integrationStatus": "asset-only; not wired into battlefield"
+}

@@ -1,0 +1,50 @@
+{
+  "mechId": "soldier-azure-scout",
+  "name": "청백 정규군 기동형",
+  "role": "청백 정규군 · 기동형 · 중형 쌍검",
+  "faction": "청백 정규군",
+  "factionStatus": "provisional visual grouping; country names are not canon",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    627,
+    727
+  ],
+  "bodyHeight": 940,
+  "attackKind": "melee",
+  "effectOrigin": [
+    1135,
+    978
+  ],
+  "effectDirection": null,
+  "nozzles": [
+    [
+      439,
+      314
+    ],
+    [
+      401,
+      953
+    ]
+  ],
+  "alphaBounds": [
+    90,
+    145,
+    1164,
+    1084
+  ],
+  "boundsAlphaThreshold": 32,
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true,
+    "minimumMargin": 89,
+    "originalHashVerified": true
+  },
+  "integrationStatus": "asset-only; not wired into battlefield"
+}

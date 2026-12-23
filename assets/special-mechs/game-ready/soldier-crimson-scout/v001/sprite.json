@@ -1,0 +1,50 @@
+{
+  "mechId": "soldier-crimson-scout",
+  "name": "적흑 중장군 기동형",
+  "role": "적흑 중장군 · 기동형 · 중형 쌍검",
+  "faction": "적흑 중장군",
+  "factionStatus": "provisional visual grouping; country names are not canon",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    627,
+    727
+  ],
+  "bodyHeight": 976,
+  "attackKind": "melee",
+  "effectOrigin": [
+    1151,
+    900
+  ],
+  "effectDirection": null,
+  "nozzles": [
+    [
+      270,
+      245
+    ],
+    [
+      314,
+      991
+    ]
+  ],
+  "alphaBounds": [
+    70,
+    145,
+    1183,
+    1120
+  ],
+  "boundsAlphaThreshold": 32,
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true,
+    "minimumMargin": 70,
+    "originalHashVerified": true
+  },
+  "integrationStatus": "asset-only; not wired into battlefield"
+}

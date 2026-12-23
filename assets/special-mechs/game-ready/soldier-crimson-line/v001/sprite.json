@@ -1,0 +1,53 @@
+{
+  "mechId": "soldier-crimson-line",
+  "name": "적흑 중장군 전열형",
+  "role": "적흑 중장군 · 전열형 · 기본 소총",
+  "faction": "적흑 중장군",
+  "factionStatus": "provisional visual grouping; country names are not canon",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    627,
+    790
+  ],
+  "bodyHeight": 1048,
+  "attackKind": "shot",
+  "effectOrigin": [
+    1078,
+    566
+  ],
+  "effectDirection": [
+    1,
+    0
+  ],
+  "nozzles": [
+    [
+      270,
+      245
+    ],
+    [
+      314,
+      991
+    ]
+  ],
+  "alphaBounds": [
+    200,
+    112,
+    1118,
+    1159
+  ],
+  "boundsAlphaThreshold": 32,
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true,
+    "minimumMargin": 94,
+    "originalHashVerified": true
+  },
+  "integrationStatus": "asset-only; not wired into battlefield"
+}

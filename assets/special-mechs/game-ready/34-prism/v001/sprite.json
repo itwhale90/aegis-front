@@ -1,0 +1,49 @@
+{
+  "mechId": "34-prism",
+  "name": "프리즘",
+  "role": "삼지 빔 발사기",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "sourceConcept": null,
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    650,
+    740
+  ],
+  "bodyHeight": 815,
+  "attackKind": "beam",
+  "effectOrigin": [
+    1160,
+    520
+  ],
+  "effectDirection": [
+    1,
+    0
+  ],
+  "nozzles": [
+    [
+      270,
+      250
+    ],
+    [
+      470,
+      290
+    ]
+  ],
+  "alphaBounds": [
+    81,
+    84,
+    1182,
+    1161
+  ],
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true
+  },
+  "integrationStatus": "asset-only; motion parameters are starting estimates, not wired into battle"
+}

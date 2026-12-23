@@ -1,0 +1,50 @@
+{
+  "mechId": "soldier-dune-shield",
+  "name": "사막 연합군 방패형",
+  "role": "사막 연합군 · 방패형 · 방패 밀치기",
+  "faction": "사막 연합군",
+  "factionStatus": "provisional visual grouping; country names are not canon",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    627,
+    765
+  ],
+  "bodyHeight": 1041,
+  "attackKind": "bash",
+  "effectOrigin": [
+    1078,
+    677
+  ],
+  "effectDirection": null,
+  "nozzles": [
+    [
+      376,
+      276
+    ],
+    [
+      326,
+      915
+    ]
+  ],
+  "alphaBounds": [
+    166,
+    103,
+    1105,
+    1143
+  ],
+  "boundsAlphaThreshold": 32,
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true,
+    "minimumMargin": 103,
+    "originalHashVerified": true
+  },
+  "integrationStatus": "asset-only; not wired into battlefield"
+}

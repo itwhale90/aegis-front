@@ -1,0 +1,36 @@
+{
+  "mechId": "aurora",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "sourceImage": "../v001/attack.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    680,
+    700
+  ],
+  "bodyHeight": 790,
+  "attackKind": "shot",
+  "effectOrigin": [
+    1137,
+    470
+  ],
+  "effectDirection": [
+    1,
+    0
+  ],
+  "nozzles": [
+    [
+      340,
+      425
+    ]
+  ],
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true
+  }
+}

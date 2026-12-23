@@ -1,0 +1,4 @@
+interface:
+  display_name: "Aegis 메카 제작"
+  short_description: "도트 메카 시안과 단일 기본 이미지·코드 공격 모션 제작"
+  default_prompt: "$aegis-mech-concepts 새로운 특수 기체 12종을 게임용 투명 배경 기본 PNG 한 장씩 만들고 저장해줘."

@@ -4,6 +4,7 @@
 .codex-header span,.codex-card small{color:#8ec7c5;letter-spacing:.1em}
 .codex-header h1{margin:3px 0 0;font-size:clamp(23px,4vw,35px)}
 .codex-header a{color:#aaf0e5;white-space:nowrap}
+.codex-navigation{padding-top:18px;font-size:14px}.codex-navigation a{color:#aaf0e5}
 .mech-codex section{margin-top:24px}
 .mech-codex h2{margin:0 0 10px;font-size:18px}
 .codex-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}

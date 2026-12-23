@@ -1,0 +1,50 @@
+{
+  "mechId": "soldier-crimson-shield",
+  "name": "적흑 중장군 방패형",
+  "role": "적흑 중장군 · 방패형 · 방패 밀치기",
+  "faction": "적흑 중장군",
+  "factionStatus": "provisional visual grouping; country names are not canon",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    627,
+    765
+  ],
+  "bodyHeight": 1069,
+  "attackKind": "bash",
+  "effectOrigin": [
+    1050,
+    677
+  ],
+  "effectDirection": null,
+  "nozzles": [
+    [
+      270,
+      245
+    ],
+    [
+      314,
+      991
+    ]
+  ],
+  "alphaBounds": [
+    161,
+    104,
+    1078,
+    1172
+  ],
+  "boundsAlphaThreshold": 32,
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true,
+    "minimumMargin": 81,
+    "originalHashVerified": true
+  },
+  "integrationStatus": "asset-only; not wired into battlefield"
+}

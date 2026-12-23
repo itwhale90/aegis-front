@@ -1,0 +1,49 @@
+{
+  "mechId": "36-phoenix",
+  "name": "피닉스",
+  "role": "비대칭 날개 사격형",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "sourceConcept": null,
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    650,
+    720
+  ],
+  "bodyHeight": 815,
+  "attackKind": "shot",
+  "effectOrigin": [
+    1185,
+    540
+  ],
+  "effectDirection": [
+    1,
+    0
+  ],
+  "nozzles": [
+    [
+      350,
+      400
+    ],
+    [
+      530,
+      350
+    ]
+  ],
+  "alphaBounds": [
+    46,
+    107,
+    1208,
+    1133
+  ],
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true
+  },
+  "integrationStatus": "asset-only; motion parameters are starting estimates, not wired into battle"
+}

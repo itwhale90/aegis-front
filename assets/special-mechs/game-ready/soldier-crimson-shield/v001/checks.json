@@ -1,0 +1,17 @@
+{
+  "canvas": [
+    1254,
+    1254
+  ],
+  "alphaBounds": [
+    161,
+    104,
+    1078,
+    1172
+  ],
+  "boundsAlphaThreshold": 32,
+  "transparentPixels": 859212,
+  "occupiedPixels": 713304,
+  "minimumMargin": 81,
+  "sha256": "5a6455e2a5ac4b940884ba6fc1f786cb4ffa4057909b07a981a2be881402e720"
+}

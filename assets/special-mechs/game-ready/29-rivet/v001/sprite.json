@@ -1,0 +1,46 @@
+{
+  "mechId": "29-rivet",
+  "name": "리벳",
+  "role": "드릴 공병형",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "sourceConcept": "assets/special-mechs/concepts/29-rivet.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    640,
+    690
+  ],
+  "bodyHeight": 780,
+  "attackKind": "melee",
+  "effectOrigin": [
+    1180,
+    770
+  ],
+  "effectDirection": null,
+  "nozzles": [
+    [
+      440,
+      800
+    ],
+    [
+      830,
+      800
+    ]
+  ],
+  "alphaBounds": [
+    89,
+    129,
+    1197,
+    1057
+  ],
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true
+  },
+  "integrationStatus": "asset-only; motion parameters are starting estimates, not wired into battle"
+}

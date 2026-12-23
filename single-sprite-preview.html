@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>단일 이미지 공격 연출 · Aegis Front</title>
+ <link rel="stylesheet" href="single-sprite-preview.css">
+</head>
+<body>
+ <main>
+  <header><a href="./">← 전장으로</a><span class="eyebrow">AEGIS FRONT / MOTION STUDY 01</span>
+   <h1>한 장으로, 끝까지.</h1><p>기체와 무기는 그대로. 연사와 반동, 가속과 충돌로 공격의 무게를 만듭니다.</p>
+  </header>
+  <section class="toolbar" aria-label="연출 비교 설정">
+   <button id="play-all" class="primary" disabled>두 기체 동시 재생</button>
+   <label>보기 <select id="size"><option value="large">확대 보기</option><option value="small">전장 크기 · 몸체 약 53px</option></select></label>
+   <label><input id="repeat" type="checkbox"> 반복 재생</label>
+   <label><input id="reduced" type="checkbox"> 모션 줄이기</label>
+  </section>
+  <div id="studies" class="studies"></div>
+  <footer>기체당 기본 PNG 한 장을 고정 사용합니다. 공격 중 이미지 교체나 몸체 크기 변경이 없습니다.<br>전장 적용 전 독립 연출 시안입니다. 피해 숫자는 시안용 표시입니다.</footer>
+ </main>
+ <script type="module" src="src/single-sprite-preview.mjs"></script>
+</body>
+</html>

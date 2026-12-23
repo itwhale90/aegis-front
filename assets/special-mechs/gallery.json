@@ -1,0 +1,1290 @@
+{
+  "entries": [
+    {
+      "id": "01-warden-arc",
+      "number": 1,
+      "name": "워든 아크",
+      "role": "균형 사격형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/01-warden-arc.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1458371
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "02-aegis",
+      "number": 2,
+      "name": "아이기스",
+      "role": "대형 방패",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/02-aegis.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1706490
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "03-strider",
+      "number": 3,
+      "name": "스트라이더",
+      "role": "쌍검 기동형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/03-strider.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1387870
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "04-lancer",
+      "number": 4,
+      "name": "랜서",
+      "role": "빔 포격형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/04-lancer.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1419527
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "05-regulus",
+      "number": 5,
+      "name": "레귤루스",
+      "role": "중장갑 창술형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/05-regulus.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1484039
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "06-kestrel",
+      "number": 6,
+      "name": "케스트럴",
+      "role": "장거리 저격형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/06-kestrel.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1361191
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "07-bulwark",
+      "number": 7,
+      "name": "불워크",
+      "role": "구조·공병형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/07-bulwark.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1485716
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "08-oracle",
+      "number": 8,
+      "name": "오라클",
+      "role": "드론 전자전형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/08-oracle.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1456219
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "09-fenrir",
+      "number": 9,
+      "name": "펜리르",
+      "role": "클로 격투형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/09-fenrir.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1519360
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "10-paladin",
+      "number": 10,
+      "name": "팔라딘",
+      "role": "검과 소형 방패",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/10-paladin.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1429988
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "11-tempest",
+      "number": 11,
+      "name": "템페스트",
+      "role": "다연장 미사일",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/11-tempest.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1548207
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "12-eclipse",
+      "number": 12,
+      "name": "이클립스",
+      "role": "도끼창 지휘관형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/12-eclipse.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1472840
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "13-seraph",
+      "number": 13,
+      "name": "세라프",
+      "role": "날개형 요격기",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/13-seraph.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1528963
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "14-manticore",
+      "number": 14,
+      "name": "맨티코어",
+      "role": "대형 개틀링",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/14-manticore.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1535044
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "15-vesper",
+      "number": 15,
+      "name": "베스퍼",
+      "role": "쌍단검 은밀 기동",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/15-vesper.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1451006
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "16-thunderhead",
+      "number": 16,
+      "name": "썬더헤드",
+      "role": "장갑 돌파형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/16-thunderhead.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1606158
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "17-nereid",
+      "number": 17,
+      "name": "네레이드",
+      "role": "수리 드론 지원형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/17-nereid.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1589383
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "18-rampart",
+      "number": 18,
+      "name": "램파트",
+      "role": "쌍방패 방어형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/18-rampart.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1632976
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "19-helix",
+      "number": 19,
+      "name": "헬릭스",
+      "role": "분리 총열 레일건",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/19-helix.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1525911
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "20-corsair",
+      "number": 20,
+      "name": "커세어",
+      "role": "곡도·산탄총",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/20-corsair.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1603267
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "21-ignis",
+      "number": 21,
+      "name": "이그니스",
+      "role": "화염방사형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/21-ignis.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1488386
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "22-boreas",
+      "number": 22,
+      "name": "보레아스",
+      "role": "쌍권총 고속형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/22-boreas.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1512760
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "23-atlas",
+      "number": 23,
+      "name": "아틀라스",
+      "role": "쌍열 중포",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/23-atlas.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1644012
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "24-solstice",
+      "number": 24,
+      "name": "솔스티스",
+      "role": "대검 지휘관형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/concepts/24-solstice.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1685756
+        }
+      ],
+      "category": "concept"
+    },
+    {
+      "id": "25-arbalest",
+      "number": 25,
+      "name": "아바레스트",
+      "role": "석궁형 레일 발사기",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/25-arbalest/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/25-arbalest/v001/sprite.json",
+          "bytes": 816576
+        },
+        {
+          "file": "assets/special-mechs/concepts/25-arbalest.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1476461
+        }
+      ],
+      "category": "base"
+    },
+    {
+      "id": "26-citadel",
+      "number": 26,
+      "name": "시타델",
+      "role": "다층 방패",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/26-citadel/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/26-citadel/v001/sprite.json",
+          "bytes": 1272617
+        },
+        {
+          "file": "assets/special-mechs/concepts/26-citadel.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1769357
+        }
+      ],
+      "category": "base"
+    },
+    {
+      "id": "27-revenant",
+      "number": 27,
+      "name": "레버넌트",
+      "role": "낫 기동형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/27-revenant/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/27-revenant/v001/sprite.json",
+          "bytes": 945406
+        },
+        {
+          "file": "assets/special-mechs/concepts/27-revenant.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1660682
+        }
+      ],
+      "category": "base"
+    },
+    {
+      "id": "28-hussar",
+      "number": 28,
+      "name": "후사르",
+      "role": "돌격창·원형 방패",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/28-hussar/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/28-hussar/v001/sprite.json",
+          "bytes": 992052
+        },
+        {
+          "file": "assets/special-mechs/concepts/28-hussar.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1599319
+        }
+      ],
+      "category": "base"
+    },
+    {
+      "id": "29-rivet",
+      "number": 29,
+      "name": "리벳",
+      "role": "드릴 공병형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/29-rivet/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/29-rivet/v001/sprite.json",
+          "bytes": 1166269
+        },
+        {
+          "file": "assets/special-mechs/concepts/29-rivet.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1636137
+        }
+      ],
+      "category": "base"
+    },
+    {
+      "id": "30-odyssey",
+      "number": 30,
+      "name": "오디세이",
+      "role": "드론 지휘형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/30-odyssey/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/30-odyssey/v001/sprite.json",
+          "bytes": 1003367
+        },
+        {
+          "file": "assets/special-mechs/concepts/30-odyssey.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1444496
+        }
+      ],
+      "category": "base"
+    },
+    {
+      "id": "31-headhunter",
+      "number": 31,
+      "name": "헤드헌터",
+      "role": "대형 도끼",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/31-headhunter/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/31-headhunter/v001/sprite.json",
+          "bytes": 1075114
+        },
+        {
+          "file": "assets/special-mechs/concepts/31-headhunter.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1689744
+        }
+      ],
+      "category": "base"
+    },
+    {
+      "id": "32-firefly",
+      "number": 32,
+      "name": "파이어플라이",
+      "role": "쌍권총 기동형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/32-firefly/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/32-firefly/v001/sprite.json",
+          "bytes": 633870
+        },
+        {
+          "file": "assets/special-mechs/concepts/32-firefly.png",
+          "kind": "concept",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1612373
+        }
+      ],
+      "category": "base"
+    },
+    {
+      "id": "33-breakwater",
+      "number": 33,
+      "name": "브레이크워터",
+      "role": "작살 발사기",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/33-breakwater/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/33-breakwater/v001/sprite.json",
+          "bytes": 1310664
+        }
+      ],
+      "category": "base"
+    },
+    {
+      "id": "34-prism",
+      "number": 34,
+      "name": "프리즘",
+      "role": "삼지 빔 발사기",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/34-prism/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/34-prism/v001/sprite.json",
+          "bytes": 1096282
+        }
+      ],
+      "category": "base"
+    },
+    {
+      "id": "35-redoubt",
+      "number": 35,
+      "name": "리다우트",
+      "role": "양팔 4문 기관포",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/35-redoubt/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/35-redoubt/v001/sprite.json",
+          "bytes": 1618161
+        }
+      ],
+      "category": "base"
+    },
+    {
+      "id": "36-phoenix",
+      "number": 36,
+      "name": "피닉스",
+      "role": "비대칭 날개 사격형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/36-phoenix/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/36-phoenix/v001/sprite.json",
+          "bytes": 920346
+        }
+      ],
+      "category": "base"
+    },
+    {
+      "id": "aurora",
+      "number": null,
+      "name": "오로라",
+      "role": "균형 사격형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/aurora/v002/base.png",
+          "kind": "base",
+          "label": "v002 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/aurora/v002/sprite.json",
+          "bytes": 854620
+        },
+        {
+          "file": "assets/special-mechs/game-ready/aurora/v001/hover.png",
+          "kind": "legacy",
+          "label": "v001 · 이전 비행 대기",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 939075
+        },
+        {
+          "file": "assets/special-mechs/game-ready/aurora/v001/attack.png",
+          "kind": "legacy",
+          "label": "v001 · 이전 공격 자세",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 854620
+        }
+      ],
+      "category": "base"
+    },
+    {
+      "id": "bastion",
+      "number": null,
+      "name": "바스티온",
+      "role": "방패 밀치기",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/bastion/v002/base.png",
+          "kind": "base",
+          "label": "v002 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/bastion/v002/sprite.json",
+          "bytes": 1479014
+        },
+        {
+          "file": "assets/special-mechs/game-ready/bastion/v001/hover.png",
+          "kind": "legacy",
+          "label": "v001 · 이전 비행 대기",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1479014
+        },
+        {
+          "file": "assets/special-mechs/game-ready/bastion/v001/attack.png",
+          "kind": "legacy",
+          "label": "v001 · 이전 공격 자세",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1480893
+        }
+      ],
+      "category": "base"
+    },
+    {
+      "id": "goliath",
+      "number": null,
+      "name": "골리앗",
+      "role": "대형 해머",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/goliath/v001/hover.png",
+          "kind": "legacy",
+          "label": "v001 · 이전 비행 대기",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1461239
+        },
+        {
+          "file": "assets/special-mechs/game-ready/goliath/v001/attack.png",
+          "kind": "legacy",
+          "label": "v001 · 이전 공격 자세",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1236212
+        }
+      ],
+      "category": "legacy"
+    },
+    {
+      "id": "halcyon",
+      "number": null,
+      "name": "할시온",
+      "role": "저격형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/halcyon/v001/hover.png",
+          "kind": "legacy",
+          "label": "v001 · 이전 비행 대기",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 950119
+        },
+        {
+          "file": "assets/special-mechs/game-ready/halcyon/v001/attack.png",
+          "kind": "legacy",
+          "label": "v001 · 이전 공격 자세",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 903254
+        }
+      ],
+      "category": "legacy"
+    },
+    {
+      "id": "meridian",
+      "number": null,
+      "name": "메리디안",
+      "role": "빔 포격형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/meridian/v001/hover.png",
+          "kind": "legacy",
+          "label": "v001 · 이전 비행 대기",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1248885
+        },
+        {
+          "file": "assets/special-mechs/game-ready/meridian/v001/attack.png",
+          "kind": "legacy",
+          "label": "v001 · 이전 공격 자세",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 982773
+        }
+      ],
+      "category": "legacy"
+    },
+    {
+      "id": "pilot-lineup",
+      "number": null,
+      "name": "주요 조종사 기체 모음",
+      "role": "부대 디자인 모음",
+      "variants": [
+        {
+          "file": "assets/special-mechs/pilot-lineup.png",
+          "kind": "lineup",
+          "label": "부대 시안",
+          "width": 1672,
+          "height": 941,
+          "metadata": null,
+          "bytes": 1775178
+        }
+      ],
+      "category": "lineup"
+    },
+    {
+      "id": "shrike",
+      "number": null,
+      "name": "슈라이크",
+      "role": "쌍검 기동형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/shrike/v001/hover.png",
+          "kind": "legacy",
+          "label": "v001 · 이전 비행 대기",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 789415
+        },
+        {
+          "file": "assets/special-mechs/game-ready/shrike/v001/attack.png",
+          "kind": "legacy",
+          "label": "v001 · 이전 공격 자세",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 738125
+        }
+      ],
+      "category": "legacy"
+    },
+    {
+      "id": "soldier-azure-cannon",
+      "number": null,
+      "name": "청백 정규군 포격형",
+      "role": "청백 정규군 · 포격형 · 수평 빔",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/soldier-azure-cannon/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/soldier-azure-cannon/v001/sprite.json",
+          "bytes": 853553
+        }
+      ],
+      "faction": "청백 정규군",
+      "category": "base"
+    },
+    {
+      "id": "soldier-azure-line",
+      "number": null,
+      "name": "청백 정규군 전열형",
+      "role": "청백 정규군 · 전열형 · 기본 소총",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/soldier-azure-line/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/soldier-azure-line/v001/sprite.json",
+          "bytes": 676945
+        }
+      ],
+      "faction": "청백 정규군",
+      "category": "base"
+    },
+    {
+      "id": "soldier-azure-scout",
+      "number": null,
+      "name": "청백 정규군 기동형",
+      "role": "청백 정규군 · 기동형 · 중형 쌍검",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/soldier-azure-scout/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/soldier-azure-scout/v001/sprite.json",
+          "bytes": 798746
+        }
+      ],
+      "faction": "청백 정규군",
+      "category": "base"
+    },
+    {
+      "id": "soldier-azure-shield",
+      "number": null,
+      "name": "청백 정규군 방패형",
+      "role": "청백 정규군 · 방패형 · 방패 밀치기",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/soldier-azure-shield/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/soldier-azure-shield/v001/sprite.json",
+          "bytes": 1142867
+        }
+      ],
+      "faction": "청백 정규군",
+      "category": "base"
+    },
+    {
+      "id": "soldier-boreal-cannon",
+      "number": null,
+      "name": "북방 기동군 포격형",
+      "role": "북방 기동군 · 포격형 · 수평 빔",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/soldier-boreal-cannon/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/soldier-boreal-cannon/v001/sprite.json",
+          "bytes": 803170
+        }
+      ],
+      "faction": "북방 기동군",
+      "category": "base"
+    },
+    {
+      "id": "soldier-boreal-line",
+      "number": null,
+      "name": "북방 기동군 전열형",
+      "role": "북방 기동군 · 전열형 · 기본 소총",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/soldier-boreal-line/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/soldier-boreal-line/v001/sprite.json",
+          "bytes": 761426
+        }
+      ],
+      "faction": "북방 기동군",
+      "category": "base"
+    },
+    {
+      "id": "soldier-boreal-scout",
+      "number": null,
+      "name": "북방 기동군 기동형",
+      "role": "북방 기동군 · 기동형 · 중형 쌍검",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/soldier-boreal-scout/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/soldier-boreal-scout/v001/sprite.json",
+          "bytes": 806623
+        }
+      ],
+      "faction": "북방 기동군",
+      "category": "base"
+    },
+    {
+      "id": "soldier-boreal-shield",
+      "number": null,
+      "name": "북방 기동군 방패형",
+      "role": "북방 기동군 · 방패형 · 방패 밀치기",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/soldier-boreal-shield/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/soldier-boreal-shield/v001/sprite.json",
+          "bytes": 955031
+        }
+      ],
+      "faction": "북방 기동군",
+      "category": "base"
+    },
+    {
+      "id": "soldier-crimson-cannon",
+      "number": null,
+      "name": "적흑 중장군 포격형",
+      "role": "적흑 중장군 · 포격형 · 수평 빔",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/soldier-crimson-cannon/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/soldier-crimson-cannon/v001/sprite.json",
+          "bytes": 1026726
+        }
+      ],
+      "faction": "적흑 중장군",
+      "category": "base"
+    },
+    {
+      "id": "soldier-crimson-line",
+      "number": null,
+      "name": "적흑 중장군 전열형",
+      "role": "적흑 중장군 · 전열형 · 기본 소총",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/soldier-crimson-line/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/soldier-crimson-line/v001/sprite.json",
+          "bytes": 867989
+        }
+      ],
+      "faction": "적흑 중장군",
+      "category": "base"
+    },
+    {
+      "id": "soldier-crimson-scout",
+      "number": null,
+      "name": "적흑 중장군 기동형",
+      "role": "적흑 중장군 · 기동형 · 중형 쌍검",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/soldier-crimson-scout/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/soldier-crimson-scout/v001/sprite.json",
+          "bytes": 860603
+        }
+      ],
+      "faction": "적흑 중장군",
+      "category": "base"
+    },
+    {
+      "id": "soldier-crimson-shield",
+      "number": null,
+      "name": "적흑 중장군 방패형",
+      "role": "적흑 중장군 · 방패형 · 방패 밀치기",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/soldier-crimson-shield/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/soldier-crimson-shield/v001/sprite.json",
+          "bytes": 1015479
+        }
+      ],
+      "faction": "적흑 중장군",
+      "category": "base"
+    },
+    {
+      "id": "soldier-dune-cannon",
+      "number": null,
+      "name": "사막 연합군 포격형",
+      "role": "사막 연합군 · 포격형 · 수평 빔",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/soldier-dune-cannon/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/soldier-dune-cannon/v001/sprite.json",
+          "bytes": 963549
+        }
+      ],
+      "faction": "사막 연합군",
+      "category": "base"
+    },
+    {
+      "id": "soldier-dune-line",
+      "number": null,
+      "name": "사막 연합군 전열형",
+      "role": "사막 연합군 · 전열형 · 기본 소총",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/soldier-dune-line/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/soldier-dune-line/v001/sprite.json",
+          "bytes": 838536
+        }
+      ],
+      "faction": "사막 연합군",
+      "category": "base"
+    },
+    {
+      "id": "soldier-dune-scout",
+      "number": null,
+      "name": "사막 연합군 기동형",
+      "role": "사막 연합군 · 기동형 · 중형 쌍검",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/soldier-dune-scout/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/soldier-dune-scout/v001/sprite.json",
+          "bytes": 897275
+        }
+      ],
+      "faction": "사막 연합군",
+      "category": "base"
+    },
+    {
+      "id": "soldier-dune-shield",
+      "number": null,
+      "name": "사막 연합군 방패형",
+      "role": "사막 연합군 · 방패형 · 방패 밀치기",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/soldier-dune-shield/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": "assets/special-mechs/game-ready/soldier-dune-shield/v001/sprite.json",
+          "bytes": 1211438
+        }
+      ],
+      "faction": "사막 연합군",
+      "category": "base"
+    },
+    {
+      "id": "support-rival-lineup",
+      "number": null,
+      "name": "지원·라이벌 기체 모음",
+      "role": "부대 디자인 모음",
+      "variants": [
+        {
+          "file": "assets/special-mechs/support-rival-lineup.png",
+          "kind": "lineup",
+          "label": "부대 시안",
+          "width": 1774,
+          "height": 887,
+          "metadata": null,
+          "bytes": 1852566
+        }
+      ],
+      "category": "lineup"
+    },
+    {
+      "id": "talon",
+      "number": null,
+      "name": "탈론",
+      "role": "창 돌격형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/talon/v001/hover.png",
+          "kind": "legacy",
+          "label": "v001 · 이전 비행 대기",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 852737
+        },
+        {
+          "file": "assets/special-mechs/game-ready/talon/v001/attack.png",
+          "kind": "legacy",
+          "label": "v001 · 이전 공격 자세",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 778888
+        }
+      ],
+      "category": "legacy"
+    },
+    {
+      "id": "wisp",
+      "number": null,
+      "name": "위스프",
+      "role": "전자전 사격형",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/wisp/v001/hover.png",
+          "kind": "legacy",
+          "label": "v001 · 이전 비행 대기",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 727297
+        }
+      ],
+      "category": "legacy"
+    }
+  ],
+  "imageCount": 79
+}

@@ -1,0 +1,50 @@
+{
+  "mechId": "soldier-boreal-scout",
+  "name": "북방 기동군 기동형",
+  "role": "북방 기동군 · 기동형 · 중형 쌍검",
+  "faction": "북방 기동군",
+  "factionStatus": "provisional visual grouping; country names are not canon",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    627,
+    727
+  ],
+  "bodyHeight": 958,
+  "attackKind": "melee",
+  "effectOrigin": [
+    1161,
+    903
+  ],
+  "effectDirection": null,
+  "nozzles": [
+    [
+      477,
+      208
+    ],
+    [
+      436,
+      715
+    ]
+  ],
+  "alphaBounds": [
+    72,
+    139,
+    1189,
+    1096
+  ],
+  "boundsAlphaThreshold": 32,
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true,
+    "minimumMargin": 64,
+    "originalHashVerified": true
+  },
+  "integrationStatus": "asset-only; not wired into battlefield"
+}

@@ -1,0 +1,53 @@
+{
+  "mechId": "soldier-azure-cannon",
+  "name": "청백 정규군 포격형",
+  "role": "청백 정규군 · 포격형 · 수평 빔",
+  "faction": "청백 정규군",
+  "factionStatus": "provisional visual grouping; country names are not canon",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    602,
+    765
+  ],
+  "bodyHeight": 952,
+  "attackKind": "beam",
+  "effectOrigin": [
+    1146,
+    357
+  ],
+  "effectDirection": [
+    1,
+    0
+  ],
+  "nozzles": [
+    [
+      351,
+      301
+    ],
+    [
+      276,
+      991
+    ]
+  ],
+  "alphaBounds": [
+    205,
+    185,
+    1194,
+    1136
+  ],
+  "boundsAlphaThreshold": 32,
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true,
+    "minimumMargin": 59,
+    "originalHashVerified": true
+  },
+  "integrationStatus": "asset-only; not wired into battlefield"
+}

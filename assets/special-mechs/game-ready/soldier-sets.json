@@ -1,0 +1,469 @@
+{
+  "description": "Four provisional country soldier sets. One immutable transparent base PNG per mech. No battlefield replacement.",
+  "entries": [
+    {
+      "id": "soldier-azure-line",
+      "name": "청백 정규군 전열형",
+      "faction": "청백 정규군",
+      "role": "청백 정규군 · 전열형 · 기본 소총",
+      "attackKind": "shot",
+      "coordinates": {
+        "anchor": [
+          0.5,
+          0.63
+        ],
+        "origin": [
+          0.822,
+          0.511
+        ],
+        "nozzles": [
+          [
+            0.35,
+            0.28
+          ],
+          [
+            0.32,
+            0.77
+          ]
+        ]
+      },
+      "design": "AZURE regular army. Ivory and cobalt-blue standardized angular armor, cyan visor, modest rectangular shoulders, narrow horizontal helmet visor, twin rectangular backpack engines, neat modular industrial construction. Standard balanced infantry rifleman. Ordinary medium armor. A single medium-length straight assault rifle held forward horizontally toward screen right with BOTH hands, trigger hand and supporting hand correctly gripping separate points. Clearly visible muzzle on right. Compact symmetrical backpack.",
+      "smallSizeReviewed": true
+    },
+    {
+      "id": "soldier-azure-shield",
+      "name": "청백 정규군 방패형",
+      "faction": "청백 정규군",
+      "role": "청백 정규군 · 방패형 · 방패 밀치기",
+      "attackKind": "bash",
+      "coordinates": {
+        "anchor": [
+          0.5,
+          0.61
+        ],
+        "origin": [
+          0.851,
+          0.55
+        ],
+        "nozzles": [
+          [
+            0.36,
+            0.23
+          ],
+          [
+            0.27,
+            0.79
+          ]
+        ]
+      },
+      "design": "AZURE regular army. Ivory and cobalt-blue standardized angular armor, cyan visor, modest rectangular shoulders, narrow horizontal helmet visor, twin rectangular backpack engines, neat modular industrial construction. Heavy shield infantry. Wide sturdy torso and legs. ONE large rectangular tower shield carried forward on screen right, visibly attached to the forearm, straight leading edge ready for shield bash, chest and face still visible. Other hand a compact clenched mechanical fist. NO gun. Simple heavy-duty thrusters.",
+      "smallSizeReviewed": true
+    },
+    {
+      "id": "soldier-azure-scout",
+      "name": "청백 정규군 기동형",
+      "faction": "청백 정규군",
+      "role": "청백 정규군 · 기동형 · 중형 쌍검",
+      "attackKind": "melee",
+      "coordinates": {
+        "anchor": [
+          0.5,
+          0.58
+        ],
+        "origin": [
+          0.905,
+          0.78
+        ],
+        "nozzles": [
+          [
+            0.35,
+            0.25
+          ],
+          [
+            0.32,
+            0.76
+          ]
+        ]
+      },
+      "design": "AZURE regular army. Ivory and cobalt-blue standardized angular armor, cyan visor, modest rectangular shoulders, narrow horizontal helmet visor, twin rectangular backpack engines, neat modular industrial construction. Fast melee infantry with slim compact armor and strong vector boosters. TWO straight medium-long combat swords, one visibly held in each hand. Each exposed blade measures approximately ONE FULL FOREARM PLUS HAND (about 35-40 percent of total body height), NOT tiny daggers or short knives. Both grips and guards legible, sharp straight unbent steel edges, forward blade extends diagonally toward screen right and downward with safe frame margin, rear blade separated from torso silhouette. Elegant simple ready pose, arms naturally relaxed, not an exaggerated swing. No shield or gun.",
+      "smallSizeReviewed": true
+    },
+    {
+      "id": "soldier-azure-cannon",
+      "name": "청백 정규군 포격형",
+      "faction": "청백 정규군",
+      "role": "청백 정규군 · 포격형 · 수평 빔",
+      "attackKind": "beam",
+      "coordinates": {
+        "anchor": [
+          0.48,
+          0.61
+        ],
+        "origin": [
+          0.914,
+          0.285
+        ],
+        "nozzles": [
+          [
+            0.28,
+            0.24
+          ],
+          [
+            0.22,
+            0.79
+          ]
+        ]
+      },
+      "design": "AZURE regular army. Ivory and cobalt-blue standardized angular armor, cyan visor, modest rectangular shoulders, narrow horizontal helmet visor, twin rectangular backpack engines, neat modular industrial construction. Beam artillery infantry with broad stable floating body. ONE rigid shoulder-mounted beam cannon held EXACTLY HORIZONTAL pointing screen right, bore and muzzle on a straight horizontal axis. Long rectangular barrel and exposed rightmost muzzle, parallel to image horizon, NOT tilted upward/downward. Supporting armored mount integrated into backpack, compact forearms and clear torso. No firing effects.",
+      "smallSizeReviewed": true
+    },
+    {
+      "id": "soldier-crimson-line",
+      "name": "적흑 중장군 전열형",
+      "faction": "적흑 중장군",
+      "role": "적흑 중장군 · 전열형 · 기본 소총",
+      "attackKind": "shot",
+      "coordinates": {
+        "anchor": [
+          0.5,
+          0.63
+        ],
+        "origin": [
+          0.86,
+          0.451
+        ],
+        "nozzles": [
+          [
+            0.215,
+            0.195
+          ],
+          [
+            0.25,
+            0.79
+          ]
+        ]
+      },
+      "design": "CRIMSON heavy army. Deep oxblood red and charcoal armor, amber visor, squared low helmet, broad slab armor with a few brass latches, paired cylindrical armored exhaust housings. Rugged heavy industrial mass-production look. Standard balanced infantry rifleman. Ordinary medium armor. A single medium-length straight assault rifle held forward horizontally toward screen right with BOTH hands, trigger hand and supporting hand correctly gripping separate points. Clearly visible muzzle on right. Compact symmetrical backpack.",
+      "smallSizeReviewed": true
+    },
+    {
+      "id": "soldier-crimson-shield",
+      "name": "적흑 중장군 방패형",
+      "faction": "적흑 중장군",
+      "role": "적흑 중장군 · 방패형 · 방패 밀치기",
+      "attackKind": "bash",
+      "coordinates": {
+        "anchor": [
+          0.5,
+          0.61
+        ],
+        "origin": [
+          0.837,
+          0.54
+        ],
+        "nozzles": [
+          [
+            0.215,
+            0.195
+          ],
+          [
+            0.25,
+            0.79
+          ]
+        ]
+      },
+      "design": "CRIMSON heavy army. Deep oxblood red and charcoal armor, amber visor, squared low helmet, broad slab armor with a few brass latches, paired cylindrical armored exhaust housings. Rugged heavy industrial mass-production look. Heavy shield infantry. Wide sturdy torso and legs. ONE large rectangular tower shield carried forward on screen right, visibly attached to the forearm, straight leading edge ready for shield bash, chest and face still visible. Other hand a compact clenched mechanical fist. NO gun. Simple heavy-duty thrusters.",
+      "smallSizeReviewed": true
+    },
+    {
+      "id": "soldier-crimson-scout",
+      "name": "적흑 중장군 기동형",
+      "faction": "적흑 중장군",
+      "role": "적흑 중장군 · 기동형 · 중형 쌍검",
+      "attackKind": "melee",
+      "coordinates": {
+        "anchor": [
+          0.5,
+          0.58
+        ],
+        "origin": [
+          0.918,
+          0.718
+        ],
+        "nozzles": [
+          [
+            0.215,
+            0.195
+          ],
+          [
+            0.25,
+            0.79
+          ]
+        ]
+      },
+      "design": "CRIMSON heavy army. Deep oxblood red and charcoal armor, amber visor, squared low helmet, broad slab armor with a few brass latches, paired cylindrical armored exhaust housings. Rugged heavy industrial mass-production look. Fast melee infantry with slim compact armor and strong vector boosters. TWO straight medium-long combat swords, one visibly held in each hand. Each exposed blade measures approximately ONE FULL FOREARM PLUS HAND (about 35-40 percent of total body height), NOT tiny daggers or short knives. Both grips and guards legible, sharp straight unbent steel edges, forward blade extends diagonally toward screen right and downward with safe frame margin, rear blade separated from torso silhouette. Elegant simple ready pose, arms naturally relaxed, not an exaggerated swing. No shield or gun.",
+      "smallSizeReviewed": true
+    },
+    {
+      "id": "soldier-crimson-cannon",
+      "name": "적흑 중장군 포격형",
+      "faction": "적흑 중장군",
+      "role": "적흑 중장군 · 포격형 · 수평 빔",
+      "attackKind": "beam",
+      "coordinates": {
+        "anchor": [
+          0.48,
+          0.61
+        ],
+        "origin": [
+          0.891,
+          0.184
+        ],
+        "nozzles": [
+          [
+            0.157,
+            0.295
+          ],
+          [
+            0.25,
+            0.81
+          ]
+        ]
+      },
+      "design": "CRIMSON heavy army. Deep oxblood red and charcoal armor, amber visor, squared low helmet, broad slab armor with a few brass latches, paired cylindrical armored exhaust housings. Rugged heavy industrial mass-production look. Beam artillery infantry with broad stable floating body. ONE rigid shoulder-mounted beam cannon held EXACTLY HORIZONTAL pointing screen right, bore and muzzle on a straight horizontal axis. Long rectangular barrel and exposed rightmost muzzle, parallel to image horizon, NOT tilted upward/downward. Supporting armored mount integrated into backpack, compact forearms and clear torso. No firing effects.",
+      "smallSizeReviewed": true
+    },
+    {
+      "id": "soldier-dune-line",
+      "name": "사막 연합군 전열형",
+      "faction": "사막 연합군",
+      "role": "사막 연합군 · 전열형 · 기본 소총",
+      "attackKind": "shot",
+      "coordinates": {
+        "anchor": [
+          0.5,
+          0.63
+        ],
+        "origin": [
+          0.831,
+          0.465
+        ],
+        "nozzles": [
+          [
+            0.3,
+            0.22
+          ],
+          [
+            0.26,
+            0.73
+          ]
+        ]
+      },
+      "design": "DUNE desert alliance. Sand beige and muted olive armor, teal visor, rounded dust-filter helmet, layered rounded shoulder shells, visible side air filters and compact vector engine pods, practical field-maintained mass-production construction. Standard balanced infantry rifleman. Ordinary medium armor. A single medium-length straight assault rifle held forward horizontally toward screen right with BOTH hands, trigger hand and supporting hand correctly gripping separate points. Clearly visible muzzle on right. Compact symmetrical backpack.",
+      "smallSizeReviewed": true
+    },
+    {
+      "id": "soldier-dune-shield",
+      "name": "사막 연합군 방패형",
+      "faction": "사막 연합군",
+      "role": "사막 연합군 · 방패형 · 방패 밀치기",
+      "attackKind": "bash",
+      "coordinates": {
+        "anchor": [
+          0.5,
+          0.61
+        ],
+        "origin": [
+          0.86,
+          0.54
+        ],
+        "nozzles": [
+          [
+            0.3,
+            0.22
+          ],
+          [
+            0.26,
+            0.73
+          ]
+        ]
+      },
+      "design": "DUNE desert alliance. Sand beige and muted olive armor, teal visor, rounded dust-filter helmet, layered rounded shoulder shells, visible side air filters and compact vector engine pods, practical field-maintained mass-production construction. Heavy shield infantry. Wide sturdy torso and legs. ONE large rectangular tower shield carried forward on screen right, visibly attached to the forearm, straight leading edge ready for shield bash, chest and face still visible. Other hand a compact clenched mechanical fist. NO gun. Simple heavy-duty thrusters.",
+      "smallSizeReviewed": true
+    },
+    {
+      "id": "soldier-dune-scout",
+      "name": "사막 연합군 기동형",
+      "faction": "사막 연합군",
+      "role": "사막 연합군 · 기동형 · 중형 쌍검",
+      "attackKind": "melee",
+      "coordinates": {
+        "anchor": [
+          0.5,
+          0.58
+        ],
+        "origin": [
+          0.897,
+          0.727
+        ],
+        "nozzles": [
+          [
+            0.3,
+            0.22
+          ],
+          [
+            0.26,
+            0.73
+          ]
+        ]
+      },
+      "design": "DUNE desert alliance. Sand beige and muted olive armor, teal visor, rounded dust-filter helmet, layered rounded shoulder shells, visible side air filters and compact vector engine pods, practical field-maintained mass-production construction. Fast melee infantry with slim compact armor and strong vector boosters. TWO straight medium-long combat swords, one visibly held in each hand. Each exposed blade measures approximately ONE FULL FOREARM PLUS HAND (about 35-40 percent of total body height), NOT tiny daggers or short knives. Both grips and guards legible, sharp straight unbent steel edges, forward blade extends diagonally toward screen right and downward with safe frame margin, rear blade separated from torso silhouette. Elegant simple ready pose, arms naturally relaxed, not an exaggerated swing. No shield or gun.",
+      "smallSizeReviewed": true
+    },
+    {
+      "id": "soldier-dune-cannon",
+      "name": "사막 연합군 포격형",
+      "faction": "사막 연합군",
+      "role": "사막 연합군 · 포격형 · 수평 빔",
+      "attackKind": "beam",
+      "coordinates": {
+        "anchor": [
+          0.48,
+          0.61
+        ],
+        "origin": [
+          0.84,
+          0.159
+        ],
+        "nozzles": [
+          [
+            0.22,
+            0.32
+          ],
+          [
+            0.23,
+            0.66
+          ]
+        ]
+      },
+      "design": "DUNE desert alliance. Sand beige and muted olive armor, teal visor, rounded dust-filter helmet, layered rounded shoulder shells, visible side air filters and compact vector engine pods, practical field-maintained mass-production construction. Beam artillery infantry with broad stable floating body. ONE rigid shoulder-mounted beam cannon held EXACTLY HORIZONTAL pointing screen right, bore and muzzle on a straight horizontal axis. Long rectangular barrel and exposed rightmost muzzle, parallel to image horizon, NOT tilted upward/downward. Supporting armored mount integrated into backpack, compact forearms and clear torso. No firing effects.",
+      "smallSizeReviewed": true
+    },
+    {
+      "id": "soldier-boreal-line",
+      "name": "북방 기동군 전열형",
+      "faction": "북방 기동군",
+      "role": "북방 기동군 · 전열형 · 기본 소총",
+      "attackKind": "shot",
+      "coordinates": {
+        "anchor": [
+          0.5,
+          0.63
+        ],
+        "origin": [
+          0.84,
+          0.455
+        ],
+        "nozzles": [
+          [
+            0.31,
+            0.17
+          ],
+          [
+            0.27,
+            0.66
+          ]
+        ]
+      },
+      "design": "BOREAL northern army. Pale ice-gray and dark blue-green armor, lime visor, wedge helmet and chamfered shoulders, compact narrow waist, four short rectangular vector thruster pods, clean sealed cold-weather mass-production armor. Standard balanced infantry rifleman. Ordinary medium armor. A single medium-length straight assault rifle held forward horizontally toward screen right with BOTH hands, trigger hand and supporting hand correctly gripping separate points. Clearly visible muzzle on right. Compact symmetrical backpack.",
+      "smallSizeReviewed": true
+    },
+    {
+      "id": "soldier-boreal-shield",
+      "name": "북방 기동군 방패형",
+      "faction": "북방 기동군",
+      "role": "북방 기동군 · 방패형 · 방패 밀치기",
+      "attackKind": "bash",
+      "coordinates": {
+        "anchor": [
+          0.5,
+          0.61
+        ],
+        "origin": [
+          0.831,
+          0.54
+        ],
+        "nozzles": [
+          [
+            0.31,
+            0.17
+          ],
+          [
+            0.27,
+            0.66
+          ]
+        ]
+      },
+      "design": "BOREAL northern army. Pale ice-gray and dark blue-green armor, lime visor, wedge helmet and chamfered shoulders, compact narrow waist, four short rectangular vector thruster pods, clean sealed cold-weather mass-production armor. Heavy shield infantry. Wide sturdy torso and legs. ONE large rectangular tower shield carried forward on screen right, visibly attached to the forearm, straight leading edge ready for shield bash, chest and face still visible. Other hand a compact clenched mechanical fist. NO gun. Simple heavy-duty thrusters.",
+      "smallSizeReviewed": true
+    },
+    {
+      "id": "soldier-boreal-scout",
+      "name": "북방 기동군 기동형",
+      "faction": "북방 기동군",
+      "role": "북방 기동군 · 기동형 · 중형 쌍검",
+      "attackKind": "melee",
+      "coordinates": {
+        "anchor": [
+          0.5,
+          0.58
+        ],
+        "origin": [
+          0.926,
+          0.72
+        ],
+        "nozzles": [
+          [
+            0.38,
+            0.166
+          ],
+          [
+            0.348,
+            0.57
+          ]
+        ]
+      },
+      "design": "BOREAL northern army. Pale ice-gray and dark blue-green armor, lime visor, wedge helmet and chamfered shoulders, compact narrow waist, four short rectangular vector thruster pods, clean sealed cold-weather mass-production armor. Fast melee infantry with slim compact armor and strong vector boosters. TWO straight medium-long combat swords, one visibly held in each hand. Each exposed blade measures approximately ONE FULL FOREARM PLUS HAND (about 35-40 percent of total body height), NOT tiny daggers or short knives. Both grips and guards legible, sharp straight unbent steel edges, forward blade extends diagonally toward screen right and downward with safe frame margin, rear blade separated from torso silhouette. Elegant simple ready pose, arms naturally relaxed, not an exaggerated swing. No shield or gun.",
+      "smallSizeReviewed": true
+    },
+    {
+      "id": "soldier-boreal-cannon",
+      "name": "북방 기동군 포격형",
+      "faction": "북방 기동군",
+      "role": "북방 기동군 · 포격형 · 수평 빔",
+      "attackKind": "beam",
+      "coordinates": {
+        "anchor": [
+          0.48,
+          0.61
+        ],
+        "origin": [
+          0.887,
+          0.242
+        ],
+        "nozzles": [
+          [
+            0.31,
+            0.17
+          ],
+          [
+            0.27,
+            0.66
+          ]
+        ]
+      },
+      "design": "BOREAL northern army. Pale ice-gray and dark blue-green armor, lime visor, wedge helmet and chamfered shoulders, compact narrow waist, four short rectangular vector thruster pods, clean sealed cold-weather mass-production armor. Beam artillery infantry with broad stable floating body. ONE rigid shoulder-mounted beam cannon held EXACTLY HORIZONTAL pointing screen right, bore and muzzle on a straight horizontal axis. Long rectangular barrel and exposed rightmost muzzle, parallel to image horizon, NOT tilted upward/downward. Supporting armored mount integrated into backpack, compact forearms and clear torso. No firing effects.",
+      "smallSizeReviewed": true
+    }
+  ]
+}

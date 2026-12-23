@@ -1,0 +1,49 @@
+{
+  "mechId": "32-firefly",
+  "name": "파이어플라이",
+  "role": "쌍권총 기동형",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "sourceConcept": "assets/special-mechs/concepts/32-firefly.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    650,
+    600
+  ],
+  "bodyHeight": 710,
+  "attackKind": "shot",
+  "effectOrigin": [
+    960,
+    590
+  ],
+  "effectDirection": [
+    1,
+    0
+  ],
+  "nozzles": [
+    [
+      500,
+      680
+    ],
+    [
+      730,
+      690
+    ]
+  ],
+  "alphaBounds": [
+    238,
+    162,
+    982,
+    1010
+  ],
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true
+  },
+  "integrationStatus": "asset-only; motion parameters are starting estimates, not wired into battle"
+}

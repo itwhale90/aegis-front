@@ -1,0 +1,49 @@
+{
+  "mechId": "30-odyssey",
+  "name": "오디세이",
+  "role": "드론 지휘형",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "sourceConcept": "assets/special-mechs/concepts/30-odyssey.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    650,
+    730
+  ],
+  "bodyHeight": 805,
+  "attackKind": "shot",
+  "effectOrigin": [
+    1090,
+    645
+  ],
+  "effectDirection": [
+    1,
+    0
+  ],
+  "nozzles": [
+    [
+      410,
+      855
+    ],
+    [
+      850,
+      850
+    ]
+  ],
+  "alphaBounds": [
+    146,
+    128,
+    1113,
+    1122
+  ],
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true
+  },
+  "integrationStatus": "asset-only; motion parameters are starting estimates, not wired into battle"
+}

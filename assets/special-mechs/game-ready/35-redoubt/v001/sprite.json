@@ -1,0 +1,49 @@
+{
+  "mechId": "35-redoubt",
+  "name": "리다우트",
+  "role": "양팔 4문 기관포",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "sourceConcept": null,
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    650,
+    735
+  ],
+  "bodyHeight": 715,
+  "attackKind": "shot",
+  "effectOrigin": [
+    990,
+    610
+  ],
+  "effectDirection": [
+    1,
+    0
+  ],
+  "nozzles": [
+    [
+      300,
+      270
+    ],
+    [
+      800,
+      270
+    ]
+  ],
+  "alphaBounds": [
+    50,
+    97,
+    1171,
+    1093
+  ],
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true
+  },
+  "integrationStatus": "asset-only; motion parameters are starting estimates, not wired into battle"
+}

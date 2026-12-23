@@ -1,0 +1,46 @@
+{
+  "mechId": "31-headhunter",
+  "name": "헤드헌터",
+  "role": "대형 도끼 중장갑형",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "sourceConcept": "assets/special-mechs/concepts/31-headhunter.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    650,
+    720
+  ],
+  "bodyHeight": 720,
+  "attackKind": "melee",
+  "effectOrigin": [
+    1110,
+    740
+  ],
+  "effectDirection": null,
+  "nozzles": [
+    [
+      300,
+      230
+    ],
+    [
+      780,
+      230
+    ]
+  ],
+  "alphaBounds": [
+    175,
+    147,
+    1157,
+    1057
+  ],
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true
+  },
+  "integrationStatus": "asset-only; motion parameters are starting estimates, not wired into battle"
+}

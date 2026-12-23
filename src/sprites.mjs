@@ -1,37 +1,24 @@
 import {restingSpriteSide,spriteSide} from './rules.mjs';
 
-const atlasUrl=new URL('../assets/mechs-retro.png',import.meta.url).href;
 const atlasSize=1254;
 const walkUrl=new URL('../assets/mechs-retro-walk.png',import.meta.url).href;
 const boostUrl=new URL('../assets/mechs-retro-boost.png',import.meta.url).href;
 const attackUrl=new URL('../assets/mechs-retro-attack.png',import.meta.url).href;
 const cannonAttackUrl=new URL('../assets/mech-cannon-horizontal.png',import.meta.url).href;
 const striderBladeUrl=new URL('../assets/strider-amber-blade.png',import.meta.url).href;
-const striderBladeFrames={
- ready:{crop:[196,151,385,572],anchor:[353,689],scale:.096},
- attack:{crop:[878,212,853,485],anchor:[1135,685],scale:.105}
+// One immutable ready pose per class, shared by hover, travel and attacks.
+const baseSprites={
+ shield:{url:boostUrl,crop:[77,63,520,512],mount:[560,340],sheetSize:1254},
+ scout:{url:striderBladeUrl,crop:[196,151,385,572],anchor:[353,689],scale:.096,mount:[520,645],sheetSize:1774},
+ line:{url:attackUrl,crop:[93,711,473,451],mount:[555,835],sheetSize:1254},
+ cannon:{url:cannonAttackUrl,crop:[87,230,1113,820],mount:[1157,384],sheetSize:1254}
 };
-const attackFrames={
- shield:[57,108,548,417],
- scout:[659,122,581,403],
- line:[93,711,473,451],
- cannon:[87,230,1113,820]
-};
-const muzzlePixels={line:[555,835],cannon:[1157,384]};
-const boostFrames={
- shield:[77,63,520,512],
- scout:[692,81,434,488],
- line:[141,671,393,484],
- cannon:[638,676,543,476]
-};
-export function boostSpriteSource(type){
- if(type==='scout')return {url:striderBladeUrl,frame:[...striderBladeFrames.ready.crop]};
- return {url:boostUrl,frame:[...boostFrames[type]]};
+export function baseSpriteSource(type){
+ const spec=baseSprites[type];
+ return {url:spec.url,frame:[...spec.crop]};
 }
-export function attackSpriteSource(type){
- if(type==='scout')return {url:striderBladeUrl,frame:[...striderBladeFrames.attack.crop]};
- return {url:type==='cannon'?cannonAttackUrl:attackUrl,frame:[...attackFrames[type]]};
-}
+export const boostSpriteSource=baseSpriteSource;
+export const attackSpriteSource=baseSpriteSource;
 const stride={
  shield:{beat:110,pace:168,frames:[[63,30,278,275],[369,23,592,272],[675,38,900,275],[996,21,1213,272]]},
  scout:{beat:67,pace:99,frames:[[43,332,270,591],[359,328,580,585],[669,338,896,592],[985,328,1207,585]]},
@@ -59,13 +46,6 @@ export function walkCycle(sprite,type,duration){
  return sprite.animate(frames,{duration:duration||stride[type].beat*4,iterations:duration?1:Infinity,fill:'both'});
 }
 
-const frames={
- shield:[82,68,500,493],
- scout:[710,66,421,493],
- line:[146,668,393,494],
- cannon:[660,681,520,480]
-};
-
 function spriteDirection(unit,units,target){
  if(target?.team!==unit.team&&target?.hp>0)return target.x!==unit.x?spriteSide(unit,target.x-unit.x):restingSpriteSide(unit,units);
  return restingSpriteSide(unit,units);
@@ -76,12 +56,14 @@ const footLevel=type=>type==='shield'?18:24;
 export const spriteGroundOffset=type=>-footLevel(type)-5;
 
 export function attackMount(type,direction){
- const [left,top,width,height]=attackFrames[type];
- const [x,y]=muzzlePixels[type];
- const scale=frameScale(width,height);
+ const spec=baseSprites[type], [left,top,width,height]=spec.crop;
+ const [x,y]=spec.mount;
+ const scale=spec.scale??frameScale(width,height);
+ const anchorX=spec.anchor?spec.anchor[0]-left:width/2;
+ const anchorY=spec.anchor?spec.anchor[1]-top:height;
  return {
-  x:(x-left-width/2)*scale*(direction==='W'?-1:1),
-  y:footLevel(type)+(y-top-height)*scale
+  x:(x-left-anchorX)*scale*(direction==='W'?-1:1),
+  y:footLevel(type)+(y-top-anchorY)*scale
  };
 }
 
@@ -93,18 +75,17 @@ export function icon(unit,units,target,forcedDirection,pose='idle'){
  const direction=spriteOrientation(unit,units,target,forcedDirection);
  const state=unit.team==='enemy'?'unit-enemy':unit.acted?'unit-spent':'';
  const walking=pose==='walk';
- const blade=unit.type==='scout'&&!walking?striderBladeFrames[pose==='attack'?'attack':'ready']:null;
- const [left,top,width,height]=blade?.crop??(pose==='attack'?attackFrames:pose==='boost'?boostFrames:frames)[unit.type];
- const imageUrl=blade?striderBladeUrl:pose==='attack'?(unit.type==='cannon'?cannonAttackUrl:attackUrl):pose==='boost'?boostUrl:atlasUrl;
- const scale=blade?.scale??frameScale(width,height);
+ const spec=baseSprites[unit.type];
+ const [left,top,width,height]=spec.crop;
+ const scale=spec.scale??frameScale(width,height);
  const w=walking?walkWidth:width*scale,h=walking?walkHeight:height*scale;
  const baseline=footLevel(unit.type);
- const anchorX=blade?(blade.anchor[0]-left)*scale:w/2;
+ const anchorX=spec.anchor&&!walking?(spec.anchor[0]-left)*scale:w/2;
  const x=direction==='W'?anchorX-w:-anchorX;
- const y=blade?baseline-(blade.anchor[1]-top)*scale:baseline-h;
+ const y=spec.anchor&&!walking?baseline-(spec.anchor[1]-top)*scale:baseline-h;
  const atlasStyle=walking
  ?`background-image:url('${walkUrl}');background-size:${atlasSize*walkScale(unit.type)}px;background-position:${walkPosition(unit.type,0)}`
- :`background-image:url('${imageUrl}');background-size:${(blade?1774:atlasSize)*scale}px;background-position:${-left*scale}px ${-top*scale}px`;
+ :`background-image:url('${spec.url}');background-size:${spec.sheetSize*scale}px;background-position:${-left*scale}px ${-top*scale}px`;
  return `<g class="unit-shape ${state}"><foreignObject x="${x}" y="${y}" width="${w}" height="${h}" aria-hidden="true"><div xmlns="http://www.w3.org/1999/xhtml" class="mech-sprite" data-mech="${unit.type}" data-pose="${pose}"${walking?' data-walking="true"':''} data-sprite-facing="${direction==='W'?'left':'right'}" style="${atlasStyle}"></div></foreignObject></g>`;
 }
 

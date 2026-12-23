@@ -1,0 +1,50 @@
+{
+  "mechId": "soldier-boreal-shield",
+  "name": "북방 기동군 방패형",
+  "role": "북방 기동군 · 방패형 · 방패 밀치기",
+  "faction": "북방 기동군",
+  "factionStatus": "provisional visual grouping; country names are not canon",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    627,
+    765
+  ],
+  "bodyHeight": 1022,
+  "attackKind": "bash",
+  "effectOrigin": [
+    1042,
+    677
+  ],
+  "effectDirection": null,
+  "nozzles": [
+    [
+      389,
+      213
+    ],
+    [
+      339,
+      828
+    ]
+  ],
+  "alphaBounds": [
+    197,
+    138,
+    1066,
+    1159
+  ],
+  "boundsAlphaThreshold": 32,
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true,
+    "minimumMargin": 94,
+    "originalHashVerified": true
+  },
+  "integrationStatus": "asset-only; not wired into battlefield"
+}

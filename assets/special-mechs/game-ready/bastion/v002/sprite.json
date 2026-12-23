@@ -1,0 +1,36 @@
+{
+  "mechId": "bastion",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "sourceImage": "../v001/hover.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    650,
+    700
+  ],
+  "bodyHeight": 840,
+  "attackKind": "bash",
+  "effectOrigin": [
+    1140,
+    665
+  ],
+  "effectDirection": [
+    1,
+    0
+  ],
+  "nozzles": [
+    [
+      390,
+      730
+    ]
+  ],
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true
+  }
+}

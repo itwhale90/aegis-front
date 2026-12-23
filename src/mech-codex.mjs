@@ -62,7 +62,7 @@ for (const [type, mech] of Object.entries(CLASSES)) {
  const host = card.querySelector('.codex-effects');
  const buttons = [...card.querySelectorAll('button')];
  const status = card.querySelector('.codex-status');
- const attack = mech.attackName ?? (type === 'cannon' ? '기동 빔' : '3연사');
+ const attack = mech.attackName ?? (type === 'cannon' ? '기동 빔' : '5연사');
  const options = {host, actors, projection, viewBox, worldRoot: actors.ownerSVGElement};
  const initial = sceneFor(type);
  let selected = 'idle';

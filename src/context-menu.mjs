@@ -31,7 +31,7 @@ export function renderContext(s,ui){
    const collision=h?.collision,blocker=s.units[collision?.targetId];
    const bump=collision?` (기본 ${h.damage-collision.damage} + 충돌 ${collision.damage})`:'';
    const detail=h?`피해 ${h.damage}${bump} · ${damagePreview(t,h.damage)}${h.pushTo?' · 1칸 밀침':''}`:'사거리 밖 또는 잔해에 막힘';
-   body+=button('attack',CLASSES[u.type].attackName??(u.type==='line'?'3연사':'기본 사격'),detail,!h);
+   body+=button('attack',CLASSES[u.type].attackName??(u.type==='line'?'5연사':'기본 사격'),detail,!h);
    if(collision)body+=`<p class="context-forecast${blocker?.team==='ally'?' context-warning':''}">${blocker?
     `${blocker.team==='ally'?'⚠ 아군 ':''}${esc(name(blocker))} 충돌 피해 ${collision.damage} · ${damagePreview(blocker,collision.damage)}`:
     '잔해 충돌 · 현재 칸에서 멈춤'}</p>`;
@@ -41,7 +41,7 @@ export function renderContext(s,ui){
    }
   }else body='<p>대상을 다시 선택하세요.</p>';
  }else if(self){
-  body=button('attack',CLASSES[u.type].attackName??(u.type==='line'?'3연사':'기본 사격'),`피해 ${CLASSES[u.type].shotDamage??CLASSES[u.type].damage}`);
+  body=button('attack',CLASSES[u.type].attackName??(u.type==='line'?'5연사':'기본 사격'),`피해 ${CLASSES[u.type].shotDamage??CLASSES[u.type].damage}`);
   if(u.type!=='line')body+=button(skillMode[u.type],CLASSES[u.type].skill,{shield:'받는 피해 절반 · 뒤의 기체 보호',scout:'최대 3칸 · 착지 후 공격',cannon:`관통 ${u.type==='cannon'?beamDamage(u):''} · 제자리 준비 후 ${CLASSES.cannon.damage}`}[u.type],u.type==='scout'&&u.travel==='jump'&&!s.pendingMove?.jump);
   body+=`<button data-context-wait class="context-choice"><b>${s.pendingMove?.id===u.id?'이동 확정':'대기'}</b></button>`;
   if(s.pendingMove?.id===u.id)body+='<button data-context-undo class="context-link">↶ 이동 취소</button>';

@@ -1,0 +1,46 @@
+{
+  "mechId": "27-revenant",
+  "name": "레버넌트",
+  "role": "낫 기동형",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "sourceConcept": "assets/special-mechs/concepts/27-revenant.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    630,
+    675
+  ],
+  "bodyHeight": 780,
+  "attackKind": "melee",
+  "effectOrigin": [
+    1100,
+    730
+  ],
+  "effectDirection": null,
+  "nozzles": [
+    [
+      265,
+      250
+    ],
+    [
+      525,
+      230
+    ]
+  ],
+  "alphaBounds": [
+    136,
+    126,
+    1170,
+    1091
+  ],
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true
+  },
+  "integrationStatus": "asset-only; motion parameters are starting estimates, not wired into battle"
+}

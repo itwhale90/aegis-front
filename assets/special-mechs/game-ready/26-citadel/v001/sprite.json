@@ -1,0 +1,54 @@
+{
+  "mechId": "26-citadel",
+  "name": "시타델",
+  "role": "다층 방패 밀치기",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "sourceConcept": "assets/special-mechs/concepts/26-citadel.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    640,
+    720
+  ],
+  "bodyHeight": 805,
+  "attackKind": "bash",
+  "effectOrigin": [
+    1110,
+    720
+  ],
+  "effectDirection": null,
+  "nozzles": [
+    [
+      390,
+      280
+    ],
+    [
+      850,
+      280
+    ],
+    [
+      390,
+      820
+    ],
+    [
+      800,
+      840
+    ]
+  ],
+  "alphaBounds": [
+    109,
+    97,
+    1139,
+    1139
+  ],
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true
+  },
+  "integrationStatus": "asset-only; motion parameters are starting estimates, not wired into battle"
+}

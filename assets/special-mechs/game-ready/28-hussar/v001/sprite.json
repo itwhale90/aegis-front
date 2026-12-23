@@ -1,0 +1,46 @@
+{
+  "mechId": "28-hussar",
+  "name": "후사르",
+  "role": "돌격창과 원형 방패",
+  "renderMode": "single-image-code-motion",
+  "image": "base.png",
+  "sourceConcept": "assets/special-mechs/concepts/28-hussar.png",
+  "canvas": [
+    1254,
+    1254
+  ],
+  "coordinateSystem": "source pixels, top-left origin",
+  "measurement": "visual-estimate",
+  "anchor": [
+    660,
+    710
+  ],
+  "bodyHeight": 780,
+  "attackKind": "melee",
+  "effectOrigin": [
+    700,
+    860
+  ],
+  "effectDirection": null,
+  "nozzles": [
+    [
+      240,
+      350
+    ],
+    [
+      870,
+      350
+    ]
+  ],
+  "alphaBounds": [
+    164,
+    140,
+    1057,
+    1084
+  ],
+  "checks": {
+    "alphaVerified": true,
+    "smallSizeReviewed": true
+  },
+  "integrationStatus": "asset-only; motion parameters are starting estimates, not wired into battle"
+}
