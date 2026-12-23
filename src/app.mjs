@@ -135,10 +135,11 @@ function moveTo(plan){
 }
 async function targetEnemy(t,pointer=null){
  const u=s.units[s.selected];if(!canControl(s,u)||u.acted){ui.inspect=t.id;draw();return;}
+ const fromArrival=s.pendingMove?.id===u.id&&ui.menu?.stage==='arrival';
  const mode='attack';s.mode=mode;ui.inspect=null;ui.hover=null;ui.weaponHover=null;
  let result=null;
  const alreadyAimed=s.pendingMove?.id===u.id&&(shot(s,u.id,t.id)||beamDirectionTo(s,u.id,t.id));
- const plan=alreadyAimed?null:approachPlan(s,u.id,t.id,mode);
+ const plan=alreadyAimed||fromArrival?null:approachPlan(s,u.id,t.id,mode);
  if(plan?.needsMove)result=executeTrial(s,u.id,plan.steps||[{type:plan.moveType||'move',x:plan.x,y:plan.y}]);
  ui.target={x:t.x,y:t.y};ui.aimLocked=false;
  ui.menu={kind:'enemy',cell:{x:t.x,y:t.y},stage:'choices',pointer};
@@ -149,20 +150,23 @@ async function cell(x,y,pointer=null){
  if(ui.busy){const t=at(ui.displayState||s,x,y);if(t?.team==='ally'&&s.units[t.id]?.hp>0)select(t.id);return;}
  if(s.outcome)return;
  const u=s.units[s.selected],t=at(s,x,y);ui.focus={x,y};
- if(t?.team==='ally'&&t.id!==s.selected){select(t.id);return;}
+ if(t?.team==='ally'&&t.id!==s.selected&&s.mode!=='beam'){select(t.id);return;}
  if(!$('context-menu').hidden){
   const closeOnly=['beam','shield'].includes(s.mode)||ui.menu?.stage==='warning';
   dismissMenu();if(closeOnly)return;
  }
  if(t?.id===s.selected&&t.team==='ally'){
   if(s.pendingMove?.id===t.id&&s.mode==='move'){
-   await confirmMove();return;
+   chooseArrivalAction();return;
   }
   s.mode='move';clearTarget();openSelf();return;
  }
  if(canControl(s,u)&&!u.acted){
   if(s.mode==='beam'){
-   if(x!==u.x||y!==u.y){ui.dir=aimDirection(u,{x,y});ui.aimLocked=true;ui.hover=null;ui.menu={kind:'action',cell:{x,y},stage:'confirm',pointer,cursorMenu:true};if(s.mode==='beam'){await commit();return;}persist();draw();}return;
+   if(x===u.x&&y===u.y)return;
+   ui.dir=aimDirection(u,{x,y});ui.aimLocked=true;ui.hover=null;
+   ui.menu={kind:'action',cell:{x,y},stage:'confirm',pointer,cursorMenu:true};
+   await commit();return;
   }
   if(t?.team==='enemy'){await targetEnemy(t,pointer);return;}
   if(!t||t.id===u.id){
@@ -178,11 +182,12 @@ function setMode(mode,context=true){
  const u=s.units[s.selected];if(ui.busy||!canControl(s,u)||u.acted)return;
  if(mode==='jump'&&u.travel==='jump'&&!s.pendingMove?.jump){notice('이번 턴 도약을 이미 사용했습니다.');return;}
  const anchor=ui.menu?.cell||{x:u.x,y:u.y};
+ const arrival=ui.menu?.stage==='arrival';
  const keep=mode==='attack'&&s.mode==='attack';
  s.mode=mode;if(!keep)ui.target=null;ui.inspect=null;ui.aimLocked=false;ui.hover=null;ui.weaponHover=null;ui.message='';
  if(context){
   const enemy=!!ui.target&&mode==='attack';
-  ui.menu={kind:enemy?'enemy':'action',cell:anchor,stage:enemy?'confirm':'aim'};
+  ui.menu={kind:enemy?'enemy':'action',cell:anchor,stage:enemy?'confirm':arrival?'arrival':'aim'};
  }
  persist();draw();
 }
@@ -219,9 +224,12 @@ async function fireWeapon(mode){
  }
  setMode(mode,true);
 }
-async function confirmMove(){
- setMode('wait',false);
- await commit();
+function chooseArrivalAction(){
+ const u=s.units[s.selected];
+ if(!s.pendingMove||s.pendingMove.id!==u?.id||!canControl(s,u)||u.acted||ui.busy)return;
+ clearTarget();s.mode='move';
+ ui.menu={kind:'self',cell:{x:u.x,y:u.y},stage:'arrival'};
+ persist();draw();
 }
 async function commit({confirmedFriendly=false}={}){
  if(ui.busy)return;const u=s.units[s.selected];if(!canControl(s,u)||u.acted)return;
@@ -359,7 +367,7 @@ document.addEventListener('click',async e=>{
  if(b.hasAttribute('data-context-move')){clearTarget();s.mode='move';persist();draw();return;}
  if(b.hasAttribute('data-context-undo')){discardTrial();clearTarget();s.mode='move';persist();draw();return;}
  if(b.hasAttribute('data-context-wait')){setMode('wait',true);await commit();return;}
- if(b.id==='finish-move'){await confirmMove();return;}
+ if(b.id==='finish-move'){chooseArrivalAction();return;}
  if(b.dataset.contextMode){await fireWeapon(b.dataset.contextMode);return;}
  if(b.dataset.contextDir){ui.dir=b.dataset.contextDir;ui.aimLocked=true;ui.hover=null;persist();draw();return;}
  if(b.hasAttribute('data-context-execute')){if(s.mode==='beam'&&ui.menu?.stage==='warning'&&e.detail>1)return;await commit({confirmedFriendly:s.mode==='beam'&&ui.menu?.stage==='warning'});return;}

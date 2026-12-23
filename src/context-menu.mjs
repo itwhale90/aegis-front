@@ -43,7 +43,7 @@ export function renderContext(s,ui){
  }else if(self){
   body=button('attack',CLASSES[u.type].attackName??(u.type==='line'?'5연사':'기본 사격'),`피해 ${CLASSES[u.type].shotDamage??CLASSES[u.type].damage}`);
   if(u.type!=='line')body+=button(skillMode[u.type],CLASSES[u.type].skill,{shield:'받는 피해 절반 · 뒤의 기체 보호',scout:'최대 3칸 · 착지 후 공격',cannon:`관통 ${u.type==='cannon'?beamDamage(u):''} · 제자리 준비 후 ${CLASSES.cannon.damage}`}[u.type],u.type==='scout'&&u.travel==='jump'&&!s.pendingMove?.jump);
-  body+=`<button data-context-wait class="context-choice"><b>${s.pendingMove?.id===u.id?'이동 확정':'대기'}</b></button>`;
+  body+=`<button data-context-wait class="context-choice"><b>대기</b></button>`;
   if(s.pendingMove?.id===u.id)body+='<button data-context-undo class="context-link">↶ 이동 취소</button>';
  }else{
   let ready=false,confirm='확정';
