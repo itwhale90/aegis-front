@@ -37,10 +37,9 @@ export function render(s,ui){
  stopBeamKick(document.getElementById('board'));
  document.body.dataset.busy=String(ui.busy);
  const {width:W,height:H}=mapOf(s);
- document.querySelector('h1').textContent=s.scenario==='flank'?'돌파 훈련 · 방패의 뒤편':s.mapId==='wide'?'광역 중계 기지':s.mapId==='elevation'?'고가 중계소':'침묵의 중계 기지';
- const rotation=s.mapId==='elevation'?ui.rotation:0;
+ document.querySelector('h1').textContent=s.scenario==='flank'?'돌파 훈련 · 방패의 뒤편':s.mapId==='depth'?'광역 기동 시험장':s.mapId==='wide'?'광역 중계 기지':s.mapId==='elevation'?'고가 중계소':'침묵의 중계 기지';
+ const marks=!!mapOf(s).orbit,rotation=marks?ui.rotation:0;
  const projection=boardProjection(s,ui.view,rotation,ui.tilt),point=p=>coords(projection.point(p));
- const marks=s.mapId==='elevation';
  document.body.dataset.map=s.mapId;
  const east=projection.vector(1,0),south=projection.vector(0,1);
  const groundAxes=`matrix(${east.x},${east.y},${south.x},${south.y},0,0)`;
@@ -63,9 +62,9 @@ export function render(s,ui){
  for(const button of document.querySelectorAll('[data-board-view]')){button.setAttribute('aria-pressed',String(button.dataset.boardView===ui.view));button.disabled=ui.busy;}
  $('board').dataset.rotation=String(projection.iso?rotation:0);
  $('board').dataset.tilt=String(projection.iso?ui.tilt:90);
- const resetAngle=$('reset-board-angle');resetAngle.hidden=!projection.iso||s.mapId!=='elevation';resetAngle.disabled=ui.busy;
+ const resetAngle=$('reset-board-angle');resetAngle.hidden=!projection.iso||!marks;resetAngle.disabled=ui.busy;
  for(const button of document.querySelectorAll('[data-board-turn]')){
-  button.hidden=!projection.iso||s.mapId!=='elevation';button.disabled=ui.busy;
+  button.hidden=!projection.iso||!marks;button.disabled=ui.busy;
  }
  const focusCell=document.activeElement?.closest?.('[data-x]');
  const focusPosition=focusCell?{x:focusCell.dataset.x,y:focusCell.dataset.y}:null;
@@ -111,7 +110,7 @@ export function render(s,ui){
   }).join(''):'';
   const level=elevationAt(s,x,y);
   const emphasized=same(hoveredEnemy,{x,y});
-  const surface=marks?relaySurface(x,y,t):null;
+  const surface=marks?relaySurface(x,y,t,s.mapId):null;
   const tile=`<g class="cell" role="button" tabindex="${same(ui.focus,{x,y})?0:-1}" aria-label="${x+1}열 ${y+1}행 ${t==='wreck'?'잔해':t==='cover'?'엄폐':''}${level?` 높이 ${level/2}칸`:''}" data-x="${x}" data-y="${y}">${rims}<g transform="${projection.tile(x,y)}">
    <rect class="${emphasized?'enemy-hover-tile':'tile-surface'}" data-surface="${surface?.kind??'grid'}" x="${marks?0:1}" y="${marks?0:1}" width="${marks?80.1:78}" height="${marks?80.1:78}" rx="${marks?0:3}" fill="${emphasized?'#ad5044':surface?.fill??(t==='wreck'?'#24303b':(x+y)%2?'#17232c':'#1a2831')}" stroke="${emphasized?'#ffd1af':marks?'none':'#2c3b45'}"/>
    ${surface?.detail??''}
@@ -168,7 +167,7 @@ export function render(s,ui){
    <ellipse class="rear-footprint" rx="24" ry="9" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/>
   </g>`;
  }).join('');
- const scenery=marks&&projection.iso?relayScenery(projection,physical,terrainFaces):null;
+ const scenery=s.mapId==='elevation'&&projection.iso?relayScenery(projection,physical,terrainFaces):null;
  const destination=risk?.approach?.needsMove?risk.approach:hoveredMove;
  const autoJump=destination?.moveType==='jump';
  let guides=[...protectedTiles.values()].map(({x,y})=>`<g transform="${projection.tile(x,y)}"><rect class="protected-beam-tile" data-protected="${x},${y}" x="6" y="6" width="68" height="68" fill="#7ae7b822" stroke="#a4efca" stroke-width="2" stroke-dasharray="5 4"/></g>`).join('');

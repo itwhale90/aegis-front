@@ -15,7 +15,8 @@ export function unitDepthDisplay(units, projection, width, height) {
  const bounds = units.map(unit => {
   const point = projection.point(unit);
   const depth = projection.vector(unit.x + .5, unit.y + .5).y;
-  const scale = 1 + .08 * (depth - min) / span;
+  const offset = (depth - min) / span - .5;
+  const scale = 1 + offset * (offset < 0 ? .10 : .16);
   const hull = hulls[unit.type];
   const info = {scale, obscured: false, outline: hull.outline};
   result.set(unit.id, info);

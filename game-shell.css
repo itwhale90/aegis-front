@@ -61,4 +61,5 @@
  .game-shell .squad button{padding:3px 5px}.game-shell .squad b{font-size:10px}.game-shell .squad small{font-size:9px}
  .game-shell .squad-health{height:8px;margin-top:1px}
 }
+.codex-menu-link[hidden],.operation-list[hidden]{display:none}
 .codex-menu-link{display:block;padding:10px 12px;margin:10px 0;border:1px solid #395662;border-radius:6px;color:#aff3e8;text-decoration:none}.codex-menu-link:hover,.codex-menu-link:focus-visible{border-color:#75d9c7}

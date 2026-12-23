@@ -10,7 +10,7 @@ export const CLASSES={
 export const TERRAIN={wreck:[[5,0],[5,1],[5,3],[5,5],[5,7],[5,8],[8,6]],cover:[[3,2],[3,6],[7,2],[8,4],[9,6]]};
 export const MAPS={
  legacy:{width:12,height:9,objective:{x:10,y:4},terrain:TERRAIN},
- elevation:{width:8,height:6,unitCount:7,objective:{x:7,y:0},terrain:{wreck:[],cover:[[1,2],[6,2]]},heights:[
+ elevation:{orbit:true,width:8,height:6,unitCount:7,objective:{x:7,y:0},terrain:{wreck:[],cover:[[1,2],[6,2]]},heights:[
   [0,0,0,0,1,2,3,4],
   [0,0,0,1,1,2,2,2],
   [0,0,0,0,0,0,0,0],
@@ -18,6 +18,10 @@ export const MAPS={
   [0,0,0,2,2,2,2,0],
   [0,0,1,1,2,2,2,0]
  ]},
+ depth:{orbit:true,width:22,height:16,unitCount:16,objective:{x:18,y:4},terrain:{
+  wreck:[[4,4],[5,4],[8,5],[13,5],[16,8],[16,9],[5,11],[6,11],[13,12],[19,12]],
+  cover:[[3,5],[6,6],[9,6],[12,6],[15,6],[18,6],[6,10],[10,10],[15,10],[18,10]]
+ }},
  wide:{width:20,height:15,objective:{x:18,y:7},terrain:{
   wreck:[...[0,1,3,4,5,6,8,9,11,12,13,14].map(y=>[8,y]),...[0,1,2,4,5,6,8,9,10,12,13,14].map(y=>[13,y]),[4,3],[5,12],[17,2],[18,12]],
   cover:[[3,3],[6,2],[7,7],[9,7],[12,7],[14,7],[15,4],[16,10],[11,12],[17,11],[6,10],[10,3],[14,11]]
@@ -43,6 +47,18 @@ export function elevationInitial(){
  s.units=Object.fromEntries(Object.entries(positions).map(([id,[x,y]])=>[id,{...s.units[id],x,y}]));
  s.log=['고가 중계소 · 계단과 도약으로 고지를 확보하고 중앙 빔을 차단하세요.'];
  return s;
+}
+export function depthInitial(){
+ const s=initial();
+ const formation=[
+  ['a1',8,9],['a2',9,8],['a3',10,7],['a4',11,6],
+  ['e1',19,13],['e2',11,9],['e3',2,1],['e4',12,10],['e5',12,8],
+  ['e6',5,3,'e1'],['e7',2,4,'e2'],['e8',7,5,'e4'],
+  ['e9',9,4,'e3'],['e10',16,11,'e3'],['e11',18,14,'e4'],['e12',20,14,'e2']
+ ];
+ const units=Object.fromEntries(formation.map(([id,x,y,base=id])=>[id,{...s.units[base],id,x,y}]));
+ return {...s,mapId:'depth',units,objective:{...MAPS.depth.objective},selected:'a3',
+  log:['광역 기동 시험장 · 시점을 돌려 가까운 기체와 먼 기체를 비교하세요.']};
 }
 export function flankDrill(){
  const s=initial();s.scenario='flank';s.selected='a2';

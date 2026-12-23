@@ -1,4 +1,4 @@
-import {wideInitial,flankDrill,elevationInitial,DIRS,mapOf} from './data.mjs';
+import {wideInitial,flankDrill,elevationInitial,depthInitial,DIRS,mapOf} from './data.mjs';
 import {boardProjection,normalizeRotation,clampTilt,DEFAULT_TILT} from './board-projection.mjs';
 import {at,alive,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTrial,trialOptions,replayTrial} from './rules.mjs';
 import {approachPlan,aimDirection,cancelLevel,beamDirectionTo} from './planning.mjs';
@@ -16,24 +16,29 @@ const $=id=>document.getElementById(id);
 installAudioControls($('audio-controls'));
 preloadPixelFx();
 let storage;try{storage=window.localStorage;}catch{storage={getItem:()=>null,setItem:()=>{throw Error();}};}
-const loaded=load(storage);let s=loaded.state,protectedSave=!!loaded.warning;
+const depthField=new URLSearchParams(location.search).get('field')==='depth';
+$('depth-field-link').hidden=depthField;
+$('return-to-operation').hidden=!depthField;
+$('operation-list').hidden=depthField;
+const loaded=depthField?{state:depthInitial()}:load(storage);let s=loaded.state,protectedSave=!!loaded.warning;
 s.layout='dock';
 const d=s.draft;
+const canOrbitMap=()=>mapOf(s).orbit;
 const relayCellSize=()=>innerWidth<640?64:72;
 const savedCellSize=d?.camera?.cellSize;
 const previousRelayScale=s.mapId==='elevation'&&!d?.camera?.relayScale;
-const cellSize=Number.isFinite(savedCellSize)?Math.max(16,Math.min(88,savedCellSize+(previousRelayScale?8:0))):s.mapId==='elevation'?relayCellSize():innerWidth<640?48:56;
+const cellSize=depthField?(innerWidth<640?40:54):Number.isFinite(savedCellSize)?Math.max(16,Math.min(88,savedCellSize+(previousRelayScale?8:0))):canOrbitMap()?relayCellSize():innerWidth<640?48:56;
 const validPoint=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<mapOf(s).width&&p.y<mapOf(s).height;
 const ui={dir:DIRS[d?.dir]?d.dir:s.units[s.selected]?.facing||'E',target:validPoint(d?.target)?d.target:null,aimLocked:!!d?.aimLocked,
  hover:null,busy:false,inspect:null,focus:{x:s.units[s.selected]?.x??2,y:s.units[s.selected]?.y??4},message:'',hiddenUnit:null,displayState:null,attackFacing:null,hitHealth:{},
  menu:validPoint(d?.menu?.cell)&&['enemy','self','action'].includes(d.menu.kind)?d.menu:null,
- weaponHover:null,allEnemyRanges:d?.allEnemyRanges===true,selectionEpoch:0,cameraEpoch:0,replayEpoch:0,replaySelection:null,lastActionAt:-Infinity,view:d?.camera?.view??(s.mapId==='elevation'?'angled':'flat'),rotation:s.mapId==='elevation'?normalizeRotation(d?.camera?.rotation):0,
- cellSize,tilt:s.mapId==='elevation'?clampTilt(d?.camera?.tilt):DEFAULT_TILT};
+ weaponHover:null,allEnemyRanges:d?.allEnemyRanges===true,selectionEpoch:0,cameraEpoch:0,replayEpoch:0,replaySelection:null,lastActionAt:-Infinity,view:d?.camera?.view??(canOrbitMap()?'angled':'flat'),rotation:canOrbitMap()?normalizeRotation(d?.camera?.rotation):0,
+ cellSize,tilt:canOrbitMap()?clampTilt(d?.camera?.tilt):DEFAULT_TILT};
 if(!ui.menu&&ui.target&&s.mode==='attack')ui.menu={kind:'enemy',cell:ui.target,stage:'choices'};
 if(!ui.menu&&s.units[s.selected]&&s.mode!=='move')ui.menu={kind:'action',cell:ui.target||s.units[s.selected],stage:'aim'};
 let noticeTimer,hoverFrame,resizeFrame,orbiting=false,keyboardMoving=false;
 function notice(text){$('notice').textContent=text;$('notice').style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').style.display='none',4000);}
-function persist(){if(protectedSave||orbiting)return;const v=$('map-viewport');if(!save(storage,s,{dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,allEnemyRanges:ui.allEnemyRanges,camera:{space:'padded',view:ui.view,rotation:ui.rotation,tilt:ui.tilt,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
+function persist(){if(depthField||protectedSave||orbiting)return;const v=$('map-viewport');if(!save(storage,s,{dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,allEnemyRanges:ui.allEnemyRanges,camera:{space:'padded',view:ui.view,rotation:ui.rotation,tilt:ui.tilt,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
 function draw(){render(ui.displayState?{...ui.displayState,selected:ui.selectionEpoch===ui.replayEpoch?ui.replaySelection:s.selected,mode:s.mode,layout:s.layout}:s,ui);}
 function clearTarget(){ui.target=null;ui.aimLocked=false;ui.hover=null;ui.weaponHover=null;ui.inspect=null;ui.message='';ui.menu=null;}
 function openSelf(){const u=s.units[s.selected];if(!u)return;ui.menu={kind:'self',cell:{x:u.x,y:u.y},stage:'choices'};ui.hover=null;persist();draw();}
@@ -214,10 +219,10 @@ function centerRelay(){
 function reset(factory=elevationInitial){
  if(ui.busy||!confirm('현재 전투를 끝내고 새 전투를 시작할까요?'))return;
  s=factory();ui.rotation=0;ui.tilt=DEFAULT_TILT;$('game-menu').close();
- if(factory===elevationInitial){ui.view='angled';ui.cellSize=relayCellSize();}
+ if(canOrbitMap()){ui.view='angled';ui.cellSize=relayCellSize();}
  protectedSave=false;clearTimeout(noticeTimer);$('notice').style.display='none';clearTarget();
  const u=s.units[s.selected];ui.dir=u.facing;ui.focus={x:u.x,y:u.y};draw();
- if(factory===elevationInitial)centerRelay();else focusIfOutside(s.selected);
+ if(canOrbitMap())centerRelay();else focusIfOutside(s.selected);
  persist();
 }
 
@@ -252,7 +257,7 @@ function orbitAnchorAt(event){
 }
 
 function rotateBoard(delta,tiltDelta=0,anchor=null){
- if(ui.busy||ui.view!=='angled'||s.mapId!=='elevation')return;
+ if(ui.busy||ui.view!=='angled'||!canOrbitMap())return;
  const tilt=clampTilt(ui.tilt+tiltDelta);
  if(!delta&&tilt===ui.tilt)return;
  const v=$('map-viewport'),u=s.units[s.selected],pivot=u?.hp>0?u:s.objective;
@@ -295,7 +300,7 @@ document.addEventListener('click',async e=>{
  if(b.id==='cancel-turn'){$('turn-dialog').close();return;}
  if(b.id==='confirm-turn'){$('turn-dialog').close();await endTurn();return;}
  if(b.id==='restart'){reset(wideInitial);return;}
- if(b.hasAttribute('data-new')){reset(s.scenario==='flank'?flankDrill:s.mapId==='wide'?wideInitial:elevationInitial);return;}
+ if(b.hasAttribute('data-new')){reset(depthField?depthInitial:s.scenario==='flank'?flankDrill:s.mapId==='wide'?wideInitial:elevationInitial);return;}
  if(b.id==='flank-drill'){reset(flankDrill);return;}
  if(b.id==='elevation-stage'){reset(elevationInitial);return;}
  if(b.dataset.select){select(b.dataset.select);return;}
@@ -382,7 +387,7 @@ draw();
  const ratio=previousRelayScale&&savedCellSize>0?ui.cellSize/savedCellSize:1;
  v.scrollLeft=(Number.isFinite(old?.left)?old.left*ratio:0)+(padded?0:v.clientWidth/2-Math.max(0,(v.clientWidth-m.width*ui.cellSize)/2));
  v.scrollTop=(Number.isFinite(old?.top)?old.top*ratio:0)+(padded?0:v.clientHeight/2);
- if(!old&&s.mapId==='elevation')centerRelay();
+ if(!old&&canOrbitMap())centerRelay();
 }
 if(loaded.warning)notice(loaded.warning);else{persist();if(loaded.note)notice(loaded.note);}
 updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);
@@ -399,18 +404,18 @@ function zoom(action){
 function zoomTo(size,anchor=null){
  if(ui.busy||orbiting)return;const v=$('map-viewport'),r=board.getBoundingClientRect(),vr=v.getBoundingClientRect();
  const p=anchor||{x:vr.left+v.clientWidth/2,y:vr.top+v.clientHeight/2},x=(p.x-r.left)/r.width,y=(p.y-r.top)/r.height;
- const nextSize=Math.max(16,Math.min(88,size));if(Math.abs(nextSize-ui.cellSize)<.001)return;
+ const nextSize=Math.max(depthField?8:16,Math.min(88,size));if(Math.abs(nextSize-ui.cellSize)<.001)return;
  cancelAnimationFrame(hoverFrame);ui.cellSize=nextSize;draw();const next=board.getBoundingClientRect();
  v.scrollLeft+=next.left+x*next.width-p.x;v.scrollTop+=next.top+y*next.height-p.y;updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);persist();positionContext(s,ui);
 }
 installMapGestures({viewport:$('map-viewport'),canPan:event=>{const p=boardPoint(event);return !validPoint(p)||!at(ui.displayState||s,p.x,p.y);},
  onStart:()=>{cancelAnimationFrame(hoverFrame);ui.pointerHeld=true;ui.hover=null;draw();},
  onEnd:()=>{ui.pointerHeld=false;persist();},onZoom:(factor,anchor)=>zoomTo(ui.cellSize*factor,anchor)});
-installMapOrbit({viewport:$('map-viewport'),enabled:()=>!ui.busy&&ui.view==='angled'&&s.mapId==='elevation',anchorAt:orbitAnchorAt,
+installMapOrbit({viewport:$('map-viewport'),enabled:()=>!ui.busy&&ui.view==='angled'&&canOrbitMap(),anchorAt:orbitAnchorAt,
  onStart:()=>{orbiting=true;$('map-viewport').classList.add('map-dragging');},onOrbit:rotateBoard,
  onEnd:()=>{orbiting=false;ui.pointerHeld=false;$('map-viewport').classList.remove('map-dragging');persist();}});
 installKeyboardCamera({viewport:$('map-viewport'),enabled:()=>!orbiting&&!ui.pointerHeld&&!document.querySelector('dialog[open]'),
- canOrbit:()=>!ui.busy&&ui.view==='angled'&&s.mapId==='elevation',onOrbit:rotateBoard,
+ canOrbit:()=>!ui.busy&&ui.view==='angled'&&canOrbitMap(),onOrbit:rotateBoard,
  onStart:()=>{
   keyboardMoving=true;ui.cameraEpoch++;cancelAnimationFrame(hoverFrame);ui.hover=null;
   if(ui.menu)delete ui.menu.pointer;

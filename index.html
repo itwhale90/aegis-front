@@ -60,10 +60,12 @@
  </main>
  <dialog id="game-menu" aria-labelledby="game-menu-title">
   <div class="dialog-heading"><h2 id="game-menu-title">작전 메뉴</h2><button id="close-game-menu">닫기</button></div>
-  <div class="operation-list" aria-label="전장 선택">
+  <div id="operation-list" class="operation-list" aria-label="전장 선택">
    <button id="elevation-stage">고가 중계소</button>
    <button id="restart">광역 중계 기지</button>
   </div>
+  <a id="depth-field-link" class="codex-menu-link" href="?field=depth">광역 기동 시험장 →</a>
+  <a id="return-to-operation" class="codex-menu-link" href="./" hidden>작전으로 돌아가기 →</a>
   <div class="menu-settings"><div id="audio-controls"></div><button id="help">조작 안내</button></div>
   <a class="codex-menu-link" href="mech-codex.html">기체 도감 →</a>
   <details class="battle-log"><summary>작전 기록 <span id="latest"></span></summary><ol id="log"></ol></details>
