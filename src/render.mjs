@@ -76,18 +76,19 @@ export function render(s,ui){
  const moves=s.mode==='jump'?options.jump:[...options.walk,...options.jump];
  const hoveredMove=moves.find(v=>same(v,ui.target||ui.hover));
  const hoveredEnemy=!ui.busy&&!ui.menu&&ui.hover&&alive(s).find(v=>v.team==='enemy'&&same(v,ui.hover));
- const showEnemyRanges=!ui.busy&&!s.outcome&&(ui.allEnemyRanges||hoveredEnemy);
- const ranges=showEnemyRanges?enemyRanges(s,ui.allEnemyRanges?null:hoveredEnemy.id):null;
- const focusedRanges=ranges&&ui.allEnemyRanges&&hoveredEnemy?enemyRanges(s,hoveredEnemy.id):null;
+ const enemyInspection=control&&!u.acted?null:hoveredEnemy;
+ const showEnemyRanges=!ui.busy&&!s.outcome&&(ui.allEnemyRanges||enemyInspection);
+ const ranges=showEnemyRanges?enemyRanges(s,ui.allEnemyRanges?null:enemyInspection.id):null;
+ const focusedRanges=ranges&&ui.allEnemyRanges&&enemyInspection?enemyRanges(s,enemyInspection.id):null;
  $('enemy-ranges').setAttribute('aria-pressed',String(ui.allEnemyRanges));
  $('enemy-range-key').hidden=!showEnemyRanges;
  const risk=hoveredEnemy?null:threatPreview(s,ui);
  const draftWeapon=u?.type==='cannon'?'beam':'attack';
  const range=pending&&!ui.weaponHover&&['move','attack'].includes(s.mode)
   ?{owner:u.id,mode:draftWeapon,cells:weaponRange(s,u.id,draftWeapon)}
-  :rangePreview(s,risk?.approach?{...ui,hover:null}:ui,risk?.approach||hoveredMove);
+  :rangePreview(s,risk?.approach||hoveredEnemy&&!enemyInspection?{...ui,hover:null}:ui,risk?.approach||hoveredMove);
  const choosingAttack=pending||!marks||ui.weaponHover||s.mode==='beam'||s.mode==='attack';
- const rangeCells=new Set(choosingAttack&&(pending||!hoveredEnemy)?range.cells.map(v=>`${v.x},${v.y}`):[]);
+ const rangeCells=new Set(choosingAttack&&(pending||!enemyInspection)?range.cells.map(v=>`${v.x},${v.y}`):[]);
  const choosingMove=pending||!marks||s.mode==='jump'||hoveredMove||ui.menu?.kind==='self';
  const beam=p.beam,board=$('board'),short=board.getBoundingClientRect().width<650;
  const cells=[],terrainFaces=[];
