@@ -12,6 +12,7 @@ import {positionContext} from './context-menu.mjs';
 import {installMapGestures,installMapOrbit,installKeyboardCamera} from './map-gestures.mjs';
 import {installMinimap,updateMinimapView} from './minimap.mjs';
 import {installAudioControls} from './audio-controls.mjs';
+import {DEFAULT_DEPTH_SCALE} from './unit-depth-display.mjs';
 const $=id=>document.getElementById(id);
 installAudioControls($('audio-controls'));
 preloadPixelFx();
@@ -39,7 +40,34 @@ if(!ui.menu&&s.units[s.selected]&&s.mode!=='move')ui.menu={kind:'action',cell:ui
 let noticeTimer,hoverFrame,resizeFrame,orbiting=false,keyboardMoving=false;
 function notice(text){$('notice').textContent=text;$('notice').style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').style.display='none',4000);}
 function persist(){if(depthField||protectedSave||orbiting)return;const v=$('map-viewport');if(!save(storage,s,{dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,allEnemyRanges:ui.allEnemyRanges,camera:{space:'padded',view:ui.view,rotation:ui.rotation,tilt:ui.tilt,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
-function draw(){render(ui.displayState?{...ui.displayState,selected:ui.selectionEpoch===ui.replayEpoch?ui.replaySelection:s.selected,mode:s.mode,layout:s.layout}:s,ui);}
+const depthControls=$('depth-scale-controls');
+if(depthField){
+ const sliders={far:$('depth-far'),near:$('depth-near')};
+ function setDepthScale(scale){
+  ui.depthScale=scale;
+  for(const [key,slider] of Object.entries(sliders)){
+   slider.value=String(Math.round(scale[key]*100));
+   $(slider.id+'-value').value=slider.value+'%';
+  }
+ }
+ setDepthScale(DEFAULT_DEPTH_SCALE);
+ let depthFrame;
+ depthControls.addEventListener('input',()=>{
+  setDepthScale({far:sliders.far.valueAsNumber/100,near:sliders.near.valueAsNumber/100});
+  cancelAnimationFrame(depthFrame);
+  depthFrame=requestAnimationFrame(draw);
+ });
+ $('depth-scale-reset').addEventListener('click',()=>{
+  setDepthScale(DEFAULT_DEPTH_SCALE);
+  draw();
+ });
+}
+function draw(){
+ if(depthField){
+  depthControls.hidden=ui.view!=='angled';
+  depthControls.disabled=ui.busy;
+ }
+ render(ui.displayState?{...ui.displayState,selected:ui.selectionEpoch===ui.replayEpoch?ui.replaySelection:s.selected,mode:s.mode,layout:s.layout}:s,ui);}
 function clearTarget(){ui.target=null;ui.aimLocked=false;ui.hover=null;ui.weaponHover=null;ui.inspect=null;ui.message='';ui.menu=null;}
 function openSelf(){const u=s.units[s.selected];if(!u)return;ui.menu={kind:'self',cell:{x:u.x,y:u.y},stage:'choices'};ui.hover=null;persist();draw();}
 function dismissMenu(){

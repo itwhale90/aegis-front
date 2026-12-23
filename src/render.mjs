@@ -157,7 +157,7 @@ export function render(s,ui){
  const simulator=draft&&s.units[draft.id];
  const physical=livingUnits.map(unit=>draft?.id===unit.id?{...unit,...draft.origin}:unit);
  if(projection.iso)physical.sort((a,b)=>depth(a)-depth(b));
- const depthDisplay=unitDepthDisplay(physical.filter(unit=>ui.hiddenUnit!==unit.id),projection,W,H);
+ const depthDisplay=unitDepthDisplay(physical.filter(unit=>ui.hiddenUnit!==unit.id),projection,W,H,ui.depthScale);
  const rearUnits=physical.filter(unit=>depthDisplay.get(unit.id)?.obscured);
  const teamStroke=team=>team==='enemy'?'#ffad94':'#a7edff';
  const rearMarkers=rearUnits.map(unit=>{

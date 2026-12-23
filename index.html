@@ -42,6 +42,11 @@
      <button id="zoom-in" aria-label="전장 확대">+</button>
     </div>
    </div>
+   <fieldset id="depth-scale-controls" class="depth-scale-controls" aria-label="기체 원근 크기" hidden>
+    <label for="depth-far">먼 기체 <output id="depth-far-value" for="depth-far"></output><input id="depth-far" type="range" min="60" max="100" step="1"></label>
+    <label for="depth-near">가까운 기체 <output id="depth-near-value" for="depth-near"></output><input id="depth-near" type="range" min="100" max="145" step="1"></label>
+    <button id="depth-scale-reset" type="button">기본값</button>
+   </fieldset>
    <div class="battle-view">
     <div id="map-viewport" tabindex="-1"><div id="map-stage"><div id="board-wrap"><svg id="board" role="group" aria-label="전술 전장"></svg><div id="fx" aria-hidden="true"></div></div></div></div>
     <aside class="minimap-panel" aria-label="전장 개요">

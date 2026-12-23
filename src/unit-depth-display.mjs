@@ -5,7 +5,9 @@ const hulls = {
  cannon: {halfWidth: 28, top: -53, bottom: -8, outline: 'M-24,-50 26,-54 28,-43 13,-36 24,-26 19,-11 8,-8 -17,-8 -27,-24 -22,-36Z'}
 };
 
-export function unitDepthDisplay(units, projection, width, height) {
+export const DEFAULT_DEPTH_SCALE = {far: .95, near: 1.08};
+
+export function unitDepthDisplay(units, projection, width, height, {far, near} = DEFAULT_DEPTH_SCALE) {
  const result = new Map();
  if (!projection.iso) return result;
 
@@ -16,7 +18,7 @@ export function unitDepthDisplay(units, projection, width, height) {
   const point = projection.point(unit);
   const depth = projection.vector(unit.x + .5, unit.y + .5).y;
   const offset = (depth - min) / span - .5;
-  const scale = 1 + offset * (offset < 0 ? .10 : .16);
+  const scale = 1 + 2 * offset * (offset < 0 ? 1 - far : near - 1);
   const hull = hulls[unit.type];
   const info = {scale, obscured: false, outline: hull.outline};
   result.set(unit.id, info);
