@@ -2,7 +2,7 @@ import {pathToFileURL} from 'node:url';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-import {initial} from '../src/data.mjs';
+import {initial} from '../src/stages.mjs';
 import {apply} from '../src/rules.mjs';
 const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_PATH).href);
 await mkdir('test-output',{recursive:true});

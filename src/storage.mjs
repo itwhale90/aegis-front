@@ -1,4 +1,5 @@
-import {elevationInitial as initial,CLASSES,DIRS,terrain,MAPS,SAVE_VERSION} from './data.mjs';
+import {CLASSES,DIRS,SAVE_VERSION} from './data.mjs';
+import {elevationInitial as initial,terrain,MAPS} from './stages.mjs';
 import {faceToward,spriteSide} from './rules.mjs';
 export const SAVE_KEY='aegis-front:v1';
 export const BACKUP_KEY='aegis-front:backup:rules-v1';

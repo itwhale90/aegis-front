@@ -1,4 +1,5 @@
-import {wideInitial,flankDrill,elevationInitial,depthInitial,DIRS,mapOf} from './data.mjs';
+import {DIRS} from './data.mjs';
+import {wideInitial,flankDrill,elevationInitial,depthInitial,mapOf} from './stages.mjs';
 import {boardProjection,normalizeRotation,clampTilt,DEFAULT_TILT} from './board-projection.mjs';
 import {at,alive,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTrial,trialOptions,replayTrial} from './rules.mjs';
 import {approachPlan,aimDirection,cancelLevel,beamDirectionTo} from './planning.mjs';

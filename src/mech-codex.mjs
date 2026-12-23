@@ -1,6 +1,7 @@
 import {audio} from './audio.mjs';
 import {hoverSprite} from './boost.mjs';
-import {CLASSES, MAPS} from './data.mjs';
+import {CLASSES} from './data.mjs';
+import {MAPS} from './stages.mjs';
 import {playEffect} from './effects.mjs';
 import {preloadPixelFx} from './pixel-fx.mjs';
 import {apply} from './rules.mjs';

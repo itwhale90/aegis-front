@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initial} from '../src/data.mjs';
+import {initial} from '../src/stages.mjs';
 import {apply,reachable,shot,traceBeam,startSide,travelPlans,executeTravel,executeTrial,trialOptions,undoMove} from '../src/rules.mjs';
 import {threatAt} from '../src/threats.mjs';
 import {load,SAVE_KEY,valid} from '../src/storage.mjs';

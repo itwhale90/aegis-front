@@ -1,4 +1,5 @@
-import {CLASSES,DIRS,terrain,MAX_TURN,mapOf,elevationAt} from './data.mjs';
+import {CLASSES,DIRS,MAX_TURN} from './data.mjs';
+import {terrain,mapOf,elevationAt} from './stages.mjs';
 import {alive,trialOptions,shot,canControl,beamDamage,pathSpriteSides,healthAfterDamage,healthLabel,totalHealth} from './rules.mjs';
 import {preview,rangePreview,shieldForecast,enemyRanges} from './planning.mjs';
 import {icon,shieldArc,spriteGroundOffset,spriteOrientation} from './sprites.mjs';

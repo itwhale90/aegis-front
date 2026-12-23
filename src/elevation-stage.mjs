@@ -1,4 +1,5 @@
-import {CLASSES,MAX_TURN,elevationAt,elevationInitial,key,mapOf,terrain} from './data.mjs';
+import {CLASSES,MAX_TURN} from './data.mjs';
+import {elevationAt,elevationInitial,key,mapOf,terrain} from './stages.mjs';
 import {alive,apply,at,executeTravel,healthLabel,moveOptions,movePath,shot,startSide,traceBeam,travelPlans} from './rules.mjs';
 import {icon} from './sprites.mjs';
 

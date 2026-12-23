@@ -1,5 +1,5 @@
 import {performance} from 'node:perf_hooks';
-import {initial} from '../src/data.mjs';
+import {initial} from '../src/stages.mjs';
 import {reachable,traceBeam} from '../src/rules.mjs';
 const iterations=1000;
 for(const count of [9,90]){

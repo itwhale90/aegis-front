@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initial} from '../src/data.mjs';
+import {initial} from '../src/stages.mjs';
 import {apply,shot,traceBeam} from '../src/rules.mjs';
 import {nextReady,automaticSelection,needsFocus} from '../src/selection.mjs';
 import {preview,weaponRange,rangePreview,beamDirectionTo} from '../src/planning.mjs';

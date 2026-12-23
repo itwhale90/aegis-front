@@ -1,4 +1,5 @@
-import {MAX_TURN,DIRS,CLASSES,terrain,key,mapOf,elevationAt} from './data.mjs';
+import {MAX_TURN,DIRS,CLASSES} from './data.mjs';
+import {terrain,key,mapOf,elevationAt} from './stages.mjs';
 export const alive=s=>Object.values(s.units).filter(u=>u.hp>0);
 export const at=(s,x,y)=>alive(s).find(u=>u.x===x&&u.y===y);
 export const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);

@@ -1,7 +1,7 @@
 import {pathToFileURL} from 'node:url';
 import {mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import {initial} from '../src/data.mjs';
+import {initial} from '../src/stages.mjs';
 const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_PATH).href);
 const browser=await chromium.launch({headless:true,channel:'msedge'}),page=await browser.newPage({viewport:{width:1440,height:1080}}),errors=[];
 await page.addInitScript(()=>{const fixture=sessionStorage.getItem('collision-fixture');if(fixture){sessionStorage.removeItem('collision-fixture');localStorage.setItem('aegis-front:v1',fixture);}});

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initial} from '../src/data.mjs';
+import {initial} from '../src/stages.mjs';
 import {shot,apply,healthAfterDamage} from '../src/rules.mjs';
 import {preview} from '../src/planning.mjs';
 import {save,load} from '../src/storage.mjs';

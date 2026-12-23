@@ -1,4 +1,5 @@
-import {CLASSES,mapOf} from './data.mjs';
+import {CLASSES} from './data.mjs';
+import {mapOf} from './stages.mjs';
 import {alive,shot,trialOptions,canControl,beamDamage,healthAfterDamage,healthLabel} from './rules.mjs';
 import {preview} from './planning.mjs';
 import {placeMenu,placeCursorMenu} from './menu-layout.mjs';

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initial} from '../src/data.mjs';
+import {initial} from '../src/stages.mjs';
 import {approachPlan} from '../src/planning.mjs';
 import {threatAt,threatPreview} from '../src/threats.mjs';
 import {apply,shot,moveOptions,movePath} from '../src/rules.mjs';

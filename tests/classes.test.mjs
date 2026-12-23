@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initial,flankDrill} from '../src/data.mjs';
+import {initial,flankDrill} from '../src/stages.mjs';
 import {apply,shot,reachable,traceBeam,startSide,undoMove,beamDamage,moveOptions,executeTravel} from '../src/rules.mjs';
 import {approachPlan,shieldForecast} from '../src/planning.mjs';
 import {threatAt,threatPreview} from '../src/threats.mjs';

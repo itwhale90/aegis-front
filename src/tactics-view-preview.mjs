@@ -1,4 +1,4 @@
-import {initial,key,terrain} from './data.mjs';
+import {initial,key,terrain} from './stages.mjs';
 import {apply,moveOptions,totalHealth,traceBeam} from './rules.mjs';
 import {icon} from './sprites.mjs';
 

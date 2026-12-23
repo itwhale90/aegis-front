@@ -1,4 +1,4 @@
-import {mapOf} from './data.mjs';
+import {mapOf} from './stages.mjs';
 import {alive} from './rules.mjs';
 import {boardProjection} from './board-projection.mjs';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));

@@ -1,4 +1,5 @@
-import {DIRS,terrain,mapOf,key} from './data.mjs';
+import {DIRS} from './data.mjs';
+import {terrain,mapOf,key} from './stages.mjs';
 import {alive,directionTo,at,shot,inShotRange,traceBeam,moveOptions,moveBase,travelPlans,executeTrial,trialOptions,startSide} from './rules.mjs';
 import {cachedThreat,announcedBeams} from './threat-rules.mjs';
 

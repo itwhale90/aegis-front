@@ -1,4 +1,4 @@
-import {elevationAt,mapOf} from './data.mjs';
+import {elevationAt,mapOf} from './stages.mjs';
 
 const angleX=.72,rise=21;
 export const DEFAULT_TILT=Math.asin(.38/angleX)*180/Math.PI;
