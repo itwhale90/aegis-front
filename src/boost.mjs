@@ -22,8 +22,8 @@ export function boosterPlume(type,side='E',heading=0,flight=false){
  </g>`;
 }
 
-export function hoverSprite(unit,units,target,forcedDirection,grounded=false){
+export function hoverSprite(unit,units,target,forcedDirection,grounded=false,hullScale=1){
  const side=spriteOrientation(unit,units,target,forcedDirection);
  const air=`<g class="hover-air">${boosterPlume(unit.type,side)}${icon(unit,units,null,side,'boost')}</g>`;
- return grounded?`${groundShadow}<g class="grounded-sprite" transform="translate(0,${spriteGroundOffset(unit.type)})">${air}</g>`:`${hoverShadow}${air}`;
+ return grounded?`${groundShadow}<g class="grounded-sprite" transform="scale(${hullScale}) translate(0,${spriteGroundOffset(unit.type)})">${air}</g>`:`${hoverShadow}${air}`;
 }
