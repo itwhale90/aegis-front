@@ -38,7 +38,6 @@ export function unitDepthDisplay(units, projection, width, height) {
    const overlapY = Math.min(back.bottom, front.bottom) - Math.max(back.top, front.top);
    if (overlapX <= 0 || overlapY <= 0 || overlapX * overlapY < area * .24) continue;
    back.info.obscured = true;
-   front.info.scale = 1.08;
   }
  }
  return result;
