@@ -1,7 +1,8 @@
 import * as T from '../assets/three/three.module.min.js';
+import {inkStudy} from './terrain-ink.mjs';
 import {grid,map} from './terrain-study.mjs';
 
-export function factoryScene(canvas){
+export function factoryScene(canvas,views=null){
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:false});
  renderer.setSize(640,512,false);renderer.shadowMap.enabled=true;
  renderer.shadowMap.type=T.PCFShadowMap;
@@ -87,11 +88,13 @@ export function factoryScene(canvas){
    part(-.31,-.33,H+.84,.08,.08,.03,ink,drum);
   }
  }
+ const compare=views?inkStudy(renderer,views):null;
  return (angle,pitch,span,cx,cy)=>{
   const horizontal=20*Math.cos(pitch);
   eye.position.set(4+horizontal*Math.sin(angle),20*Math.sin(pitch),4+horizontal*Math.cos(angle));
   eye.lookAt(4,0,4);
   Object.assign(eye,{left:cx-span,right:cx+span,top:cy+span*.8,bottom:cy-span*.8});
-  eye.updateProjectionMatrix();renderer.render(world,eye);
+  eye.updateProjectionMatrix();
+  if(compare)compare(world,eye);else renderer.render(world,eye);
  };
 }
