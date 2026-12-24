@@ -20,10 +20,31 @@ const context=surface.getContext('webgl2',{alpha:true,antialias:true});
 const renderer=context?new T.WebGLRenderer({canvas:surface,context,alpha:true,antialias:true}):null;
 renderer?.setSize(256,256,false);
 
-function render(canvas,{type,team='ally',look='detail',yaw,pitch,clip=0,t=0,aiming=false,aligned=false}){
+// Swap whole armor panels without changing shared materials or the ink shells.
+const panels=new Map();
+const enamel={
+ ally:new T.MeshStandardMaterial({color:0x297bc9,flatShading:true,roughness:.8}),
+ enemy:new T.MeshStandardMaterial({color:0xd44335,flatShading:true,roughness:.8})
+};
+function paintArmor(model,team,level){
+ if(!level&&!panels.has(model))return;
+ if(!panels.has(model)){
+  const parts=[];
+  model.root.traverse(mesh=>{
+   if(mesh.userData.paintLevel)parts.push({mesh,base:mesh.material});
+  });
+  panels.set(model,parts);
+ }
+ for(const {mesh,base} of panels.get(model)){
+  mesh.material=level>=mesh.userData.paintLevel?enamel[team]:base;
+ }
+}
+
+function render(canvas,{type,team='ally',look='detail',yaw,pitch,clip=0,t=0,aiming=false,aligned=false,paint=0}){
  const detail=look==='detail'||look==='clean';
  const escort=escorts[type];
  const model=escort??(detail?retro:standard);
+ paintArmor(model,team,paint);
  for(const entry of models)entry.root.visible=entry===model;
  if(escort)poseEscort(model,clip,t,aiming);
  else {

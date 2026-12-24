@@ -79,13 +79,13 @@ export function makeLancer({retro=false}={}){
   const sign=side<0?'L':'R';
   const shoulder=group(chest,'Shoulder_'+sign,side*1.24,.63,-.05);
   shoulder.rotation.z=side*.25;
-  plate(shoulder,ivory,0,0,0,1.03,.93,1.18,.2,.79,-.1);
+  plate(shoulder,ivory,0,0,0,1.03,.93,1.18,.2,.79,-.1).userData.paintLevel=2;
   plate(shoulder,rose,0,-.35,-.03,.92,.38,1.02,.13,.82);
   for(const k of [-1,1])plate(shoulder,gold,side*.519,.05,k*.1,.024,.28,.117,.005).rotation.x=-.43;
   plate(chest,steel,side*.62,.94,.44,.23,.32,.78,.06,.85,-.17);
   const pack=group(chest,'Booster_'+sign,side*.89,.58,-1.03);
   plate(pack,dark,0,0,0,.88,1.16,.91,.13);
-  plate(pack,ivory,0,.29,-.05,1.02,.81,1.09,.15,.9,.08);
+  plate(pack,ivory,0,.29,-.05,1.02,.81,1.09,.15,.9,.08).userData.paintLevel=1;
   plate(pack,black,0,-.12,-.51,.72,.61,.16,.12);
   plate(pack,glow,0,-.12,-.61,.53,.38,.07,.09);
   for(let i=-1;i<=1;i++)plate(pack,dark,0,i*.12-.12,-.66,.54,.045,.05,.01);
@@ -123,7 +123,7 @@ export function makeLancer({retro=false}={}){
  const slide=group(gun,'BarrelSlide',0,0,.36);
  if(retro)slide.scale.z=1.29;
  plate(slide,dark,0,0,.46,.98,.85,1.14,.12);
- plate(slide,ivory,0,.31,.58,1.04,.31,.92,.07);
+ plate(slide,ivory,0,.31,.58,1.04,.31,.92,.07).userData.paintLevel=1;
  plate(slide,joint,0,0,2.31,.68,.68,2.93,.08);
  for(const side of [-1,1]){
   plate(slide,glow,side*.35,0,2.33,.045,retro ? .285 : .21,2.62,.012);

@@ -49,7 +49,7 @@ export function makeEscort(type){
   plate(leg,ivory,0,-.28,.15,fast ? .51:.79,.86,1,.14,.81,-.21);
   plate(leg,joint,0,-.72,.17,.5,.52,.67,.11);
   const shin=group(leg,'Boot',0,-.86,.14);
-  plate(shin,ivory,0,-.5,0,fast ? .48:.73,1.16,.85,.13,.8,.05);
+  plate(shin,ivory,0,-.5,0,fast ? .48:.73,1.16,.85,.13,.8,.05).userData.paintLevel=type==='line'?0:2;
   plate(shin,steel,0,-1.16,-.08,fast ? .38:.58,.75,.63,.1,.76,-.1);
   plate(shin,dark,0,-1.53,-.07,fast ? .32:.49,.21,.53,.05);
   plate(shin,black,0,.02,.38,.42,.52,.24,.07);
@@ -62,7 +62,7 @@ export function makeEscort(type){
   const pod=group(chest,'Booster',side*width*.49,fast ? .62:1.05,-.72);
   pod.rotation.x=-.18;
   plate(pod,dark,0,0,0,fast ? .78:.96,.94,1.13,.18);
-  plate(pod,steel,0,.13,0,fast ? .84:1,.77,1.19,.15);
+  plate(pod,steel,0,.13,0,fast ? .84:1,.77,1.19,.15).userData.paintLevel=1;
   for(const end of [-1,1]){
    plate(pod,black,0,0,end*.6,.76,.6,.12,.1);
    plate(pod,fast?hot:glow,0,0,end*.68,.5,.32,.06,.065);
@@ -76,7 +76,7 @@ export function makeEscort(type){
   const arm=group(chest,'Arm',side*(width/2+.37),.38,0);
   const span=fast ? .78:heavy?1.39:1.16;
   plate(arm,joint,0,-.45,0,.54,1.23,.63,.14);
-  plate(arm,ivory,0,0,.05,span,span*.74,span*1.09,.21,.82,-.09);
+  plate(arm,ivory,0,0,.05,span,span*.74,span*1.09,.21,.82,-.09).userData.paintLevel=2;
   plate(arm,rose,0,-span*.31,.05,span*.91,.32,span,.08);
   if(heavy){
    plate(arm,white,0,.35,.18,1.03,.45,1.29,.13,.86);
@@ -93,7 +93,7 @@ export function makeEscort(type){
    const shield=group(hand,'Bulwark',.28,.1,.67);
    plate(shield,ivory,0,0,0,2.05,4.0,.57,.27,.95);
    plate(shield,dark,0,0,.27,1.83,3.48,.23,.22);
-   plate(shield,steel,0,0,.38,1.52,3.21,.16,.16);
+   plate(shield,steel,0,0,.38,1.52,3.21,.16,.16).userData.paintLevel=2;
    // Reinforce the rim, keep the illuminated spine recessed between the rails.
    plate(shield,joint,0,.04,.47,.58,2.52,.16,.11);
    plate(shield,glow,0,.04,.57,.24,1.85,.07,.045);
@@ -102,7 +102,7 @@ export function makeEscort(type){
     plate(shield,rose,sign*.76,0,.47,.23,2.65,.24,.065);
     plate(shield,dark,sign*.94,.73,.12,.25,.72,.68,.055);
    }
-   plate(shield,white,0,1.47,.57,.86,.23,.12,.04);
+   plate(shield,white,0,1.47,.57,.86,.23,.12,.04).userData.paintLevel=1;
    muzzle=group(shield,'Contact',0,0,.62);
   }else if(fast){
    const blade=group(hand,'Blade',0,-.71,.22);

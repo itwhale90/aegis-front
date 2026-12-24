@@ -37,7 +37,7 @@ try{tiltSetting.checked=storage.getItem(orbitTiltKey)==='true';}catch{/* default
 tiltSetting.addEventListener('change',()=>{
  try{storage.setItem(orbitTiltKey,String(tiltSetting.checked));}catch{/* keep the current session setting */}
 });
-const squadField=new URLSearchParams(location.search).get('field')==='squad';
+const squadField=['squad','paint'].includes(new URLSearchParams(location.search).get('field'));
 const lancerField=squadField||new URLSearchParams(location.search).get('field')==='lancer';
 const lancerView=await import('./lancer-field.mjs').catch(error=>{
  console.warn('3D 렌더러를 불러오지 못해 2D로 표시합니다.',error);

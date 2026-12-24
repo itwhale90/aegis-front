@@ -6,7 +6,19 @@ import {boardProjection} from './board-projection.mjs';
 const button=document.getElementById('lancer-toggle');
 const field=new URLSearchParams(location.search).get('field');
 const squad=field!=='lancer';
-const previewMode=field==='squad'||field==='lancer';
+const paintPreview=field==='paint';
+let paintLevel=0;
+if(paintPreview){
+ button.setAttribute('aria-label','피아 도색');
+ button.replaceChildren();
+ for(const [i,label] of ['현재','부분','확장'].entries()){
+  const option=document.createElement('button');
+  option.dataset.look=String(i);
+  option.textContent=label;
+  button.append(option);
+ }
+}
+const previewMode=paintPreview||field==='squad'||field==='lancer';
 if(field==='squad'){
  button.setAttribute('aria-label','편대 표현');
  button.querySelector('[data-look=detail]').textContent='픽셀 3D';
@@ -20,6 +32,7 @@ let action=null,frame=0,shown,ui;
 const mounts=new Map();
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 export function setStyle(value){
+ if(paintPreview){paintLevel=Number(value);return;}
  look=renderer?value:'sprite';
  enabled=look!=='sprite';
 }
@@ -38,7 +51,7 @@ export function update(state,view){
  ui=view;
  if(previewMode)for(const item of button.children){
   item.disabled=ui.busy||(!renderer&&item.dataset.look!=='sprite');
-  item.setAttribute('aria-pressed',String(item.dataset.look===look));
+  item.setAttribute('aria-pressed',String(item.dataset.look===(paintPreview?String(paintLevel):look)));
  }
  document.body.classList.toggle('field-pixel',enabled&&look!=='normal');
  document.body.classList.toggle('field-3d',enabled);
@@ -58,7 +71,7 @@ function drawUnit(sprite,unit,projection,clip,t){
  const v=projection.vector(dx,dy);
  const pitch=projection.iso?ui.tilt*Math.PI/180:.28;
  const yaw=projection.iso?Math.atan2(-v.x,v.y/Math.sin(pitch)):aiming?Math.atan2(-dx,dy):(dx<0?1:-1)*1.23;
- const signature=[unit.type,look,projection.iso,yaw,pitch,clip,t,unit.team,aiming].join('/');
+ const signature=[paintLevel,unit.type,look,projection.iso,yaw,pitch,clip,t,unit.team,aiming].join('/');
  let canvas=sprite.querySelector('canvas');
  if(canvas?.dataset.pose===signature)return;
  if(!canvas){
@@ -68,7 +81,7 @@ function drawUnit(sprite,unit,projection,clip,t){
  }
  canvas.dataset.pose=signature;
  canvas.classList.toggle('flight-model',detail&&projection.iso);
- const point=render(canvas,{type:unit.type,team:unit.team,look,yaw,pitch,clip,t,aiming});
+ const point=render(canvas,{type:unit.type,team:unit.team,paint:paintLevel,look,yaw,pitch,clip,t,aiming});
  if(clip===1)return;
  const pos=mounts.get(unit.id)??{};
  pos.x=point.x*55;
