@@ -60,3 +60,16 @@ test('화면 가장자리에 완전히 보이는 기체는 이동시키지 않�
  assert.equal(needsFocus({x:500,y:800,width:46,height:36},viewport),false);
  assert.equal(needsFocus({x:500,y:801,width:46,height:36},viewport),true);
 });
+
+test('관통 빔 호버는 실제 차단 칸까지만 표시하고 범위를 벗어나면 사라진다',()=>{
+ const s=initial();s.selected='a4';s.mode='move';
+ const ui={dockWeapon:'beam',hover:{x:2,y:4},dir:'N'};
+ const p=preview(s,ui);
+ assert.deepEqual(p.beam,traceBeam(s,'a4','E'));
+ assert.equal(p.beam.stop.id,'a1');
+ assert.deepEqual(p.attackLine.to,p.beam.cells.at(-1));
+ assert.equal(preview(s,{...ui,hover:{x:3,y:4}}).beam,null);
+ assert.equal(preview(s,{...ui,hover:null}).attackLine,null);
+ s.units.a1.team='enemy';
+ assert.equal(preview(s,ui).attackLine.kind,'beam');
+});

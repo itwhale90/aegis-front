@@ -24,7 +24,7 @@
 .game-shell .battle-log{width:100%;background:#1b2528;border-color:#3c4b50;padding:7px 9px;margin-bottom:8px}
 .game-shell .compact-command{display:block;min-height:0;margin-top:8px;padding:6px 9px;background:#253239;border-color:#49646a}
 .game-shell .compact-command .selection-strip{display:flex;flex-direction:row;align-items:center;margin:0;min-height:0;gap:6px}
-.game-shell .selection-strip #finish-move{background:#a9eadb;color:#182724;border-color:#a9eadb}
+.game-shell .selection-strip [data-context-wait]{background:#a9eadb;color:#182724;border-color:#a9eadb}
 .game-shell #risk-status{padding:5px 9px;min-height:0;background:#232a2b;border-color:#415054}
 .game-shell #context-menu{border-color:#627c7c;background:#202d31;box-shadow:0 9px 24px #071010a0}
 .game-shell dialog{background:#212b2e;border-color:#53666a;padding:18px;color:#eef4ef}

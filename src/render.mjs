@@ -82,7 +82,7 @@ export function render(s,ui){
  const focusedRanges=ranges&&ui.allEnemyRanges&&enemyInspection?enemyRanges(s,enemyInspection.id):null;
  $('enemy-ranges').setAttribute('aria-pressed',String(ui.allEnemyRanges));
  $('enemy-range-key').hidden=!showEnemyRanges;
- const risk=hoveredEnemy?null:threatPreview(s,ui);
+ const risk=p.beam||hoveredEnemy?null:threatPreview(s,ui);
  const draftWeapon=ui.dockWeapon??'attack';
  const range=(pending||ui.dockWeapon)&&control&&!u.acted&&!ui.busy&&!ui.weaponHover&&['move','attack'].includes(s.mode)
   ?{owner:u.id,mode:draftWeapon,cells:weaponRange(s,u.id,draftWeapon)}
@@ -177,7 +177,7 @@ export function render(s,ui){
   </g>`;
  }).join('');
  const scenery=s.mapId==='elevation'&&projection.iso?relayScenery(projection,physical,terrainFaces):null;
- const destination=risk?.approach?.needsMove?risk.approach:hoveredMove;
+ const destination=p.beam?null:risk?.approach?.needsMove?risk.approach:hoveredMove;
  const autoJump=destination?.moveType==='jump';
  let guides=[...protectedTiles.values()].map(({x,y})=>`<g transform="${projection.tile(x,y)}"><rect class="protected-beam-tile" data-protected="${x},${y}" x="6" y="6" width="68" height="68" fill="#7ae7b822" stroke="#a4efca" stroke-width="2" stroke-dasharray="5 4"/></g>`).join('');
  if(hoveredEnemy)guides+=`<g transform="${projection.tile(hoveredEnemy.x,hoveredEnemy.y)}"><rect class="enemy-hover-outline" x="2" y="2" width="76" height="76" fill="none" stroke="#ffd1af" stroke-width="3.5" vector-effect="non-scaling-stroke"/></g>`;
@@ -256,7 +256,7 @@ export function render(s,ui){
    ${protectedIds.has(v.id)?'<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label" x="0" text-anchor="middle" fill="#97ffe2">◆ 보호</text></g>':''}
    </g>${projection.iso?`<rect data-board-unit="${v.id}" data-board-x="${v.x}" data-board-y="${v.y}" x="-14" y="-25" width="28" height="36" fill="transparent" pointer-events="all" style="cursor:pointer"/>`:''}</g>`;
  }).join('');
- if(beam?.stop)guides+=`<g transform="translate(${point(beam.stop)})"><circle class="beam-stop" r="${projection.iso?22:34}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>${beam.stop.kind==='elevation'?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">▲ 단차 차단</text>':marks&&beam.stop.kind==='shield'?'<text text-anchor="middle" y="22" fill="#ffd27a" font-size="12">◆ 방패 차단</text>':''}</g>`;
+ if(beam?.stop)guides+=`<g transform="translate(${point(beam.stop)})"><circle class="beam-stop" r="${projection.iso?22:34}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>${beam.stop.kind==='elevation'?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">▲ 단차 차단</text>':beam.stop.kind==='wreck'?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">잔해 차단</text>':beam.stop.kind==='shield'?'<text text-anchor="middle" y="22" fill="#ffd27a" font-size="12">◆ 방패 차단</text>':''}</g>`;
  if(projection.iso)cells.sort((a,b)=>depth(a)-depth(b));
  board.innerHTML=`<defs>${scenery?.masks??''}<marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#a2ffe0"/></marker><pattern id="hp-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f3a09b"/><path d="M0,6 L6,0" stroke="#702d43" stroke-width="2"/></pattern><pattern id="shield-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#8fc9ff"/><path d="M0,6 L6,0" stroke="#264c78" stroke-width="2"/></pattern></defs><g class="board-world">${cells.map(cell=>cell.tile).join('')}<g class="relay-buildings" pointer-events="none">${scenery?.art??''}</g><g class="world-fixed tactical-guides" pointer-events="none">${lines}${guides}</g>${units}<g class="world-fixed rear-unit-markers" pointer-events="none" aria-hidden="true">${rearMarkers}</g></g>`;
  const motion=ui.draftMotion;
@@ -305,6 +305,7 @@ function command(s,ui,u){
  return `<div class="selection-strip"><div><b>${mech.name}</b></div><div>
   ${weapon('attack',mech.attackName??(u.type==='line'?'5연사':'기본 사격'))}
   ${u.type==='cannon'?weapon('beam','관통 빔'):''}
-  ${pending?'<button id="finish-move">행동 선택</button><button id="undo-move">이동 취소</button>':''}
+  ${pending&&u.type==='shield'?'<button data-context-mode="shield">방어</button>':''}
+  ${pending?'<button data-context-wait>대기</button><button id="undo-move">이동 취소</button>':''}
  </div></div>`;
 }

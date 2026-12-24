@@ -2,7 +2,7 @@ import {DIRS} from './data.mjs';
 import {wideInitial,flankDrill,elevationInitial,depthInitial,mapOf} from './stages.mjs';
 import {boardProjection,normalizeRotation,clampTilt,DEFAULT_TILT} from './board-projection.mjs';
 import {at,alive,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTrial,trialOptions} from './rules.mjs';
-import {approachPlan,aimDirection,cancelLevel,weaponRange,beamDirectionTo} from './planning.mjs';
+import {approachPlan,aimDirection,cancelLevel,dockBeamDirection,beamDirectionTo} from './planning.mjs';
 import {readyUnits,nextReady,automaticSelection,focusIfOutside,focusNodeIfOutside} from './selection.mjs';
 import {enemyTurn} from './ai.mjs';
 import {load,save} from './storage.mjs';
@@ -150,9 +150,8 @@ async function cell(x,y,pointer=null){
  if(ui.busy){const t=at(ui.displayState||s,x,y);if(t?.team==='ally'&&s.units[t.id]?.hp>0)select(t.id);return;}
  if(s.outcome)return;
  const u=s.units[s.selected],t=at(s,x,y);ui.focus={x,y};
- const beamCell=ui.dockWeapon==='beam'&&s.mode==='move'&&!ui.menu&&canControl(s,u)&&!u.acted&&
-  weaponRange(s,u.id,'beam').some(p=>p.x===x&&p.y===y);
- if(beamCell){clearTarget();s.mode='beam';}
+ const beamCell=dockBeamDirection(s,ui,{x,y});
+ if(beamCell&&canControl(s,u)){clearTarget();s.mode='beam';}
  if(t?.team==='ally'&&t.id!==s.selected&&s.mode!=='beam'){select(t.id);return;}
  if(!$('context-menu').hidden){
   const closeOnly=['beam','shield'].includes(s.mode)||ui.menu?.stage==='warning';
@@ -171,7 +170,12 @@ async function cell(x,y,pointer=null){
    ui.menu={kind:'action',cell:{x,y},stage:'confirm',pointer,cursorMenu:true};
    await commit();return;
   }
-  if(t?.team==='enemy'){await targetEnemy(t,pointer);return;}
+  if(t?.team==='enemy'){
+   if(ui.dockWeapon==='attack'&&shot(s,u.id,t.id)){
+    clearTarget();ui.target={x,y};s.mode='attack';await commit();return;
+   }
+   await targetEnemy(t,pointer);return;
+  }
   if(!t||t.id===u.id){
    const {walk,jump}=trialOptions(s,u.id),same=p=>p.x===x&&p.y===y;
    const plan=(s.mode==='jump'?null:walk.find(same))??jump.find(same);
@@ -377,7 +381,6 @@ document.addEventListener('click',async e=>{
   s.mode='move';clearTarget();persist();
   draw();return;
  }
- if(b.id==='finish-move'){chooseArrivalAction();return;}
  if(b.dataset.contextMode){await fireWeapon(b.dataset.contextMode);return;}
  if(b.dataset.contextDir){ui.dir=b.dataset.contextDir;ui.aimLocked=true;ui.hover=null;persist();draw();return;}
  if(b.hasAttribute('data-context-execute')){if(s.mode==='beam'&&ui.menu?.stage==='warning'&&e.detail>1)return;await commit({confirmedFriendly:s.mode==='beam'&&ui.menu?.stage==='warning'});return;}

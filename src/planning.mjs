@@ -35,14 +35,22 @@ export function shieldForecast(s,id,dir){
  }
  return {blocks,protectedIds:[...protectedIds],paths};
 }
+export function dockBeamDirection(s,ui,cell){
+ if(!cell||ui.dockWeapon!=='beam'||ui.menu||ui.busy||s.mode!=='move')return null;
+ const u=s.units[s.selected];
+ if(!u||u.acted||u.type!=='cannon')return null;
+ const dir=aimDirection(u,cell);
+ return dir&&traceBeam(s,u.id,dir).cells.some(p=>p.x===cell.x&&p.y===cell.y)?dir:null;
+}
 export function preview(s,ui){
  const u=s.units[s.selected];if(!u||u.hp<=0)return {dir:ui.dir};
  const target=ui.target&&at(s,ui.target.x,ui.target.y);
- const mode=ui.weaponHover||s.mode,dir=directionFor(s,ui);
+ const dockDir=dockBeamDirection(s,ui,ui.hover);
+ const mode=dockDir?'beam':ui.weaponHover||s.mode,dir=dockDir||directionFor(s,ui);
  const hit=mode==='attack'&&target?shot(s,u.id,target.id):null;
  const beam=mode==='beam'?traceBeam(s,u.id,dir):null;
  const hoveringEnemy=ui.hover&&at(s,ui.hover.x,ui.hover.y)?.team==='enemy';
- const showLine=!ui.busy&&!u.acted&&(ui.weaponHover||mode==='beam'&&ui.hover&&!hoveringEnemy);
+ const showLine=!ui.busy&&!u.acted&&(dockDir||ui.weaponHover||mode==='beam'&&ui.hover&&!hoveringEnemy);
  const attackLine=showLine?(hit?{kind:'shot',to:target}:beam?.cells.length?{kind:'beam',to:beam.cells.at(-1)}:null):null;
  const blocker=beam?.stop?.id;
  const beamProtected=s.mapId==='elevation'&&blocker?traceBeam({
