@@ -1,9 +1,7 @@
-*
-!index.html
-!*.html
-!*.css
-!assets/
-!assets/**
-!src/
-!src/**
-!vercel.json
+tmp
+dist
+tests
+skillsets
+*.md
+*.bat
+server.mjs
