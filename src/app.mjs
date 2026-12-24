@@ -1,7 +1,7 @@
 import {createCamera,snapAngle,turnAccumulator} from './camera-motion.mjs';
 import {paintLights} from './team-lights.mjs';
 import {DIRS,CLASSES} from './data.mjs';
-import {wideBattle as wideInitial,flankDrill,relayBattle as elevationInitial,squadInitial,depthInitial,mapOf} from './stages.mjs';
+import {factoryBattle,terrain,wideBattle as wideInitial,flankDrill,relayBattle as elevationInitial,squadInitial,depthInitial,mapOf} from './stages.mjs';
 import {boardProjection,clampTilt,DEFAULT_TILT} from './board-projection.mjs';
 import {missilePlan,at,alive,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTrial,trialOptions} from './rules.mjs';
 import {approachPlan,cancelLevel,dockBeamDirection,canFireAt} from './planning.mjs';
@@ -72,7 +72,7 @@ const loaded=lancerField?{state:lancerInitial()}:depthField?{state:depthInitial(
 s.layout='dock';
 const d=s.draft;
 const canOrbitMap=()=>mapOf(s).orbit;
-const relayCellSize=()=>innerWidth<640?64:72;
+const relayCellSize=()=>s.mapId==="factory"?(innerWidth<640?52:62):innerWidth<640?64:72;
 const clampZoom=size=>Math.max(depthField?24:36,Math.min(112,size));
 const savedCellSize=d?.camera?.cellSize;
 const previousRelayScale=s.mapId==='elevation'&&!d?.camera?.relayScale;
@@ -229,7 +229,7 @@ async function cell(x,y,pointer=null){
   if(t?.team==='enemy'){
    await aimAt(x,y,t);return;
   }
-  if(!t&&ui.groundAim){await aimAt(x,y);return;}
+  if(!t&&(ui.groundAim||ui.dockWeapon==='salvo'&&terrain(x,y,s)==='tank')){await aimAt(x,y);return;}
   if(!t||t.id===u.id){
    const {walk,jump}=trialOptions(s,u.id),same=p=>p.x===x&&p.y===y;
    const plan=(s.mode==='jump'?null:walk.find(same))??jump.find(same);
@@ -314,8 +314,9 @@ async function commit({confirmedFriendly=false,repeat=false}={}){
   return;
  }
  if(s.mode==='attack'){if(!ui.target)return;const t=at(s,ui.target.x,ui.target.y);if(!t)return;cmd.target=t.id;}
- if(s.mode==='beam'&&!confirmedFriendly){
-  if(traceBeam(s,u.id,ui.dir).hits.some(h=>h.damage&&s.units[h.id].team==='ally')){ui.weaponHover=null;ui.menu={kind:'action',cell:ui.menu?.cell||{x:u.x,y:u.y},stage:'warning',pointer:ui.menu?.pointer,cursorMenu:ui.menu?.kind==='enemy'||ui.menu?.cursorMenu};persist();draw();return;}
+ if(['beam','salvo'].includes(s.mode)&&!confirmedFriendly){
+  const plan=s.mode==='beam'?traceBeam(s,u.id,ui.dir):missilePlan(s,u.id,cmd);
+  if(plan.hits.some(h=>h.damage&&s.units[h.id].team==='ally')){ui.weaponHover=null;ui.menu={kind:'action',cell:ui.menu?.cell||{x:u.x,y:u.y},stage:'warning',pointer:ui.menu?.pointer,cursorMenu:ui.menu?.kind==='enemy'||ui.menu?.cursorMenu};persist();draw();return;}
  }
  const before=s,result=apply(s,cmd);if(result.state===s){notice('지금은 실행할 수 없는 행동입니다.');return;}
  ui.lastActionAt=performance.now();clearTarget();result.state.mode='move';await present(result,before);
@@ -413,8 +414,9 @@ document.addEventListener('click',async e=>{
  if(b.id==='cancel-turn'){$('turn-dialog').close();return;}
  if(b.id==='confirm-turn'){$('turn-dialog').close();await endTurn();return;}
  if(b.id==='restart'){reset(wideInitial);return;}
- if(b.hasAttribute('data-new')){reset(lancerField?lancerInitial:depthField?depthInitial:s.scenario==='flank'?flankDrill:s.mapId==='wide'?wideInitial:elevationInitial);return;}
+ if(b.hasAttribute('data-new')){reset(lancerField?lancerInitial:depthField?depthInitial:s.scenario==='flank'?flankDrill:s.mapId==='factory'?factoryBattle:s.mapId==='wide'?wideInitial:elevationInitial);return;}
  if(b.id==='flank-drill'){reset(flankDrill);return;}
+ if(b.id==='factory-stage'){reset(factoryBattle);return;}
  if(b.id==='elevation-stage'){reset(elevationInitial);return;}
  if(b.dataset.select){select(b.dataset.select);return;}
  if(b.id==='inspect-target'){const t=ui.target&&at(s,ui.target.x,ui.target.y);ui.inspect=t?.id;draw();return;}
@@ -435,7 +437,7 @@ document.addEventListener('click',async e=>{
  }
  if(b.dataset.contextMode){await fireWeapon(b.dataset.contextMode);return;}
  if(b.dataset.contextDir){ui.dir=b.dataset.contextDir;ui.aimLocked=true;ui.hover=null;persist();draw();return;}
- if(b.hasAttribute('data-context-execute')){if(s.mode==='beam'&&ui.menu?.stage==='warning'&&e.detail>1)return;await commit({confirmedFriendly:s.mode==='beam'&&ui.menu?.stage==='warning'});return;}
+ if(b.hasAttribute('data-context-execute')){if(['beam','salvo'].includes(s.mode)&&ui.menu?.stage==='warning'&&e.detail>1)return;await commit({confirmedFriendly:['beam','salvo'].includes(s.mode)&&ui.menu?.stage==='warning'});return;}
  if(b.dataset.mode){fireWeapon(b.dataset.mode);return;}
  if(b.id==='auto-approach'){s.autoApproach=s.autoApproach===false;persist();draw();return;}
  if(b.id==='cancel'){await cancel();return;}
@@ -492,7 +494,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){e.preventDefault();cancel();}
  if(e.key==='1')arm('attack');
  if(e.key==='2'){const u=s.units[s.selected];if(u){if(u.type==='shield')fireWeapon('shield');else if(u.type!=='line')fireWeapon({scout:'jump',cannon:'beam',tempest:'salvo'}[u.type]);}}
- if(e.key==='Enter'&&e.ctrlKey){e.preventDefault();if(ui.weaponHover&&ui.menu?.kind==='enemy')fireWeapon(ui.weaponHover);else commit({confirmedFriendly:s.mode==='beam'&&ui.menu?.stage==='warning'});}
+ if(e.key==='Enter'&&e.ctrlKey){e.preventDefault();if(ui.weaponHover&&ui.menu?.kind==='enemy')fireWeapon(ui.weaponHover);else commit({confirmedFriendly:['beam','salvo'].includes(s.mode)&&ui.menu?.stage==='warning'});}
 });
 const selected=s.units[s.selected];
 if(!selected||selected.team!=='ally'||selected.hp<=0||selected.acted){const next=nextReady(s,s.selected);if(next){ui.dockWeapon=null;s.selected=next;s.mode='move';clearTarget();}}

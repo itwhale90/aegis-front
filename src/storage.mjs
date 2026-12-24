@@ -1,5 +1,5 @@
 import {CLASSES,DIRS,SAVE_VERSION} from './data.mjs';
-import {relayBattle as initial,terrain,MAPS} from './stages.mjs';
+import {factoryBattle as initial,terrain,MAPS} from './stages.mjs';
 import {faceToward,spriteSide} from './rules.mjs';
 export const SAVE_KEY='aegis-front:v1';
 export const BACKUP_KEY='aegis-front:backup:rules-v1';
@@ -18,6 +18,8 @@ const shield=v=>v===null||v===undefined||(DIRS[v.dir]&&Number.isInteger(v.charge
 export const valid=s=>validFormat(s,false);
 function validFormat(s,legacy){
  const version=legacy||SAVE_VERSION,map=version<4?MAPS.legacy:MAPS[s?.mapId];if(!map)return false;
+ if(map.tiles&&(!Array.isArray(s.destroyedTanks)||new Set(s.destroyedTanks).size!==s.destroyedTanks.length||
+  !s.destroyedTanks.every(k=>map.terrain.tank.some(p=>p.join(',')===k))))return false;
  if(!(s?.version===version&&s.phase==='player'&&Number.isInteger(s.turn)&&s.turn>0&&s.units&&Object.keys(s.units).length===(map.unitCount??9)+(['elevation','wide'].includes(s.mapId)&&s.units.a5?.type==='tempest'?1:0)))return false;
  if(!Object.entries(s.units).every(([id,u])=>u&&id===u.id&&CLASSES[u.type]&&['ally','enemy'].includes(u.team)&&Number.isInteger(u.hp)&&u.hp>=0&&u.hp<=maxHp(u.type,version)&&(version<7||Number.isInteger(u.shieldHp)&&u.shieldHp>=0&&u.shieldHp<=(u.hp>0?(CLASSES[u.type].shieldHp??0):0))&&point(u,map)&&shield(u.shield)&&(version===1||DIRS[u.facing]&&typeof u.charged==='boolean'&&(!u.travel||u.travel==='jump'&&u.type==='scout'&&u.moved))&&(version<3||typeof u.guarding==='boolean')))return false;
  if(!Array.isArray(s.log)||!s.log.every(l=>typeof l==='string')||s.objective?.x!==map.objective.x||s.objective?.y!==map.objective.y)return false;
@@ -63,6 +65,6 @@ export function load(storage){try{
  if(s.pendingMove&&!s.pendingMove.origin.spriteSide){
   const {id,origin}=s.pendingMove;origin.spriteSide=spriteSide({...origin,team:s.units[id].team});
  }
- return {state:{...s,mode:['move','attack','jump','beam','shield','wait'].includes(s.mode)?s.mode:'move'},note};
+ return {state:{...s,mode:['move','attack','jump','beam','salvo','shield','wait'].includes(s.mode)?s.mode:'move'},note};
 }catch{return {state:initial(),warning:'저장 데이터를 읽지 못했습니다. 기존 저장은 덮어쓰지 않습니다.'};}}
 export function save(storage,s,draft){try{storage.setItem(SAVE_KEY,JSON.stringify(draft?{...s,draft}:s));return true;}catch{return false;}}

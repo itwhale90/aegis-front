@@ -1,3 +1,4 @@
+import {solid,blocked,fireCost,walkRange,forcedStep,fuelBlast} from './industrial.mjs';
 import {MAX_TURN,DIRS,CLASSES} from './data.mjs';
 import {terrain,key,mapOf,elevationAt} from './stages.mjs';
 export const alive=s=>Object.values(s.units).filter(u=>u.hp>0);
@@ -12,7 +13,8 @@ export function reachable(s,id,jump=false){
  const u=s.units[id];if(!u||u.hp<=0||jump&&(u.type!=='scout'||u.travel==='jump'||u.acted))return [];
  const limit=Math.max(1,(jump?3:CLASSES[u.type].move)-(u.slow||0));
  const {width:W,height:H}=mapOf(s);
- if(jump)return Array.from({length:W*H},(_,i)=>({x:i%W,y:Math.floor(i/W)})).filter(p=>distance(u,p)<=limit&&distance(u,p)>0&&terrain(p.x,p.y,s)!=='wreck'&&!at(s,p.x,p.y)&&elevationAt(s,p.x,p.y)-elevationAt(s,u.x,u.y)<=2);
+ if(jump)return Array.from({length:W*H},(_,i)=>({x:i%W,y:Math.floor(i/W)})).filter(p=>distance(u,p)<=limit&&distance(u,p)>0&&!blocked(terrain(p.x,p.y,s))&&(!mapOf(s).tiles||lineClear(s,u,p,true))&&!(terrain(p.x,p.y,s)==='fire'&&totalHealth(u)<=1+(s.pendingMove?.id===id?fireCost(s,s.pendingMove.path):0))&&!at(s,p.x,p.y)&&elevationAt(s,p.x,p.y)-elevationAt(s,u.x,u.y)<=2);
+ if(mapOf(s).tiles)return walkRange(s,u,limit,new Set(alive(s).map(v=>key(v.x,v.y))));
  const seen=new Set([key(u.x,u.y)]),queue=[{x:u.x,y:u.y,d:0,path:[{x:u.x,y:u.y}]}],out=[];
  for(let i=0;i<queue.length;i++){const p=queue[i];if(p.d>=limit)continue;for(const [dx,dy] of Object.values(DIRS)){const x=p.x+dx,y=p.y+dy,k=key(x,y);if(!inside(x,y,s)||seen.has(k)||terrain(x,y,s)==='wreck'||at(s,x,y)||!canStep(s,p,x,y))continue;seen.add(k);const n={x,y,d:p.d+1,path:[...p.path,{x,y}]};queue.push(n);out.push(n);}}
  return out;
@@ -63,15 +65,15 @@ export function traceBeam(s,id,dir,{heightAt=(x,y)=>elevationAt(s,x,y)}={}){
  for(let n=1;n<=CLASSES[u.type].range;n++){const x=u.x+d[0]*n,y=u.y+d[1]*n;if(!inside(x,y,s))break;const p={x,y};cells.push(p);
   // Heights are integer half-tile levels, measured from the firing tile.
   if(heightAt&&heightAt(x,y)-originHeight>=2){stop={...p,kind:'elevation'};break;}
-  if(terrain(x,y,s)==='wreck'){stop={...p,kind:'wreck'};break;}
+  if(solid(terrain(x,y,s))){stop={...p,kind:'wreck'};break;}
   const target=at(s,x,y);if(!target)continue;
   if(blocksBeam(target)){hits.push({id:target.id,damage:target.guarding?Math.ceil(beamDamage(u)/2):beamDamage(u),blocked:true});stop={...p,kind:'shield',id:target.id};break;}
   hits.push({id:target.id,damage:beamDamage(u),blocked:false});
  }return {cells,hits,stop};
 }
-function lineClear(s,a,b){
+function lineClear(s,a,b,jump=false){
  const steps=Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
- for(let i=1;i<steps;i++){const x=Math.round(a.x+(b.x-a.x)*i/steps),y=Math.round(a.y+(b.y-a.y)*i/steps);if(terrain(x,y,s)==='wreck')return false;}return true;
+ for(let i=1;i<steps;i++){const x=Math.round(a.x+(b.x-a.x)*i/steps),y=Math.round(a.y+(b.y-a.y)*i/steps);const t=terrain(x,y,s);if(jump?t==='wreck':solid(t))return false;}return true;
 }
 export function inShotRange(s,u,target){
  return distance(u,target)<=(CLASSES[u.type].shotRange??CLASSES[u.type].range)&&lineClear(s,u,target);
@@ -84,11 +86,9 @@ export function shot(s,id,targetId){
  if(u.type==='shield'&&healthAfterDamage(t,damage).hp>0){
   const x=t.x+(t.x-u.x),y=t.y+(t.y-u.y);
   if(!inside(x,y,s))return hit;
-  const blocker=at(s,x,y);
-  if(terrain(x,y,s)==='wreck'||blocker){
-   hit.collision={x,y,kind:blocker?'unit':'wreck',damage:1,...(blocker?{targetId:blocker.id}:{})};
-   hit.damage+=hit.collision.damage;
-  }else hit.pushTo={x,y};
+  const {extra,fatal,...result}=forcedStep(s,t,x,y,at(s,x,y));
+  Object.assign(hit,result);
+  hit.damage=fatal?totalHealth(t):hit.damage+extra;
  }
  return hit;
 }
@@ -110,7 +110,7 @@ export function missilePlan(s,id,center){
   const damage=distance(t,center)?spec.splashDamage:spec.centerDamage;
   hits.push({id:t.id,damage:t.guarding?Math.ceil(damage/2):damage});
  }
- return {cells,hits,to:{x,y}};
+ return {cells,hits,to:{x,y},...fuelBlast(s,cells,hits)};
 }
 export function canControl(s,u){return !s.outcome&&s.phase==='player'&&u?.team==='ally'&&u.hp>0;}
 export function outcome(s){
@@ -142,16 +142,25 @@ export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
   }
   else if(u.moved)next.pendingMove={id:u.id,origin,path:option.path};
   else {Object.assign(u,origin);delete next.pendingMove;}
+  if((enemy&&mapOf(s).tiles)||(jump&&!provisionalJump)){
+   const route=jump&&!enemy&&s.pendingMove?.id===u.id?[...s.pendingMove.path,path[1]]:jump?path:option.path;
+   const burn=fireCost(s,route);
+   if(burn)Object.assign(u,healthAfterDamage(u,burn));
+   delete next.pendingMove;
+  }
   message=`${u.name} ${jump?'도약':'이동 위치 변경'}`;
  }else{
   if(u.acted)return {state:s,events:[]};
+  const burn=next.pendingMove?.id===u.id?fireCost(next,next.pendingMove.path):0;
+  if(burn)Object.assign(u,healthAfterDamage(u,burn));
   if(cmd.type==='shield'){
    if(u.type!=='shield')return {state:s,events:[]};u.guarding=true;message=`${u.name} 방어 · 받는 피해 절반`;events.push({kind:'shield',id:u.id,to:{x:u.x,y:u.y}});
   }else if(cmd.type==='salvo'){
    const plan=missilePlan(next,u.id,cmd);
-   if(!plan?.hits.length)return {state:s,events:[]};
+   if(!plan?.hits.some(h=>next.units[h.id].team!==u.team))return {state:s,events:[]};
    faceToward(u,cmd);u.spriteSide=spriteSide(u,cmd.x-u.x);
    events.push({kind:'salvo',id:u.id,from:{x:u.x,y:u.y},...plan});
+   for(const tank of plan.tanks??[])next.destroyedTanks.push(key(tank.x,tank.y));
    for(const h of plan.hits)Object.assign(next.units[h.id],healthAfterDamage(next.units[h.id],h.damage));
    message=u.name+' 미사일 일제사격 · '+plan.hits.map(h=>next.units[h.id].name+' −'+h.damage).join(' / ');
   }else if(cmd.type==='beam'){
@@ -170,6 +179,7 @@ export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
    events.push({kind:CLASSES[u.type].attackKind??'shot',id:u.id,targetId:t.id,from:{x:u.x,y:u.y},to,damage:hit.damage,...(hit.pushTo?{pushTo:hit.pushTo}:{}),...(hit.collision?{collision:hit.collision}:{})});
    message=`${u.name} → ${t.name} −${hit.damage}${hit.pushTo?' · 1칸 밀침':''}${hit.collision?' · 충돌 포함':''}${collisionTarget?` / ${collisionTarget.name} −${hit.collision.damage}`:''}`;
   }else if(cmd.type==='wait'){message=`${u.name} 대기`;}else return {state:s,events:[]};
+  if(burn)message+=' · 화재 −'+burn;
   u.acted=true;delete next.pendingMove;
  }
  next.revision++;next.log=[message,...next.log].slice(0,30);next.outcome=outcome(next);return {state:next,events};
@@ -232,14 +242,14 @@ export function travelPlans(s,id,{jumpOnly=false}={}){
  const plans=new Map();
  const add=p=>{const k=key(p.x,p.y),old=plans.get(k);if(!old||p.d<old.d||p.d===old.d&&p.steps.length<old.steps.length)plans.set(k,p);};
  const starts=[{x:u.x,y:u.y,d:0,path:[{x:u.x,y:u.y}]}];
- for(const p of moveOptions(s,id))if(p.x!==u.x||p.y!==u.y)starts.push({...p,path:movePath(s,id,p)});
+ for(const p of moveOptions(s,id))if(p.x!==u.x||p.y!==u.y)starts.push({...p,route:p.path,path:movePath(s,id,p)});
  for(const p of starts){
   if(!p.path.length)continue;
   const steps=p.path.length>1?[{type:'move',x:p.x,y:p.y}]:[];
-  const d=p.path.length-1;if(!jumpOnly)add({...p,d,steps,moveType:'move'});
+  const d=mapOf(s).tiles?p.d:p.path.length-1;if(!jumpOnly){const {route,...walk}=p;add({...walk,d,steps,moveType:'move'});}
   if(u.type!=='scout')continue;
   // Geometry only needs relocated occupancy; executeTravel validates real commands.
-  const board=steps.length?{...s,units:{...s.units,[id]:{...u,x:p.x,y:p.y}}}:s;
+  const board=steps.length?{...s,pendingMove:{id,path:p.route??p.path},units:{...s.units,[id]:{...u,x:p.x,y:p.y}}}:s;
   for(const landing of reachable(board,id,true))add({...landing,d:d+distance(p,landing),path:[...p.path,landing],steps:[...steps,{type:'jump',x:landing.x,y:landing.y}],moveType:'jump',jumpFrom:{x:p.x,y:p.y}});
  }
  return [...plans.values()];

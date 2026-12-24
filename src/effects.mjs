@@ -100,7 +100,8 @@ export async function playEffect(event,before,{
     r.done=true;
     if(struck.has(r.to))continue;
     struck.add(r.to);
-    effects.push(pixelEffect(svg,'heavy-landing',positionOf(r.to),{duration:300,scale:.7,fade:true}));
+    const blast=event.tanks?.some(p=>p.x===r.to.x&&p.y===r.to.y);
+    effects.push(pixelEffect(svg,'heavy-landing',positionOf(r.to),{duration:blast?470:300,scale:blast?1.65:.7,fade:true}));
     const h=event.hits.find(({id})=>before.units[id].x===r.to.x&&before.units[id].y===r.to.y);
     if(h)effects.push(impact(r.to,h.damage,0));
    }

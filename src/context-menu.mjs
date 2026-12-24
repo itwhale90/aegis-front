@@ -59,6 +59,10 @@ export function renderContext(s,ui){
     confirm=warning?'⚠ 빔 발사':'빔 발사';
    }
    ready=ui.aimLocked;
+  }else if(s.mode==='salvo'&&ui.menu.stage==='warning'){
+   ready=ui.aimLocked;
+   body+='<p class="context-warning">탱크 폭발로 아군도 피해를 받습니다.</p>';
+   confirm='미사일 발사';
   }else if(s.mode==='jump'){
    ready=!!ui.target&&trialOptions(s,u.id).jump.some(v=>v.x===ui.target.x&&v.y===ui.target.y);
    body+='<p>착지 후 근접 공격 가능</p>';confirm='도약';

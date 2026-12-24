@@ -1,7 +1,9 @@
 import {CLASSES,SAVE_VERSION} from './data.mjs';
 
 export const TERRAIN={wreck:[[5,0],[5,1],[5,3],[5,5],[5,7],[5,8],[8,6]],cover:[[3,2],[3,6],[7,2],[8,4],[9,6]]};
+import {factoryMap,deployment} from './factory-map.mjs';
 export const MAPS={
+ factory:factoryMap,
  legacy:{width:12,height:9,objective:{x:10,y:4},terrain:TERRAIN},
  elevation:{orbit:true,width:8,height:6,unitCount:7,objective:{x:7,y:0},terrain:{wreck:[],cover:[[1,2],[6,2]]},heights:[
   [0,0,0,0,1,2,3,4],
@@ -23,7 +25,7 @@ export const MAPS={
 export const mapOf=s=>MAPS[s?.mapId||'legacy'];
 export const elevationAt=(s,x,y)=>mapOf(s).heights?.[y]?.[x]??0;
 export const key=(x,y)=>`${x},${y}`;
-export const terrain=(x,y,s)=>mapOf(s).terrain.wreck.some(p=>p[0]===x&&p[1]===y)?'wreck':mapOf(s).terrain.cover.some(p=>p[0]===x&&p[1]===y)?'cover':'floor';
+export const terrain=(x,y,s)=>mapOf(s).tiles?(s.destroyedTanks?.includes(key(x,y))?"fire":mapOf(s).tiles[y]?.[x]):mapOf(s).terrain.wreck.some(p=>p[0]===x&&p[1]===y)?'wreck':mapOf(s).terrain.cover.some(p=>p[0]===x&&p[1]===y)?'cover':'floor';
 export function initial(){
  const specs=[['a1','shield',2,4,'류 / 아이기스'],['a2','scout',2,6,'린 / 스트라이더'],['a3','line',1,3,'도윤 / 워든'],['a4','cannon',1,4,'세라 / 랜서'],['e1','cannon',10,4,'적 포격기'],['e2','shield',8,2,'적 방패기'],['e3','line',9,6,'적 전열기'],['e4','scout',9,7,'적 기동기'],['e5','line',10,2,'적 수비기']];
  return {version:SAVE_VERSION,mapId:'legacy',turn:1,phase:'player',selected:'a1',mode:'move',layout:'dock',revision:0,log:['중계기 확보 작전 개시. 방패와 포격기의 사선을 확인하십시오.'],units:Object.fromEntries(specs.map(([id,type,x,y,name])=>[id,{id,type,x,y,name,team:id[0]==='a'?'ally':'enemy',hp:CLASSES[type].hp,shieldHp:CLASSES[type].shieldHp??0,moved:false,acted:false,guarding:false,facing:id[0]==='a'?'E':'W',spriteSide:id[0]==='a'?'E':'W',charged:type==='cannon',shield:null,slow:0}])),objective:{...MAPS.legacy.objective},outcome:null};
@@ -75,4 +77,12 @@ export function flankDrill(){
  const positions={a1:[6,4],a2:[7,4],a3:[6,2],a4:[3,4],e1:[10,4],e2:[8,4],e3:[0,8],e4:[9,3],e5:[6,6]};
  for(const [id,[x,y]] of Object.entries(positions))Object.assign(s.units[id],{x,y});
  s.log=['돌파 훈련 · 빔 사선의 방패를 우회해 지원 사격과 이동·도약으로 포격기를 노리세요.'];return s;
+}
+
+export function factoryBattle(){
+ const s=wideBattle();
+ s.mapId='factory';s.objective={...factoryMap.objective};s.destroyedTanks=[];
+ s.units=Object.fromEntries(deployment.map(([id,x,y,source=id])=>[id,{...s.units[source],id,x,y}]));
+ s.log=['산업단지 진입 · 중앙 도로의 포격과 남쪽 용광로에 주의하세요.'];
+ return s;
 }

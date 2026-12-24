@@ -1,3 +1,4 @@
+import {fireCost} from './industrial.mjs';
 import {alive,shot,distance,apply,traceBeam,startSide,outcome,travelPlans,totalHealth} from './rules.mjs';
 export function intention(s,u){
  if(u.type!=='cannon')return null;
@@ -18,7 +19,7 @@ export function enemyTurn(s){
    const target=foes.filter(t=>shot(n,id,t.id)).sort((a,b)=>totalHealth(a)-totalHealth(b))[0];
    perform(target?{id,type:'attack',target:target.id}:{id,type:'shield'});continue;
   }
-  if(!foes.some(t=>shot(n,id,t.id))){const positions=travelPlans(n,id).sort((a,b)=>distance(a,foes[0])-distance(b,foes[0])||a.d-b.d||a.y-b.y||a.x-b.x);if(positions[0])for(const step of positions[0].steps)perform({id,...step});}
+  if(!foes.some(t=>shot(n,id,t.id))){const positions=travelPlans(n,id).sort((a,b)=>2*(fireCost(n,a.path)-fireCost(n,b.path))+distance(a,foes[0])-distance(b,foes[0])||a.d-b.d||a.y-b.y||a.x-b.x);if(positions[0])for(const step of positions[0].steps)perform({id,...step});}
   foes=alive(n).filter(v=>v.team==='ally');const target=foes.filter(t=>shot(n,id,t.id)).sort((a,b)=>totalHealth(a)-totalHealth(b))[0];
   perform(target?{id,type:'attack',target:target.id}:{id,type:'wait'});
  }

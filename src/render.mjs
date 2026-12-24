@@ -10,6 +10,8 @@ import {threatPreview,announcedBeams} from './threats.mjs';
 import {renderMinimap} from './minimap.mjs';
 import {stopBeamKick} from './beam-kick.mjs';
 import {boardProjection} from './board-projection.mjs';
+import {factorySurface} from './factory-surface.mjs';
+import {fireCost} from './industrial.mjs';
 import {relaySurface} from './relay-terrain.mjs';
 import {relayScenery} from './relay-scenery.mjs';
 import {unitDepthDisplay} from './unit-depth-display.mjs';
@@ -45,7 +47,7 @@ export function render(s,ui){
  stopBeamKick(document.getElementById('board'));
  document.body.dataset.busy=String(ui.busy);
  const {width:W,height:H}=mapOf(s);
- document.querySelector('h1').textContent=s.scenario==='flank'?'돌파 훈련 · 방패의 뒤편':s.mapId==='depth'?'광역 기동 시험장':s.mapId==='wide'?'광역 중계 기지':s.mapId==='elevation'?'고가 중계소':'침묵의 중계 기지';
+ document.querySelector('h1').textContent=mapOf(s).name?mapOf(s).name:s.scenario==='flank'?'돌파 훈련 · 방패의 뒤편':s.mapId==='depth'?'광역 기동 시험장':s.mapId==='wide'?'광역 중계 기지':s.mapId==='elevation'?'고가 중계소':'침묵의 중계 기지';
  const marks=!!mapOf(s).orbit,rotation=marks?ui.rotation:0;
  const projection=boardProjection(s,ui.view,rotation,ui.tilt);
  document.body.dataset.map=s.mapId;
@@ -279,8 +281,8 @@ export function battleScene(s,ui,projection,short,combined=true){
    return `${facing.y>0?`<path data-orbit-wall="${x*80+x1},${y*80+y1},${x*80+x2},${y*80+y2},${drop}" d="${edge} v${drop} L${a.x},${a.y-lift+drop} Z" fill="${facing.x<0?'#46595d':'#394a4f'}" stroke="#27373c"/>`:''}<path d="${edge}" fill="none" stroke="${steep?'#e5cc99':'#aebfbc'}" stroke-width="${steep?2.3:1.4}" ${steep?'':'stroke-dasharray="4 3"'}/>`;
   }).join(''):'';
   const level=elevationAt(s,x,y);
-  const surface=marks?relaySurface(x,y,t,s.mapId):null;
-  const tile=`<g class="cell" role="button" tabindex="${same(ui.focus,{x,y})?0:-1}" aria-label="${x+1}열 ${y+1}행 ${t==='wreck'?'잔해':t==='cover'?'엄폐':''}${level?` 높이 ${level/2}칸`:''}" data-x="${x}" data-y="${y}">${rims}<g transform="${projection.tile(x,y)}">
+  const surface=mapOf(s).tiles?factorySurface(x,y,t):marks?relaySurface(x,y,t,s.mapId):null;
+  const tile=`<g class="cell" role="button" tabindex="${same(ui.focus,{x,y})?0:-1}" aria-label="${x+1}열 ${y+1}행 ${surface?.name?surface.name:t==='wreck'?'잔해':t==='cover'?'엄폐':''}${level?` 높이 ${level/2}칸`:''}" data-x="${x}" data-y="${y}">${rims}<g transform="${projection.tile(x,y)}">
    <rect class="tile-surface" data-surface="${surface?.kind??'grid'}" x="${marks?0:1}" y="${marks?0:1}" width="${marks?80.1:78}" height="${marks?80.1:78}" rx="${marks?0:3}" fill="${surface?.fill??(t==='wreck'?'#24303b':(x+y)%2?'#17232c':'#1a2831')}" stroke="${marks?'none':'#2c3b45'}"/>
    ${surface?.detail??''}
    ${(p.salvo?.hits.length&&p.salvo.cells.some(c=>c.x===x&&c.y===y))||hitCells.has(cellKey)?'<rect class="impact-zone" x="2" y="2" width="76" height="76" fill="#ff892d" fill-opacity="'+(hitCells.has(cellKey) ? .52 : .24)+'" stroke="#ffc178" stroke-width="2" pointer-events="none"/>':''}
@@ -307,7 +309,7 @@ export function battleScene(s,ui,projection,short,combined=true){
    }
   }
  };
- if(projection.iso&&s.mapId==='elevation'&&!ui.busy&&!s.outcome){
+ if(projection.iso&&(s.mapId==='elevation'||mapOf(s).tiles)&&!ui.busy&&!s.outcome){
   for(const plan of fixed){
    const id=plan.stop?.id;if(s.units[id]?.team!=='ally')continue;
    showProtected(plan,shieldForecast(s,id).protectedIds);
@@ -336,7 +338,7 @@ export function battleScene(s,ui,projection,short,combined=true){
   return `<path data-rear-marker="${unit.id}" data-team="${unit.team}" transform="translate(${x} ${y}) scale(${markerScale})"
     d="${shape}" fill="${ally?'#62caff':'#ff6458'}" stroke="#101a24" stroke-width="1.6" stroke-linejoin="round"/>`;
  }).join('');
- const scenery=s.mapId==='elevation'&&projection.iso?relayScenery(projection,physical,terrainFaces):null;
+ const scenery=(s.mapId==='elevation'||mapOf(s).buildings)&&projection.iso?relayScenery(projection,physical,terrainFaces,mapOf(s).buildings):null;
  const destination=p.beam?null:risk?.approach?.needsMove?risk.approach:hoveredMove;
  const autoJump=destination?.moveType==='jump';
  let guides=[...protectedTiles.values()].map(({x,y})=>`<g transform="${projection.tile(x,y)}"><rect class="protected-beam-tile" data-protected="${x},${y}" x="6" y="6" width="68" height="68" fill="#7ae7b822" stroke="#a4efca" stroke-width="2" stroke-dasharray="5 4"/></g>`).join('');
@@ -389,9 +391,13 @@ export function battleScene(s,ui,projection,short,combined=true){
  if(origin)guides+=`<g transform="translate(${point(origin)})"><rect x="-30" y="-28" width="60" height="60" rx="6" fill="none" stroke="#9edecf" stroke-dasharray="4 4"/><text y="8" text-anchor="middle" fill="#9edecf" font-size="13">출발</text></g>`;
  const units=physical.map(v=>{
   const c=CLASSES[v.type],selected=v.id===s.selected,healthUnit={...v,...ui.hitHealth?.[v.id]};
-  const hit=p.salvo?.hits.find(h=>h.id===v.id)||beam?.hits.find(h=>h.id===v.id)||(p.hit?.id===v.id?p.hit:collision?.targetId===v.id?{damage:collision.damage}:null);
+  let hit=p.salvo?.hits.find(h=>h.id===v.id)||beam?.hits.find(h=>h.id===v.id)||(p.hit?.id===v.id?p.hit:collision?.targetId===v.id?{damage:collision.damage}:null);
   const targetable=!!hit;
   const label=size<34?{tempest:'템',shield:'방',scout:'기',line:'전',cannon:'포'}[v.type]:short?{tempest:'템페',shield:'방패',scout:'기동',line:'전열',cannon:'포격'}[v.type]:c.name;
+  if(s.pendingMove?.id===v.id){
+   const burn=fireCost(s,s.pendingMove.path);
+   if(burn)hit={damage:(hit?.damage??0)+burn};
+  }
   const damage=hit?.damage||0;
   const badgeWidth=(v.shieldHp?108:62)*Math.max(1,80/size);
   const facing=ui.attackFacing?.id===v.id?ui.attackFacing.direction:selected&&beam?p.dir:null;

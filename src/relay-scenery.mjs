@@ -60,10 +60,10 @@ function makeBuilding(projection,{id,x,y,w,d,height:worldHeight}){
  return {id,depth:near(base[0],base[2]).y,faces:[...faces,{points:roof,source:'building'}],art:walls+detail};
 }
 
-export function relayScenery(projection,units,terrainFaces){
+export function relayScenery(projection,units,terrainFaces,structures=buildings){
  const subjects=units.map(unit=>({...projection.point(unit),id:unit.id,height:projection.lift(unit.x,unit.y),depth:projection.ground((unit.x+.5)*80,(unit.y+.5)*80).y}));
  const covered=new Map(subjects.map(unit=>[unit.id,terrainFaces.map(face=>occlusion(unit,face)).filter(Boolean)]));
- const art=buildings.map(building=>makeBuilding(projection,building)).sort((a,b)=>a.depth-b.depth).map(building=>{
+ const art=structures.map(building=>makeBuilding(projection,building)).sort((a,b)=>a.depth-b.depth).map(building=>{
   let faded=false;
   for(const unit of subjects){
    const faces=building.faces.map(face=>occlusion(unit,face)).filter(Boolean);

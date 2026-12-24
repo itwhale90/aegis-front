@@ -1,3 +1,4 @@
+import {fireCost} from './industrial.mjs';
 import {DIRS} from './data.mjs';
 import {terrain,mapOf,key} from './stages.mjs';
 import {missilePlan,missileTarget,alive,directionTo,at,shot,inShotRange,traceBeam,moveOptions,moveBase,travelPlans,executeTrial,trialOptions,startSide} from './rules.mjs';
@@ -55,7 +56,7 @@ export function preview(s,ui){
  const showLine=!ui.busy&&!u.acted&&(dockDir||ui.weaponHover||mode==='beam'&&ui.hover&&!hoveringEnemy);
  const attackLine=showLine?(hit?{kind:'shot',to:target}:beam?.cells.length?{kind:'beam',to:beam.cells.at(-1)}:null):null;
  const blocker=beam?.stop?.id;
- const beamProtected=s.mapId==='elevation'&&blocker?traceBeam({
+ const beamProtected=mapOf(s).heights&&blocker?traceBeam({
   ...s,units:{...s.units,[blocker]:{...s.units[blocker],hp:0}}
  },u.id,dir).hits.filter(hit=>!beam.hits.some(actual=>actual.id===hit.id)).map(hit=>hit.id):[];
  return {mode,dir,target,hit,salvo,attackLine,beam,beamProtected,
@@ -71,7 +72,7 @@ export function canFireAt(s,id,mode,cell){
  if(!unit||!cell||unit.acted||unit.hp<=0)return false;
  const target=at(s,cell.x,cell.y);
  if(mode==='attack')return !!target&&!!shot(s,id,target.id);
- if(mode==='salvo')return !!missilePlan(s,id,cell)?.hits.length;
+ if(mode==='salvo')return !!missilePlan(s,id,cell)?.hits.some(h=>s.units[h.id].team!==s.units[id].team);
  if(mode!=='beam'||unit.type!=='cannon')return false;
  const dir=aimDirection(unit,cell);
  if(!dir)return false;
@@ -95,9 +96,9 @@ export function approachPlan(s,id,targetId,mode='attack'){
   const dir=mode==='direct'?null:beamDirectionTo(projected,id,targetId);
   const hit=shot(projected,id,targetId)||(dir&&traceBeam(projected,id,dir).hits.find(h=>h.id===targetId));if(!hit)continue;
   const risk=cachedThreat(s,id,p,p.steps);if(!risk)continue;
-  candidates.push({...p,hit,needsMove,beamCount:risk.beamCount,possibleCount:risk.possibleCount});
+  candidates.push({...p,burn:fireCost(s,projected.pendingMove?.path??[]),hit,needsMove,beamCount:risk.beamCount,possibleCount:risk.possibleCount});
  }
- candidates.sort((a,b)=>a.beamCount-b.beamCount||a.possibleCount-b.possibleCount||a.d-b.d||a.y-b.y||a.x-b.x);
+ candidates.sort((a,b)=>a.beamCount-b.beamCount||a.burn-b.burn||a.possibleCount-b.possibleCount||a.d-b.d||a.y-b.y||a.x-b.x);
  const plan=candidates[0]||null;approachCache.plans.set(key,plan);return plan;
 }
 const approachCache={state:null,plans:new Map()};
@@ -119,7 +120,7 @@ export function weaponRange(s,id,mode='attack',from=null,dir=null){
  }
  if(!['attack','move'].includes(mode))return [];
  const cells=[],{width:W,height:H}=mapOf(s);
- for(let y=0;y<H;y++)for(let x=0;x<W;x++)if((x!==u.x||y!==u.y)&&terrain(x,y,s)!=='wreck'&&inShotRange(s,u,{x,y}))cells.push({x,y});
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)if((x!==u.x||y!==u.y)&&!['wreck','tank','furnace'].includes(terrain(x,y,s))&&inShotRange(s,u,{x,y}))cells.push({x,y});
  return cells;
 }
 

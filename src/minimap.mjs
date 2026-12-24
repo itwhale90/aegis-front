@@ -50,7 +50,7 @@ export function updateMinimapView(s,cellSize,view,rotation,tilt){
 export function renderMinimap(s,ui){
  const host=document.getElementById('minimap');if(!host)return;
  const map=mapOf(s);host.setAttribute('viewBox',`0 0 ${map.width*SCALE} ${map.height*SCALE}`);host.style.aspectRatio=`${map.width}/${map.height}`;
- const terrain=map.terrain.wreck.map(([x,y])=>`<rect x="${x*SCALE}" y="${y*SCALE}" width="10" height="10" fill="#52616b"/>`).join('')+map.terrain.cover.map(([x,y])=>`<rect x="${x*SCALE+1}" y="${y*SCALE+3}" width="8" height="4" fill="#657361"/>`).join('');
+ const terrain=(map.terrain.furnace??[]).map(([x,y])=>`<rect x="${x*SCALE}" y="${y*SCALE}" width="10" height="10" fill="#bd6939"/>`).join("")+map.terrain.wreck.map(([x,y])=>`<rect x="${x*SCALE}" y="${y*SCALE}" width="10" height="10" fill="#52616b"/>`).join('')+map.terrain.cover.map(([x,y])=>`<rect x="${x*SCALE+1}" y="${y*SCALE+3}" width="8" height="4" fill="#657361"/>`).join('');
  const x=(s.objective.x+.5)*SCALE,y=(s.objective.y+.5)*SCALE;
  const objective=`<path class="mini-objective" d="M${x},${y-6} L${x+6},${y} L${x},${y+6} L${x-6},${y} Z" fill="#ffd27a30" stroke="#ffd27a" stroke-width="1.5"/>`;
  const units=alive(s).map(u=>{
