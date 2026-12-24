@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>편대 4방향 비교 · AEGIS FRONT</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a121b;color:#edf4ff;font:14px system-ui,sans-serif}
+main{max-width:1660px;margin:auto;padding:16px 2vw}
+header,nav,.tools,.pair,.legend,footer{display:flex;align-items:center}
+header,footer{justify-content:space-between}h1{font-size:21px;margin:3px 0}small,footer{color:#92a9be;font-size:12px}small{font:11px monospace;letter-spacing:2px;color:#70dfd1}
+button,a{font:inherit;color:inherit;cursor:pointer;background:none;border:0;text-decoration:none}a{color:#7de4d6}
+nav{background:#121e2b;padding:3px;border:1px solid #334458;border-radius:8px}
+nav button{border-radius:5px;padding:7px 14px;color:#b0c1d1}
+[aria-pressed=true]{background:#86e3d5;color:#071d26;font-weight:bold}
+.tools{gap:16px}.legend{justify-content:space-around;color:#9fb5c9;font-size:12px}
+b{display:block;padding:8px;text-align:center;font-weight:600}
+.grid{display:grid;grid-template-columns:105px repeat(4,minmax(0,1fr));gap:5px;margin:10px 0 14px}
+.label{align-self:center;padding:6px;font-size:16px;font-weight:700}.label small{display:block;margin-top:6px;letter-spacing:1px}
+.heading{padding-bottom:8px}
+.pair{padding:0;position:relative;overflow:hidden;border:1px solid #2c4051;border-radius:7px;background:linear-gradient(90deg,transparent 49.7%,#ffffff18 50%,transparent 50.3%),radial-gradient(ellipse at 50% 90%,#304655,#182733)}
+.pair:hover{border-color:#86e3d5;cursor:zoom-in}
+canvas{width:50%;min-width:0;display:block}
+canvas+canvas{image-rendering:pixelated}
+dialog{background:#101c28;border:1px solid #466279;color:inherit;border-radius:12px;width:min(94vw,920px);padding:15px}
+dialog::backdrop{background:#020710dc}dialog .pair{margin-top:10px}dialog button{font-size:22px}
+#directions{display:none}
+@media(min-width:901px){.grid .pair{height:min(11.9vw,calc((100vh - 180px)/4));min-height:116px}.grid canvas{height:100%;object-fit:contain}}
+@media(max-width:900px){
+main{padding:12px}header{flex-wrap:wrap;gap:10px}h1{font-size:18px}.tools{width:100%;justify-content:space-between}nav button{font-size:13px;padding:8px}
+#directions{display:flex;margin-top:10px}#directions button{flex:1}
+.grid{grid-template-columns:78px 1fr;margin-top:0}.grid [data-dir]:not(.active){display:none}.heading b{display:none}.heading{padding:7px 0 3px}.label{font-size:14px;padding:0}.label small{font-size:10px}
+.grid .pair{height:clamp(114px,17vh,200px)}.grid canvas{height:100%;object-fit:contain}
+}
+</style>
+<main>
+<header><div><small>AEGIS FRONT / 04</small><h1>편대 4방향 비교</h1></div>
+<div class="tools"><nav aria-label="시점"><button aria-pressed="true">사선</button><button aria-pressed="false">정면·측면</button></nav><a href="?field=squad">전장으로 ↗</a></div></header>
+<nav id="directions" aria-label="기체 방향"></nav>
+<div class="grid"></div>
+<footer>기체를 누르면 확대됩니다.<a href="./">게임으로 돌아가기</a></footer>
+<dialog><header><strong></strong><button aria-label="닫기">×</button></header><div class="pair"></div><div class="legend"><span>깔끔한 선</span><span>굵은 픽셀</span></div></dialog>
+</main>
+<script type="module" src="src/squad-views.mjs"></script>
+</html>
