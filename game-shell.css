@@ -111,3 +111,5 @@
 .field-3d .mech-sprite canvas{width:110px;height:110px;display:block}
 .field-3d .hover-air:has(canvas) .booster-glow{display:none}
 body:not(.field-3d) .mech-sprite canvas{display:none}
+
+.field-3d .map-unit:has(.flight-lancer) :is(.hp-meter,.hp-label){translate:0 -11px}

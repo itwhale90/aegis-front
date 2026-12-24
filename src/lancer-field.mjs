@@ -72,11 +72,12 @@ function drawUnit(sprite,unit,projection,clip,t){
   sprite.append(canvas);
  }
  canvas.dataset.pose=signature;
+ canvas.classList.toggle('flight-lancer',detail&&projection.iso);
  animateLancer(model,clip,t);
  model.root.position.z=0;
  model.chest.position.y=detail ? .40 : .2;
  // In the flight variant, aim the whole chassis and keep the barrel parallel to it.
- model.hips.rotation.y=detail ? (aiming ? 0 : .46) : -.16;
+ model.hips.rotation.y=detail ? (aiming ? 0 : -.22) : -.16;
  model.turret.rotation.y=detail ? 0 : (aiming ? 0 : .32)-model.hips.rotation.y;
  model.gun.rotation.x=detail ? 0 : aiming ? -model.hips.rotation.x-model.chest.rotation.x : -.19;
  if(detail){

@@ -106,7 +106,7 @@ export function makeLancer({retro=false}={}){
   plate(foot,rose,0,.19,.53,.72,.13,.6,.035,.84,-.15);
   legs.push({hip,shin,foot,side});
  }
- const mountX=retro ? -1.12 : 0;
+ const mountX=retro ? 1.12 : 0;
  plate(chest,dark,mountX,retro ? 1.4 : 1.2,-.76,1.39,retro ? .9 : .5,1.22,.14);
  const turret=group(chest,'TurretYaw',mountX,retro ? 2.21 : 1.81,-.79);
  turret.rotation.y=.52;
