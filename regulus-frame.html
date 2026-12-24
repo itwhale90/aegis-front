@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>05 레귤루스 · 3D 프레임</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080e17;color:#e8edf5;font:14px system-ui}main{max-width:1300px;margin:auto;padding:20px}
+header,nav,footer,.bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}h1{font-size:22px;margin:0 auto 0 0}
+small,figcaption{font:12px monospace;letter-spacing:1px;color:#f4bc69}a{color:#f7c681;text-decoration:none}
+button{background:#132131;color:#cfdfed;border:1px solid #2c4157;padding:9px 13px;border-radius:6px;font:inherit;cursor:pointer}
+button:hover{border-color:#7edde0}button[aria-pressed=true]{color:#081522;background:#79e4cf}
+nav{margin:16px 0}nav span{margin-left:auto;color:#9eb2c9}
+section{display:grid;grid-template-columns:1fr 1fr;gap:10px}figure{margin:0;position:relative;border-radius:10px;overflow:hidden;border:1px solid #35475c;background:radial-gradient(ellipse at 50% 45%,#24374a,#0c1624 82%)}
+canvas{width:100%;display:block}figure canvas{touch-action:pan-y;cursor:ew-resize}
+figcaption{position:absolute;left:14px;top:12px;pointer-events:none}
+.bar{background:#101d2d;padding:14px;margin-top:10px;border-radius:8px;gap:20px}
+label{display:flex;align-items:center;gap:8px;flex:1;white-space:nowrap}input{width:100%;min-width:50px;accent-color:#75dbc6}output{color:#80e4d5;min-width:43px;text-align:right}
+#angles{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;margin:12px 0}#angles button{padding:0 0 5px;font:12px monospace}
+#angles button[aria-pressed=true]{background:#1e3645;border-color:#79e4cf;color:#79e4cf}footer{color:#9eb2c9;font-size:13px}#status{margin-right:auto}
+@media(max-width:760px){main{padding:10px}h1{font-size:18px}header small{width:100%}section{grid-template-columns:1fr}figure canvas{max-height:390px;object-fit:contain}nav{margin:10px 0}nav span{display:none}button{font-size:12px;padding:7px}#angles{grid-template-columns:repeat(4,1fr)}.bar{gap:8px}.bar label{flex-basis:100%}#status{width:100%}}
+</style>
+<main><header><small>05　/　REGULUS　·　R1</small><h1>레귤루스 프레임</h1><a href="regulus-plan.html">설계도</a><a href="regulus-sheet.html">설정화</a></header>
+<nav><button id="frame" aria-pressed="true">내부 프레임</button><button id="guides" aria-pressed="true">높이선</button><button id="gear" aria-pressed="true">등 장비</button><button id="reset">중립 복귀</button><span>드래그 회전　·　정투영</span></nav>
+<section><figure><figcaption id="left">01　/　정면</figcaption><canvas id="a" width="960" height="780"></canvas></figure>
+<figure><figcaption id="right">02　/　측면</figcaption><canvas id="b" width="960" height="780"></canvas></figure></section>
+<div class="bar"><label>회전<input id="yaw" type="range" min="-180" max="180" value="0"><output>0°</output></label>
+<label>어깨 벌림<input id="shoulder" type="range" min="0" max="30" value="0"><output>0°</output></label>
+<label>무릎 굽힘<input id="knee" type="range" min="0" max="30" value="0"><output>0°</output></label></div>
+<div id="angles"></div><footer><span id="status">GLB 불러오는 중…</span><a href="art/regulus/regulus-r1.glb" download>GLB ↓</a><a href="art/regulus/regulus-r1.blend" download>Blender ↓</a></footer>
+</main><script type="module" src="src/regulus-frame.mjs"></script></html>
