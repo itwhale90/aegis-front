@@ -34,3 +34,9 @@ node scripts/warden-sockets.mjs
 & .\test-output\blender-4.5.3-windows-x64\blender.exe -b art/warden/source/warden-v.blend --python-exit-code 1 --python scripts/warden-drawing.py
 node --test tests/warden-finish.test.mjs
 ```
+
+## W 얼굴과 손목
+
+W는 V 생성 후 머리, 양쪽 팔뚝과 손 메시를 교체한다. 공용 프레임의 W 체형과 시안 W는 별개다. 위 재생성 명령에서 --variant-v를 --variant-w로 바꾸면 warden-w.blend와 warden-w.glb가 생성된다. 6면 설계도는 V 전용이다.
+
+장갑 비교의 원화와 비교 모드는 V 전신 원화를 고정하고 두 모델을 같은 카메라로 회전시킨다. 얼굴은 머리, 손목과 그립은 양손의 관절 위치를 따라 확대한다. 사선 부유 자세가 원화와 가장 가까우며 조준 자세에서도 원화는 바뀌지 않는다.

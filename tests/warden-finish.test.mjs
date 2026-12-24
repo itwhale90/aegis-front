@@ -5,7 +5,7 @@ import {GLTFLoader} from '../assets/three/GLTFLoader.js';
 import {frames,makeFrame,poseFrame} from '../src/humanoid-frame.mjs';
 import {attachBlender,sockets} from '../src/warden-sockets.mjs';
 
-for(const stem of ['warden','warden-v'])test(stem+' Blender 워든의 부유 좌표와 장착점 23개가 프레임과 일치하고 조준 후 복귀한다',async()=>{
+for(const stem of ['warden','warden-v','warden-w'])test(stem+' Blender 워든의 부유 좌표와 장착점 23개가 프레임과 일치하고 조준 후 복귀한다',async()=>{
  const binary=await readFile(new URL('../assets/warden/'+stem+'.glb',import.meta.url));
  const gltf=await new GLTFLoader().parseAsync(Uint8Array.from(binary).buffer,'');
  const model=makeFrame(frames.find(p=>p.id==='W'));

@@ -5,7 +5,7 @@ import {mountWarden} from './warden-armor.mjs';
 import {attachBlender,sockets} from './warden-sockets.mjs';
 
 const $=s=>document.querySelector(s),stage=$('section'),size=208;
-const cards={},labels={P:'현재 장갑',Q:'정밀 장갑',R:'Q · 셀 셰이딩',S:'R · 음영과 경계',T:'Blender',U:'Blender · 픽셀',V:'신규 설계 · 픽셀'};
+const cards={},labels={P:'현재 장갑',Q:'정밀 장갑',R:'Q · 셀 셰이딩',S:'R · 음영과 경계',T:'Blender',U:'Blender · 픽셀',V:'신규 설계 · 픽셀',W:'얼굴과 손목'};
 const [left,right]=document.querySelectorAll('select');
 for(const [key,label] of Object.entries(labels)){
  const card=document.createElement('article');
@@ -14,23 +14,30 @@ for(const [key,label] of Object.entries(labels)){
  cards[key]=card;
  for(const select of [left,right])select.add(new Option(key,key));
 }
-left.value='U';right.value='V';
+left.value='V';right.value='W';
 const pressed=(b,on)=>b.setAttribute('aria-pressed',on);
 const activate=(nav,index)=>[...$(nav).children].forEach((b,i)=>pressed(b,i===index));
-function compare(pair){
- stage.classList.toggle('pair',pair);
+let mode=2,focus=0;
+function compare(next){
+ mode=next;
+ const pair=mode!==0;
+ stage.classList.toggle('pair',mode===1);
+ stage.classList.toggle('reference',mode===2);
+ $('#reference').hidden=mode!==2;
  for(const [key,card] of Object.entries(cards)){
   card.hidden=pair&&key!==left.value&&key!==right.value;
   card.style.order=pair&&key===right.value?1:0;
  }
- pressed($('#pair button'),!pair);pressed($('#pair button:last-child'),pair);
+ [...$('#pair').querySelectorAll('button')].forEach((b,i)=>pressed(b,i===mode));
  refresh();
 }
-$('#pair button').onclick=()=>compare(false);
-$('#pair button:last-child').onclick=()=>compare(true);
+[...$('#pair').querySelectorAll('button')].forEach((b,i)=>b.onclick=()=>compare(i));
+[...$('#detail').children].forEach((b,i)=>b.onclick=()=>{
+ focus=i;activate('#detail',i);$('#reference').dataset.focus=i;refresh();
+});
 for(const s of [left,right])s.onchange=()=>{
  if(left.value===right.value)(s===left?right:left).value=s.value==='U'?'S':'U';
- compare(true);
+ compare(mode||1);
 };
 
 const w=frames.find(p=>p.id==='W'),models=[makeFrame(w),makeFrame(w)];
@@ -71,7 +78,7 @@ const steps=[31,63,92,117,145,179,221,256];
 // Compare orthographic depths in four directions. Darken the recessed side
 // of a discontinuity and add short-range contact shadows on concave areas.
 function finish(key,src,z){
- const cel='RSUV'.includes(key),ao='SUV'.includes(key);
+ const cel='RSUVW'.includes(key),ao='SUVW'.includes(key);
  const dst=cards[key].querySelector('canvas').getContext('2d');
  const out=dst.createImageData(size,size),d=out.data,c=src.data;
  for(let i=4*size;i<c.length-size*4;i+=4){
@@ -126,17 +133,27 @@ function draw(now){
  const step=(v,t)=>v+Math.sign(t-v)*Math.min(Math.abs(t-v),dt/380);
  hover=step(hover,Number(pose>0));aim=step(aim,Number(pose===2));
  if(hover!==Number(pose>0)||aim!==Number(pose===2))refresh();
- camera.position.set(0,-.48,14);camera.lookAt(0,-.48,0);
+ camera.zoom=[1,2.92,3.3,3.3][focus];camera.updateProjectionMatrix();
  models.forEach((m,i)=>{
-  const keys=[...['P','QRS','TU','V'][i]].filter(k=>!cards[k].hidden);
+  const keys=[...['P','QRS','TU','V','W'][i]].filter(k=>!cards[k].hidden);
   if(!keys.length)return;
   poseFrame(m,hover,aim);
   m.root.rotation.y=T.MathUtils.degToRad(yaw);
   m.root.position.x=-(.43*aim+.62*(1-aim)*hover)*Math.sin(m.root.rotation.y);
+  const center=new T.Vector3(0,-.48,0);
+  if(focus){
+   const pivot=focus===1?m.head:m.limbs[focus-2].hand;
+   pivot.getWorldPosition(center);
+   if(focus===1)center.add(new T.Vector3(0,0,.24).applyQuaternion(m.root.quaternion));
+   center.y+=focus===1 ? .36 : .25;
+  }
+  const tilt=mode===2 ? .09 : 0;
+  camera.position.set(center.x,center.y+14*Math.sin(tilt),center.z+14*Math.cos(tilt));
+  camera.lookAt(center);
   scene.add(m.root);
   const src=capture();
   let depth;
-  if(keys.some(k=>'SUV'.includes(k))){
+  if(keys.some(k=>'SUVW'.includes(k))){
    scene.overrideMaterial=depthMaterial;
    depth=capture().data;
    scene.overrideMaterial=null;
@@ -147,6 +164,7 @@ function draw(now){
 }
 let drag;
 stage.onpointerdown=e=>{
+ if(e.target.closest('#reference'))return;
  auto(false);stage.setPointerCapture(e.pointerId);drag={x:e.clientX,yaw};
 };
 stage.onpointermove=e=>{if(drag)turn(drag.yaw+(e.clientX-drag.x)*.75)};
@@ -155,14 +173,14 @@ $('input').oninput=e=>{auto(false);turn(+e.target.value)};
 $('#spin').onclick=()=>auto(!spin);
 [...$('#angle').children].forEach((b,i)=>b.onclick=()=>{auto(false);turn(views[i])});
 [...$('#pose').children].forEach((b,i)=>b.onclick=()=>{pose=i;activate('#pose',pose);refresh()});
-compare(true);turn(36);activate('#pose',1);auto(false);
+compare(2);activate('#detail',0);turn(36);activate('#pose',1);auto(false);
 try{
- for(const stem of ['warden','warden-v']){
- const gltf=await new GLTFLoader().loadAsync('assets/warden/'+stem+'.glb');
- const model=makeFrame(w);
- attachBlender(model,gltf.scene);
- markParts(model);
- models.push(model);
+ for(const stem of ['warden','warden-v','warden-w']){
+  const gltf=await new GLTFLoader().loadAsync('assets/warden/'+stem+'.glb');
+  const model=makeFrame(w);
+  attachBlender(model,gltf.scene);
+  markParts(model);
+  models.push(model);
  }
  $('#state').hidden=true;
  refresh();
