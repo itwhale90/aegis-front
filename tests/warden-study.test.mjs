@@ -55,12 +55,16 @@ test('J–O 양손 견착과 총구가 부품 배율 변경 뒤에도 유지된�
  assert.equal(baseline.limbs[0].shin.scale.y,1);
 });
 
-test('O는 부유 시 소총을 바깥으로 내리고 조준 후 같은 자세로 복귀한다',()=>{
+test('O는 부유 시 소총을 N의 전방 축에 가깝게 유지하고 조준 후 같은 자세로 복귀한다',()=>{
  const m=makeFrameStudy('O'),n=makeFrameStudy('N');
  const pose=aim=>{poseWarden(m,{aim,boost:0,kick:0,fire:0},0);m.root.updateMatrixWorld(true);return m.flash.getWorldPosition(new Vector3())};
  const idle=pose(0);
  assert.ok(m.chest.children[1].scale.x<n.chest.children[1].scale.x);
- assert.ok(idle.x>m.limbs[1].hand.getWorldPosition(new Vector3()).x+.5);
+ poseWarden(n,{aim:0,boost:0,kick:0,fire:0},0);
+ const axis=model=>model.gun.getWorldDirection(new Vector3());
+ assert.ok(axis(m).angleTo(axis(n))<10*Math.PI/180);
+ assert.ok(axis(m).angleTo(m.limbs[1].hand.getWorldDirection(new Vector3()))<1e-6);
+ assert.ok(idle.x>m.limbs[1].hand.getWorldPosition(new Vector3()).x);
  assert.ok(idle.y<m.limbs[1].hand.getWorldPosition(new Vector3()).y);
  for(const aim of [.25,.5,.75,1]){
   pose(aim);

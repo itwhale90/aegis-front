@@ -201,7 +201,7 @@ export function poseWarden(m,{boost,aim,kick,fire},t){
   if(study)elbow.x+=side*.23*(1-aim);
   if(study==='O'){
    const rest=(1-aim)*(1-boost);
-   elbow.lerp(new V(side*1.79,-.96,side>0?.55:.15),rest);
+   elbow.lerp(new V(side*1.79,-.96,side>0?.34:.15),rest);
    if(side<0)wrist.z+=.32*rest;
    hand.rotation.y=side>0?gun.rotation.y:-.45*rest;
    hand.rotation.z=side<0?.20*rest:0;
@@ -357,8 +357,8 @@ export function makeFrameStudy(key){
    }
   };
   m.adjust(key==='O'?{...presets.N,waist:80,span:1.28,roll:-.044,shoulders:94,
-   shoulderY:.02,slope:.02,armY:-.45,armX:-.015,gunX:-.06,gunY:-.055,yaw:.54,
-   barrel:.14,weapon:108,spread:-.015,hip:-.22,stagger:.09,knee:.028,ankle:-.06}:presets[key]);
+   shoulderY:.02,slope:.02,armY:-.45,armX:-.015,gunX:.14,gunY:-.055,yaw:.03,
+   barrel:.01,weapon:108,spread:-.015,hip:-.22,stagger:.09,knee:.028,ankle:-.06}:presets[key]);
   if(key==='O')sculptO(m,plates);
  }
  return m;
