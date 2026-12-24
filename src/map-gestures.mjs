@@ -6,7 +6,7 @@ export function wheelFactor(delta,mode=0,pageHeight=800){
 }
 
 // Pointer capture starts only after the drag threshold so an ordinary click stays intact.
-export function installMapGestures({viewport,canPan,onStart,onEnd,onZoom}){
+export function installMapGestures({viewport,canPan,onStart,onEnd,onZoom,onTwist}){
  let session=null,blockedClick=false,wheelFrame=0,wheelDelta=0,wheelAnchor=null;
  const flushWheel=()=>{
   if(wheelFrame)cancelAnimationFrame(wheelFrame);wheelFrame=0;
@@ -34,8 +34,74 @@ export function installMapGestures({viewport,canPan,onStart,onEnd,onZoom}){
   event.preventDefault();
   if(session.pan){viewport.scrollLeft=session.left+session.start.x-point.x;viewport.scrollTop=session.top+session.start.y-point.y;}
  };
+ const fingers=new Map();
+ let pair=null,touchMoved=false,touchFrame=0;
+ function measure(){
+  const [a,b]=fingers.values();
+  const dx=b.x-a.x,dy=b.y-a.y;
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.hypot(dx,dy),angle:Math.atan2(dy,dx)};
+ }
+ function transform(){
+  cancelAnimationFrame(touchFrame);
+  touchFrame=0;
+  if(!pair||fingers.size!==2)return;
+  const next=measure();
+  if(Math.min(pair.distance,next.distance)>16){
+   const delta=next.angle-pair.angle;
+   const radians=Math.atan2(Math.sin(delta),Math.cos(delta));
+   onTwist(radians*2/Math.PI,next.distance/pair.distance,pair);
+  }
+  viewport.scrollLeft+=pair.x-next.x;
+  viewport.scrollTop+=pair.y-next.y;
+  pair=next;
+ }
+ function startTouchMotion(){
+  blockedClick=true;
+  for(const id of fingers.keys()){
+   if(!viewport.hasPointerCapture(id))viewport.setPointerCapture(id);
+  }
+  if(!touchMoved){touchMoved=true;onStart?.();}
+ }
+ viewport.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='touch')return;
+  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(fingers.size>1){
+   startTouchMotion();
+   pair=fingers.size===2?measure():null;
+  }
+ },true);
+ window.addEventListener('pointermove',e=>{
+  const last=fingers.get(e.pointerId);
+  if(!last)return;
+  const point={x:e.clientX,y:e.clientY};
+  if(fingers.size===1){
+   if(!touchMoved&&!dragged(last,point))return;
+   if(!touchMoved)startTouchMotion();
+   viewport.scrollLeft+=last.x-point.x;
+   viewport.scrollTop+=last.y-point.y;
+  }
+  fingers.set(e.pointerId,point);
+  if(pair&&!touchFrame)touchFrame=requestAnimationFrame(transform);
+ },true);
+ function releaseTouch(e){
+  if(!fingers.has(e.pointerId))return;
+  if(touchFrame)transform();
+  fingers.delete(e.pointerId);
+  pair=fingers.size===2?measure():null;
+  if(e.type==='pointercancel')blockedClick=true;
+  if(!fingers.size&&touchMoved){touchMoved=false;onEnd?.(true);}
+ }
+ window.addEventListener('pointerup',releaseTouch,true);
+ window.addEventListener('pointercancel',releaseTouch,true);
+ window.addEventListener('blur',()=>{
+  fingers.clear();pair=null;
+  if(touchMoved){touchMoved=false;onEnd?.(true);}
+ });
+ viewport.addEventListener('contextmenu',e=>{
+  if(fingers.size||e.pointerType==='touch'){e.preventDefault();e.stopImmediatePropagation();}
+ },true);
  // A fresh press is always a new intention, even if cancellation produced no click.
- window.addEventListener('pointerdown',()=>{if(!session){flushWheel();blockedClick=false;}},true);
+ window.addEventListener('pointerdown',()=>{if(!session&&!fingers.size){flushWheel();blockedClick=false;}},true);
  viewport.addEventListener('pointerdown',event=>{
   if(event.pointerType==='touch'||event.button!==0||!event.isPrimary||session)return;
   const r=viewport.getBoundingClientRect();

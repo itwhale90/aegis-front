@@ -473,6 +473,14 @@ function zoomTo(size,anchor=null){
 }
 installMapGestures({viewport:$('map-viewport'),canPan:event=>{const p=boardPoint(event);return !validPoint(p)||!at(ui.displayState||s,p.x,p.y);},
  onStart:()=>{cancelAnimationFrame(hoverFrame);ui.pointerHeld=true;ui.hover=null;draw();},
+ onTwist:(turn,factor,center)=>{
+  if(ui.busy)return;
+  if(ui.view==='angled'&&canOrbitMap()&&turn){
+   const target=document.elementFromPoint(center.x,center.y)||board;
+   rotateBoard(turn,0,orbitAnchorAt({target,clientX:center.x,clientY:center.y}));
+  }
+  zoomTo(ui.cellSize*factor,center);
+ },
  onEnd:()=>{ui.pointerHeld=false;persist();},onZoom:(factor,anchor)=>zoomTo(ui.cellSize*factor,anchor)});
 installMapOrbit({viewport:$('map-viewport'),enabled:()=>!ui.busy&&ui.view==='angled'&&canOrbitMap(),anchorAt:orbitAnchorAt,
  onStart:()=>{orbiting=true;$('map-viewport').classList.add('map-dragging');},

@@ -89,3 +89,5 @@
  .game-shell .field-tools .selection-strip>div:last-child{display:flex;gap:3px}
  .game-shell .field-tools #command small{display:none}
 }
+
+.game-shell #map-viewport,.game-shell #board{touch-action:none;-webkit-touch-callout:none;user-select:none}
