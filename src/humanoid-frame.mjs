@@ -121,7 +121,7 @@ function reach(l,target){
  const distal=axis.multiplyScalar(d).sub(elbow).normalize().applyQuaternion(upper.quaternion.clone().invert());
  fore.quaternion.setFromUnitVectors(down,distal);
 }
-export function poseFrame(m,hover,aim){
+export function poseFrame(m,hover,aim,{spread=0,sweep=0}={}){
  const {hips,chest,head,gun,p}=m;
  hips.position.y=.12*hover;
  chest.rotation.x=.075*hover;
@@ -135,10 +135,15 @@ export function poseFrame(m,hover,aim){
  for(const l of m.limbs){
   const {s,thigh,shin,foot,hand,fore,upper}=l;
   thigh.rotation.set(-.12+hover*(-.12+s*.12),0,s*.15-.11*hover);
+  thigh.rotation.x+=sweep*hover;
   shin.rotation.x=.21+hover*(.48-s*.12);
   foot.rotation.x=-.09+hover*.74;
   const target=new V(s*(p.span+.33),.33-(l.a+l.f)*.924,.34+.19*hover);
   if(s>0)target.addScaledVector(new V(-.04,.25,.71),hover);
+  if(spread){
+   const delta=target.sub(l.shoulder.position);
+   delta.applyAxisAngle(new V(0,0,1),s*spread).add(l.shoulder.position);
+  }
   target.lerp(m.grips[s<0?0:1].position.clone().add(gun.position),aim);
   reach(l,target);
   if(s>0)gun.position.copy(target);

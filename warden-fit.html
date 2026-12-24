@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>워든 X · 비율 제작실</title>
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:#080e17;color:#e8eff8;font:14px system-ui,sans-serif;--mint:#75ead4;--rose:#ffac90;--line:#293c50}main{max-width:1480px;margin:auto;padding:18px}
+header,nav,.row,label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,.row{justify-content:space-between}
+h1,h2{margin:0;font-size:20px}h2{font-size:15px}small,b,output{font:600 13px monospace;color:var(--mint)}
+a{color:var(--mint);text-decoration:none}button,select{cursor:pointer;background:#182739;color:inherit;padding:8px 11px;border:1px solid #34485e;border-radius:6px;font:inherit}button:hover,select:hover{border-color:var(--mint)}button[aria-pressed=true]{background:var(--mint);color:#08242a;border-color:transparent;font-weight:bold}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;margin-top:18px;align-items:start}
+section,aside{background:#101a28;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tools,aside{padding:14px}#view{display:block;max-width:100%;width:min(100%,64dvh);margin:auto;touch-action:pan-y;cursor:grab}
+.stage{background:#090f1d;position:relative}#state{position:absolute;top:45%;width:100%;text-align:center;color:var(--rose)}
+label{flex-wrap:nowrap;flex:1}label span{width:83px}input{min-width:0;width:100%;flex:1;accent-color:var(--mint);cursor:pointer;height:24px}output{width:44px;text-align:right}.ref,.ref output{color:var(--rose)}.ref input{accent-color:var(--rose)}
+#presets{gap:3px}#presets button{font-size:12px;padding:8px 6px}#fields{display:grid;gap:3px;margin:12px 0}hr{border:0;border-top:1px solid var(--line);margin:14px 0}table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;font-size:13px}th,td{text-align:right;padding:5px 2px}th:first-child,td:first-child{text-align:left}th{color:#9daec2;font-weight:500}p{font-size:12px;color:#adbbcf;margin:6px 0;line-height:1.5}#note{color:var(--mint);min-height:18px}aside{font-size:13px}#pin{max-width:116px}#distance{font-size:12px}#pins{gap:4px}#views{gap:4px}.legend{font-size:12px;color:var(--mint)}
+@media(min-width:741px) and (min-height:580px){section{position:sticky;top:8px}}
+@media(max-width:920px){main{padding:10px}.layout{grid-template-columns:minmax(0,1fr) 284px;gap:6px}button,select{font-size:12px;padding:7px}.tools,aside{padding:10px}}
+@media(max-width:740px){.layout{display:flex;flex-direction:column;margin-top:9px}section,aside{width:100%}section{position:sticky;top:0;z-index:1}#view{width:min(100%,41dvh)}h1{font-size:17px}header{font-size:12px}.tools{padding:6px 8px}.legend{font-size:11px}label{font-size:12px}nav{gap:4px}section output{width:30px}section label{gap:3px}section label input{width:50px}#fields{gap:2px}}
+@media(max-height:550px){section{position:static}#view{width:min(100%,80dvh)}}
+</style></head>
+<body><main>
+<header><h1><small>WARDEN　/　X</small>　비율 제작실</h1><nav><a href="warden-finish.html">장갑 비교</a> · <a href="art/warden/v/01-key.png" target="_blank">원화 ↗</a></nav></header>
+<div class="layout"><section>
+<div class="tools row"><nav id="views"><button>겹치기</button><button>실루엣</button><button>관절</button><button>3D</button></nav><span class="legend"><span id="common" hidden>흰색 겹침　</span><span class="ref">◆ 원화</span>　● 모델</span></div>
+<div class="stage"><canvas id="view" width="1040" height="1040" aria-label="워든 원화와 3D 모델 비교"></canvas><div id="state">워든 불러오는 중…</div></div>
+<div class="tools row" id="opacity"><label class="ref">원화<input type="range" id="art" value="70"><output></output></label><label>모델<input type="range" id="model" value="60"><output></output></label></div>
+<div class="tools row" id="pins" hidden><select id="pin" aria-label="기준점"><option value="">전체 기준점</option></select><span id="distance"></span><button id="align">중심 맞춤</button></div>
+</section>
+<aside>
+<div class="row" id="presets"><button id="base">기존 X</button><button id="suggest">초안</button><button id="fit">원화 맞춤</button><button id="undo">이전값</button></div>
+<hr><div class="row"><h2>비율 조정</h2><nav id="tabs"><button>체형</button><button>시점</button></nav></div>
+<div id="fields"></div>
+<div class="row"><select id="slot" aria-label="저장 슬롯"><option>슬롯 1</option><option>슬롯 2</option><option>슬롯 3</option></select><nav><button id="save">저장</button><button id="load">불러오기</button></nav></div>
+<p id="note" role="status"></p>
+<hr><h2>투영 비율</h2>
+<table><thead><tr><th>부위</th><th class="ref">원화</th><th>모델</th><th>차이</th></tr></thead><tbody></tbody></table>
+<p>전고 기준 · 머리는 뿔과 목 제외 · 차이는 %p<br>원화의 가려진 관절과 장갑 경계는 추정값</p>
+</aside></div></main><script type="module" src="src/warden-fit-studio.mjs"></script></body></html>
