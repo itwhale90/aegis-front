@@ -1,0 +1,32 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전장 그래픽 비교 · AEGIS FRONT</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091018;color:#eef4f7;font:14px system-ui,sans-serif}
+main{max-width:1800px;margin:auto;padding:3vw}header,nav,footer,.tabs,h2{display:flex;align-items:center;gap:10px}
+header{justify-content:space-between}small,a{font:12px monospace;letter-spacing:.1em;color:#76e1cb;text-decoration:none}
+h1{font-size:clamp(21px,2vw,32px);margin:6px 0 0;letter-spacing:-.04em}
+nav{margin:24px 0 16px;justify-content:space-between;flex-wrap:wrap}
+button{background:#17232f;color:#cedae4;border:1px solid #334453;border-radius:6px;padding:10px 14px;font:inherit;cursor:pointer}
+button:hover{border-color:#7edaca}[aria-pressed=true]{background:#89e1cf;color:#10272b;border-color:#89e1cf;font-weight:700}
+.tabs{gap:5px;flex-wrap:wrap}output{min-width:50px;text-align:center;font:14px monospace}input{accent-color:#80dfcc;width:115px}
+#panes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+article{border:1px solid #2a4050;border-radius:12px;background:#111d28;overflow:hidden;min-width:0}
+h2{margin:0;padding:14px;font-size:16px}b{background:#203d44;color:#98e7da;border-radius:4px;padding:4px 9px;font:700 15px monospace}
+.view{background:radial-gradient(ellipse at 50% 50%,#364450,#172631 78%);position:relative;aspect-ratio:5/4;cursor:grab;touch-action:none;user-select:none}
+.view:active{cursor:grabbing}.view>svg,.view>canvas{width:100%;height:100%;display:block;position:absolute;inset:0;pointer-events:none}
+canvas{image-rendering:pixelated}p,footer{color:#a9bccb;font-size:13px}p{margin:14px}footer{justify-content:space-between;margin-top:16px}
+#panes.single{display:block;max-width:min(100%,100dvh);margin:auto}
+@media(max-width:900px){#panes{grid-template-columns:1fr}button{padding:8px 10px}nav{margin:12px 0;position:sticky;top:0;z-index:1;background:#091018f5;padding:6px 0}input{width:80px}footer{flex-wrap:wrap}h2,p{font-size:13px}h2{padding:9px}p{margin:9px}}
+</style></head>
+<body><main><header><div><small>AEGIS FRONT　/　ENVIRONMENT 01</small><h1>산업단지 전장 비교</h1></div><a href="./">← 전장</a></header>
+<nav><div class="tabs" id="modes"><button>나란히</button><button>A</button><button>B</button><button>C</button></div>
+<div class="tabs"><button id="prev" aria-label="왼쪽 회전">↶</button><output id="angle">0°</output><button id="next" aria-label="오른쪽 회전">↷</button>
+<input type="range" min="85" max="240" step="5" value="100" id="zoom" aria-label="확대율"><output id="scale">100%</output></div>
+<div class="tabs"><button id="units" aria-pressed="true">기체 표시</button><button id="reset">초기화</button></div></nav>
+<div id="panes">
+<article><h2><b>A</b>현재 전장</h2><div class="view"></div><p>기존 SVG 타일 · 단색 외벽</p></article>
+<article><h2><b>B</b>픽셀 아트 강화</h2><div class="view"></div><p>연결 도로 · 접촉 음영 · SVG 공장</p></article>
+<article><h2><b>C</b>3D 픽셀 전장</h2><div class="view"></div><p>입체 구조물 · 계단 · 방향성 그림자</p></article>
+</div><footer><span>드래그 이동　·　우클릭 드래그 / Q E 회전　·　휠 확대</span><span>카메라 동기화　●</span></footer>
+</main><script type="module" src="src/terrain-lab.mjs"></script></body></html>
