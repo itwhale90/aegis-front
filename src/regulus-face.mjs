@@ -1,10 +1,13 @@
 import * as T from '../assets/three/three.module.min.js';
 import {GLTFLoader} from '../assets/three/GLTFLoader.js';
 const $=id=>document.getElementById(id),press=(b,v)=>b.setAttribute('aria-pressed',v);
-const names=['기존 모델','비율 보정','얼굴 재조형','정밀 장갑'];
-const tags=['기준 자세','크기 축소 · 목 후퇴','경사 투구 · 감싼 바이저','눈썹 홈 · 턱 · 쇄골'];
-const defaults={zoom:true,pixel:false,overlay:false,crest:true,pack:true,solo:false};
+const names=['기존 모델','비율 보정','얼굴 재조형','정밀 장갑','쐐기형 투구','다층 장갑'];
+const tags=['기준 자세','크기 축소 · 목 후퇴','경사 투구 · 감싼 바이저','눈썹 홈 · 턱 · 쇄골','V자 바이저 · 후퇴한 볼 장갑','눈썹 덮개 · 관자놀이 틈 · 턱 덧판'];
+const framing={full:[148,61,182],zoom:[62,97,132],detail:[36,92,104]};
+let frame="zoom";
+const defaults={pixel:true,plates:true,overlay:false,crest:true,pack:true,solo:false};
 const states={...defaults};
+let latest=true;
 const urls=id=>'art/regulus/'+id;
 const views=[['정면',0],['원화 사선',35],['좌향',-90],['우향',90],['후면',180]];
 const loader=new GLTFLoader(),photo=new Image(),sheet=new Image();
@@ -34,7 +37,7 @@ function study(g,i){
   ink.color.setHex(colorFor(o));
   if(/LensCore/.test(o.name))ink.emissive.setHex(0xffcd52);
   if(/Visor|Reactor|Exhaust/.test(o.name))ink.emissive.setHex(0xff8b00).multiplyScalar(.73);
-  const jaw=/^Armor_(Mask|Jaw|Helmet)/.test(o.name);
+  const jaw=/^Armor_(?:Layer)?(Mask|Jaw|Helmet)/.test(o.name);
   const chest=/^Armor_(Chest|Collar|Heart|Reactor|Clavicle|Intake|Gorget)/.test(o.name);
   const z=jaw||chest?Array.from(o.geometry.attributes.position.array):null;
   meshes.push({o,gray,ink,isHead,z,chest});
@@ -43,15 +46,15 @@ function study(g,i){
  const fig=document.createElement('figure');
  fig.innerHTML='<figcaption><small>R'+(i+1)+'</small>'+names[i]+'</figcaption><canvas></canvas><p>'+tags[i]+'</p>';
  document.querySelector('section').append(fig);
- $('file').add(new Option('R'+(i+1)+' 기본형','r'+(i+1)));
- return {root,head,meshes,origin:head.position.z,canvas:fig.querySelector('canvas')};
+ $('file').add(new Option('R'+(i+1)+' '+names[i],'r'+(i+1)));
+ return {fig,root,head,meshes,origin:head.position.z,canvas:fig.querySelector('canvas')};
 }
 function adjust(m){
  const factor=+$('size').value/100;
  m.head.scale.setScalar(factor);m.head.position.z=m.origin+(+$('shift').value);
  for(const {o,gray,ink,isHead,z,chest} of m.meshes){
   o.material=states.pixel?ink:gray;
-  o.visible=(!states.solo||isHead)&&(states.pack||!o.name.startsWith('Pack'))&&(states.crest||!/^Armor_(Spire|Blade|Brow)/.test(o.name));
+  o.visible=(states.plates||!o.name.startsWith('Armor_Layer'))&&(!states.solo||isHead)&&(states.pack||!o.name.startsWith('Pack'))&&(states.crest||!/^Armor_(?:Layer)?(Spire|Blade|Brow)/.test(o.name));
   if(z){
    const a=o.geometry.attributes.position;
    for(let j=0;j<a.count;j++){
@@ -106,13 +109,15 @@ function draw(){
  pending=false;
  const yaw=+$('yaw').value,r=yaw*Math.PI/180;
  const idx=views.findIndex(([,a])=>yaw===a||Math.abs(yaw-a)===360);
- const n=states.pixel?(states.zoom?132:182):560;
- const span=states.zoom?62:148,center=states.zoom?97:61;
+ const [span,center,res]=framing[frame],n=states.pixel?res:560;
+ for(const id of Object.keys(framing))press($(id),id===frame);
  renderer.setSize(n,n,false);tmp.width=tmp.height=n;
  Object.assign(cam,{left:-span/2,right:span/2,top:span/2,bottom:-span/2});
  cam.position.set(-200*Math.sin(r),center,200*Math.cos(r));cam.lookAt(0,center,0);cam.updateProjectionMatrix();
  reference(idx<0?1:idx,span,center,560);
  for(const m of models){
+  if(m.fig.hidden)continue;
+  if(m===models[5])m.fig.querySelector('p').textContent=states.plates?tags[5]:'겉장갑 해제 · R5와 동일';
   adjust(m);m.root.visible=true;renderer.render(scene,cam);m.root.visible=false;
   tc.clearRect(0,0,n,n);tc.drawImage(renderer.domElement,0,0);
   if(states.pixel)pixelPass(n);
@@ -132,22 +137,34 @@ function draw(){
  document.querySelector('section').classList.toggle('pixel',states.pixel);
  $('fade').style.display=states.overlay?'flex':'none';
 }
+function compare(recent){
+ latest=recent;
+ press($('latest'),latest);press($('early'),!latest);
+ document.querySelector('section').classList.toggle('latest',latest);
+ $('plates').hidden=!latest;
+ if(!models)return;
+ models.forEach(({fig},i)=>{fig.hidden=latest?i<3:i>3});
+ $('file').selectedIndex=latest?5:3;$('file').onchange();
+ schedule();
+}
+$('latest').onclick=()=>compare(true);
+$('early').onclick=()=>compare(false);
 let pending=false,models;
 function schedule(){if(models&&!pending){pending=true;requestAnimationFrame(draw)}}
 function angle(a){$('yaw').value=Math.round(a);schedule()}
 views.forEach(([text,a])=>{const b=document.createElement('button');b.textContent=text;b.onclick=()=>angle(a);$('views').append(b)});
+for(const id of Object.keys(framing))$(id).onclick=()=>{frame=id;schedule()};
 for(const k in states)$(k).onclick=()=>{states[k]=!states[k];if(k==='overlay'&&states.overlay&&!views.some(([,a])=>a===+$('yaw').value))angle(35);schedule()};
 for(const e of document.querySelectorAll('input'))e.oninput=schedule;
-$('reset').onclick=()=>{for(const e of document.querySelectorAll('input'))e.value=e.defaultValue;Object.assign(states,defaults);schedule()};
+$('reset').onclick=()=>{for(const e of document.querySelectorAll('input'))e.value=e.defaultValue;Object.assign(states,defaults);frame="zoom";schedule()};
 $('file').onchange=()=>{for(const ext of ['glb','blend'])$(ext).href=urls('regulus-'+$('file').value+'.'+ext)};
 try{
  const files=await Promise.all(names.map((_,i)=>loader.loadAsync(urls('regulus-r'+(i+1)+'.glb'))));
  await Promise.all([photo.decode(),sheet.decode()]);
- models=files.map(study);$('file').selectedIndex=3;$('file').onchange();
+ models=files.map(study);compare(latest);
  for(const c of document.querySelectorAll('canvas')){
   let start;
   c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);start=[e.clientX,+$('yaw').value]};
   c.onpointermove=e=>{if(start&&c.hasPointerCapture(e.pointerId))angle((start[1]+(e.clientX-start[0])*240/c.clientWidth+3780)%360-180)};
  }
- draw();
 }catch(e){$('status').textContent='모델 로딩 오류 · '+e.message;throw e}

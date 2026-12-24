@@ -183,8 +183,8 @@ for s in (-1,1):
 variant='r1'
 if '--face' in sys.argv:
     variant=sys.argv[sys.argv.index('--face')+1]
-    if variant not in ('r2','r3','r4'):
-        raise ValueError('Expected r2, r3 or r4')
+    if variant not in ('r2','r3','r4','r5','r6'):
+        raise ValueError('Expected r2 through r6')
     script=root/'scripts/regulus-face.py'
     exec(compile(script.read_text(encoding='utf-8-sig'),str(script),'exec'))
     scene.name='REGULUS '+variant.upper()+' | Neutral'
