@@ -92,6 +92,26 @@ export function shot(s,id,targetId){
  }
  return hit;
 }
+export function missileTarget(s,u,center){
+ const spec=CLASSES.tempest;
+ if(!center||u?.type!=='tempest'||u.hp<=0||!Number.isInteger(center.x)||!Number.isInteger(center.y)||
+    !inside(center.x,center.y,s)||distance(u,center)>spec.salvoRange||!distance(u,center))return null;
+ return at(s,center.x,center.y)?.team!==u.team;
+}
+export function missilePlan(s,id,center){
+ const u=s.units[id],spec=CLASSES.tempest;
+ if(!missileTarget(s,u,center))return null;
+ const {x,y}=center;
+ const cells=[[0,0],...Object.values(DIRS)].map(([dx,dy])=>({x:x+dx,y:y+dy})).filter(p=>inside(p.x,p.y,s));
+ const hits=[];
+ for(const p of cells){
+  const t=at(s,p.x,p.y);
+  if(!t||t.team===u.team)continue;
+  const damage=distance(t,center)?spec.splashDamage:spec.centerDamage;
+  hits.push({id:t.id,damage:t.guarding?Math.ceil(damage/2):damage});
+ }
+ return {cells,hits,to:{x,y}};
+}
 export function canControl(s,u){return !s.outcome&&s.phase==='player'&&u?.team==='ally'&&u.hp>0;}
 export function outcome(s){
  if(!alive(s).some(u=>u.team==='ally'))return 'defeat';
@@ -127,6 +147,13 @@ export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
   if(u.acted)return {state:s,events:[]};
   if(cmd.type==='shield'){
    if(u.type!=='shield')return {state:s,events:[]};u.guarding=true;message=`${u.name} 방어 · 받는 피해 절반`;events.push({kind:'shield',id:u.id,to:{x:u.x,y:u.y}});
+  }else if(cmd.type==='salvo'){
+   const plan=missilePlan(next,u.id,cmd);
+   if(!plan?.hits.length)return {state:s,events:[]};
+   faceToward(u,cmd);u.spriteSide=spriteSide(u,cmd.x-u.x);
+   events.push({kind:'salvo',id:u.id,from:{x:u.x,y:u.y},...plan});
+   for(const h of plan.hits)Object.assign(next.units[h.id],healthAfterDamage(next.units[h.id],h.damage));
+   message=u.name+' 미사일 일제사격 · '+plan.hits.map(h=>next.units[h.id].name+' −'+h.damage).join(' / ');
   }else if(cmd.type==='beam'){
    if(u.type!=='cannon'||!DIRS[cmd.dir])return {state:s,events:[]};u.spriteSide=DIRS[cmd.dir][0]?spriteSide(u,DIRS[cmd.dir][0]):restingSpriteSide(u,Object.values(s.units));u.facing=cmd.dir;
    const result=traceBeam(next,u.id,cmd.dir,{heightAt});events.push({kind:'beam',id:u.id,from:{x:u.x,y:u.y},dir:cmd.dir,...result});

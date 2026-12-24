@@ -1,6 +1,6 @@
 import {DIRS} from './data.mjs';
 import {terrain,mapOf,key} from './stages.mjs';
-import {alive,directionTo,at,shot,inShotRange,traceBeam,moveOptions,moveBase,travelPlans,executeTrial,trialOptions,startSide} from './rules.mjs';
+import {missilePlan,missileTarget,alive,directionTo,at,shot,inShotRange,traceBeam,moveOptions,moveBase,travelPlans,executeTrial,trialOptions,startSide} from './rules.mjs';
 import {cachedThreat,announcedBeams} from './threat-rules.mjs';
 
 export function suggestAttack(s,id,targetId){
@@ -44,9 +44,11 @@ export function dockBeamDirection(s,ui,cell){
 }
 export function preview(s,ui){
  const u=s.units[s.selected];if(!u||u.hp<=0)return {dir:ui.dir};
- const target=ui.target&&at(s,ui.target.x,ui.target.y);
- const dockDir=dockBeamDirection(s,ui,ui.hover);
- const mode=dockDir?'beam':ui.weaponHover||s.mode,dir=dockDir||directionFor(s,ui);
+ const aim=ui.target||(ui.dockWeapon?ui.hover:null);
+ const target=aim&&at(s,aim.x,aim.y);
+ const dockDir=dockBeamDirection(s,ui,aim);
+ const mode=dockDir?'beam':ui.weaponHover||(ui.dockWeapon==='beam'?null:ui.dockWeapon)||s.mode,dir=dockDir||directionFor(s,ui);
+ const salvo=mode==='salvo'&&target?.team!==u.team?missilePlan(s,u.id,aim):null;
  const hit=mode==='attack'&&target?shot(s,u.id,target.id):null;
  const beam=mode==='beam'?traceBeam(s,u.id,dir):null;
  const hoveringEnemy=ui.hover&&at(s,ui.hover.x,ui.hover.y)?.team==='enemy';
@@ -56,7 +58,7 @@ export function preview(s,ui){
  const beamProtected=s.mapId==='elevation'&&blocker?traceBeam({
   ...s,units:{...s.units,[blocker]:{...s.units[blocker],hp:0}}
  },u.id,dir).hits.filter(hit=>!beam.hits.some(actual=>actual.id===hit.id)).map(hit=>hit.id):[];
- return {mode,dir,target,hit,attackLine,beam,beamProtected,
+ return {mode,dir,target,hit,salvo,attackLine,beam,beamProtected,
   shield:mode==='shield'?shieldForecast(s,u.id,dir):null};
 }
 export function beamDirectionTo(s,id,targetId){
@@ -95,6 +97,13 @@ export function weaponRange(s,id,mode='attack',from=null,dir=null){
   const view={...s,units:{...s.units,[id]:u}},cells=new Map();
   for(const d of dir?[dir]:Object.keys(DIRS))for(const p of traceBeam(view,id,d).cells)cells.set(`${p.x},${p.y}`,p);
   return [...cells.values()];
+ }
+ if(mode==='salvo'&&u.type==='tempest'){
+  const cells=[],map=mapOf(s);
+  for(let y=0;y<map.height;y++)for(let x=0;x<map.width;x++){
+   if(missileTarget(s,u,{x,y}))cells.push({x,y});
+  }
+  return cells;
  }
  if(!['attack','move'].includes(mode))return [];
  const cells=[],{width:W,height:H}=mapOf(s);

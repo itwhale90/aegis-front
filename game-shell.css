@@ -80,7 +80,9 @@
 .game-shell .field-tools #command [aria-pressed=true]{background:#572e32;border-color:#ff9286}
 .game-shell .field-tools #command small{font-size:12px;color:#d5dfe3;font-weight:400}
 @media(max-width:760px){
- .game-shell .field-tools #command{right:16px;top:50%;bottom:auto;transform:translateY(-50%);width:92px;margin:0}
+ .game-shell .field-tools #command{right:10px;top:auto;bottom:9px;width:auto;margin:0}
+ .game-shell .field-tools .selection-strip>div:last-child{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+ .game-shell .field-tools #command button{padding:6px;font-size:12px}
  .game-shell .field-tools #command [data-dock-weapon]{font-size:13px;padding:7px 6px}
  .game-shell .field-tools #command small{font-size:10px}
 }
@@ -113,3 +115,6 @@
 body:not(.field-3d) .mech-sprite canvas{display:none}
 
 .field-3d .map-unit:has(.flight-model) :is(.hp-meter,.hp-label){translate:0 -11px}
+.game-shell #squad:has([data-select="a5"]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.field-3d .map-unit:has([data-mech=tempest] canvas) .hp-meter{translate:0 -21px}
+#board .map-unit:has([data-mech=tempest]) .forecast-badge{transform:translateY(-12px)}

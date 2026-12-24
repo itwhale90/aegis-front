@@ -28,16 +28,25 @@ export function initial(){
  const specs=[['a1','shield',2,4,'류 / 아이기스'],['a2','scout',2,6,'린 / 스트라이더'],['a3','line',1,3,'도윤 / 워든'],['a4','cannon',1,4,'세라 / 랜서'],['e1','cannon',10,4,'적 포격기'],['e2','shield',8,2,'적 방패기'],['e3','line',9,6,'적 전열기'],['e4','scout',9,7,'적 기동기'],['e5','line',10,2,'적 수비기']];
  return {version:SAVE_VERSION,mapId:'legacy',turn:1,phase:'player',selected:'a1',mode:'move',layout:'dock',revision:0,log:['중계기 확보 작전 개시. 방패와 포격기의 사선을 확인하십시오.'],units:Object.fromEntries(specs.map(([id,type,x,y,name])=>[id,{id,type,x,y,name,team:id[0]==='a'?'ally':'enemy',hp:CLASSES[type].hp,shieldHp:CLASSES[type].shieldHp??0,moved:false,acted:false,guarding:false,facing:id[0]==='a'?'E':'W',spriteSide:id[0]==='a'?'E':'W',charged:type==='cannon',shield:null,slow:0}])),objective:{...MAPS.legacy.objective},outcome:null};
 }
+export const relayBattle=()=>deployTempest(elevationInitial(),3,2);
+export const wideBattle=()=>deployTempest(wideInitial(),3,8);
+function deployTempest(s,x,y){
+ const id='a5',type='tempest';
+ s.units[id]={...s.units.a3,id,type,name:'템페스트',hp:CLASSES[type].hp,x,y};
+ return s;
+}
 export function wideInitial(){
  const s=initial();s.mapId='wide';s.objective={...MAPS.wide.objective};
  const positions={a1:[3,7],a2:[3,10],a3:[2,6],a4:[2,7],e1:[18,7],e2:[15,6],e3:[16,10],e4:[16,11],e5:[17,4]};
  for(const [id,[x,y]] of Object.entries(positions))Object.assign(s.units[id],{x,y});
+
  s.log=['광역 중계 기지 · 중앙 사선과 상·하단 우회로를 이용해 중계기를 확보하세요.'];return s;
 }
 export function elevationInitial(){
  const s=initial();s.mapId='elevation';s.objective={...MAPS.elevation.objective};s.selected='a2';
  const positions={a1:[4,3],a2:[2,4],a3:[3,3],a4:[2,1],e1:[7,3],e3:[7,1],e4:[5,4]};
  s.units=Object.fromEntries(Object.entries(positions).map(([id,[x,y]])=>[id,{...s.units[id],x,y}]));
+
  s.log=['고가 중계소 · 계단과 도약으로 고지를 확보하고 중앙 빔을 차단하세요.'];
  return s;
 }

@@ -1,6 +1,7 @@
 import {icon,spriteGroundOffset,spriteOrientation} from './sprites.mjs';
 
 export const boosterSpecs={
+ tempest:{duration:2300,nozzle:[-18,8],color:"#64eafa",light:"#e4ffff"},
  shield:{duration:2600,nozzle:[-14,1],color:'#7ce6e0',light:'#e5fff7'},
  scout:{duration:1970,nozzle:[-13,10],color:'#ffb14c',light:'#fff4bc'},
  line:{duration:2220,nozzle:[-10,-22],color:'#69bcff',light:'#eafaff'},

@@ -1,4 +1,5 @@
 import {createMechRenderer,paintNames} from './mech-renderer.mjs';
+import {tempestRenderer,seconds} from './tempest-model.mjs';
 import {DIRS} from './data.mjs';
 import {dockBeamDirection} from './planning.mjs';
 import {boardProjection} from './board-projection.mjs';
@@ -24,7 +25,7 @@ if(field==='squad'){
  button.setAttribute('aria-label','편대 표현');
  button.querySelector('[data-look=detail]').textContent='픽셀 3D';
 }
-const {render,available:renderer}=createMechRenderer(squad);
+const {render,available:renderer}=createMechRenderer(squad,squad?tempestRenderer():null);
 export const available=renderer;
 button.hidden=!previewMode;
 let look=renderer?'detail':'sprite';
@@ -62,10 +63,10 @@ function drawUnit(sprite,unit,projection,clip,t){
  const detail=look==='detail';
  const event=action?.event.id===unit.id?action.event:null;
  const preview=unit.type==='cannon'&&unit.id===shown.selected&&dockBeamDirection(shown,ui,ui.hover);
- const aiming=!!(preview||event?.dir||['shot','bash','melee'].includes(event?.kind));
+ const aiming=!!(preview||event?.dir||['salvo','shot','bash','melee'].includes(event?.kind));
  const aim=event?.dir||preview||unit.facing;
  let [dx,dy]=DIRS[aim]||DIRS[unit.team==='ally'?'E':'W'];
- if(['shot','bash','melee'].includes(event?.kind)){
+ if(['salvo','shot','bash','melee'].includes(event?.kind)){
   dx=event.to.x-event.from.x;
   dy=event.to.y-event.from.y;
  }
@@ -87,6 +88,7 @@ function drawUnit(sprite,unit,projection,clip,t){
  const pos=mounts.get(unit.id)??{};
  pos.x=point.x*55;
  pos.y=-point.y*55;
+ if(point.ports)pos.ports=point.ports.map(p=>({x:p.x*55,y:-p.y*55}));
  mounts.set(unit.id,pos);
 }
 function paint(){
@@ -102,12 +104,14 @@ function paint(){
   const moving=['move','jump'].includes(current?.event.kind);
   let clip=0,t=0;
   if(!reduced.matches){
-   if(moving||motion&&now<motion.started+motion.duration){
+   if(current?.event.kind==='salvo'){
+    clip=3;t=Math.min(1,(now-current.start)/(seconds[3]*1000));active=t<1;
+   }else if(moving||motion&&now<motion.started+motion.duration){
     clip=1;
     t=moving ? .5 : (now-motion.started)/motion.duration;
     active=true;
    }else if(current?.fire!=null){
-    clip=3;
+    clip=unit.type==='tempest'?2:3;
     t=Math.min(1,.22+(now-current.fire)/840);
     active=t<1;
    }else if(current?.event.kind==='beam'){

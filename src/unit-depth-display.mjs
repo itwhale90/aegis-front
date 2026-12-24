@@ -1,4 +1,5 @@
 const hulls = {
+ tempest: {halfWidth: 34, top: -66, bottom: -2},
  shield: {halfWidth: 27, top: -55, bottom: -7},
  scout: {halfWidth: 20, top: -55, bottom: -6},
  line: {halfWidth: 23, top: -53, bottom: -7},

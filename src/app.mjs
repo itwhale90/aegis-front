@@ -1,10 +1,10 @@
 import {createCamera,snapAngle,turnAccumulator} from './camera-motion.mjs';
 import {paintLights} from './team-lights.mjs';
 import {DIRS,CLASSES} from './data.mjs';
-import {wideInitial,flankDrill,elevationInitial,squadInitial,depthInitial,mapOf} from './stages.mjs';
+import {wideBattle as wideInitial,flankDrill,relayBattle as elevationInitial,squadInitial,depthInitial,mapOf} from './stages.mjs';
 import {boardProjection,clampTilt,DEFAULT_TILT} from './board-projection.mjs';
-import {at,alive,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTrial,trialOptions} from './rules.mjs';
-import {approachPlan,aimDirection,cancelLevel,dockBeamDirection,beamDirectionTo} from './planning.mjs';
+import {missilePlan,at,alive,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTrial,trialOptions} from './rules.mjs';
+import {approachPlan,cancelLevel,dockBeamDirection,beamDirectionTo} from './planning.mjs';
 import {readyUnits,nextReady,automaticSelection,focusIfOutside,focusNodeIfOutside} from './selection.mjs';
 import {enemyTurn} from './ai.mjs';
 import {load,save} from './storage.mjs';
@@ -78,7 +78,7 @@ const savedCellSize=d?.camera?.cellSize;
 const previousRelayScale=s.mapId==='elevation'&&!d?.camera?.relayScale;
 const cellSize=lancerField?(innerWidth<640?72:94):depthField?(innerWidth<640?40:54):Number.isFinite(savedCellSize)?clampZoom(savedCellSize+(previousRelayScale?8:0)):canOrbitMap()?relayCellSize():innerWidth<640?48:56;
 const validPoint=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<mapOf(s).width&&p.y<mapOf(s).height;
-const ui={dir:DIRS[d?.dir]?d.dir:s.units[s.selected]?.facing||'E',target:validPoint(d?.target)?d.target:null,aimLocked:!!d?.aimLocked,
+const ui={dockWeapon:['attack','salvo','beam'].includes(d?.dockWeapon)?d.dockWeapon:null,dir:DIRS[d?.dir]?d.dir:s.units[s.selected]?.facing||'E',target:validPoint(d?.target)?d.target:null,aimLocked:!!d?.aimLocked,
  hover:null,busy:false,inspect:null,focus:{x:s.units[s.selected]?.x??2,y:s.units[s.selected]?.y??4},message:'',hiddenUnit:null,displayState:null,attackFacing:null,hitHealth:{},
  menu:validPoint(d?.menu?.cell)&&['enemy','self','action'].includes(d.menu.kind)?d.menu:null,
  weaponHover:null,allEnemyRanges:d?.allEnemyRanges===true,selectionEpoch:0,cameraEpoch:0,replayEpoch:0,replaySelection:null,lastActionAt:-Infinity,view:d?.camera?.view??(canOrbitMap()?'angled':'flat'),rotation:canOrbitMap()?snapAngle(d?.camera?.rotation):0,
@@ -92,7 +92,7 @@ const camera=createCamera({ui,state:()=>s,viewport:$('map-viewport'),clampZoom,d
  if(!keyboardMoving&&!camera.active)persist();
 }});
 function notice(text){$('notice').textContent=text;$('notice').style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').style.display='none',4000);}
-function persist(){if(lancerField||depthField||protectedSave||orbiting||camera.active)return;const v=$('map-viewport');if(!save(storage,s,{dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,allEnemyRanges:ui.allEnemyRanges,camera:{space:'padded',view:ui.view,rotation:ui.rotation,tilt:ui.tilt,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
+function persist(){if(lancerField||depthField||protectedSave||orbiting||camera.active)return;const v=$('map-viewport');if(!save(storage,s,{dockWeapon:ui.dockWeapon,dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,allEnemyRanges:ui.allEnemyRanges,camera:{space:'padded',view:ui.view,rotation:ui.rotation,tilt:ui.tilt,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
 const depthControls=$('depth-scale-controls');
 if(depthField){
  const sliders={far:$('depth-far'),near:$('depth-near')};
@@ -128,7 +128,7 @@ function clearTarget(){ui.target=null;ui.aimLocked=false;ui.hover=null;ui.weapon
 function openSelf(){const u=s.units[s.selected];if(!u)return;ui.menu={kind:'self',cell:{x:u.x,y:u.y},stage:'choices'};ui.hover=null;persist();draw();}
 function dismissMenu(){
  ui.menu=null;ui.inspect=null;ui.hover=null;ui.weaponHover=null;ui.target=null;ui.aimLocked=false;
- if(!['beam','shield','jump'].includes(s.mode))s.mode='move';
+ if(!['shield','jump'].includes(s.mode))s.mode='move';
  persist();draw();
 }
 function discardTrial(){
@@ -157,7 +157,7 @@ async function present(result,before){
    ui.displayState=frame.before;
    for(const event of frame.events){
     const attacker=frame.before.units[event.id];
-    const attack=['beam','shot','melee','bash'].includes(event.kind);
+    const attack=['salvo','beam','shot','melee','bash'].includes(event.kind);
     const dx=event.kind==='beam'?DIRS[event.dir][0]:attack?event.to.x-event.from.x:0;
     const direction=attack?(dx?spriteSide(attacker,dx):restingSpriteSide(attacker,Object.values(frame.before.units))):null;
     ui.attackFacing=direction?{id:event.id,direction}:null;
@@ -202,9 +202,28 @@ async function cell(x,y,pointer=null){
  if(ui.busy){const t=at(ui.displayState||s,x,y);if(t?.team==='ally'&&s.units[t.id]?.hp>0)select(t.id);return;}
  if(s.outcome)return;
  const u=s.units[s.selected],t=at(s,x,y);ui.focus={x,y};
- const beamCell=dockBeamDirection(s,ui,{x,y});
- if(beamCell&&canControl(s,u)){clearTarget();s.mode='beam';}
- if(t?.team==='ally'&&t.id!==s.selected&&s.mode!=='beam'){select(t.id);return;}
+ if(ui.dockWeapon==='salvo'&&t?.team==='ally'&&t.id!==s.selected){select(t.id);return;}
+ if(ui.dockWeapon&&!ui.menu&&canControl(s,u)&&!u.acted){
+  const mode=ui.dockWeapon;
+  const dir=dockBeamDirection(s,ui,{x,y});
+  const plan=mode==='salvo'&&missilePlan(s,u.id,{x,y});
+  const valid=mode==='beam'?dir:mode==='salvo'?plan:t&&shot(s,u.id,t.id);
+  if(valid){
+   if(ui.aimLocked&&ui.target?.x===x&&ui.target?.y===y){
+    if(dir)ui.dir=dir;
+    if(plan&&!plan.hits.length){notice('범위 안에 적이 없습니다.');return;}
+    s.mode=mode;
+    await commit({repeat:true});return;
+   }
+   clearTarget();ui.target={x,y};ui.aimLocked=true;if(dir)ui.dir=dir;
+   persist();draw();return;
+  }
+  if(t?.team!=='ally'){
+   clearTarget();persist();draw();notice(mode==='attack'?'사거리 안의 적을 선택하세요.':'공격 범위 밖입니다.');return;
+  }
+  ui.dockWeapon=null;clearTarget();
+ }
+ if(t?.team==='ally'&&t.id!==s.selected){select(t.id);return;}
  if(!$('context-menu').hidden){
   const closeOnly=['beam','shield'].includes(s.mode)||ui.menu?.stage==='warning';
   dismissMenu();if(closeOnly)return;
@@ -216,16 +235,7 @@ async function cell(x,y,pointer=null){
   s.mode='move';clearTarget();openSelf();return;
  }
  if(canControl(s,u)&&!u.acted){
-  if(s.mode==='beam'){
-   if(x===u.x&&y===u.y)return;
-   ui.dir=aimDirection(u,{x,y});ui.aimLocked=true;ui.hover=null;
-   ui.menu={kind:'action',cell:{x,y},stage:'confirm',pointer,cursorMenu:true};
-   await commit();return;
-  }
   if(t?.team==='enemy'){
-   if(ui.dockWeapon==='attack'&&shot(s,u.id,t.id)){
-    clearTarget();ui.target={x,y};s.mode='attack';await commit();return;
-   }
    await targetEnemy(t,pointer);return;
   }
   if(!t||t.id===u.id){
@@ -253,11 +263,15 @@ function setMode(mode,context=true){
 async function cancel(){
  if(ui.busy)return;
  ui.weaponHover=null;
+ if(ui.dockWeapon){
+  if(!ui.aimLocked)ui.dockWeapon=null;
+  s.mode='move';clearTarget();persist();draw();return;
+ }
  if(s.pendingMove?.id===s.selected){
   if(ui.menu||s.mode!=='move'||ui.dockWeapon){ui.dockWeapon=null;s.mode='move';clearTarget();persist();draw();return;}
   discardTrial();clearTarget();persist();draw();return;
  }
- if(ui.dockWeapon&&!ui.menu&&s.mode==='move'){ui.dockWeapon=null;draw();return;}
+
  if(ui.inspect){ui.inspect=null;persist();draw();return;}
  if(ui.menu){
   if(ui.menu.kind==='enemy'&&ui.menu.stage==='confirm')ui.menu.stage='choices';
@@ -273,18 +287,16 @@ async function cancel(){
  else if(level==='selection'){s.selected=null;clearTarget();}
  ui.message='';persist();draw();
 }
+function arm(mode){
+ const u=s.units[s.selected];
+ if(ui.busy||!canControl(s,u)||u.acted)return;
+ ui.dockWeapon=mode;s.mode='move';clearTarget();persist();draw();
+}
 async function fireWeapon(mode){
  if(ui.busy)return;
+ if(['attack','beam','salvo'].includes(mode)){arm(mode);return;}
+ ui.dockWeapon=null;
  if(mode==='shield'){setMode(mode,true);await commit();return;}
- if(ui.menu?.kind==='enemy'&&mode==='attack'){
-  const t=ui.target&&at(s,ui.target.x,ui.target.y);if(!t||!shot(s,s.selected,t.id))return;
-  s.mode=mode;ui.weaponHover=null;await commit();return;
- }
- if(mode==='beam'){
-  const t=ui.target&&at(s,ui.target.x,ui.target.y),dir=t&&beamDirectionTo(s,s.selected,t.id);
-  setMode(mode,true);
-  if(dir){ui.dir=dir;ui.aimLocked=true;ui.menu.stage='confirm';await commit();}return;
- }
  setMode(mode,true);
 }
 function chooseArrivalAction(){
@@ -294,9 +306,11 @@ function chooseArrivalAction(){
  ui.menu={kind:'self',cell:{x:u.x,y:u.y},stage:'arrival'};
  persist();draw();
 }
-async function commit({confirmedFriendly=false}={}){
+async function commit({confirmedFriendly=false,repeat=false}={}){
  if(ui.busy)return;const u=s.units[s.selected];if(!canControl(s,u)||u.acted)return;
+ if(['attack','beam','salvo'].includes(s.mode)&&!repeat&&!(confirmedFriendly&&ui.menu?.stage==='warning'))return;
  const cmd={id:u.id,type:s.mode,dir:ui.dir};
+ if(s.mode==='salvo')Object.assign(cmd,ui.target);
  if(s.mode==='move')return;
  if(s.mode==='beam'&&!ui.aimLocked)return;
  if(s.mode==='jump'){
@@ -422,14 +436,12 @@ document.addEventListener('click',async e=>{
  if(b.hasAttribute('data-context-undo')){discardTrial();clearTarget();s.mode='move';persist();draw();return;}
  if(b.hasAttribute('data-context-wait')){setMode('wait',true);await commit();return;}
  if(b.dataset.dockWeapon){
-  ui.dockWeapon=ui.dockWeapon===b.dataset.dockWeapon?null:b.dataset.dockWeapon;
-  s.mode='move';clearTarget();persist();
-  draw();return;
+  arm(ui.dockWeapon===b.dataset.dockWeapon?null:b.dataset.dockWeapon);return;
  }
  if(b.dataset.contextMode){await fireWeapon(b.dataset.contextMode);return;}
  if(b.dataset.contextDir){ui.dir=b.dataset.contextDir;ui.aimLocked=true;ui.hover=null;persist();draw();return;}
  if(b.hasAttribute('data-context-execute')){if(s.mode==='beam'&&ui.menu?.stage==='warning'&&e.detail>1)return;await commit({confirmedFriendly:s.mode==='beam'&&ui.menu?.stage==='warning'});return;}
- if(b.dataset.mode){setMode(b.dataset.mode);return;}
+ if(b.dataset.mode){fireWeapon(b.dataset.mode);return;}
  if(b.id==='auto-approach'){s.autoApproach=s.autoApproach===false;persist();draw();return;}
  if(b.id==='cancel'){await cancel();return;}
  if(b.id==='undo-move'){ui.dockWeapon=null;discardTrial();clearTarget();s.mode='move';persist();draw();return;}
@@ -456,7 +468,7 @@ board.addEventListener('click',e=>{if(orbiting||e.detail>1&&(ui.menu?.stage==='w
 board.addEventListener('contextmenu',e=>{e.preventDefault();cancel();});
 $('context-menu').addEventListener('contextmenu',e=>{e.preventDefault();cancel();});
 const popup=$('context-menu');
-const hoverWeapon=target=>{const b=target?.closest?.('[data-context-mode]');return b&&!b.disabled&&['attack','beam'].includes(b.dataset.contextMode)?b.dataset.contextMode:null;};
+const hoverWeapon=target=>{const b=target?.closest?.('[data-context-mode]');return b&&!b.disabled&&['attack','beam','salvo'].includes(b.dataset.contextMode)?b.dataset.contextMode:null;};
 function weaponPreview(mode){if(ui.busy||ui.pointerHeld||ui.menuRendering||mode===ui.weaponHover)return;ui.weaponHover=mode;draw();}
 popup.addEventListener('pointerover',e=>{if(e.pointerType!=='touch')weaponPreview(hoverWeapon(e.target));});
 popup.addEventListener('pointerout',e=>{if(e.pointerType!=='touch')weaponPreview(hoverWeapon(e.relatedTarget));});
@@ -483,12 +495,12 @@ document.addEventListener('keydown',e=>{
  if(e.repeat&&['Enter','1','2'].includes(e.key))return;
  if(e.key.toLowerCase()==='m'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();$('minimap').focus({preventScroll:true});$('minimap').scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});return;}
  if(e.key==='Escape'){e.preventDefault();cancel();}
- if(e.key==='1')setMode('attack');
- if(e.key==='2'){const u=s.units[s.selected];if(u){if(u.type==='shield')fireWeapon('shield');else if(u.type!=='line')setMode({scout:'jump',cannon:'beam'}[u.type]);}}
+ if(e.key==='1')arm('attack');
+ if(e.key==='2'){const u=s.units[s.selected];if(u){if(u.type==='shield')fireWeapon('shield');else if(u.type!=='line')fireWeapon({scout:'jump',cannon:'beam',tempest:'salvo'}[u.type]);}}
  if(e.key==='Enter'&&e.ctrlKey){e.preventDefault();if(ui.weaponHover&&ui.menu?.kind==='enemy')fireWeapon(ui.weaponHover);else commit({confirmedFriendly:s.mode==='beam'&&ui.menu?.stage==='warning'});}
 });
 const selected=s.units[s.selected];
-if(!selected||selected.team!=='ally'||selected.hp<=0||selected.acted){const next=nextReady(s,s.selected);if(next){s.selected=next;s.mode='move';clearTarget();}}
+if(!selected||selected.team!=='ally'||selected.hp<=0||selected.acted){const next=nextReady(s,s.selected);if(next){ui.dockWeapon=null;s.selected=next;s.mode='move';clearTarget();}}
 draw();
 {
  const v=$('map-viewport'),m=mapOf(s),old=d?.camera,padded=old?.space==='padded';

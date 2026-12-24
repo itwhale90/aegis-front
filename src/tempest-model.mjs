@@ -165,3 +165,12 @@ export function poseTempest(model,clip,t){
  }
  return {boost,burst,volley};
 }
+
+export function tempestRenderer(model=makeTempest()){
+ const ports=Array.from({length:12},(_,i)=>model.pods[i%2].tubes[i>>1]);
+ return {type:'tempest',model,pose:poseTempest,project(camera){
+  const muzzle=model.muzzle.getWorldPosition(new T.Vector3()).project(camera);
+  muzzle.ports=ports.map(port=>port.getWorldPosition(new T.Vector3()).project(camera));
+  return muzzle;
+ }};
+}

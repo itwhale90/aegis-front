@@ -1,3 +1,5 @@
+import {missile} from './missile-fx.mjs';
+import {seconds} from './tempest-model.mjs';
 import {icon,attackMount,spriteGroundOffset} from './sprites.mjs';
 import {boosterPlume,boosterSpecs,hoverShadow,groundShadow} from './boost.mjs';
 import {DIRS} from './data.mjs';
@@ -11,7 +13,7 @@ const NS='http://www.w3.org/2000/svg';
 const xy=p=>({x:p.x*80+40,y:p.y*80+37});
 const el=(tag,attrs={})=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const animate=async(node,frames,duration,easing='ease-out',delay=0)=>{try{await node.animate(frames,{duration,delay,fill:'both',easing}).finished;}catch{/* tab close or explicit cancellation only affects presentation */}};
-export const LABELS={move:'이동 경로 재생',jump:'도약 → 착지',melee:'접근 → 베기 → 명중',bash:'방패 밀치기',shot:'발사 → 명중',beam:'주포 충전 → 관통 / 차단',shield:'방어',wait:'대기'};
+export const LABELS={salvo:'미사일 일제사격',move:'이동 경로 재생',jump:'도약 → 착지',melee:'접근 → 베기 → 명중',bash:'방패 밀치기',shot:'발사 → 명중',beam:'주포 충전 → 관통 / 차단',shield:'방어',wait:'대기'};
 
 function pushTarget(actors,event,hold,xy){
  const target=actors.querySelector(`[data-unit="${event.targetId}"]`);
@@ -72,7 +74,39 @@ export async function playEffect(event,before,{
   await Promise.all([reaction,effect,animate(text,[{opacity:1,transform:'translateY(0px)'},{opacity:0,transform:'translateY(-14px)'}],245)]);
   text.remove();
  };
- try{if(event.kind==='move'||event.kind==='jump'){
+ try{if(event.kind==='salvo'){
+  const duration=seconds[3]*1000,initial=performance.now(),struck=new Set(),effects=[];
+  const rounds=Array.from({length:12},(_,i)=>({to:event.cells[i%event.cells.length],time:duration*(.26+i/24),flight:290+i%3*30}));
+  const origin=i=>{
+   const mount=lancerView?.mount(event.id)?.ports?.[i];
+   const actor=actors.querySelector('[data-unit="'+event.id+'"] .unit-shape');
+   if(!mount||!actor?.getScreenCTM())return {x:from.x+(i%2?12:-12),y:from.y+lift('tempest')-20};
+   return new DOMPoint(mount.x,mount.y).matrixTransform(actor.getScreenCTM()).matrixTransform(svg.getScreenCTM().inverse());
+  };
+  while(rounds.some(r=>!r.done)){
+   await new Promise(requestAnimationFrame);
+   const age=performance.now()-initial;
+   for(const [i,r] of rounds.entries()){
+    const t=(age-r.time)/r.flight;
+    if(t<0||r.done)continue;
+    if(!r.move){
+     const start=origin(i);
+     r.move=missile(svg,i,r.to,{[i]:start},positionOf);
+     if(i%4===0)audio.play('shot',{gain:.55});
+     pixelEffect(svg,'muzzle-pistol',start,{duration:108,scale:.32,end:12,angle:-55});
+    }
+    r.move(Math.min(1,t));
+    if(t<1)continue;
+    r.done=true;
+    if(struck.has(r.to))continue;
+    struck.add(r.to);
+    effects.push(pixelEffect(svg,'heavy-landing',positionOf(r.to),{duration:300,scale:.7,fade:true}));
+    const h=event.hits.find(({id})=>before.units[id].x===r.to.x&&before.units[id].y===r.to.y);
+    if(h)effects.push(impact(r.to,h.damage,0));
+   }
+  }
+  await Promise.all(effects);
+ }else if(event.kind==='move'||event.kind==='jump'){
   const path=event.path?.length>1?event.path:[event.from,event.to];
   const unit=before.units[event.id],jumping=event.kind==='jump';
   const sides=pathSpriteSides(unit,Object.values(before.units),path);
@@ -186,7 +220,7 @@ export async function playEffect(event,before,{
      lancerView?.fire(event.id);
      const rounds=unit.type==='line'?5:2;
      const rate=unit.type==='line'?78:115;
-     const tint=unit.type==='line'?'#ffc66e':'#dca3ff';
+     const tint=unit.type==='tempest'?'#6fffee':unit.type==='line'?'#ffc66e':'#dca3ff';
      await pause(72);
      await Promise.all(Array.from({length:rounds},async(_,i)=>{
       if(i)await pause(i*rate);

@@ -9,7 +9,7 @@ function damagePreview(unit,damage){
  const after=healthAfterDamage(unit,damage);
  return `HP ${unit.hp} → ${after.hp}${unit.shieldHp?` · 쉴드 ${unit.shieldHp} → ${after.shieldHp}`:''}`;
 }
-const skillMode={shield:'shield',scout:'jump',cannon:'beam'};
+const skillMode={tempest:'salvo',shield:'shield',scout:'jump',cannon:'beam'};
 const renderedHTML=new WeakMap();
 
 export function renderContext(s,ui){
@@ -35,6 +35,7 @@ export function renderContext(s,ui){
    if(collision)body+=`<p class="context-forecast${blocker?.team==='ally'?' context-warning':''}">${blocker?
     `${blocker.team==='ally'?'⚠ 아군 ':''}${esc(name(blocker))} 충돌 피해 ${collision.damage} · ${damagePreview(blocker,collision.damage)}`:
     '잔해 충돌 · 현재 칸에서 멈춤'}</p>`;
+   if(u.type==='tempest')body+=button('salvo',CLASSES.tempest.skill,'중심 3 · 인접 2');
    if(u.type==='cannon'){
     body+=button('beam',beamDamage(u)===CLASSES.cannon.damage?'고출력 빔':'기동 빔',`직선 관통 ${beamDamage(u)} · 아군도 피격`);
     if(s.mapId==='elevation')body+='<p class="context-forecast" data-beam-hover-summary hidden></p>';
@@ -42,7 +43,7 @@ export function renderContext(s,ui){
   }else body='<p>대상을 다시 선택하세요.</p>';
  }else if(self){
   body=button('attack',CLASSES[u.type].attackName??(u.type==='line'?'5연사':'기본 사격'),`피해 ${CLASSES[u.type].shotDamage??CLASSES[u.type].damage}`);
-  if(u.type!=='line')body+=button(skillMode[u.type],CLASSES[u.type].skill,{shield:'받는 피해 절반 · 뒤의 기체 보호',scout:'최대 3칸 · 착지 후 공격',cannon:`관통 ${u.type==='cannon'?beamDamage(u):''} · 제자리 준비 후 ${CLASSES.cannon.damage}`}[u.type],u.type==='scout'&&u.travel==='jump'&&!s.pendingMove?.jump);
+  if(u.type!=='line')body+=button(skillMode[u.type],CLASSES[u.type].skill,{tempest:'중심 3 · 인접 2',shield:'받는 피해 절반 · 뒤의 기체 보호',scout:'최대 3칸 · 착지 후 공격',cannon:`관통 ${u.type==='cannon'?beamDamage(u):''} · 제자리 준비 후 ${CLASSES.cannon.damage}`}[u.type],u.type==='scout'&&u.travel==='jump'&&!s.pendingMove?.jump);
   body+=`<button data-context-wait class="context-choice"><b>대기</b></button>`;
   if(s.pendingMove?.id===u.id)body+='<button data-context-undo class="context-link">↶ 이동 취소</button>';
  }else{

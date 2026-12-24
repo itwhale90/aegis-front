@@ -91,10 +91,10 @@ export function render(s,ui){
  if($('command').innerHTML!==commands)$('command').innerHTML=commands;
  $('command').hidden=!commands;
  if(focused&&['execute','cancel'].includes(focused))$(focused)?.focus({preventScroll:true});
- $('squad').innerHTML=Object.values(s.units).filter(v=>v.team==='ally').map(v=>`<button data-select="${v.id}" class="${v.id===s.selected?'selected':''}" ${v.hp<=0?'disabled':''}><b style="color:${CLASSES[v.type].color}">${CLASSES[v.type].name} ${v.acted?'✓':''}</b><small>${esc(v.name.split(' / ')[0])} · ${v.hp>0?healthLabel(v):'전투 불능'}</small><svg class="squad-health" viewBox="-28 -13 56 18" aria-hidden="true">${healthMeter(v)}</svg></button>`).join('');
+ $('squad').innerHTML=Object.values(s.units).filter(v=>v.team==='ally').map(v=>`<button data-select="${v.id}" class="${v.id===s.selected?'selected':''}" ${v.hp<=0?'disabled':''}><b style="color:${CLASSES[v.type].color}">${CLASSES[v.type].name} ${v.acted?'✓':''}</b><small>${v.type==='tempest'?'':esc(v.name.split(' / ')[0])+' · '}${v.hp>0?healthLabel(v):'전투 불능'}</small><svg class="squad-health" viewBox="-28 -13 56 18" aria-hidden="true">${healthMeter(v)}</svg></button>`).join('');
  $('latest').textContent=s.log[0];$('log').innerHTML=s.log.map(l=>`<li>${esc(l)}</li>`).join('');
  $('result').hidden=!s.outcome||ui.busy;
- if(s.outcome)$('result').innerHTML=`<h2>${s.outcome==='victory'?'작전 성공':'작전 실패'}</h2><p>${s.turn}턴 · 생존 ${alive(s).filter(v=>v.team==='ally').length}/4기</p><button data-new class="primary">재도전</button>`;
+ if(s.outcome)$('result').innerHTML=`<h2>${s.outcome==='victory'?'작전 성공':'작전 실패'}</h2><p>${s.turn}턴 · 생존 ${alive(s).filter(v=>v.team==='ally').length}/${Object.values(s.units).filter(v=>v.team==='ally').length}기</p><button data-new class="primary">재도전</button>`;
  $('command').classList.add('compact-command');
  renderContext(s,ui);
  renderMinimap(s,ui);
@@ -103,9 +103,10 @@ export function render(s,ui){
 function command(s,ui,u){
  if(!canControl(s,u)||u.acted||ui.busy)return '';
  const mech=CLASSES[u.type],pending=s.pendingMove?.id===u.id;
- const weapon=(mode,name)=>`<button data-dock-weapon="${mode}" aria-pressed="${ui.dockWeapon===mode}">${name}<small>${mode==="beam"?"직선 ":"사거리 "}${mode==="beam"?mech.range:mech.shotRange??mech.range}칸</small></button>`;
+ const weapon=(mode,name)=>`<button data-dock-weapon="${mode}" aria-pressed="${ui.dockWeapon===mode}">${name}<small>${mode==="beam"?"직선 ":"사거리 "}${mode==="salvo"?mech.salvoRange:mode==="beam"?mech.range:mech.shotRange??mech.range}칸</small></button>`;
  return `<div class="selection-strip"><div><b>${mech.name}</b></div><div>
   ${weapon('attack',mech.attackName??(u.type==='line'?'5연사':'기본 사격'))}
+  ${u.type==='tempest'?weapon('salvo',mech.skill):''}
   ${u.type==='cannon'?weapon('beam','관통 빔'):''}
   ${pending&&u.type==='shield'?'<button data-context-mode="shield">방어</button>':''}
   ${pending?'<button data-context-wait>대기</button><button id="undo-move">이동 취소</button>':''}
@@ -187,7 +188,7 @@ export function battleScene(s,ui,projection,short,combined=true){
  };
  const u=s.units[s.selected],control=canControl(s,u),p=preview(s,ui);
  const pending=control&&!u.acted&&!ui.busy&&s.pendingMove?.id===u.id;
- const options=control&&!u.acted&&!ui.busy&&(pending||!ui.weaponHover&&['move','jump'].includes(s.mode))?trialOptions(s,u.id):{walk:[],jump:[]};
+ const options=!ui.dockWeapon&&control&&!u.acted&&!ui.busy&&(pending||!ui.weaponHover&&['move','jump'].includes(s.mode))?trialOptions(s,u.id):{walk:[],jump:[]};
  const moves=s.mode==='jump'?options.jump:[...options.walk,...options.jump];
  const hoveredMove=moves.find(v=>same(v,ui.target||ui.hover));
  const hoveredEnemy=!ui.busy&&!ui.menu&&ui.hover&&alive(s).find(v=>v.team==='enemy'&&same(v,ui.hover));
@@ -195,7 +196,7 @@ export function battleScene(s,ui,projection,short,combined=true){
  const showEnemyRanges=!ui.busy&&!s.outcome&&(ui.allEnemyRanges||enemyInspection);
  const ranges=showEnemyRanges?enemyRanges(s,ui.allEnemyRanges?null:enemyInspection.id):null;
  const focusedRanges=ranges&&ui.allEnemyRanges&&enemyInspection?enemyRanges(s,enemyInspection.id):null;
- const risk=p.beam||hoveredEnemy?null:threatPreview(s,ui);
+ const risk=ui.dockWeapon||p.beam||hoveredEnemy?null:threatPreview(s,ui);
  const draftWeapon=ui.dockWeapon??'attack';
  const range=(pending||ui.dockWeapon)&&control&&!u.acted&&!ui.busy&&!ui.weaponHover&&['move','attack'].includes(s.mode)
   ?{owner:u.id,mode:draftWeapon,cells:weaponRange(s,u.id,draftWeapon)}
@@ -240,6 +241,8 @@ export function battleScene(s,ui,projection,short,combined=true){
    ${m?`<rect class="move-range" data-travel="${jumpTile?'jump':'move'}" x="4" y="4" width="72" height="72" rx="3" fill="${moveColor}" fill-opacity="${jumpTile ? .22 : .08}"/><${jumpTile?'path d="M40,32 L48,40 L40,48 L32,40 Z"':'circle cx="40" cy="40" r="3"'} fill="${jumpTile?'#ffd27a':'#83e9d0'}"/>`:''}
    ${moveCells.has(cellKey)?`<path class="move-boundary" d="${boundary(moveCells,x,y)}" fill="none" stroke="#61baff" stroke-width="2.5" vector-effect="non-scaling-stroke" pointer-events="none"/>`:''}
    ${rangeCells.has(`${x},${y}`)?`<rect class="attack-range" data-weapon="${range.mode}" data-owner="${range.owner}" x="3" y="3" width="74" height="74" rx="3" fill="#e67c83" fill-opacity="${m&&!ui.weaponHover?'.09':'.24'}" stroke="#f19a9e" stroke-opacity="${ui.dockWeapon ? .95 : .65}" stroke-width="${ui.dockWeapon?2:1}" vector-effect="non-scaling-stroke"/>`:''}
+   ${p.salvo?.cells.some(c=>c.x===x&&c.y===y)?'<rect class="salvo-zone" x="2" y="2" width="76" height="76" fill="#ff8432" fill-opacity=".36" stroke="#ffc178" stroke-width="3" pointer-events="none"/>':''}
+   ${ui.dockWeapon&&ui.aimLocked&&same(ui.target,{x,y})?'<rect class="aim-lock" x="4" y="4" width="72" height="72" fill="#ff542955" stroke="#fff6c0" stroke-width="5" pointer-events="none"/>':''}
    ${attackers?`<rect class="enemy-attack-range" data-attackers="${attackers}" data-range-focus="${attackFocus}" x="2" y="2" width="76" height="76" fill="#e76d65" fill-opacity="${attackOpacity}" stroke="#ec9189" stroke-opacity="${focusedRanges&&!attackFocus ? .24 : .9}" stroke-width="${attackFocus?2:1.25}" vector-effect="non-scaling-stroke" pointer-events="none"/>`:''}
    ${ranges?.move.has(cellKey)?`<rect class="enemy-move-range" data-range-focus="${moveFocus}" x="5" y="5" width="70" height="70" fill="none" stroke="#ffdc89" stroke-opacity="${focusedRanges&&!moveFocus ? .25 : 1}" stroke-width="${moveFocus?2.2:1.6}" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`:''}
    ${beam?.cells.some(v=>v.x===x&&v.y===y)?'<rect x="7" y="7" width="66" height="66" fill="#dcabff" opacity=".18"/>':''}
@@ -347,9 +350,9 @@ export function battleScene(s,ui,projection,short,combined=true){
  if(origin)guides+=`<g transform="translate(${point(origin)})"><rect x="-30" y="-28" width="60" height="60" rx="6" fill="none" stroke="#9edecf" stroke-dasharray="4 4"/><text y="8" text-anchor="middle" fill="#9edecf" font-size="13">출발</text></g>`;
  const units=physical.map(v=>{
   const c=CLASSES[v.type],selected=v.id===s.selected,healthUnit={...v,...ui.hitHealth?.[v.id]};
-  const hit=beam?.hits.find(h=>h.id===v.id)||(p.hit?.id===v.id?p.hit:collision?.targetId===v.id?{damage:collision.damage}:null);
+  const hit=p.salvo?.hits.find(h=>h.id===v.id)||beam?.hits.find(h=>h.id===v.id)||(p.hit?.id===v.id?p.hit:collision?.targetId===v.id?{damage:collision.damage}:null);
   const targetable=control&&!u.acted&&v.team==='enemy'&&shot(s,u.id,v.id);
-  const label=size<34?{shield:'방',scout:'기',line:'전',cannon:'포'}[v.type]:short?{shield:'방패',scout:'기동',line:'전열',cannon:'포격'}[v.type]:c.name;
+  const label=size<34?{tempest:'템',shield:'방',scout:'기',line:'전',cannon:'포'}[v.type]:short?{tempest:'템페',shield:'방패',scout:'기동',line:'전열',cannon:'포격'}[v.type]:c.name;
   const damage=hit?.damage||0;
   const facing=ui.attackFacing?.id===v.id?ui.attackFacing.direction:selected&&beam?p.dir:null;
   const screenSide=projection.iso?sideFor(spriteOrientation(v,livingUnits,selected?p.target:null,facing)):facing;

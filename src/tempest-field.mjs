@@ -1,10 +1,11 @@
+import {missile} from './missile-fx.mjs';
 import {squadInitial,mapOf} from './stages.mjs';
 import {battleScene} from './render.mjs';
 import {boardProjection,DEFAULT_TILT} from './board-projection.mjs';
 import {createMechRenderer} from './mech-renderer.mjs';
-import {makeTempest,poseTempest,seconds} from './tempest-model.mjs';
+import {tempestRenderer,seconds} from './tempest-model.mjs';
 import {pixelEffect,preloadPixelFx} from './pixel-fx.mjs';
-import {Vector3} from '../assets/three/three.module.min.js';
+
 
 const $=id=>document.getElementById(id),board=$('board');
 const state=squadInitial(),{width,height}=mapOf(state);
@@ -15,10 +16,7 @@ const units=Object.values(state.units);
 for(const [id,x,y] of [['a1',3,4],['a2',1,4],['a3',0,0],['a4',2,0],['e1',7,3],['e3',6,3],['e4',5,3]]){
  Object.assign(state.units[id],{x,y});
 }
-const model=makeTempest();
-const tubes=Array.from({length:12},(_,i)=>model.pods[i%2].tubes[i>>1]);
-const {render,available}=createMechRenderer(true,{type:'tempest',model,pose:poseTempest,
- project:camera=>tubes.map(port=>port.getWorldPosition(new Vector3()).project(camera))});
+const {render,available}=createMechRenderer(true,tempestRenderer());
 const ui={view:'angled',rotation:0,tilt:DEFAULT_TILT,cellSize:94,busy:true,depthScale:{far:1,near:1}};
 let projection,zoom=1,target=state.units.e3,busy=false,area,ports;
 const cells=Array.from({length:width*height},(_,i)=>({x:i%width,y:Math.floor(i/width)}));
@@ -35,7 +33,7 @@ function draw(u,clip=0,t=0){
  const projected=render(canvas,{type:u.id==='t'?'tempest':u.type,team:u.team,paint:1,yaw,pitch,clip,t});
  if(u.id==='t'){
   const matrix=board.getScreenCTM().inverse().multiply(actor(u).querySelector('.grounded-sprite').getScreenCTM());
-  ports=projected.map(p=>new DOMPoint(p.x*55,-p.y*55).matrixTransform(matrix));
+  ports=projected.ports.map(p=>new DOMPoint(p.x*55,-p.y*55).matrixTransform(matrix));
  }
 }
 function frame(){
@@ -82,22 +80,6 @@ if(available)scene();
 else{$('count').textContent='WebGL 2 지원이 필요합니다';$('launch').disabled=true}
 
 
-function missile(layer,index,to){
- const ns='http://www.w3.org/2000/svg';
- const group=document.createElementNS(ns,'g');
- group.innerHTML='<path stroke="#cfdedc" opacity=".55" stroke-width="3" fill="none"/><g><path d="M-6 -2 L-25 0 -6 2" fill="#ff9d39"/><path d="M-6 -1 L-17 0 -6 1" fill="#fffdd3"/><path d="M-7 -5 L-2 -2 H5 L10 0 5 2 H-2 L-7 5Z" fill="#ff6847" stroke="#271b29"/><path d="M-6 -1.5 H4 V1.5 H-6Z" fill="#fff4dd"/></g>';
- layer.append(group);
- const start=ports[index],end=point(to);
- const dx=end.x-start.x,dy=end.y-start.y;
- const arc=65+index%3*17,spread=(index%2?1:-1)*(22+index*2);
- const at=t=>[start.x+t*dx+spread*4*t*(1-t),start.y+t*dy-arc*4*t*(1-t)];
- return t=>{
-  const p=at(t),q=at(t+.01);
-  group.firstChild.setAttribute('d','M'+[.32,.24,.16,.08,0].map(d=>at(Math.max(0,t-d))).join(' L'));
-  group.lastChild.setAttribute('transform','translate('+p+') rotate('+Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI+')');
-  if(t>=1)group.remove();
- };
-}
 function launch(){
  if(busy)return;
  busy=true;
@@ -106,7 +88,7 @@ function launch(){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const layer=$('shots'),start=performance.now(),duration=seconds[3]*1000;
  const hit=new Set();
- const rounds=tubes.map((_,i)=>({to:area[i%area.length],time:duration*(.26+i/24),flight:290+i%3*30}));
+ const rounds=ports.map((_,i)=>({to:area[i%area.length],time:duration*(.26+i/24),flight:290+i%3*30}));
  function tick(now){
   const age=now-start;
   if(!reduced&&age<duration)draw(state.units.t,3,age/duration);
@@ -115,7 +97,7 @@ function launch(){
    if(t<0||r.done)continue;
    if(!reduced){
     if(!r.move){
-     r.move=missile(layer,i,r.to);
+     r.move=missile(layer,i,r.to,ports,point);
      pixelEffect(layer,'muzzle-pistol',ports[i],{duration:108,scale:.32,end:12,angle:-55});
     }
     r.move(Math.min(1,t));
