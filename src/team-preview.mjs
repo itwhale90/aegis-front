@@ -25,7 +25,6 @@ body #board{width:100%;height:100vh;min-height:0;max-height:none;aspect-ratio:au
 .paint #board .mech-sprite::after{content:"";display:block;width:100%;height:100%;background:var(--team);mask-image:var(--atlas);mask-size:var(--size);mask-position:var(--pos);mask-repeat:no-repeat;clip-path:polygon(0 18%,39% 22%,34% 36%,0 32%,0 18%,51% 29%,80% 30%,79% 37%,51% 36%,51% 29%);opacity:.76}
 .paint #board [data-mech=cannon]::after{clip-path:polygon(12% 36%,44% 39%,39% 51%,9% 47%)}
 .combo #board .team-ring{opacity:1;stroke:var(--team)}
-.combo #board .selected-corners{stroke:#ffcf56}
 `;
 async function panel(label,i){
  const host=document.createElement('section');
