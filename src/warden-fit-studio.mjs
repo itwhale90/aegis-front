@@ -2,7 +2,7 @@ import * as T from '../assets/three/three.module.min.js';
 import {GLTFLoader} from '../assets/three/GLTFLoader.js';
 import {frames,makeFrame} from './humanoid-frame.mjs';
 import {attachBlender} from './warden-sockets.mjs';
-import {flight,fitted,ref,groups,preset,restore,fitPose,measure} from './warden-fit-data.mjs';
+import {balanced,flight,fitted,ref,groups,preset,restore,fitPose,measure} from './warden-fit-data.mjs';
 import {size,scene,camera,depthMaterial,markParts,capture,finish} from './warden-render.mjs';
 
 const $=s=>document.querySelector(s),view=$('#view'),ctx=view.getContext('2d'),N=view.width;
@@ -11,7 +11,7 @@ const art=new Image(),mask=document.createElement('canvas');
 const H=ref.bottom-ref.top,unit=.86*N/H;
 const refXY=(x,y)=>[N/2+(x-ref.cx)*unit,.07*N+(y-ref.top)*unit];
 const rig=makeFrame(frames.find(f=>f.id==='W'));
-let v={...flight},backup={...fitted},mode=3,tab=2,side=0,ready=false,pending=false,dirty=true,proj,rect;
+let v={...balanced},backup={...flight},mode=3,tab=2,side=0,ready=false,pending=false,dirty=true,proj,rect;
 const mint='#75ead4',rose='#ffac90';
 const activate=(s,i)=>[...$(s).children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
 const neutral=Object.fromEntries(groups.slice(2).flatMap(g=>g[1].map(([key])=>[key,0])));
@@ -71,6 +71,7 @@ $('#clear').onclick=()=>{
 const wrap=yaw=>((yaw+180)%360+360)%360-180;
 $('#prev').onclick=()=>apply({...v,yaw:wrap(v.yaw-45)});
 $('#next').onclick=()=>apply({...v,yaw:wrap(v.yaw+45)});
+$('#front').onclick=()=>apply({...v,yaw:0,pitch:0});
 $('#home').onclick=()=>apply({...v,yaw:flight.yaw,pitch:flight.pitch});
 let comparing=false;
 function compare(on){
@@ -86,7 +87,13 @@ function apply(values,msg=''){
 }
 $('#base').onclick=()=>{compare(false);apply(preset())};
 $('#suggest').onclick=()=>{compare(false);apply(preset(true))};
-$('#flight').onclick=()=>{compare(false);apply({...flight})};
+function selectFlight(pose){
+ compare(false);
+ const cameraView=mode===3?{yaw:v.yaw,pitch:v.pitch,zoom:v.zoom,dx:0,dy:0}:{yaw:flight.yaw,pitch:flight.pitch};
+ apply({...pose,...cameraView});
+}
+$('#flight').onclick=()=>selectFlight(flight);
+$('#balanced').onclick=()=>selectFlight(balanced);
 $('#fit').onclick=()=>{compare(false);apply({...fitted})};
 $('#undo').onclick=()=>apply(backup);
 const slot=(version=2)=>'aegis-front:warden-fit:v'+version+':'+$('#slot').selectedIndex;
@@ -133,6 +140,11 @@ function prepareMask(){
 }
 function render(){
  $('#angle').value=v.yaw+'°';
+ for(const [id,pose] of [['flight',flight],['balanced',balanced]]){
+  $('#'+id).setAttribute('aria-pressed',!comparing&&Object.keys(neutral).every(k=>v[k]===pose[k]));
+ }
+ $('#front').setAttribute('aria-pressed',v.yaw===0&&v.pitch===0);
+ $('#home').setAttribute('aria-pressed',v.yaw===flight.yaw&&v.pitch===flight.pitch);
  fitPose(rig,comparing?{...v,...neutral}:v);
  const {bounds,points}=measure(rig,v.pitch),body=bounds.body;
  const height=body.max.y-body.min.y,scale=H*unit*v.zoom/100/height;

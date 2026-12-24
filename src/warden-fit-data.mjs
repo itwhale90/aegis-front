@@ -37,6 +37,11 @@ export const fitted={...preset(),width:81,height:78,depth:90,span:95,hull:112,wa
 export const flight={...fitted,dx:3,dy:-2,lean:9,pelvis:5,neck:7,forward:17,nod:7,
  swing0:9,open0:12,flare0:12,bend0:7,swing1:3,open1:-8,flare1:-6,bend1:12,wrist1:-8,turn1:15,
  thigh0:6,abduct0:6,knee0:2,ankle0:13,toe0:-2,thigh1:10,abduct1:-2,knee1:25,ankle1:5,toe1:-23};
+// The shared hover rig starts at -0.26 / +0.04 radians of hip roll.
+// Offset those separately to leave approximately five degrees on each side.
+export const balanced={...flight,yaw:0,pitch:0,dx:0,dy:0,lean:10,pelvis:7,forward:14,nod:6,
+ open0:6,open1:6,flare0:5,flare1:3,swing0:1,swing1:7,bend0:4,bend1:6,turn1:4,wrist1:-5,
+ abduct0:-10,abduct1:3,thigh0:1,thigh1:5,knee0:1,knee1:21,ankle0:15,ankle1:6,toe0:4,toe1:4};
 export function restore(text){
  const data=JSON.parse(text);
  const schema=data?.version===1?legacy:fields;

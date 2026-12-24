@@ -57,3 +57,19 @@ test('버전 1을 읽으면 자세만 초기화하고 버전 2는 개별 관절�
  assert.deepEqual(restore(JSON.stringify({version:2,values:flight})),flight);
  assert.throws(()=>restore(JSON.stringify({version:2,values:old})));
 });
+
+test('균형 비행은 정면에서 무릎과 발끝을 골반 양쪽에 놓고 측면에서 앞뒤로 구분한다',async()=>{
+ const {balanced}=await import('../src/warden-fit-data.mjs');
+ const front=pose=>{
+  fitPose(rig,{...pose,yaw:0});
+  return measure(rig,0).points;
+ };
+ const before=front(flight),after=front(balanced);
+ for(const joint of ['shin','toe']){
+  const offset=p=>Math.abs((p[joint+0].x+p[joint+1].x)/2-p.hips.x);
+  assert.ok(after[joint+0].x<after.hips.x && after[joint+1].x>after.hips.x);
+  assert.ok(offset(after)<.08 && offset(after)<offset(before)*.2);
+ }
+ assert.ok(Math.abs(after.toe0.z-after.toe1.z)>.35);
+ assert.ok(Math.abs(after.shoulder0.y-after.shoulder1.y)<1e-6);
+});
