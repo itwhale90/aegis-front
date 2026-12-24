@@ -1,0 +1,4 @@
+interface:
+  display_name: "Aegis 이족보행 메카 3D 제작"
+  short_description: "원화 한 장에서 이족보행 메카 모델링과 포격 연출까지 제작"
+  default_prompt: "$aegis-mech-3d 로 원화를 기반으로 이족보행 포격기 제작 시안을 만들어줘."
