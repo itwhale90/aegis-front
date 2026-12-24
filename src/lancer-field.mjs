@@ -73,13 +73,12 @@ function drawUnit(sprite,unit,projection,clip,t){
  }
  canvas.dataset.pose=signature;
  animateLancer(model,clip,t);
- model.turret.rotation.y=aiming||detail?0:.32;
- model.gun.rotation.x=aiming?0:detail ? -.395 : -.19;
  model.root.position.z=0;
  model.chest.position.y=detail ? .40 : .2;
- model.hips.rotation.y=detail ? -.38 : -.16;
- model.turret.rotation.y-=model.hips.rotation.y;
- if(aiming)model.gun.rotation.x-=model.hips.rotation.x+model.chest.rotation.x;
+ // In the flight variant, aim the whole chassis and keep the barrel parallel to it.
+ model.hips.rotation.y=detail ? (aiming ? 0 : .46) : -.16;
+ model.turret.rotation.y=detail ? 0 : (aiming ? 0 : .32)-model.hips.rotation.y;
+ model.gun.rotation.x=detail ? 0 : aiming ? -model.hips.rotation.x-model.chest.rotation.x : -.19;
  if(detail){
   // Keep the recessed team lights readable after downsampling.
   model.glow.emissive.setHex(unit.team==='ally'?0x008aff:0xff230a);

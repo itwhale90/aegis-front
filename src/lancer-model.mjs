@@ -107,8 +107,8 @@ export function makeLancer({retro=false}={}){
   legs.push({hip,shin,foot,side});
  }
  const mountX=retro ? -1.12 : 0;
- plate(chest,dark,mountX,1.2,-.76,1.39,.5,1.22,.14);
- const turret=group(chest,'TurretYaw',mountX,1.81,-.79);
+ plate(chest,dark,mountX,retro ? 1.4 : 1.2,-.76,1.39,retro ? .9 : .5,1.22,.14);
+ const turret=group(chest,'TurretYaw',mountX,retro ? 2.21 : 1.81,-.79);
  turret.rotation.y=.52;
  const gun=group(turret,'GunPitch');
  gun.rotation.x=-.082;
@@ -121,6 +121,7 @@ export function makeLancer({retro=false}={}){
   plate(turret,steel,side*.71,-.25,0,.18,.66,.27,.055);
  }
  const slide=group(gun,'BarrelSlide',0,0,.36);
+ if(retro)slide.scale.z=1.29;
  plate(slide,dark,0,0,.46,.98,.85,1.14,.12);
  plate(slide,ivory,0,.31,.58,1.04,.31,.92,.07);
  plate(slide,joint,0,0,2.31,.68,.68,2.93,.08);
