@@ -5,7 +5,7 @@ import {GLTFLoader} from '../assets/three/GLTFLoader.js';
 import {frames,makeFrame,poseFrame} from '../src/humanoid-frame.mjs';
 import {attachBlender,sockets} from '../src/warden-sockets.mjs';
 
-for(const stem of ['warden','warden-v','warden-w'])test(stem+' Blender 워든의 부유 좌표와 장착점 23개가 프레임과 일치하고 조준 후 복귀한다',async()=>{
+for(const stem of ['warden','warden-v','warden-w','warden-x'])test(stem+' Blender 워든의 부유 좌표와 장착점 23개가 프레임과 일치하고 조준 후 복귀한다',async()=>{
  const binary=await readFile(new URL('../assets/warden/'+stem+'.glb',import.meta.url));
  const gltf=await new GLTFLoader().parseAsync(Uint8Array.from(binary).buffer,'');
  const model=makeFrame(frames.find(p=>p.id==='W'));
@@ -25,5 +25,28 @@ for(const stem of ['warden','warden-v','warden-w'])test(stem+' Blender 워든의
  poseFrame(model,1,0);
  for(const [p,initial] of rest){
   assert.ok(p.matrixWorld.elements.every((v,i)=>Math.abs(v-initial.elements[i])<.00001),p.name);
+ }
+});
+
+test('X의 양쪽 관자와 볼 장갑은 조준해도 머리 장착점에만 남는다',async()=>{
+ const binary=await readFile(new URL('../assets/warden/warden-x.glb',import.meta.url));
+ const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(binary).buffer,'');
+ const model=makeFrame(frames.find(p=>p.id==='W'));
+ attachBlender(model,scene);
+ const head=model.head.getObjectByName('Socket_Head');
+ for(const aim of [0,1]){
+  poseFrame(model,1,aim);
+  for(const name of ['Temple','Temple seal','Cheek guard']){
+   const parts=[];
+   model.root.traverse(n=>{if(n.userData.name?.split('.')[0]===name)parts.push(n)});
+   assert.equal(parts.length,2,name);
+   assert.ok(parts.every(n=>n.parent===head),name);
+   const centers=parts.map(n=>{
+    n.geometry.computeBoundingBox();
+    const {min,max}=n.geometry.boundingBox;
+    return (min.x+max.x)/2;
+   });
+   assert.ok(centers[0]*centers[1]<0 && Math.abs(centers[0]+centers[1])<.001,name);
+  }
  }
 });

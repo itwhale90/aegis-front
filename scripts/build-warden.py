@@ -174,14 +174,17 @@ for area in bpy.context.screen.areas if bpy.context.screen else []:
         area.spaces.active.overlay.show_extras=False
         area.spaces.active.region_3d.view_distance=10
 bpy.context.preferences.filepaths.save_version=0
-variant_w='--variant-w' in sys.argv
-variant=variant_w or '--variant-v' in sys.argv
-if variant:
-    script=root/'scripts/warden-v.py'
-    exec(compile(script.read_text(encoding='utf-8-sig'),str(script),'exec'))
-if variant_w:
-    script=root/'scripts/warden-w.py'
-    exec(compile(script.read_text(encoding='utf-8-sig'),str(script),'exec'))
-stem='warden-w' if variant_w else 'warden-v' if variant else 'warden'
+variants=['v','w','x']
+selected=[v for v in variants if '--variant-'+v in sys.argv]
+if len(selected)>1:
+    raise ValueError('Choose one Warden variant')
+stem='warden'
+if selected:
+    for v in variants:
+        stem='warden-'+v
+        script=root/'scripts'/(stem+'.py')
+        exec(compile(script.read_text(encoding='utf-8-sig'),str(script),'exec'))
+        if v==selected[0]:
+            break
 bpy.ops.wm.save_as_mainfile(filepath=str(root/'art/warden/source'/(stem+'.blend')),compress=True)
 bpy.ops.export_scene.gltf(filepath=str(root/'assets/warden'/(stem+'.glb')),export_format='GLB',export_apply=True,export_yup=True)
