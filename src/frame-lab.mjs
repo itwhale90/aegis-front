@@ -1,7 +1,8 @@
 import * as T from '../assets/three/three.module.min.js';
-import {frames,makeFrame,poseFrame} from './humanoid-frame.mjs';
+import {fields,preset,dimensions,parseProfiles,storageKey} from './frame-profiles.mjs';
+import {frames,makeFrame,poseFrame,resizeFrame} from './humanoid-frame.mjs';
 
-const $=s=>document.querySelector(s),stage=$('section'),slider=$('input');
+const $=s=>document.querySelector(s),stage=$('section'),slider=$('#turn input');
 const models=frames.map(makeFrame),angles=[0,36,90,180];
 function skeleton(m){
  const light=color=>new T.MeshBasicMaterial({color});
@@ -50,6 +51,7 @@ const scene=new T.Scene(),camera=new T.OrthographicCamera(-4,4,4,-4,.1,60);
 const sun=new T.DirectionalLight(0xfff2eb,2.45),rim=new T.DirectionalLight(0xb3dfff,1.7);
 sun.position.set(-4,8,5);rim.position.set(4,3,-6);
 scene.add(new T.HemisphereLight(0xfffaff,0xb3a6bf,1.7),sun,rim);
+let editSheet=false,editIndex=0;
 let orbit=36,layout=0,angle=36,spin=false,aim=0,hover=0,pose=0,last=0,frame;
 const pressed=(el,v)=>el.setAttribute('aria-pressed',v);
 function active(id,i){
@@ -62,7 +64,7 @@ function rotate(v){
  orbit=(v%360+360)%360;
  angle=Math.floor(orbit);
  slider.value=angle;
- $('output').value=angle+'°';
+ $('#turn output').value=angle+'°';
  active('#angles',angles.indexOf(angle));
  refresh();
 }
@@ -73,14 +75,21 @@ function auto(value){
 }
 function display(index){
  layout=index;
- active('#layout',index);
- stage.classList.toggle('sheet',!!index);
- $('#turn').hidden=!!index;
+ const editing=index===-1,sheet=editing?editSheet:index>0;
+ active('#layout',index+1);
+ $('#work').classList.toggle('edit',editing);
+ stage.classList.toggle('sheet',sheet);
+ $('#turn').hidden=sheet;
+ for(let i=0;i<frames.length;i++){
+  const dims=editing&&i===editIndex?dimensions(data.draft):dimensions(preset(frames[i]));
+  resizeFrame(models[i],dims);
+  resizeFrame(diagrams[i].m,dims);
+ }
  auto(false);
  stage.replaceChildren();
- for(let i=0;i<(index?4:3);i++){
-  const p=frames[index?index-1:i],card=document.createElement('article');
-  const label=index?$('#angles').children[i].textContent:p.name;
+ for(let i=0;i<(editing&&!sheet?1:frames.length);i++){
+  const p=frames[editing?editIndex:index?index-1:i],card=document.createElement('article');
+  const label=sheet?$('#angles').children[i].textContent:p.name;
   const stats=[['어깨',p.span/frames[0].span],['팔',p.arm],['다리',p.leg]];
   card.innerHTML=`<div class="head"><span><b>${p.id}</b>${label}</span></div>
    <canvas aria-label="${p.id} ${label}"></canvas>
@@ -106,12 +115,12 @@ function draw(now){
  camera.top=half;camera.bottom=-half;camera.right=half*w/h;camera.left=-camera.right;
  camera.updateProjectionMatrix();
  canvases.forEach((canvas,i)=>{
-  const idx=layout?layout-1:i;
+  const idx=layout===-1?editIndex:layout?layout-1:i;
   const model=bones?diagrams[idx].m:models[idx];
   poseFrame(model,hover,aim);
   if(bones)diagrams[idx].sync();
   scene.add(model.root);
-  const a=layout?angles[i]:angle;
+  const a=stage.classList.contains('sheet')?angles[i]:angle;
   model.root.rotation.y=T.MathUtils.degToRad(a);
   model.root.position.x=-.43*aim*Math.sin(model.root.rotation.y);
   camera.position.set(0,-.48,14);
@@ -124,7 +133,7 @@ function draw(now){
   ctx.drawImage(renderer.domElement,0,0);
  });
 }
-for(const [id,select] of [['#layout',display],['#angles',i=>{auto(false);rotate(angles[i])}],['#pose',i=>{
+for(const [id,select] of [['#layout',i=>display(i-1)],['#views',i=>{editSheet=!!i;active('#views',i);display(-1)}],['#angles',i=>{auto(false);rotate(angles[i])}],['#pose',i=>{
  pose=i;active('#pose',i);refresh();
 }]]){
  [...$(id).children].forEach((el,i)=>el.onclick=()=>select(i));
@@ -133,10 +142,103 @@ slider.oninput=()=>{auto(false);rotate(+slider.value)};
 $('#spin').onclick=()=>auto(!spin);
 let drag;
 stage.onpointerdown=e=>{
- if(layout||e.target.tagName!=='CANVAS')return;
+ if(stage.classList.contains('sheet')||e.target.tagName!=='CANVAS')return;
  auto(false);stage.setPointerCapture(e.pointerId);drag={x:e.clientX,angle};
 };
 stage.onpointermove=e=>{if(drag)rotate(drag.angle+(e.clientX-drag.x)*.8)};
 stage.onlostpointercapture=()=>drag=null;
 new ResizeObserver(refresh).observe(stage);
-display(0);rotate(angle);active('#pose',0);
+const base=$('#base'),saved=$('#saved'),nameInput=$('#name'),status=$('#status');
+let data,previous,blocked=false;
+try{
+ previous=localStorage.getItem(storageKey);
+ data=parseProfiles(previous);
+}
+catch{
+ data=parseProfiles(null);blocked=true;
+ status.textContent='저장소를 읽을 수 없어 이번에는 편집만 가능합니다.';
+}
+function persist(next){
+ if(blocked)return false;
+ try{
+  if(localStorage.getItem(storageKey)!==previous){
+   status.textContent='다른 탭에서 저장값이 변경됐어요. 새로고침 후 다시 시도하세요.';
+   return false;
+  }
+  const encoded=JSON.stringify(next);
+  localStorage.setItem(storageKey,encoded);
+  previous=encoded;
+  data=next;
+  return true;
+ }catch{
+  status.textContent='저장 실패 · 브라우저 저장 공간과 권한을 확인하세요.';
+  return false;
+ }
+}
+for(const p of frames)base.add(new Option(p.id+' · '+p.name,p.id));
+for(const [key,title,min,max] of fields){
+ const label=document.createElement('label');
+ label.innerHTML=`<span>${title}</span><input type="range" id="${key}" min="${min}" max="${max}" aria-label="${title}"><output></output>`;
+ const input=label.querySelector('input');
+ input.oninput=()=>{
+  data.draft[key]=+input.value;
+  input.nextElementSibling.value=input.value+'%';
+  const dims=dimensions(data.draft);
+  resizeFrame(models[editIndex],dims);
+  resizeFrame(diagrams[editIndex].m,dims);
+  if(!blocked)status.textContent='';
+  refresh();
+ };
+ input.onchange=()=>persist(data);
+ $('#dims').append(label);
+}
+function apply(draft){
+ const {name,...shape}=draft;
+ data.draft={...shape};
+ base.value=shape.base;editIndex=base.selectedIndex;
+ for(const [key] of fields){
+  const input=$('#'+key);
+  input.value=shape[key];input.nextElementSibling.value=input.value+'%';
+ }
+ display(-1);
+}
+function reset(){
+ apply(preset(frames[base.selectedIndex]));
+ nameInput.value='';
+ if(persist(data))status.textContent='기본 비율로 복원했습니다.';
+}
+base.onchange=reset;
+$('#reset').onclick=reset;
+function list(selection){
+ saved.replaceChildren();
+ for(const item of data.saved)saved.add(new Option(item.name,item.name));
+ if(!data.saved.length)saved.add(new Option('저장한 체형 없음',''));
+ else if(selection)saved.value=selection;
+ saved.disabled=$('#load').disabled=$('#remove').disabled=!data.saved.length;
+ $('#save').disabled=blocked;
+}
+$('#store').onsubmit=e=>{
+ e.preventDefault();
+ const name=nameInput.value.trim();
+ if(!name){status.textContent='체형 이름을 입력하세요.';return}
+ const items=data.saved.slice(),idx=items.findIndex(s=>s.name===name);
+ if(idx>=0&&!confirm(name+' 체형을 덮어쓸까요?'))return;
+ items[idx<0?items.length:idx]={...data.draft,name};
+ if(persist({...data,saved:items})){
+  list(name);status.textContent=name+' · 이 브라우저에 저장했습니다.';
+ }
+};
+$('#load').onclick=()=>{
+ const item=data.saved.find(s=>s.name===saved.value);
+ apply(item);nameInput.value=item.name;
+ if(persist(data))status.textContent=item.name+' · 불러왔습니다.';
+};
+$('#remove').onclick=()=>{
+ const name=saved.value;
+ if(!confirm(name+' 체형을 삭제할까요?'))return;
+ if(persist({...data,saved:data.saved.filter(s=>s.name!==name)})){
+  if(nameInput.value.trim()===name)nameInput.value='';
+  list();status.textContent=name+' · 삭제했습니다.';
+ }
+};
+list();apply(data.draft);rotate(angle);active('#pose',0);

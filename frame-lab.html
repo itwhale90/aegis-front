@@ -19,12 +19,84 @@ footer{padding:12px 0;color:#9eb3c6}section.sheet canvas{cursor:default}input{ac
 [hidden]{display:none}
 @media(max-width:800px){.sheet{grid-template-columns:repeat(2,1fr)}.sheet canvas{height:52vw}button{font-size:12px;padding:10px}.stats{font-size:11px;flex-wrap:wrap;gap:4px}.head{font-size:14px;padding:9px}.head b{margin-right:6px}section{gap:5px}.stats span{white-space:nowrap}main{padding:14px 0}h1{font-size:21px}nav{gap:4px}header{margin-bottom:12px}}
 @media(max-width:550px){section:not(.sheet) canvas{height:45vw}.head{font-size:12px;padding:7px 4px}.head b{padding:3px}.stats{display:grid;justify-content:center;padding:7px 0}.stats span{display:flex;justify-content:space-between}header a{font-size:12px}footer{font-size:11px}strong{font-size:12px}}
+
+#work.edit{display:grid;grid-template-columns:minmax(0,1fr) minmax(305px,31%);gap:14px}
+#work:not(.edit) #editor,.edit footer,.edit .stats,.sheet~footer{display:none}
+#work:not(.edit) section{grid-template-columns:repeat(4,minmax(0,1fr))}
+#work:not(.edit) canvas{height:min(50vh,34vw)}
+.edit section:not(.sheet){grid-template-columns:1fr}
+.edit section:not(.sheet) canvas{height:clamp(365px,54vh,600px)}
+.edit .sheet{grid-template-columns:repeat(2,minmax(0,1fr))}
+.edit .sheet canvas{height:clamp(190px,25vh,310px)}
+#editor{margin:16px 0 0;padding:16px;background:#101b29;border:1px solid #324357;border-radius:12px}
+#editor label{display:flex;align-items:center;gap:9px;margin:14px 0;font-size:13px}
+#editor label span{width:65px}
+#editor output{width:44px;text-align:right}
+#editor input,#editor select{min-width:0;width:100%}
+#editor select,#editor input[type=text]{border:1px solid #40556b;background:#0b1421;color:#edf1f6;padding:10px;border-radius:6px;font:inherit}
+#editor .bar{flex-wrap:nowrap;margin-top:10px}
+#editor button{white-space:nowrap;padding:10px}
+#editor hr{border:0;border-top:1px solid #33455b;margin:16px 0}
+#editor h2{font-size:15px;margin:0 0 10px}
+#save{background:#82e6db;color:#09252c;font-weight:bold}
+#status{font-size:12px;color:#9adbd5;min-height:16px;margin:9px 0 0}
+button:disabled{opacity:.45;cursor:default}
+#layout button:first-child{border-color:var(--ice)}
+@media(max-width:900px){
+ #work:not(.edit) section{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #work:not(.edit) canvas{height:45vw}
+}
+@media(max-width:720px){
+ #work.edit{display:block}
+ .edit section:not(.sheet) canvas{height:clamp(185px,29dvh,310px)}
+ .edit .sheet canvas{height:clamp(124px,18dvh,180px)}
+ #editor{margin-top:9px;padding:10px}
+ #editor label{margin:6px 0;min-height:27px}
+ #editor hr{margin:9px 0}
+ #editor .bar{margin-top:5px}
+ #turn{gap:4px}
+ #turn input{min-width:48px}
+ #turn button{padding:9px 7px}
+ section{margin:9px 0}
+ #editor select,#editor input[type=text]{font-size:16px;padding:7px}
+}
+@media(max-width:550px){
+ main:has(.edit){padding:6px 0}
+ main:has(.edit) header small,.edit #editor h2{display:none}
+ main:has(.edit) header{margin-bottom:4px}
+ main:has(.edit) h1{font-size:18px}
+ main:has(.edit) button{padding:8px}
+ .edit .head{position:absolute;top:0;left:0}
+ .edit section:not(.sheet) canvas{height:clamp(170px,27dvh,280px)}
+ .edit section{margin:6px 0}
+ #editor{padding:8px}
+ #editor #views{float:left;margin-right:6px}
+ #editor #views button{padding:9px 6px}
+ #editor #views+.bar{margin-top:0}
+ #editor select{font-size:13px;padding:8px 3px}
+ #editor button{padding:8px 6px}
+ #dims{clear:both}
+ #editor label{margin:4px 0;min-height:26px}
+ #status:empty{display:none}
+}
+@media(max-width:365px){#editor #views{float:none;margin-bottom:5px}}
 </style></head>
 <body><main>
 <header><div><small>AEGIS FRONT　 /　 FRAME 01</small><h1>인간형 프레임 제작실</h1></div><nav><a href="warden-study.html">워든 비교 ↗</a>　<a href="./">전장으로</a></nav></header>
-<div class="bar"><nav id="layout" aria-label="비교 방식"><button>체형 비교</button><button>A 4면</button><button>B 4면</button><button>C 4면</button></nav>
+<div class="bar"><nav id="layout" aria-label="비교 방식"><button>체형 편집</button><button>체형 비교</button><button>A 4면</button><button>B 4면</button><button>C 4면</button><button>W 4면</button></nav>
 <button id="bones" aria-pressed="false">뼈대만 보기</button><nav id="pose" aria-label="자세"><button>기본</button><button>부유</button><button>조준</button></nav></div>
-<section aria-label="프레임 비교"></section>
+<div id="work"><div><section aria-label="프레임 비교"></section>
 <div class="bar" id="turn"><nav id="angles" aria-label="시점"><button>정면</button><button>사선</button><button>측면</button><button>후면</button></nav><input type="range" min="0" max="359" value="36" aria-label="회전 각도"><output>36°</output><button id="spin">자동 회전</button></div>
-<footer><span>어깨는 좌우 관절 간격 · 팔다리는 관절 사이 길이 합계</span><span>A 기준 상대값 (%)</span></footer>
+<footer><span>어깨는 좌우 관절 간격 · 팔다리는 관절 사이 길이 합계</span><span>A 기준 상대값 (%)</span></footer></div>
+<aside id="editor">
+<nav id="views"><button aria-pressed="true">회전 보기</button><button aria-pressed="false">4면 보기</button></nav>
+<div class="bar"><select id="base" aria-label="기본 체형"></select><button id="reset">기본값</button></div>
+<div id="dims"></div>
+<small>A 기준 · 몸통 두께는 앞뒤 깊이</small>
+<hr>
+<h2>내 체형</h2>
+<form id="store" class="bar"><input type="text" id="name" maxlength="32" required placeholder="체형 이름" aria-label="체형 이름"><button id="save">저장</button></form>
+<div class="bar"><select id="saved" aria-label="저장한 체형"></select><button id="load">불러오기</button><button id="remove">삭제</button></div>
+<p role="status" id="status"></p>
+</aside></div>
 </main><script type="module" src="src/frame-lab.mjs"></script></body></html>
