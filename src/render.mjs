@@ -173,7 +173,6 @@ export function render(s,ui){
   const {scale,outline}=depthDisplay.get(unit.id),color=teamStroke(unit.team);
   return `<g data-rear-marker="${unit.id}" transform="translate(${point(unit)})">
    <path class="rear-hull-outline" d="${outline}" transform="scale(${scale})" fill="none" stroke="${color}" stroke-width="1.5" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>
-   <ellipse class="rear-footprint" rx="24" ry="9" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/>
   </g>`;
  }).join('');
  const scenery=s.mapId==='elevation'&&projection.iso?relayScenery(projection,physical,terrainFaces):null;
