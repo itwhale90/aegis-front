@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>레귤루스 R15 · 산업단지 전장 시안</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="game-shell.css">
+<link rel="stylesheet" href="src/regulus-field.css">
+<body class="field-3d field-pixel" data-map="factory">
+<div id="field">
+ <div id="world"><svg id="board" data-view="angled" aria-label="군수 산업단지 · 레귤루스와 5기 편대"></svg></div>
+ <div class="heading glass"><a href="regulus-action.html">‹ 모션 비교</a><b>레귤루스 <em>R15</em></b><span>군수 산업단지 · 훈련</span></div>
+ <div class="camera glass">
+  <button id="left" aria-label="왼쪽 회전">↶</button><button id="right" aria-label="오른쪽 회전">↷</button>
+  <button id="closeup" aria-pressed="false">근접</button><button id="minus" aria-label="축소">−</button><button id="plus" aria-label="확대">＋</button>
+  <button id="reset">기본 시점</button>
+ </div>
+ <output id="loading">편대 준비 중…</output>
+ <section class="glass controls" aria-label="전장 재생">
+  <div class="row">
+   <button data-mode="full" aria-pressed="true">연속</button><button data-mode="move">이동</button><button data-mode="rush">돌진 공격</button>
+   <span id="label"></span>
+   <button id="sparks" aria-pressed="true">효과</button><button id="loop" aria-pressed="true">반복</button>
+   <select id="rate" aria-label="재생 속도"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+  </div>
+  <div class="row"><button id="play" class="primary">재생</button><input id="seek" type="range" min="0" max="1000" aria-label="재생 위치" value="0"><output id="clock"></output><button id="contact">명중 순간</button></div>
+ </section>
+</div>
+<script type="module" src="src/regulus-field.mjs"></script>
+</body></html>

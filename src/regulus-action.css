@@ -43,7 +43,7 @@ footer{margin-top:12px;color:var(--muted);font-size:12px}
  #angles button{padding:6px 8px}
 }
 @media(max-width:680px){
- body{font-size:12px}main{padding:10px}header{padding-bottom:9px}h1{font-size:17px}small{font-size:10px}nav{gap:10px}
+ body{font-size:12px}main{padding:10px}header{padding-bottom:9px}h1{font-size:17px}small{font-size:10px}nav{gap:8px}nav a:nth-child(2){display:none}
  .pair{grid-template-columns:1fr;gap:7px}
  section .row{padding:3px 9px}section select{padding:3px 6px}
  canvas{max-height:26svh;object-fit:contain}
