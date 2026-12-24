@@ -34,7 +34,7 @@ async function panel(label,i){
  const title=document.createElement('b');
  title.textContent=label;
  const ready=new Promise(resolve=>frame.onload=resolve);
- const mode=['','bars','paint','bars paint combo'][i];
+ const mode=['','bars','paint','bars combo'][i];
  frame.srcdoc=`<!doctype html><link rel="stylesheet" href="style.css"><style>${styles}</style><body class="${mode}" data-map="elevation"><svg id="board"></svg>`;
  host.append(frame,title);
  main.append(host);
@@ -43,12 +43,13 @@ async function panel(label,i){
 }
 const boards=await Promise.all(variants.map(panel));
 function decorate(board,index){
- if(index<2)return;
- for(const sprite of board.querySelectorAll('.mech-sprite')){
-  const css=sprite.style;
-  css.setProperty('--atlas',css.backgroundImage);
-  css.setProperty('--size',css.backgroundSize);
-  css.setProperty('--pos',css.backgroundPosition);
+ if(index===2){
+  for(const sprite of board.querySelectorAll('.mech-sprite')){
+   const css=sprite.style;
+   css.setProperty('--atlas',css.backgroundImage);
+   css.setProperty('--size',css.backgroundSize);
+   css.setProperty('--pos',css.backgroundPosition);
+  }
  }
  if(index===3){
   for(const ring of board.querySelectorAll('.team-ring[data-team=enemy]')){
