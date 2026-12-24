@@ -131,7 +131,6 @@ main{max-width:1800px;padding:12px 18px}.battle-shell{min-width:0}header{padding
 .map-tools [data-board-view][aria-pressed=true]{border-color:var(--mint);color:var(--mint)}
 body[data-map="elevation"] #map-viewport{height:clamp(420px,calc(100dvh - 228px),1050px);background:#273338}
 body:is([data-map="elevation"],[data-map="depth"]) .unit-enemy .mech-sprite{filter:none}
-.move-simulator .simulator-hull{opacity:.94}
 @media(max-width:480px){.map-tools{flex-wrap:wrap;justify-content:flex-end;max-width:100%}.map-header #status{min-width:0;overflow:hidden;text-overflow:ellipsis}.map-tools #reset-board-angle{white-space:nowrap}}
 #enemy-ranges{padding:2px 7px;font-size:11px}#enemy-ranges[aria-pressed=true]{border-color:#ffce85;color:#ffce85}.enemy-move-key{color:#ffdc89}.enemy-attack-key{color:#ff9e95}
 #board [data-rear-obscured=true] .unit-readout,#board [data-rear-obscured=true] .team-ring{visibility:hidden}

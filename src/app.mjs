@@ -1,7 +1,7 @@
 import {DIRS} from './data.mjs';
 import {wideInitial,flankDrill,elevationInitial,depthInitial,mapOf} from './stages.mjs';
 import {boardProjection,normalizeRotation,clampTilt,DEFAULT_TILT} from './board-projection.mjs';
-import {at,alive,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTrial,trialOptions,replayTrial} from './rules.mjs';
+import {at,alive,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTrial,trialOptions} from './rules.mjs';
 import {approachPlan,aimDirection,cancelLevel,beamDirectionTo} from './planning.mjs';
 import {readyUnits,nextReady,automaticSelection,focusIfOutside,focusNodeIfOutside} from './selection.mjs';
 import {enemyTurn} from './ai.mjs';
@@ -84,18 +84,18 @@ function dismissMenu(){
 }
 function discardTrial(){
  if(!s.pendingMove)return;
- const log=s.log;s=undoMove(s,s.pendingMove.id).state;s.log=log;ui.simulatorMotion=null;
+ const log=s.log;s=undoMove(s,s.pendingMove.id).state;s.log=log;ui.draftMotion=null;
 }
 function select(id){
  const u=s.units[id];if(!u||u.hp<=0)return;
  // Selection and inspection remain available during effects, but never submit an action.
  if(u.team==='enemy'&&canControl(s,s.units[s.selected])){ui.inspect=id;draw();return;}
  if(s.pendingMove&&s.pendingMove.id!==id)discardTrial();
- ui.selectionEpoch++;s.selected=id;s.mode='move';clearTarget();ui.dir=u.facing||(u.team==='enemy'?'W':'E');ui.focus={x:u.x,y:u.y};persist();draw();focusIfOutside(id);
+ ui.dockWeapon=null;ui.selectionEpoch++;s.selected=id;s.mode='move';clearTarget();ui.dir=u.facing||(u.team==='enemy'?'W':'E');ui.focus={x:u.x,y:u.y};persist();draw();focusIfOutside(id);
 }
 async function present(result,before){
  if(result.state===s)return false;
- ui.simulatorMotion=null;
+ ui.draftMotion=null;ui.dockWeapon=null;
  const replaySelection=s.selected,epoch=ui.selectionEpoch,cameraEpoch=ui.cameraEpoch,automatic=automaticSelection(before,result.state);
  s=result.state;
  if(automatic){s.selected=automatic;s.mode='move';}
@@ -121,11 +121,11 @@ async function present(result,before){
 }
 function showTrial(result){
  const id=s.selected,projection=boardProjection(s,ui.view,ui.rotation,ui.tilt);
- const ghost=$('board').querySelector('.simulator-motion');
- const from=ghost?new DOMPoint().matrixTransform(ghost.getScreenCTM()).matrixTransform($('board').getScreenCTM().inverse()):projection.point(s.units[id]);
+ const hull=$('board').querySelector('[data-unit="'+id+'"]');
+ const from=hull?new DOMPoint().matrixTransform(hull.getScreenCTM()).matrixTransform($('board').getScreenCTM().inverse()):projection.point(s.units[id]);
  const to=projection.point(result.state.units[id]);
  const log=s.log;s=result.state;s.log=log;
- ui.simulatorMotion=s.pendingMove?.id===id?{id,dx:from.x-to.x,dy:from.y-to.y,started:performance.now(),duration:Math.min(250,Math.max(105,Math.hypot(from.x-to.x,from.y-to.y)*1.05))}:null;
+ ui.draftMotion=from.x!==to.x||from.y!==to.y?{id,dx:from.x-to.x,dy:from.y-to.y,jump:!!s.pendingMove?.jump,started:performance.now(),duration:Math.min(250,Math.max(105,Math.hypot(from.x-to.x,from.y-to.y)*1.05))}:null;
  persist();draw();
 }
 function moveTo(plan){
@@ -135,7 +135,7 @@ function moveTo(plan){
 }
 async function targetEnemy(t,pointer=null){
  const u=s.units[s.selected];if(!canControl(s,u)||u.acted){ui.inspect=t.id;draw();return;}
- const fromArrival=s.pendingMove?.id===u.id&&ui.menu?.stage==='arrival';
+ const fromArrival=s.pendingMove?.id===u.id;
  const mode='attack';s.mode=mode;ui.inspect=null;ui.hover=null;ui.weaponHover=null;
  let result=null;
  const alreadyAimed=s.pendingMove?.id===u.id&&(shot(s,u.id,t.id)||beamDirectionTo(s,u.id,t.id));
@@ -194,7 +194,11 @@ function setMode(mode,context=true){
 async function cancel(){
  if(ui.busy)return;
  ui.weaponHover=null;
- if(s.pendingMove?.id===s.selected){discardTrial();s.mode='move';clearTarget();persist();draw();return;}
+ if(s.pendingMove?.id===s.selected){
+  if(ui.menu||s.mode!=='move'||ui.dockWeapon){ui.dockWeapon=null;s.mode='move';clearTarget();persist();draw();return;}
+  discardTrial();clearTarget();persist();draw();return;
+ }
+ if(ui.dockWeapon&&!ui.menu&&s.mode==='move'){ui.dockWeapon=null;draw();return;}
  if(ui.inspect){ui.inspect=null;persist();draw();return;}
  if(ui.menu){
   if(ui.menu.kind==='enemy'&&ui.menu.stage==='confirm')ui.menu.stage='choices';
@@ -246,8 +250,6 @@ async function commit({confirmedFriendly=false}={}){
   if(traceBeam(s,u.id,ui.dir).hits.some(h=>h.damage&&s.units[h.id].team==='ally')){ui.weaponHover=null;ui.menu={kind:'action',cell:ui.menu?.cell||{x:u.x,y:u.y},stage:'warning',pointer:ui.menu?.pointer,cursorMenu:ui.menu?.kind==='enemy'||ui.menu?.cursorMenu};persist();draw();return;}
  }
  const before=s,result=apply(s,cmd);if(result.state===s){notice('지금은 실행할 수 없는 행동입니다.');return;}
- const frames=replayTrial(before,u.id);
- if(frames.length)result.frames=[...frames,{before,state:result.state,events:result.events}];
  ui.lastActionAt=performance.now();clearTarget();result.state.mode='move';await present(result,before);
 }
 async function endTurn(){
@@ -268,7 +270,7 @@ function centerRelay(){
 }
 function reset(factory=elevationInitial){
  if(ui.busy||!confirm('현재 전투를 끝내고 새 전투를 시작할까요?'))return;
- s=factory();ui.rotation=0;ui.tilt=DEFAULT_TILT;$('game-menu').close();
+ ui.dockWeapon=null;s=factory();ui.rotation=0;ui.tilt=DEFAULT_TILT;$('game-menu').close();
  if(canOrbitMap()){ui.view='angled';ui.cellSize=relayCellSize();}
  protectedSave=false;clearTimeout(noticeTimer);$('notice').style.display='none';clearTarget();
  const u=s.units[s.selected];ui.dir=u.facing;ui.focus={x:u.x,y:u.y};draw();
@@ -367,6 +369,12 @@ document.addEventListener('click',async e=>{
  if(b.hasAttribute('data-context-move')){clearTarget();s.mode='move';persist();draw();return;}
  if(b.hasAttribute('data-context-undo')){discardTrial();clearTarget();s.mode='move';persist();draw();return;}
  if(b.hasAttribute('data-context-wait')){setMode('wait',true);await commit();return;}
+ if(b.dataset.dockWeapon){
+  ui.dockWeapon=ui.dockWeapon===b.dataset.dockWeapon?null:b.dataset.dockWeapon;
+  if(s.mode==='beam'){s.mode='move';clearTarget();}else if(ui.menu)dismissMenu();
+  draw();return;
+ }
+ if(b.id==='dock-aim-beam'){await fireWeapon('beam');return;}
  if(b.id==='finish-move'){chooseArrivalAction();return;}
  if(b.dataset.contextMode){await fireWeapon(b.dataset.contextMode);return;}
  if(b.dataset.contextDir){ui.dir=b.dataset.contextDir;ui.aimLocked=true;ui.hover=null;persist();draw();return;}
@@ -374,7 +382,7 @@ document.addEventListener('click',async e=>{
  if(b.dataset.mode){setMode(b.dataset.mode);return;}
  if(b.id==='auto-approach'){s.autoApproach=s.autoApproach===false;persist();draw();return;}
  if(b.id==='cancel'){await cancel();return;}
- if(b.id==='undo-move'){discardTrial();clearTarget();s.mode='move';persist();draw();return;}
+ if(b.id==='undo-move'){ui.dockWeapon=null;discardTrial();clearTarget();s.mode='move';persist();draw();return;}
  if(b.id==='execute'){await commit();return;}
  if(b.id==='end-turn')askEndTurn();
 });

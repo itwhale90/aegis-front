@@ -70,3 +70,5 @@
 .depth-scale-controls button{padding:4px 7px;font-size:11px;white-space:nowrap}
 .codex-menu-link[hidden],.operation-list[hidden]{display:none}
 .codex-menu-link{display:block;padding:10px 12px;margin:10px 0;border:1px solid #395662;border-radius:6px;color:#aff3e8;text-decoration:none}.codex-menu-link:hover,.codex-menu-link:focus-visible{border-color:#75d9c7}
+
+.game-shell [data-dock-weapon][aria-pressed=true]{border-color:#f59b98;background:#543435;color:#ffe5e3}

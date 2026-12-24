@@ -1,8 +1,8 @@
 import {CLASSES,DIRS,MAX_TURN} from './data.mjs';
-import {terrain,mapOf,elevationAt} from './stages.mjs';
-import {alive,trialOptions,shot,canControl,beamDamage,pathSpriteSides,healthAfterDamage,healthLabel,totalHealth} from './rules.mjs';
+import {terrain,mapOf,elevationAt,key} from './stages.mjs';
+import {alive,trialOptions,shot,canControl,beamDamage,healthAfterDamage,healthLabel,totalHealth} from './rules.mjs';
 import {preview,rangePreview,weaponRange,shieldForecast,enemyRanges} from './planning.mjs';
-import {icon,shieldArc,spriteGroundOffset,spriteOrientation} from './sprites.mjs';
+import {shieldArc,spriteGroundOffset,spriteOrientation} from './sprites.mjs';
 import {hoverSprite} from './boost.mjs';
 import {renderContext} from './context-menu.mjs';
 import {threatPreview,announcedBeams} from './threats.mjs';
@@ -83,13 +83,17 @@ export function render(s,ui){
  $('enemy-ranges').setAttribute('aria-pressed',String(ui.allEnemyRanges));
  $('enemy-range-key').hidden=!showEnemyRanges;
  const risk=hoveredEnemy?null:threatPreview(s,ui);
- const draftWeapon=u?.type==='cannon'?'beam':'attack';
- const range=pending&&!ui.weaponHover&&['move','attack'].includes(s.mode)
+ const draftWeapon=ui.dockWeapon??'attack';
+ const range=(pending||ui.dockWeapon)&&control&&!u.acted&&!ui.busy&&!ui.weaponHover&&['move','attack'].includes(s.mode)
   ?{owner:u.id,mode:draftWeapon,cells:weaponRange(s,u.id,draftWeapon)}
   :rangePreview(s,risk?.approach||hoveredEnemy&&!enemyInspection?{...ui,hover:null}:ui,risk?.approach||hoveredMove);
- const choosingAttack=pending||!marks||ui.weaponHover||s.mode==='beam'||s.mode==='attack';
+ const choosingAttack=pending||ui.dockWeapon||!marks||ui.weaponHover||s.mode==='beam'||s.mode==='attack';
  const rangeCells=new Set(choosingAttack&&(pending||!enemyInspection)?range.cells.map(v=>`${v.x},${v.y}`):[]);
- const choosingMove=pending||!marks||s.mode==='jump'||hoveredMove||ui.menu?.kind==='self';
+ const choosingMove=moves.length>0;
+ const moveCells=new Set(moves.map(v=>key(v.x,v.y)));
+ const originCell=s.pendingMove?.origin??u;
+ if(choosingMove&&originCell)moveCells.add(key(originCell.x,originCell.y));
+ const boundary=(set,x,y)=>[[0,-1,'M0,0H80'],[1,0,'M80,0V80'],[0,1,'M0,80H80'],[-1,0,'M0,0V80']].filter(([dx,dy])=>!set.has(key(x+dx,y+dy))).map(([, ,edge])=>edge).join(' ');
  const beam=p.beam,board=$('board'),short=board.getBoundingClientRect().width<650;
  const cells=[],terrainFaces=[];
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
@@ -120,8 +124,9 @@ export function render(s,ui){
   const tile=`<g class="cell" role="button" tabindex="${same(ui.focus,{x,y})?0:-1}" aria-label="${x+1}열 ${y+1}행 ${t==='wreck'?'잔해':t==='cover'?'엄폐':''}${level?` 높이 ${level/2}칸`:''}" data-x="${x}" data-y="${y}">${rims}<g transform="${projection.tile(x,y)}">
    <rect class="${emphasized?'enemy-hover-tile':'tile-surface'}" data-surface="${surface?.kind??'grid'}" x="${marks?0:1}" y="${marks?0:1}" width="${marks?80.1:78}" height="${marks?80.1:78}" rx="${marks?0:3}" fill="${emphasized?'#ad5044':surface?.fill??(t==='wreck'?'#24303b':(x+y)%2?'#17232c':'#1a2831')}" stroke="${emphasized?'#ffd1af':marks?'none':'#2c3b45'}"/>
    ${surface?.detail??''}
-   ${m?`<rect class="move-range" data-travel="${jumpTile?'jump':'move'}" x="4" y="4" width="72" height="72" rx="3" fill="${moveColor}" ${marks?`fill-opacity=".24" stroke="${jumpTile?'#ffd27a':'#aceedd'}" stroke-opacity=".8" stroke-width="2"`:'opacity=".17"'}/><${jumpTile?'path d="M40,32 L48,40 L40,48 L32,40 Z"':'circle cx="40" cy="40" r="3"'} fill="${jumpTile?'#ffd27a':'#83e9d0'}"/>`:''}
-   ${rangeCells.has(`${x},${y}`)?`<rect class="attack-range" data-weapon="${range.mode}" data-owner="${range.owner}" x="3" y="3" width="74" height="74" rx="3" fill="#e67c83" fill-opacity="${m&&!ui.weaponHover?'.09':'.24'}" stroke="#f19a9e" stroke-opacity=".65" stroke-dasharray="4 3"/>`:''}
+   ${m?`<rect class="move-range" data-travel="${jumpTile?'jump':'move'}" x="4" y="4" width="72" height="72" rx="3" fill="${moveColor}" fill-opacity="${jumpTile ? .22 : .08}"/><${jumpTile?'path d="M40,32 L48,40 L40,48 L32,40 Z"':'circle cx="40" cy="40" r="3"'} fill="${jumpTile?'#ffd27a':'#83e9d0'}"/>`:''}
+   ${moveCells.has(cellKey)?`<path class="move-boundary" d="${boundary(moveCells,x,y)}" fill="none" stroke="#61baff" stroke-width="2.5" vector-effect="non-scaling-stroke" pointer-events="none"/>`:''}
+   ${rangeCells.has(`${x},${y}`)?`<rect class="attack-range" data-weapon="${range.mode}" data-owner="${range.owner}" x="3" y="3" width="74" height="74" rx="3" fill="#e67c83" fill-opacity="${m&&!ui.weaponHover?'.09':'.24'}" stroke="#f19a9e" stroke-opacity="${ui.dockWeapon ? .95 : .65}" stroke-width="${ui.dockWeapon?2:1}" vector-effect="non-scaling-stroke"/>`:''}
    ${attackers?`<rect class="enemy-attack-range" data-attackers="${attackers}" data-range-focus="${attackFocus}" x="2" y="2" width="76" height="76" fill="#e76d65" fill-opacity="${attackOpacity}" stroke="#ec9189" stroke-opacity="${focusedRanges&&!attackFocus ? .24 : .9}" stroke-width="${attackFocus?2:1.25}" vector-effect="non-scaling-stroke" pointer-events="none"/>`:''}
    ${ranges?.move.has(cellKey)?`<rect class="enemy-move-range" data-range-focus="${moveFocus}" x="5" y="5" width="70" height="70" fill="none" stroke="#ffdc89" stroke-opacity="${focusedRanges&&!moveFocus ? .25 : 1}" stroke-width="${moveFocus?2.2:1.6}" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`:''}
    ${beam?.cells.some(v=>v.x===x&&v.y===y)?'<rect x="7" y="7" width="66" height="66" fill="#dcabff" opacity=".18"/>':''}
@@ -160,9 +165,7 @@ export function render(s,ui){
  }).join('');
  const livingUnits=alive(s);if(projection.iso)livingUnits.sort((a,b)=>depth(a)-depth(b));
  const draft=!ui.busy?s.pendingMove:null;
- const simulator=draft&&s.units[draft.id];
- const physical=livingUnits.map(unit=>draft?.id===unit.id?{...unit,...draft.origin}:unit);
- if(projection.iso)physical.sort((a,b)=>depth(a)-depth(b));
+ const physical=livingUnits;
  const depthDisplay=unitDepthDisplay(physical.filter(unit=>ui.hiddenUnit!==unit.id),projection,W,H,ui.depthScale);
  const rearUnits=physical.filter(unit=>depthDisplay.get(unit.id)?.obscured);
  const teamStroke=team=>team==='enemy'?'#ffad94':'#a7edff';
@@ -199,11 +202,7 @@ export function render(s,ui){
   guides+=`<g class="map-aim" transform="translate(${point(u)})" fill="#a1ffe0" opacity=".8">${angles.map(angle=>`<path transform="rotate(${angle})" d="M56,0 L45,-7 L45,7 Z"/>`).join('')}</g>`;
  }
  if(destination&&!same(destination,u)){
-  const path=destination.path??[u,destination];
-  const destinationPoint=projection.point(destination);
-  if(projection.iso)destinationPoint.y+=spriteGroundOffset(u.type);
   if(marks)guides+=`<g transform="${projection.tile(destination.x,destination.y)}"><rect class="destination-footprint" x="7" y="7" width="66" height="66" rx="2" fill="#89e4f038" stroke="${autoJump?'#ffdc91':'#9df2ff'}" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/></g>`;
-  if(!simulator)guides+=`<g class="destination-ghost" transform="translate(${coords(destinationPoint)})" opacity=".3">${icon(u,livingUnits,null,sideFor(pathSpriteSides(u,livingUnits,path).at(-1)),'boost')}</g>`;
  }
  const movementPath=draft?.path??destination?.path;
  const curved=draft?draft.jump:autoJump;
@@ -214,7 +213,7 @@ export function render(s,ui){
    const a=points[i];
    return curved&&i===points.length-2?`Q${(a.x+b.x)/2},${Math.min(a.y,b.y)-57} ${coords(b)}`:`L${coords(b)}`;
   }).join(' ');
-  guides+=`<path class="move-path${curved?' jump-path':''}" ${draft?'data-simulator-route="true"':''} d="${start} ${path}" fill="none" stroke="#a2ffe0" stroke-width="3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>`;
+  guides+=`<path class="move-path${curved?' jump-path':''}" ${draft?'data-draft-route="true"':''} d="${start} ${path}" fill="none" stroke="#a2ffe0" stroke-width="3" stroke-dasharray="5 3" marker-end="url(#arrow)"/>`;
  }
  if(u&&p.attackLine){
   const {kind,to}=p.attackLine,isBeam=kind==='beam';
@@ -257,23 +256,21 @@ export function render(s,ui){
    ${protectedIds.has(v.id)?'<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label" x="0" text-anchor="middle" fill="#97ffe2">◆ 보호</text></g>':''}
    </g>${projection.iso?`<rect data-board-unit="${v.id}" data-board-x="${v.x}" data-board-y="${v.y}" x="-14" y="-25" width="28" height="36" fill="transparent" pointer-events="all" style="cursor:pointer"/>`:''}</g>`;
  }).join('');
- const simulatorArt=simulator?`<g class="move-simulator" data-move-simulator="${simulator.id}" data-x-preview="${simulator.x}" data-y-preview="${simulator.y}" transform="translate(${point(simulator)})" pointer-events="none">
-  <g class="simulator-motion"><g transform="${groundAxes}"><rect x="-33" y="-33" width="66" height="66" fill="#7ae2ff28" stroke="#adf1ff" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/></g>
-  <g class="simulator-hull" filter="url(#simulator-silhouette)" transform="translate(0,${projection.iso?spriteGroundOffset(simulator.type):0})">${icon(simulator,livingUnits,null,sideFor(spriteOrientation(simulator,livingUnits,null)),'boost')}</g></g>
-  ${projection.iso?`<rect data-board-unit="${simulator.id}" data-board-x="${simulator.x}" data-board-y="${simulator.y}" x="-14" y="-25" width="28" height="36" fill="transparent" pointer-events="all" style="cursor:pointer"/>`:''}
- </g>`:'';
  if(beam?.stop)guides+=`<g transform="translate(${point(beam.stop)})"><circle class="beam-stop" r="${projection.iso?22:34}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>${beam.stop.kind==='elevation'?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">▲ 단차 차단</text>':marks&&beam.stop.kind==='shield'?'<text text-anchor="middle" y="22" fill="#ffd27a" font-size="12">◆ 방패 차단</text>':''}</g>`;
  if(projection.iso)cells.sort((a,b)=>depth(a)-depth(b));
- board.innerHTML=`<defs>${scenery?.masks??''}<filter id="simulator-silhouette" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feMorphology in="SourceAlpha" operator="dilate" radius=".65" result="edge"/><feFlood flood-color="#a8d4e4" flood-opacity=".7"/><feComposite in2="edge" operator="in" result="rim"/><feColorMatrix in="SourceGraphic" type="matrix" values=".11 .36 .04 0 .22  .10 .33 .04 0 .40  .08 .28 .03 0 .52  0 0 0 1 0" result="tinted"/><feMerge><feMergeNode in="rim"/><feMergeNode in="tinted"/></feMerge></filter><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#a2ffe0"/></marker><pattern id="hp-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f3a09b"/><path d="M0,6 L6,0" stroke="#702d43" stroke-width="2"/></pattern><pattern id="shield-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#8fc9ff"/><path d="M0,6 L6,0" stroke="#264c78" stroke-width="2"/></pattern></defs><g class="board-world">${cells.map(cell=>cell.tile).join('')}<g class="relay-buildings" pointer-events="none">${scenery?.art??''}</g><g class="world-fixed tactical-guides" pointer-events="none">${lines}${guides}</g>${units}${simulatorArt}<g class="world-fixed rear-unit-markers" pointer-events="none" aria-hidden="true">${rearMarkers}</g></g>`;
- const motion=ui.simulatorMotion;
- if(simulator&&motion?.id===simulator.id&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ board.innerHTML=`<defs>${scenery?.masks??''}<marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#a2ffe0"/></marker><pattern id="hp-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f3a09b"/><path d="M0,6 L6,0" stroke="#702d43" stroke-width="2"/></pattern><pattern id="shield-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#8fc9ff"/><path d="M0,6 L6,0" stroke="#264c78" stroke-width="2"/></pattern></defs><g class="board-world">${cells.map(cell=>cell.tile).join('')}<g class="relay-buildings" pointer-events="none">${scenery?.art??''}</g><g class="world-fixed tactical-guides" pointer-events="none">${lines}${guides}</g>${units}<g class="world-fixed rear-unit-markers" pointer-events="none" aria-hidden="true">${rearMarkers}</g></g>`;
+ const motion=ui.draftMotion;
+ if(motion&&motion.id===s.selected&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   const elapsed=performance.now()-motion.started;
   if(elapsed<motion.duration){
-   const animation=board.querySelector('.simulator-motion').animate([
-    {transform:`translate(${motion.dx}px,${motion.dy}px)`},{transform:'translate(0,0)'}
+   const end=projection.point(s.units[motion.id]);
+   const animation=board.querySelector(`[data-unit="${motion.id}"]`).animate([
+    {transform:`translate(${end.x+motion.dx}px,${end.y+motion.dy}px)`},
+    ...(motion.jump?[{transform:`translate(${end.x+motion.dx/2}px,${end.y+motion.dy/2-28}px)`,offset:.5}]:[]),
+    {transform:`translate(${end.x}px,${end.y}px)`}
    ],{duration:motion.duration,easing:'ease-out'});
    animation.currentTime=elapsed;
-   const route=board.querySelector('[data-simulator-route]');
+   const route=board.querySelector('[data-draft-route]');
    if(route){
     route.setAttribute('visibility','hidden');
     animation.finished.then(()=>route.removeAttribute('visibility'),()=>{});
@@ -288,8 +285,9 @@ export function render(s,ui){
  $('turn').innerHTML=`${s.turn} / ${MAX_TURN}턴${s.outcome?'<small>작전 종료</small>':ui.busy?'<small>진행 중</small>':''}`;
  $('end-turn').disabled=ui.busy||!!s.outcome;
  const focused=document.activeElement?.id;
- $('command').innerHTML=command(s,ui,u,p);
- $('command').hidden=!s.pendingMove||s.pendingMove.id!==u?.id||ui.busy;
+ const commands=command(s,ui,u);
+ if($('command').innerHTML!==commands)$('command').innerHTML=commands;
+ $('command').hidden=!commands;
  if(focused&&['execute','cancel'].includes(focused))$(focused)?.focus({preventScroll:true});
  $('squad').innerHTML=Object.values(s.units).filter(v=>v.team==='ally').map(v=>`<button data-select="${v.id}" class="${v.id===s.selected?'selected':''}" ${v.hp<=0?'disabled':''}><b style="color:${CLASSES[v.type].color}">${CLASSES[v.type].name} ${v.acted?'✓':''}</b><small>${esc(v.name.split(' / ')[0])} · ${v.hp>0?healthLabel(v):'전투 불능'}</small><svg class="squad-health" viewBox="-28 -13 56 18" aria-hidden="true">${healthMeter(v)}</svg></button>`).join('');
  $('latest').textContent=s.log[0];$('log').innerHTML=s.log.map(l=>`<li>${esc(l)}</li>`).join('');
@@ -301,6 +299,13 @@ export function render(s,ui){
 }
 
 function command(s,ui,u){
- if(!u||s.pendingMove?.id!==u.id)return '';
- return `<div class="selection-strip"><div><b>${CLASSES[u.type].name}</b> <span>이동 예정</span></div><div><button id="finish-move" ${ui.busy?'disabled':''}>이동 확정</button><button id="undo-move" ${ui.busy?'disabled':''}>취소</button></div></div>`;
+ if(!canControl(s,u)||u.acted||ui.busy)return '';
+ const mech=CLASSES[u.type],pending=s.pendingMove?.id===u.id;
+ const weapon=(mode,name)=>`<button data-dock-weapon="${mode}" aria-pressed="${ui.dockWeapon===mode}">${name}</button>`;
+ return `<div class="selection-strip"><div><b>${mech.name}</b></div><div>
+  ${weapon('attack',mech.attackName??(u.type==='line'?'5연사':'기본 사격'))}
+  ${u.type==='cannon'?weapon('beam','관통 빔'):''}
+  ${ui.dockWeapon==='beam'?'<button id="dock-aim-beam">방향 조준</button>':''}
+  ${pending?'<button id="finish-move">행동 선택</button><button id="undo-move">이동 취소</button>':''}
+ </div></div>`;
 }
