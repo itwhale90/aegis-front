@@ -1,5 +1,5 @@
 """Blender 4.5 --background --factory-startup --python scripts/build-regulus.py"""
-import bpy, bmesh, json, math
+import bpy, bmesh, json, math, sys
 from pathlib import Path
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -180,6 +180,14 @@ for s in (-1,1):
     tube(jet,'Exhaust','Glass',a.lerp(b,.94),b+1.2*(b-a).normalized(),3,3,'Pack')
     shell(jet,'SideFin','Plate',(48,s*17,-7,6,6),(43,s*21,-9,9,7),(33,s*30,-18,.7,.8),group='Pack')
 
+variant='r1'
+if '--face' in sys.argv:
+    variant=sys.argv[sys.argv.index('--face')+1]
+    if variant not in ('r2','r3','r4'):
+        raise ValueError('Expected r2, r3 or r4')
+    script=root/'scripts/regulus-face.py'
+    exec(compile(script.read_text(encoding='utf-8-sig'),str(script),'exec'))
+    scene.name='REGULUS '+variant.upper()+' | Neutral'
 for area in bpy.context.screen.areas:
     if area.type=='VIEW_3D':
         space=area.spaces.active
@@ -217,5 +225,5 @@ print('PASS: 49 pose pairs')
 for joint_node in nodes.values():
     joint_node.rotation_euler=(0,0,0)
 bpy.context.view_layer.update()
-bpy.ops.wm.save_as_mainfile(filepath=str(art/'regulus-r1.blend'),compress=True)
-bpy.ops.export_scene.gltf(filepath=str(art/'regulus-r1.glb'),export_format='GLB',export_apply=True,export_yup=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(art/f'regulus-{variant}.blend'),compress=True)
+bpy.ops.export_scene.gltf(filepath=str(art/f'regulus-{variant}.glb'),export_format='GLB',export_apply=True,export_yup=True)
