@@ -4,13 +4,16 @@ import {dockBeamDirection} from './planning.mjs';
 import {boardProjection} from './board-projection.mjs';
 
 const button=document.getElementById('lancer-toggle');
-button.hidden=false;
-const squad=new URLSearchParams(location.search).get('field')==='squad';
-if(squad){
+const field=new URLSearchParams(location.search).get('field');
+const squad=field!=='lancer';
+const previewMode=field==='squad'||field==='lancer';
+if(field==='squad'){
  button.setAttribute('aria-label','편대 표현');
  button.querySelector('[data-look=detail]').textContent='픽셀 3D';
 }
 const {render,available:renderer}=createMechRenderer(squad);
+export const available=renderer;
+button.hidden=!previewMode;
 let look=renderer?'detail':'sprite';
 let enabled=!!renderer;
 let action=null,frame=0,shown,ui;
@@ -33,7 +36,7 @@ export function mount(id){return enabled?mounts.get(id):null;}
 export function update(state,view){
  shown=state;
  ui=view;
- for(const item of button.children){
+ if(previewMode)for(const item of button.children){
   item.disabled=ui.busy||(!renderer&&item.dataset.look!=='sprite');
   item.setAttribute('aria-pressed',String(item.dataset.look===look));
  }
@@ -54,8 +57,8 @@ function drawUnit(sprite,unit,projection,clip,t){
  }
  const v=projection.vector(dx,dy);
  const pitch=projection.iso?ui.tilt*Math.PI/180:.28;
- const yaw=projection.iso?Math.atan2(-v.x,v.y/Math.sin(pitch)):(dx<0?1:-1)*1.23;
- const signature=[look,projection.iso,yaw,pitch,clip,t,unit.team,aiming].join('/');
+ const yaw=projection.iso?Math.atan2(-v.x,v.y/Math.sin(pitch)):aiming?Math.atan2(-dx,dy):(dx<0?1:-1)*1.23;
+ const signature=[unit.type,look,projection.iso,yaw,pitch,clip,t,unit.team,aiming].join('/');
  let canvas=sprite.querySelector('canvas');
  if(canvas?.dataset.pose===signature)return;
  if(!canvas){

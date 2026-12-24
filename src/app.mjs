@@ -39,7 +39,24 @@ tiltSetting.addEventListener('change',()=>{
 });
 const squadField=new URLSearchParams(location.search).get('field')==='squad';
 const lancerField=squadField||new URLSearchParams(location.search).get('field')==='lancer';
-const lancerView=lancerField?await import('./lancer-field.mjs'):null;
+const lancerView=await import('./lancer-field.mjs').catch(error=>{
+ console.warn('3D 렌더러를 불러오지 못해 2D로 표시합니다.',error);
+ return null;
+});
+const mechSetting=$('pixel-mechs');
+if(!lancerField&&lancerView?.available){
+ const key='aegis-front:pixel-mechs:v1';
+ $('mech-setting').hidden=false;
+ mechSetting.checked=true;
+ try{mechSetting.checked=storage.getItem(key)!=='off';}catch{}
+ const applyLook=()=>lancerView.setStyle(mechSetting.checked?'detail':'sprite');
+ applyLook();
+ mechSetting.addEventListener('change',()=>{
+  applyLook();
+  try{storage.setItem(key,mechSetting.checked?'on':'off');}catch{}
+  draw();
+ });
+}
 function lancerInitial(){
  if(squadField)return squadInitial();
  const state=elevationInitial();
