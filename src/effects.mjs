@@ -25,7 +25,7 @@ function pushTarget(actors,event,hold,xy){
 }
 
 export async function playEffect(event,before,{
- host=document.getElementById('fx'),actors=document,viewBox,projection,allowMotion=false,feedback=true,onHealth=()=>{},recoil=true,worldRoot=actors===document?document.getElementById('board'):null
+ lancerView=null,host=document.getElementById('fx'),actors=document,viewBox,projection,allowMotion=false,feedback=true,onHealth=()=>{},recoil=true,worldRoot=actors===document?document.getElementById('board'):null
 }={}){
  const positionOf=projection?.point??xy;
  const lift=type=>projection?.iso?spriteGroundOffset(type):0;
@@ -133,7 +133,7 @@ export async function playEffect(event,before,{
   floating.forEach(a=>a.pause());
   if(actor)actor.dataset.attackMotion=event.kind;
   const vector=amount=>`translate(${heading.x*amount}px,${heading.y*amount}px)`;
-  const mount=attackMount(unit.type,side);
+  const mount=lancerView?.mount(event.id)??attackMount(unit.type,side);
   // Include hull depth scale, hover offset and elevation, in the FX coordinate system.
   const mountedPoint=()=>{
    const body=actor?.getScreenCTM(),world=svg.getScreenCTM();
@@ -183,6 +183,7 @@ export async function playEffect(event,before,{
     const muzzle=mountedPoint();
     const localEffect=(name,options)=>pixelEffect(actor||svg,name,actor?mount:muzzle,options);
     if(event.kind==='shot'){
+     lancerView?.fire(event.id);
      const rounds=unit.type==='line'?5:2;
      const rate=unit.type==='line'?78:115;
      const tint=unit.type==='line'?'#ffc66e':'#dca3ff';
@@ -214,6 +215,7 @@ export async function playEffect(event,before,{
      await localEffect('spell-charge',{scale:.92,duration:265,start:3,end:23});
      if(last){
       host.dataset.stage='fire';
+      lancerView?.fire(event.id);
       if(recoil)cancelKick=startBeamKick(worldRoot,svg,event,before,projection);
       audio.play('beam');
       const [stepX,stepY]=DIRS[event.dir];

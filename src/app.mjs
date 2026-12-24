@@ -37,11 +37,18 @@ try{tiltSetting.checked=storage.getItem(orbitTiltKey)==='true';}catch{/* default
 tiltSetting.addEventListener('change',()=>{
  try{storage.setItem(orbitTiltKey,String(tiltSetting.checked));}catch{/* keep the current session setting */}
 });
+const lancerField=new URLSearchParams(location.search).get('field')==='lancer';
+const lancerView=lancerField?await import('./lancer-field.mjs'):null;
+function lancerInitial(){
+ const state=elevationInitial();
+ state.selected='a4';
+ return state;
+}
 const depthField=new URLSearchParams(location.search).get('field')==='depth';
 $('depth-field-link').hidden=depthField;
-$('return-to-operation').hidden=!depthField;
-$('operation-list').hidden=depthField;
-const loaded=depthField?{state:depthInitial()}:load(storage);let s=loaded.state,protectedSave=!!loaded.warning;
+$('return-to-operation').hidden=!(depthField||lancerField);
+$('operation-list').hidden=depthField||lancerField;
+const loaded=lancerField?{state:lancerInitial()}:depthField?{state:depthInitial()}:load(storage);let s=loaded.state,protectedSave=!!loaded.warning;
 s.layout='dock';
 const d=s.draft;
 const canOrbitMap=()=>mapOf(s).orbit;
@@ -49,7 +56,7 @@ const relayCellSize=()=>innerWidth<640?64:72;
 const clampZoom=size=>Math.max(depthField?24:36,Math.min(112,size));
 const savedCellSize=d?.camera?.cellSize;
 const previousRelayScale=s.mapId==='elevation'&&!d?.camera?.relayScale;
-const cellSize=depthField?(innerWidth<640?40:54):Number.isFinite(savedCellSize)?clampZoom(savedCellSize+(previousRelayScale?8:0)):canOrbitMap()?relayCellSize():innerWidth<640?48:56;
+const cellSize=lancerField?(innerWidth<640?72:94):depthField?(innerWidth<640?40:54):Number.isFinite(savedCellSize)?clampZoom(savedCellSize+(previousRelayScale?8:0)):canOrbitMap()?relayCellSize():innerWidth<640?48:56;
 const validPoint=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<mapOf(s).width&&p.y<mapOf(s).height;
 const ui={dir:DIRS[d?.dir]?d.dir:s.units[s.selected]?.facing||'E',target:validPoint(d?.target)?d.target:null,aimLocked:!!d?.aimLocked,
  hover:null,busy:false,inspect:null,focus:{x:s.units[s.selected]?.x??2,y:s.units[s.selected]?.y??4},message:'',hiddenUnit:null,displayState:null,attackFacing:null,hitHealth:{},
@@ -60,7 +67,7 @@ if(!ui.menu&&ui.target&&s.mode==='attack')ui.menu={kind:'enemy',cell:ui.target,s
 if(!ui.menu&&s.units[s.selected]&&s.mode!=='move')ui.menu={kind:'action',cell:ui.target||s.units[s.selected],stage:'aim'};
 let noticeTimer,hoverFrame,resizeFrame,orbiting=false,keyboardMoving=false;
 function notice(text){$('notice').textContent=text;$('notice').style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').style.display='none',4000);}
-function persist(){if(depthField||protectedSave||orbiting)return;const v=$('map-viewport');if(!save(storage,s,{dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,allEnemyRanges:ui.allEnemyRanges,camera:{space:'padded',view:ui.view,rotation:ui.rotation,tilt:ui.tilt,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
+function persist(){if(lancerField||depthField||protectedSave||orbiting)return;const v=$('map-viewport');if(!save(storage,s,{dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,allEnemyRanges:ui.allEnemyRanges,camera:{space:'padded',view:ui.view,rotation:ui.rotation,tilt:ui.tilt,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
 const depthControls=$('depth-scale-controls');
 if(depthField){
  const sliders={far:$('depth-far'),near:$('depth-near')};
@@ -88,7 +95,10 @@ function draw(){
   depthControls.hidden=ui.view!=='angled';
   depthControls.disabled=ui.busy;
  }
- render(ui.displayState?{...ui.displayState,selected:ui.selectionEpoch===ui.replayEpoch?ui.replaySelection:s.selected,mode:s.mode,layout:s.layout}:s,ui);}
+ const shown=ui.displayState?{...ui.displayState,selected:ui.selectionEpoch===ui.replayEpoch?ui.replaySelection:s.selected,mode:s.mode,layout:s.layout}:s;
+ render(shown,ui);
+ lancerView?.update(shown,ui);
+}
 function clearTarget(){ui.target=null;ui.aimLocked=false;ui.hover=null;ui.weaponHover=null;ui.inspect=null;ui.message='';ui.menu=null;}
 function openSelf(){const u=s.units[s.selected];if(!u)return;ui.menu={kind:'self',cell:{x:u.x,y:u.y},stage:'choices'};ui.hover=null;persist();draw();}
 function dismissMenu(){
@@ -125,9 +135,11 @@ async function present(result,before){
     const dx=event.kind==='beam'?DIRS[event.dir][0]:attack?event.to.x-event.from.x:0;
     const direction=attack?(dx?spriteSide(attacker,dx):restingSpriteSide(attacker,Object.values(frame.before.units))):null;
     ui.attackFacing=direction?{id:event.id,direction}:null;
+    lancerView?.begin(event,frame.before);
     ui.animLabel=LABELS[event.kind];ui.hiddenUnit=['move','jump'].includes(event.kind)?event.id:null;draw();
-    await playEffect(event,frame.before,{projection:boardProjection(frame.before,ui.view,ui.rotation,ui.tilt),onHealth:(id,after)=>{ui.hitHealth[id]=after;}});
+    await playEffect(event,frame.before,{lancerView,projection:boardProjection(frame.before,ui.view,ui.rotation,ui.tilt),onHealth:(id,after)=>{ui.hitHealth[id]=after;}});
    }
+   lancerView?.end();
    ui.hiddenUnit=null;ui.attackFacing=null;ui.displayState=frame.state;draw();
   }
  }finally{ui.hitHealth={};ui.hiddenUnit=null;ui.attackFacing=null;ui.displayState=null;ui.replaySelection=null;ui.busy=false;draw();if(automatic&&ui.selectionEpoch===epoch&&ui.cameraEpoch===cameraEpoch)focusIfOutside(s.selected);}
@@ -351,6 +363,7 @@ function rotateBoard(delta,tiltDelta=0,anchor=null){
 
 document.addEventListener('click',async e=>{
  if(e.detail>1&&ui.menu?.stage==='warning')return;
+ if(e.target.closest('#lancer-toggle')&&!ui.busy){lancerView?.toggle();draw();return;}
  if(e.target.closest('#open-game-menu')){$('game-menu').showModal();return;}
  if(e.target.closest('#close-game-menu')){$('game-menu').close();return;}
  if(e.target.closest('#help')){$('game-menu').close();$('help-dialog').showModal();return;}
@@ -373,7 +386,7 @@ document.addEventListener('click',async e=>{
  if(b.id==='cancel-turn'){$('turn-dialog').close();return;}
  if(b.id==='confirm-turn'){$('turn-dialog').close();await endTurn();return;}
  if(b.id==='restart'){reset(wideInitial);return;}
- if(b.hasAttribute('data-new')){reset(depthField?depthInitial:s.scenario==='flank'?flankDrill:s.mapId==='wide'?wideInitial:elevationInitial);return;}
+ if(b.hasAttribute('data-new')){reset(lancerField?lancerInitial:depthField?depthInitial:s.scenario==='flank'?flankDrill:s.mapId==='wide'?wideInitial:elevationInitial);return;}
  if(b.id==='flank-drill'){reset(flankDrill);return;}
  if(b.id==='elevation-stage'){reset(elevationInitial);return;}
  if(b.dataset.select){select(b.dataset.select);return;}

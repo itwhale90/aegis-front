@@ -101,3 +101,9 @@
 .game-shell .booster-glow .idle-flame path,
 .game-shell .booster-glow .flight-flame path:first-child{fill:#60c6ff}
 .game-shell :is(.hover-air,[data-fx-actor],.map-unit):has(.unit-enemy) .booster-glow :is(.idle-flame path,.flight-flame path:first-child){fill:#ff6654}
+#lancer-toggle[aria-pressed=true]{background:#493c60;border-color:#c0a0f8;color:#f3eaff}
+.field-3d .unit-shape:has(canvas) foreignObject{overflow:visible;x:-55px;y:-55px;width:110px;height:110px}
+.field-3d .mech-sprite[data-mech=cannon]:has(canvas){background:none!important;transform:none;overflow:visible}
+.field-3d .mech-sprite canvas{width:110px;height:110px;display:block}
+.field-3d .hover-air:has(canvas) .booster-glow{display:none}
+body:not(.field-3d) .mech-sprite canvas{display:none}
