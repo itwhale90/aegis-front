@@ -98,3 +98,6 @@
 .game-shell #board .hp-enemy .filled:not(.extra){fill:#ff6654;stroke:none}
 .game-shell #board[data-view=flat] .hp-slot.extra,.game-shell #board[data-view=flat] .hp-meter-bg:first-child:not(:only-child):has(+ .extra){transform:translate(47px,9px)}
 .game-shell #board[data-view=flat] .unit-readout .hp-meter:has(.extra){transform:translateX(-9px)}
+.game-shell .booster-glow .idle-flame path,
+.game-shell .booster-glow .flight-flame path:first-child{fill:#60c6ff}
+.game-shell :is(.hover-air,[data-fx-actor],.map-unit):has(.unit-enemy) .booster-glow :is(.idle-flame path,.flight-flame path:first-child){fill:#ff6654}

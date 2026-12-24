@@ -85,7 +85,7 @@ export function icon(unit,units,target,forcedDirection,pose='idle'){
  const y=spec.anchor&&!walking?baseline-(spec.anchor[1]-top)*scale:baseline-h;
  const atlasStyle=walking
  ?`background-image:url('${walkUrl}');background-size:${atlasSize*walkScale(unit.type)}px;background-position:${walkPosition(unit.type,0)}`
- :`background-image:url('${spec.url}');background-size:${spec.sheetSize*scale}px;background-position:${-left*scale}px ${-top*scale}px`;
+ :`background:var(--paint-${unit.type}-${unit.team}, url('${spec.url}') ${-left*scale}px ${-top*scale}px / ${spec.sheetSize*scale}px no-repeat)`;
  return `<g class="unit-shape ${state}"><foreignObject x="${x}" y="${y}" width="${w}" height="${h}" aria-hidden="true"><div xmlns="http://www.w3.org/1999/xhtml" class="mech-sprite" data-mech="${unit.type}" data-pose="${pose}"${walking?' data-walking="true"':''} data-sprite-facing="${direction==='W'?'left':'right'}" style="${atlasStyle}"></div></foreignObject></g>`;
 }
 

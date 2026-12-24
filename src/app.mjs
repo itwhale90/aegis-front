@@ -1,4 +1,5 @@
-import {DIRS} from './data.mjs';
+import {paintLights} from './team-lights.mjs';
+import {DIRS,CLASSES} from './data.mjs';
 import {wideInitial,flankDrill,elevationInitial,depthInitial,mapOf} from './stages.mjs';
 import {boardProjection,normalizeRotation,clampTilt,DEFAULT_TILT} from './board-projection.mjs';
 import {at,alive,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTrial,trialOptions} from './rules.mjs';
@@ -16,6 +17,18 @@ import {installAudioControls} from './audio-controls.mjs';
 import {DEFAULT_DEPTH_SCALE} from './unit-depth-display.mjs';
 const $=id=>document.getElementById(id);
 installAudioControls($('audio-controls'));
+
+// Prepare each class once. Existing sprites pick up the palette when decoded.
+for(const type of Object.keys(CLASSES)){
+ paintLights(type).then(async ([,variants])=>{
+  for(const [team,url] of Object.entries(variants)){
+   const image=new Image();
+   image.src=url;
+   await image.decode();
+   document.body.style.setProperty('--paint-'+type+'-'+team,'url('+url+') 0 0 / 100% 100% no-repeat');
+  }
+ }).catch(error=>console.warn('기체 발광색 준비 실패',type,error));
+}
 preloadPixelFx();
 let storage;try{storage=window.localStorage;}catch{storage={getItem:()=>null,setItem:()=>{throw Error();}};}
 const tiltSetting=$('allow-orbit-tilt');
