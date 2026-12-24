@@ -12,9 +12,16 @@ const ramps={
  core:[0xffbf1a,0xffd535,0xffe461,0xfff097,0xfff5b7]
 };
 // At shallow joints, put a single stroke on the darker material.
+export const enamel={
+ ...ramps,
+ crimson:[0x260f20,0x53142b,0x881b38,0xb02b46,0xe25558],
+ ivory:[0x694350,0xaa7a72,0xe3bfa7,0xffe2c9,0xfff6e3],
+ gold:[0x66311e,0xb96e26,0xf0a239,0xffc75b,0xffe5a1],
+ joint:[0x130e1e,0x271a2c,0x473143,0x725062,0x99737c]
+};
 const seamOrder={mask:4,joint:3,crimson:2,ivory:1,gold:1,amber:5,core:5,lens:5};
 const lit=name=>name==='amber'||name==='core'||name==='lens';
-function paint({o,gray}){
+export function paint({o,gray}){
  const name=o.name;
  if(name.startsWith('Lance_'))return {Shaft:'joint',Pommel:'gold',Collar:'gold',Grip:'mask',
   Guard:'ivory',Socket:'mask',Edge:'ivory',Light:'amber',Head:'crimson'}[name.slice(6).replace(/\d+$/,'')];
@@ -22,7 +29,7 @@ function paint({o,gray}){
  if(/Thumb|NozzleRing|Hub/.test(name))return 'joint';
  if(/ReactorBezel/.test(name))return 'crimson';
  if(/ShinRidge|TailPlate/.test(name))return 'ivory';
- if(/WingTrim|BackTrim|TailTrim/.test(name))return 'gold';
+ if(/WingTrim|BackTrim|TailTrim|HeartTrim/.test(name))return 'gold';
  // The forward crest is a separate ceramic blade on a red mounting band.
  if(/SpireFore|Knuckle/.test(name))return 'ivory';
  if(/SpireBand/.test(name))return 'crimson';
@@ -39,7 +46,7 @@ function paint({o,gray}){
 
 // R = surface family, G = diffuse light, B = camera depth. No MSAA or
 // color conversion here, since blended IDs would create false seams.
-export function inkPass(meshes,key,rim){
+export function inkPass(meshes,key,rim,polished=false){
  const detailed=meshes.some(({o})=>o.name==='Armor_SpireFore');
  const finished=meshes.some(({o})=>o.name==='Lance_Head');
  const target=new T.WebGLRenderTarget(1,1);
@@ -52,7 +59,7 @@ export function inkPass(meshes,key,rim){
    const id=surfaces.length;
    surfaces.push(tone);
    materials.set(group,new T.ShaderMaterial({
-    defines:{EYE:finished&&(section==='Visor'||section==='LensCore')?1:0,FINISH:finished?1:0,FORE:section==='SpireFore'?1:0,BAND:section==='SpireBand'?1:0,SHOULDER:section==='Escutcheon'?1:0,GRILLE:section==='Grille'?1:0},
+    defines:{POLISH:polished?1:0,EYE:finished&&(section==='Visor'||section==='LensCore')?1:0,FINISH:finished?1:0,FORE:section==='SpireFore'?1:0,BAND:section==='SpireBand'?1:0,SHOULDER:section==='Escutcheon'?1:0,GRILLE:section==='Grille'?1:0},
     uniforms:{bindPosition:{value:o.getWorldPosition(new T.Vector3())},id:{value:id/255},key:{value:key.position.clone().normalize()},rim:{value:rim.position.clone().normalize()}},
     vertexShader:`uniform vec3 bindPosition;
       varying vec3 N,world;
@@ -88,6 +95,14 @@ export function inkPass(meshes,key,rim){
        #if FINISH
        // Maintain the rim and a dark downward-facing facet at sprite scale.
        light=light*.94+.1*max(0.,dot(normal,mat3(viewMatrix)*vec3(0.,1.,0.)));
+       #endif
+       #if POLISH
+       // Fill the dark side just enough to separate the red and black ramps.
+       vec3 sun=mat3(viewMatrix)*normalize(vec3(-.48,.84,.5));
+       float diffuse=dot(sun,normal);
+       float reflection=max(0.,dot(normal,normalize(sun+vec3(0.,0.,1.))));
+       light=max(.07+.31*max(0.,dot(normal,mat3(viewMatrix)*rim)),
+                 .19+.56*diffuse+.06*max(0.,normal.z)+.14*pow(reflection,16.));
        #endif
        #if EYE
        // Angular amber falloff. The thin high-intensity strip has its own mesh.
@@ -133,14 +148,15 @@ export function inkPass(meshes,key,rim){
    renderer.setRenderTarget(prev);
    for(const p of parts)p.o.material=p.saved;
   }
-  paintPixels(pixels,surfaces,image.data,n,detailed,finished);
+  paintPixels(pixels,surfaces,image.data,n,detailed,finished,polished);
   ctx.putImageData(image,0,0);
  };
 }
 
 // Input is bottom-up, output is top-down. At a depth break the line
 // belongs to the rear surface. Never paint over a light or insignia.
-export function paintPixels(p,surfaces,out,n,detailed=false,finished=false){
+export function paintPixels(p,surfaces,out,n,detailed=false,finished=false,polished=false){
+ const palette=polished?enamel:ramps;
  out.fill(0);
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
   const i=(y*n+x)*4,k=((n-1-y)*n+x)*4,id=p[i],tone=surfaces[id];
@@ -173,15 +189,43 @@ export function paintPixels(p,surfaces,out,n,detailed=false,finished=false){
     const above=i+12*n;
     if(p[above]&&p[above]!==id&&p[above+2]-p[i+2]>6)shadow=Math.max(shadow,48);
    }
+   if(polished&&!emissive&&!edge){
+    // Sample the upper contact arc. Reject the background and the same rigid surface.
+    let contact=0;
+    for(const dx of [-2,0,2]){
+     if(x+dx<0||x+dx>=n)continue;
+     for(let dy=2;dy<=5&&y+dy<n;dy+=3){
+      const j=i+4*(n*dy+dx);
+      if(p[j]&&p[j]!==id&&p[j+2]>p[i+2]+5)contact+=dy===2?21:9;
+     }
+    }
+    shadow=Math.max(shadow,contact);
+   }
    const emission=tone==='core'?232:hotEdge?112:241;
-   const value=emissive?emission:p[i+1]-shadow+shine*64;
+   const value=emissive?emission:p[i+1]-shadow+shine*(polished?46:64);
    const band=value<39?0:value<96?1:value<168?2:value<225?3:4;
    if(tone==='lens'){
     const intensity=p[i+1];
     if(intensity<39)color=0x341021;
     else if(hotEdge)color=intensity<74?0x701a24:0xdb540a;
     else color=intensity<60?0xb9370e:intensity<130?0xf17705:0xffaf10;
-   }else color=finished&&tone==='core'&&p[i+1]<120?0xffab12:ramps[tone][band];
+   }else if(polished&&tone==='amber'){
+    color=hotEdge?0xf17a0b:0xffdf54;
+   }else color=finished&&tone==='core'&&p[i+1]<120?0xffab12:palette[tone][band];
+  }
+  // Keep a dark outer silhouette. Tint interior linework near a light.
+  if(polished&&id&&!emissive&&id!==1){
+   let warm=0;
+   for(let d=1;d<=3;d++){
+    if((x>=d&&lit(surfaces[p[i-4*d]]))||(x+d<n&&lit(surfaces[p[i+4*d]]))||
+       (y>=d&&lit(surfaces[p[i-4*n*d]]))||(y+d<n&&lit(surfaces[p[i+4*n*d]]))){
+      warm=4-d;break;
+    }
+   }
+   if(warm&&tone!=='ivory'){
+    const r=Math.min(255,(color>>16)+warm*16),g=Math.min(255,((color>>8)&255)+warm*5);
+    color=(r<<16)|(g<<8)|(color&255);
+   }
   }
   out[k]=color>>16;out[k+1]=(color>>8)&255;out[k+2]=color&255;out[k+3]=255;
  }

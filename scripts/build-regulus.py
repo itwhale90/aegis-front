@@ -183,15 +183,18 @@ for s in (-1,1):
 variant='r1'
 if '--face' in sys.argv:
     variant=sys.argv[sys.argv.index('--face')+1]
-    if variant not in ('r2','r3','r4','r5','r6','r8','r9'):
-        raise ValueError('Expected r2 through r6, r8 or r9 (r7 uses r6 geometry)')
+    if variant not in ('r2','r3','r4','r5','r6','r8','r9','r10'):
+        raise ValueError('Expected r2 through r6, r8, r9 or r10 (r7 uses r6 geometry)')
     script=root/'scripts/regulus-face.py'
     exec(compile(script.read_text(encoding='utf-8-sig'),str(script),'exec'))
-    if variant in ('r8','r9'):
+    if variant in ('r8','r9','r10'):
         script=root/'scripts/regulus-detail.py'
         exec(compile(script.read_text(encoding='utf-8-sig'),str(script),'exec'))
-    if variant=='r9':
+    if variant in ('r9','r10'):
         script=root/'scripts/regulus-finish.py'
+        exec(compile(script.read_text(encoding='utf-8-sig'),str(script),'exec'))
+    if variant=='r10':
+        script=root/'scripts/regulus-armor.py'
         exec(compile(script.read_text(encoding='utf-8-sig'),str(script),'exec'))
     scene.name='REGULUS '+variant.upper()+' | Neutral'
 for area in bpy.context.screen.areas:

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>레귤루스 · R12 모션</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090d16;color:#f8ede3;font:14px system-ui,sans-serif;--gold:#ffcd81;--line:#34384a}
+main{max-width:1460px;margin:auto;padding:clamp(12px,3vw,42px)}
+header,.tools,.bar,.row,.top,.foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+a{color:var(--gold);text-decoration:none}a:hover{color:white}small,.mono,output,time{font:12px ui-monospace,monospace;letter-spacing:.08em;color:#a6acc3;font-variant-numeric:tabular-nums}
+header{border-bottom:1px solid var(--line);padding-bottom:16px;gap:16px}header small{margin-left:auto}
+h1{font-size:25px;letter-spacing:-1px;margin:0}h1:before{content:"";display:inline-block;width:8px;background:#d84159;height:19px;transform:skew(-16deg);margin:0 12px 0 4px}
+button,select{color:inherit;font:inherit;background:#181e2e;border:1px solid var(--line);padding:8px 13px;border-radius:6px;cursor:pointer}button:hover,select:hover{border-color:#c4935e}
+button[aria-pressed=true],#play{color:#16131a;background:var(--gold);border-color:var(--gold);font-weight:700}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(265px,26%);gap:22px;margin-top:22px}
+.stage{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#101524}
+#viewport{position:relative;background:radial-gradient(ellipse at 50% 49%,#32364f,#161c30 59%,#0b101c);isolation:isolate}
+#viewport:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#b9b9fa09 1px,transparent 1px),linear-gradient(90deg,#b9b9fa09 1px,transparent 1px);background-size:38px 38px}
+canvas{display:block;width:100%;image-rendering:pixelated}
+#main{touch-action:pan-y;cursor:grab}#main:active{cursor:grabbing}
+.top{position:absolute;top:14px;left:16px;right:16px;pointer-events:none;justify-content:space-between}
+#title{color:var(--gold);font-size:16px;font-weight:700}
+.bar,.tools{padding:13px;border-top:1px solid var(--line)}
+#play{width:86px}input{accent-color:#ffc575;min-width:45px;flex:1;cursor:pointer}#seek{flex:auto;width:100%;margin:0}time{margin-right:auto}
+aside .row{margin:2px 0 13px;justify-content:space-between;color:#c5cadd}
+#clips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#clips button{text-align:left;padding:0;overflow:hidden;min-width:0;background:linear-gradient(135deg,#222a3c,#131724)}
+#clips button[aria-pressed=true]{color:var(--gold);box-shadow:inset 0 0 0 1px #ffcd81;background:linear-gradient(135deg,#432734,#1f1927)}
+#clips button span{display:block;padding:7px 9px;background:#080d1777}
+#clips small{color:inherit;opacity:.7;margin-right:7px}
+.foot{margin-top:18px;justify-content:space-between;color:#a6acc3;font-size:12px}
+#grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:12px}#grid button{background:#131a2b;padding:2px 0 5px;font:12px monospace;color:#a6acc3}#grid button[aria-pressed=true]{color:var(--gold)}
+#grid[hidden]{display:none}
+@media(min-width:1001px){main{max-width:min(1460px,calc(216vh - 550px));min-width:980px;padding:20px 24px}.layout{margin-top:16px}.foot{margin-top:12px}}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}.layout,header{gap:14px}#clips{grid-template-columns:repeat(6,1fr)}aside .row{margin-bottom:8px}#clips small{display:none}}
+@media(max-width:670px){h1{font-size:19px}header{gap:8px;font-size:12px}header small{display:none}header a:first-of-type{margin-left:auto}.layout{margin-top:12px}button,select{font-size:12px;padding:7px 8px}#play{width:66px}.bar,.tools{padding:9px;gap:6px}.top{top:7px;left:9px;right:9px}#title{font-size:13px}#clips{grid-template-columns:repeat(3,1fr);gap:6px}#grid{grid-template-columns:repeat(4,1fr)}time,output,.mono{letter-spacing:0;font-size:11px}.tools label{display:none}#angle{width:50px}#clips button span{padding:4px 8px}.foot{font-size:11px}}
+@media(orientation:landscape) and (max-height:540px) and (min-width:540px){
+ main{padding:6px 12px}header{padding-bottom:5px}h1{font-size:17px}header a{font-size:12px}
+ .layout{margin-top:7px;gap:10px;grid-template-columns:minmax(0,min(62%,calc(161svh - 227px))) minmax(0,1fr)}
+ .tools,.bar{padding:5px;gap:4px}.tools label,aside .row,#clips small{display:none}
+ button,select{padding:5px 6px;font-size:11px}#play{width:61px}time,output{letter-spacing:0;font-size:10px}
+ #clips{grid-template-columns:repeat(2,1fr);gap:4px}#clips button span{padding:3px 8px}
+ #clips canvas{height:calc((100svh - 124px)/3);object-fit:contain}#grid{margin-top:7px;grid-template-columns:repeat(8,1fr)}
+ .foot{margin-top:6px}.top{top:5px;left:9px;right:9px}#title{font-size:12px}
+}
+</style>
+<main>
+<header><h1>레귤루스</h1><small>05　/　REGULUS　 ·　 R12</small>
+<a href="regulus-face.html">원화 · 조형 비교</a><a download href="art/regulus/regulus-r12.glb">모션 GLB ↓</a></header>
+<div class="layout">
+<div class="stage">
+<div id="viewport"><div class="top"><span id="title">불러오는 중…</span><span class="mono" id="phase"></span></div><canvas id="main" width="336" height="208" aria-label="레귤루스 동작 미리보기"></canvas></div>
+<div class="bar"><input id="seek" aria-label="재생 위치" type="range" value="0" min="0" max="1000" step="1">
+<button id="play">일시 정지</button><time id="clock"></time>
+<button id="peak">대표 자세</button><button id="loop" aria-pressed="true">반복</button>
+<select id="speed" aria-label="재생 속도"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option><option value="1.5">1.5×</option></select></div>
+<div class="tools"><label for="yaw">회전</label><input type="range" id="yaw" min="-180" max="180" value="35" aria-label="시점 회전"><output id="angle"></output><button id="home">원화 각도</button><button id="fx" aria-pressed="true">효과</button><button id="multi" aria-pressed="false">8방향</button></div>
+</div>
+<aside><div class="row">동작 선택<small>06 MOTIONS</small></div><div id="clips"></div></aside>
+</div>
+<div id="grid" hidden></div>
+<div class="foot"><span id="status">GLB에 관절 동작 6종이 포함됩니다. 픽셀 명암과 타격 효과는 이 화면에서 적용됩니다.</span><a id="png" download>현재 프레임 PNG ↓</a></div>
+</main>
+<script type="module" src="src/regulus-player.mjs"></script>
+</html>

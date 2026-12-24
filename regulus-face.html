@@ -24,9 +24,11 @@ section.latest{grid-template-columns:repeat(2,1fr)}
 section.ink #ref{grid-column:span 2;width:calc(50% - 2px);justify-self:center}
 section.ink #ref p{display:none}section:not(.latest) #ref{grid-row:auto;grid-column:span 2;display:flex;align-items:center;justify-content:space-around}section:not(.latest) #ref canvas{width:34%}section:not(.latest) #ref p{width:30%;background:none}section:not(.latest) #ref figcaption{background:none}
 figcaption{font-size:12px;padding:7px;gap:4px}figure p{padding:6px;font-size:11px}button,select{padding:7px;font-size:12px}.group{gap:4px}nav{margin:10px 0}.row label{flex-basis:100%}.row{padding:10px;gap:6px}#status{width:100%}}
+.motion{padding:7px 12px;border:1px solid #a37a4c;border-radius:6px;color:#ffda91;background:#382722}
+@media(max-width:760px){.motion{font-size:12px;padding:5px}header a{font-size:12px}}
 </style>
-<main><header><small>REGULUS　/　05</small><h1>원화와 조형 비교</h1><a href="regulus-frame.html">프레임</a><a href="regulus-sheet.html">설정화</a></header>
-<nav><div class="group" aria-label="시안 비교"><button id="finish" aria-pressed="true">R8 · R9</button><button id="armor" aria-pressed="false">R7 · R8</button><button id="ink" aria-pressed="false">R6 · R7</button><button id="latest" aria-pressed="false">R4 – R6</button><button id="early" aria-pressed="false">R1 – R4</button></div><div class="group" id="views"></div><div class="group"><button id="full">전신</button><button id="zoom">투구</button><button id="detail">눈·턱</button><button id="eye">눈 확대</button></div><div class="group"><button id="pixel">픽셀 도색</button><button id="overlay">원화 겹치기</button></div></nav>
+<main><header><small>REGULUS　/　05</small><h1>원화와 조형 비교</h1><a class="motion" href="regulus-motion.html">R12 모션 ↗</a><a href="regulus-frame.html">프레임</a><a href="regulus-sheet.html">설정화</a></header>
+<nav><div class="group" aria-label="시안 비교"><button id="polish" aria-pressed="true">R9 – R11</button><button id="finish" aria-pressed="false">R8 · R9</button><button id="armor" aria-pressed="false">R7 · R8</button><button id="ink" aria-pressed="false">R6 · R7</button><button id="latest" aria-pressed="false">R4 – R6</button><button id="early" aria-pressed="false">R1 – R4</button></div><div class="group" id="views"></div><div class="group"><button id="full">전신</button><button id="zoom">투구</button><button id="detail">눈·턱</button><button id="eye">눈 확대</button></div><div class="group"><button id="pixel">픽셀 도색</button><button id="overlay">원화 겹치기</button></div></nav>
 <section class="latest ink"><figure id="ref"><figcaption>기준 원화</figcaption><canvas></canvas><p></p></figure></section>
 <div class="row">
 <label>회전<input id="yaw" type="range" min="-180" max="180" value="35"><output></output></label>

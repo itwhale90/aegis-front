@@ -13,6 +13,23 @@ const sheets={
 };
 const ns='http://www.w3.org/2000/svg';
 
+// Deterministic frame sampling for scrub-able canvas previews.
+export async function loadPixelSheet(name){
+ const image=new Image();
+ image.src=new URL(name+'.png',sheetRoot).href;
+ await image.decode();
+ const {size:[w,h],anchor:[ax,ay],columns,frames}=sheets[name];
+ return (context,point,progress,scale)=>{
+  if(progress<0||progress>=1)return;
+  const index=Math.floor(progress*frames);
+  context.save();
+  context.imageSmoothingEnabled=false;
+  context.drawImage(image,index%columns*w,Math.floor(index/columns)*h,w,h,
+   Math.round(point[0]-ax*scale),Math.round(point[1]-ay*scale),Math.round(w*scale),Math.round(h*scale));
+  context.restore();
+ };
+}
+
 export async function pixelEffect(svg,name,point,{
  duration=300,scale=.65,angle=0,stretch=1,start=0,end=sheets[name].frames,
  fade=false,clipBeam=false
