@@ -62,7 +62,7 @@ export function wardenStudy(){
  return {
   preview:previews[0],type:'study',model:{root,hips:base.hips},project:camera=>({camera,active}),
   pose(model,{variant,weights,ink,dimensions},t){
-   if('JKLMN'.includes(variant)&&!studies[variant]){
+   if('JKLMNO'.includes(variant)&&!studies[variant]){
     studies[variant]=makeFrameStudy(variant);
     root.add(studies[variant].root);
    }

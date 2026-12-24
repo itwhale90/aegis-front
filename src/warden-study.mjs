@@ -135,6 +135,11 @@ export function poseWarden(m,{boost,aim,kick,fire},t){
   chest.rotation.x+=tune.lean*idle;
   hips.rotation.z=tune.roll*idle;
   m.head.position.z+=tune.face;
+  if(study==='O'){
+   chest.rotation.y=.05*idle;
+   m.head.rotation.y=.16*idle;
+   gun.position.z-=.16*idle;
+  }
  }
  flash.visible=fire>.01;
  flash.scale.setScalar(fire*(1+.09*Math.sin(t*24)));
@@ -171,6 +176,7 @@ export function poseWarden(m,{boost,aim,kick,fire},t){
    }
    if(fit)pod.position.y+=.08;
   }
+  if(study==='O')thigh.rotation.z-=.088*(1-boost);
   if(tune){
    pod.position.y+=tune.podY;
    pod.position.z+=tune.podZ;
@@ -193,6 +199,13 @@ export function poseWarden(m,{boost,aim,kick,fire},t){
   if(side<0)elbow.lerp(new V(-.82,-.23,1.32-kick*.15),aim);
   if(lean)elbow.add(new V(side*.24,-.14,.03+.28*aim));
   if(study)elbow.x+=side*.23*(1-aim);
+  if(study==='O'){
+   const rest=(1-aim)*(1-boost);
+   elbow.lerp(new V(side*1.79,-.96,side>0?.55:.15),rest);
+   if(side<0)wrist.z+=.32*rest;
+   hand.rotation.y=side>0?gun.rotation.y:-.45*rest;
+   hand.rotation.z=side<0?.20*rest:0;
+  }
   link(upper,shoulder.position,elbow);
   link(arm,elbow,wrist);
   hand.position.copy(wrist);
@@ -328,7 +341,7 @@ export function makeFrameStudy(key){
   gun.scale.set(1,1,v.weapon/100);
  };
  m.resize();
- if(key==='M'||key==='N'){
+ if(key==='M'||key==='N'||key==='O'){
   m.adjust=values=>{
    const p=m.tune={width:.89,depth:.81,head:95,legs:112,shoulders:102,waist:90,weapon:107,
     gunX:0,gunY:0,barrel:0,face:0,podY:0,slope:0,hip:0,stagger:0,knee:0,spread:0,
@@ -343,7 +356,60 @@ export function makeFrameStudy(key){
     thigh.scale.y=p.thigh;
    }
   };
-  m.adjust(presets[key]);
+  m.adjust(key==='O'?{...presets.N,waist:80,span:1.28,roll:-.044,shoulders:94,
+   shoulderY:.02,slope:.02,armY:-.45,armX:-.015,gunX:-.06,gunY:-.055,yaw:.54,
+   barrel:.14,weapon:108,spread:-.015,hip:-.22,stagger:.09,knee:.028,ankle:-.06}:presets[key]);
+  if(key==='O')sculptO(m,plates);
  }
  return m;
+}
+
+// O retains N's rig. Narrow individual armor plates without pulling in the arm sockets.
+function sculptO({chest,limbs,gun},plates){
+ // Lift the warm plates locally, keeping the ink and the recessed joints dark.
+ const enamel=plates(chest)[1].material.clone();
+ enamel.emissive.setHex(0xecd6cf);
+ enamel.emissiveIntensity=.29;
+ const [,breast,,,pack]=plates(chest);
+ breast.scale.set(.83,.89,.93);
+ breast.rotation.x=-.20;
+ pack.scale.x=.81;
+ for(const {side,hand,upper,arm,thigh,shin} of limbs){
+  box(upper,rose,0,-.60,.12,.52,.32,.52,.07);
+  const [palm,...digits]=plates(hand);
+  if(side<0)hand.scale.setScalar(1.09);
+  const metal=plates(shin)[2].material;
+  palm.material=metal;
+  for(const [i,finger] of digits.entries()){
+   if(i===1)finger.material=metal;
+   finger.position.set(side*.22,-.04,.23-i*.18);
+   finger.scale.set(1.12,1.09,1);
+  }
+  box(hand,rose,-side*.14,.07,.23,.27,.25,.24,.06);
+  box(arm,white,-side*.13,-.43,.32,.4,.62,.19,.07,.88);
+  const [,quad]=plates(thigh);
+  quad.position.z+=.12;
+  thigh.position.y=-.38;
+  quad.rotation.x=-.09;
+  quad.scale.set(.91,1.1,1);
+  const [,calf,ankle,toe,knee]=plates(shin);
+  knee.material=toe.material;
+  knee.scale.set(.83,.86,1);
+  knee.position.z+=.12;
+  bevelPlate(calf,(x,y,z)=>[x*(y<0?.80:1.08),y,z]);
+  calf.rotation.x=-.13;
+  ankle.scale.set(.9,1,1);
+  toe.scale.set(.72,1.31,.88);
+  toe.position.y-=.04;
+  box(shin,ivory,0,-1.06,.11,.82,.38,.87,.08,.93);
+  box(shin,rose,0,-1.38,.38,.42,.33,.21,.055,.75);
+ }
+ const receiver=plates(gun);
+ receiver[2].material=plates(limbs[0].shin)[2].material.clone();
+ receiver[2].material.emissive.setHex(0x624659);
+ for(const p of receiver.filter(o=>o.material===blue))p.scale.y=1.22;
+ const paint=breast.material;
+ chest.parent.traverse(o=>{if(o.material===paint)o.material=enamel});
+ box(gun,rose,0,.49,1.78,.56,.57,.09,.05);
+ box(gun,black,0,.49,1.83,.32,.39,.045,.02);
 }

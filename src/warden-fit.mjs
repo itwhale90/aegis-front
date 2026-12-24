@@ -53,7 +53,7 @@ export function points({head,hips,limbs,flash}){
 export function setupFit(render,refresh){
  const dialog=$('#fit'),ctx=$('#trace').getContext('2d'),ref=layer(),model=layer(),src=layer();
  const image=new Image(),dims={...frameDefaults},fade=$('#fade');
- let dir=directions[0],variant='M',diff=false,joints=false,refFit;
+ let dir=directions[0],variant='O',diff=false,joints=false,refFit;
  const knobs=[];
  for(const [k,label] of Object.entries({legs:'다리 길이',waist:'허리 폭',shoulders:'어깨 폭',helmet:'머리 크기',grip:'손 크기',weapon:'총기 길이'})){
   const row=document.createElement('label');
@@ -126,6 +126,7 @@ export function setupFit(render,refresh){
  image.onerror=()=>dialog.querySelector('.key').textContent='원화 파일을 불러올 수 없습니다.';
  $('#fit-open').onclick=()=>{
   dialog.showModal();
+  direction(directions.find(d=>d.angle===Number($('.ref').dataset.angle))??directions[0]);
   if(!image.src)image.src='art/warden/01-model.png';
   select(variant);
  };

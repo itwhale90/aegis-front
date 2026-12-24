@@ -35,9 +35,9 @@ test('비율 개선형은 원형의 치수를 유지한 채 별도 모델에서 
  }
 });
 
-test('J–N 양손 견착과 총구가 부품 배율 변경 뒤에도 유지된다',()=>{
+test('J–O 양손 견착과 총구가 부품 배율 변경 뒤에도 유지된다',()=>{
  const baseline=makeWarden(true);
- for(const key of 'JKLMN'){
+ for(const key of 'JKLMNO'){
   const m=makeFrameStudy(key);
   if(key==='L')m.resize({...frameDefaults,weapon:130,legs:125,grip:90});
   for(const kick of [0,.5,1]){
@@ -53,4 +53,19 @@ test('J–N 양손 견착과 총구가 부품 배율 변경 뒤에도 유지된�
  }
  assert.equal(baseline.gun.scale.z,1);
  assert.equal(baseline.limbs[0].shin.scale.y,1);
+});
+
+test('O는 부유 시 소총을 바깥으로 내리고 조준 후 같은 자세로 복귀한다',()=>{
+ const m=makeFrameStudy('O'),n=makeFrameStudy('N');
+ const pose=aim=>{poseWarden(m,{aim,boost:0,kick:0,fire:0},0);m.root.updateMatrixWorld(true);return m.flash.getWorldPosition(new Vector3())};
+ const idle=pose(0);
+ assert.ok(m.chest.children[1].scale.x<n.chest.children[1].scale.x);
+ assert.ok(idle.x>m.limbs[1].hand.getWorldPosition(new Vector3()).x+.5);
+ assert.ok(idle.y<m.limbs[1].hand.getWorldPosition(new Vector3()).y);
+ for(const aim of [.25,.5,.75,1]){
+  pose(aim);
+  assert.ok(m.limbs[1].hand.getWorldPosition(new Vector3()).distanceTo(m.gun.getWorldPosition(new Vector3()))<1e-6);
+ }
+ assert.equal(m.gun.rotation.y,0);
+ assert.ok(idle.distanceTo(pose(0))<1e-6);
 });
