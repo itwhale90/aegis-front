@@ -9,7 +9,7 @@ const pressed=(s,v)=>$(s).setAttribute('aria-pressed',v);
 const target={boost:0,aim:0,kick:0,fire:0};
 const weights={...target};
 let snapPose=false;
-let mode=0,angle=48,spin=false,cycle=false,paused=false,ink=true,time=0,start=0,prev=0,dirty=true;
+let mode=0,angle=36,spin=false,cycle=false,paused=false,ink=true,time=0,start=0,prev=0,dirty=true;
 function choose(i){
  mode=i;snapPose=paused;start=time;dirty=true;
  poses.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
@@ -30,21 +30,41 @@ poses.forEach((b,i)=>b.onclick=()=>{run(false);choose(i)});
 $('#cycle').onclick=()=>{run(!cycle);if(cycle){pause(false);choose(0)}};
 $('#pause').onclick=()=>pause(!paused);
 $('#spin').onclick=()=>rotate(!spin);
-$('#home').onclick=()=>{rotate(false);turn(48)};
+$('#home').onclick=()=>{rotate(false);turn(36)};
 $('#ink').onclick=()=>{ink=!ink;pressed('#ink',ink);dirty=true};
 $('input').oninput=e=>{rotate(false);turn(+e.target.value)};
 const stage=$('section');
+const settings={};
+const controls=$('#tune');
+for(const input of controls.querySelectorAll('input')){
+ input.oninput=()=>{
+  settings[input.name]=Number(input.value);
+  input.nextElementSibling.textContent=input.value+(input.name==='size'?'px':input.name==='brightness'?'%':'');
+  dirty=true;
+ };
+ input.oninput();
+}
+$('#reset').onclick=()=>controls.querySelectorAll('input').forEach(input=>{
+ input.value=input.defaultValue;input.oninput();
+});
+const buffer=document.createElement('canvas');
 for(const button of document.querySelectorAll('[data-compare]')){
  button.onclick=()=>{
   const keys=button.dataset.compare;
   for(const panel of panels)panel.hidden=!keys.includes(panel.dataset.key);
   for(const b of document.querySelectorAll('[data-compare]'))b.setAttribute('aria-pressed',b===button);
+  const pixel=/[EFGH]/.test(keys);
   stage.classList.toggle('pair',keys.length===2);
+  stage.classList.toggle('sheet',keys.length===6);
+  controls.hidden=!pixel;
+  $('#ink').hidden=pixel;
+  $('#legacy').hidden=!button.closest('#legacy')&&pixel;
   dirty=true;
  };
 }
 document.querySelector('[data-compare]').click();
 for(const b of document.querySelectorAll('[data-angle]'))b.onclick=()=>{rotate(false);turn(+b.dataset.angle)};
+$('#more').onclick=()=>{$('#legacy').hidden=!$('#legacy').hidden};
 let drag;
 stage.onpointerdown=e=>{
  rotate(false);stage.setPointerCapture(e.pointerId);
@@ -63,6 +83,12 @@ function draw(now){
  if(!paused||snapPose)updatePose(dt);
  snapPose=false;
  const view={detailSize:144,look:ink?'detail':'clean',yaw:-angle*Math.PI/180,pitch:.16,aligned:true};
+ const outputs=panels.filter(p=>!p.hidden&&'EFGH'.includes(p.dataset.key)).map(p=>[p.dataset.key,p.querySelector('canvas')]);
+ if(outputs.length){
+  const d=$('[data-key=D]');
+  render(d.hidden?buffer:d.querySelector('canvas'),{...view,type:'study',look:'detail',detailSize:192,clip:{variant:'D',weights,ink:true,settings,outputs},t:time});
+  dirty=false;return;
+ }
  for(const panel of panels){
   if(panel.hidden)continue;
   const canvas=panel.querySelector('canvas'),variant=panel.dataset.key;

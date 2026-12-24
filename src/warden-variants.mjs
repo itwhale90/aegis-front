@@ -1,3 +1,4 @@
+import {createPixelPreview} from './warden-pixels.mjs';
 import * as T from '../assets/three/three.module.min.js';
 import {makeWarden,poseWarden} from './warden-study.mjs';
 import {ivory,white,rose,steel,dark,joint,black} from './lancer-model.mjs';
@@ -54,7 +55,7 @@ export function wardenStudy(){
   parts.push({o,original:o.material,toon:shaders.get(key)});
  });
  return {
-  type:'study',model:{root,hips:base.hips},project:()=>null,
+  preview:createPixelPreview(fine.root),type:'study',model:{root,hips:base.hips},project:()=>null,
   pose(model,{variant,weights,ink},t){
    base.root.visible=variant==='A';
    fine.root.visible=!base.root.visible;

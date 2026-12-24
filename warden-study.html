@@ -33,20 +33,55 @@ article:before{bottom:10%}h2{z-index:1;pointer-events:none}
  h2{font-size:11px;top:5px;left:5px}
  .tabs{margin-top:0}
 }
+[hidden]{display:none!important}
+section.sheet{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sheet canvas,.sheet .ref{height:clamp(195px,28dvh,338px)}
+.ref{height:min(56dvh,46vw);container-type:size;display:grid;place-items:center}
+.ref:after{content:"";display:block;width:min(66cqh,92cqw);aspect-ratio:370/456;background:url(art/warden/01-model.png) 97.3% 14% / 415.14% auto no-repeat;transform:translateY(4%)}
+article[data-key=R]{background:#111622}
+article[data-key=R]:before{display:none}
+section:has([data-key=H]:not([hidden])) canvas{transform:scale(1.1) translateY(4%)}
+article[data-key=H]{border-color:#7cc5fa}
+#tune{margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px 22px;padding:12px 16px;border:1px solid #334256;border-radius:10px;background:#101a28}
+#tune div{grid-column:1/-1;font-weight:700}#reset{float:right;padding:3px 10px;font-size:12px}
+#tune label{display:flex;gap:5px;align-items:center;font-size:12px;color:#d6e0ec}
+#tune input{min-width:30px;width:50px}#tune output{width:39px;text-align:right}
+@media(max-width:740px){
+ section.sheet{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sheet canvas,.sheet .ref,.pair .ref{height:45vw}
+ #tune{grid-template-columns:repeat(2,1fr);gap:10px;padding:10px}
+ #tune label{display:grid;grid-template-columns:1fr auto;gap:0}
+ #tune input{grid-area:2/1/3/3;width:100%}
+ h2{font-size:11px}
+}
 </style>
 <main>
 <header><div><small>WARDEN　 /　 MODEL STUDY</small><h1>워든 · 전열기</h1></div><a href="./">← 전장으로</a></header>
-<nav class="tabs"><button data-compare="ABCD">전체 비교</button><button data-compare="AB">A · B</button><button data-compare="BC">B · C</button><button data-compare="CD">C · D</button><button data-compare="AD">A · D</button><button data-compare="OA">전장 · A</button><button data-compare="OD">전장 · D</button></nav>
+<nav class="tabs"><button data-compare="DEFGHR">D–H 전체</button><button data-compare="DH">D · H</button><button data-compare="EF">E · F</button><button data-compare="FG">F · G</button><button data-compare="GH">G · H</button><button data-compare="HR">H · 원화</button><button id="more">A–D 비교</button></nav>
+<nav class="tabs" id="legacy" hidden><button data-compare="ABCD">A–D 전체</button><button data-compare="AB">A · B</button><button data-compare="BC">B · C</button><button data-compare="CD">C · D</button><button data-compare="AD">A · D</button><button data-compare="OA">전장 · A</button><button data-compare="OD">전장 · D</button></nav>
 <section aria-label="드래그로 기체 동시 회전">
 <article data-key="O"><h2><b>O</b>　기존 전장</h2><canvas aria-label="O 기존 전장"></canvas></article>
 <article data-key="A"><h2><b>A</b>　설정화 원형</h2><canvas aria-label="A 설정화 원형"></canvas></article>
 <article data-key="B"><h2><b>B</b>　장갑 정밀화</h2><canvas aria-label="B 장갑 정밀화"></canvas></article>
 <article data-key="C"><h2><b>C</b>　툰 셰이딩</h2><canvas aria-label="C 툰 셰이딩"></canvas></article>
 <article data-key="D"><h2><b>D</b>　고해상도 픽셀</h2><canvas aria-label="D 고해상도 픽셀"></canvas></article>
+<article data-key="E"><h2><b>E</b>　저해상도</h2><canvas aria-label="저해상도"></canvas></article>
+<article data-key="F"><h2><b>F</b>　제한 팔레트</h2><canvas aria-label="제한 팔레트"></canvas></article>
+<article data-key="G"><h2><b>G</b>　부품 경계</h2><canvas aria-label="부품 경계"></canvas></article>
+<article data-key="H"><h2><b>H</b>　그림자 · 빛</h2><canvas aria-label="접촉 그림자와 하이라이트"></canvas></article>
+<article data-key="R"><h2><b>REF</b>　원화 · 고정</h2><div class="ref"></div></article>
 </section>
 <nav id="poses"><button>부유</button><button>가속</button><button>조준</button><button>사격</button><button>반동</button></nav>
 <div class="row"><button data-angle="0">정면</button><button data-angle="180">후면</button><button id="home">사선</button><input aria-label="회전 각도" type="range" min="0" max="360" value="48"><output></output><button id="spin">자동 회전</button></div>
 <nav><button id="cycle">연속 재생</button><button id="pause">일시 정지</button><button id="ink">굵은 픽셀</button></nav>
+<aside id="tune"><div>픽셀 조절　<small>E – H</small><button id="reset">초기화</button></div>
+<label>해상도<input name="size" type="range" min="64" max="192" step="8" value="96"><output></output></label>
+<label>밝기<input name="brightness" type="range" min="60" max="115" step="1" value="86"><output></output></label>
+<label>외곽선<input name="outer" type="range" min="0" max="3" step="1" value="2"><output></output></label>
+<label>내부선 · G H<input name="inner" type="range" min="0" max="2" step="1" value="1"><output></output></label>
+<label>그림자 · H<input name="shadow" type="range" min="0" max="100" step="1" value="55"><output></output></label>
+<label>하이라이트 · H<input name="shine" type="range" min="0" max="100" step="1" value="65"><output></output></label>
+</aside>
 <footer><span>드래그로 함께 회전 · 기존형은 전장 동작 기준</span><nav><a href="art/warden/01-model.png">외형 설정화 ↗</a>　<a href="art/warden/02-motion.png">동작 설정화 ↗</a></nav></footer>
 <p role="alert"></p>
 </main>
