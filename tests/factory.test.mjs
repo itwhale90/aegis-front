@@ -1,3 +1,5 @@
+import {legend} from '../src/factory-map.mjs';
+import {blocked} from '../src/industrial.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {factoryBattle,relayBattle,mapOf,terrain} from '../src/stages.mjs';
@@ -11,8 +13,8 @@ test('산업단지 배치와 이전 작전 저장 호환',()=>{
  assert.ok(valid(s)&&valid(relayBattle()));
  assert.equal(map.tiles.length,12);
  assert.ok(map.tiles.every(row=>row.length===16&&row.every(Boolean)));
- assert.equal(new Set(map.tiles.flat()).size,10);
- for(const u of Object.values(s.units))assert.ok(!['wreck','furnace','tank'].includes(terrain(u.x,u.y,s)));
+ assert.deepEqual(new Set(map.tiles.flat()),new Set(Object.values(legend)));
+ for(const u of Object.values(s.units))assert.ok(!blocked(terrain(u.x,u.y,s)));
  assert.ok(valid(enemyTurn(s).state));
  assert.equal(traceBeam(s,'e1','W').stop.id,'a1');
  put(s,'a1',5,5);

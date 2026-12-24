@@ -1,3 +1,4 @@
+import {edges} from './tile-links.mjs';
 import * as T from '../assets/three/three.module.min.js';
 import {inkStudy} from './terrain-ink.mjs';
 
@@ -45,7 +46,12 @@ export function factoryScene(canvas,views=null,{grid,map,game=false}){
   texture.colorSpace=T.SRGBColorSpace;texture.magFilter=texture.minFilter=T.NearestFilter;
   const floor=new T.Mesh(plane,new T.MeshLambertMaterial({map:texture}));
   floor.position.set(X,height,Z);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;world.add(floor);
-  if(kind==='high')for(const dx of [-.43,.43])block(X+dx,Z,-.19,.085,1.04,height+.19,steel);
+  if(h)for(const {dx,dy,drop,lip} of edges(map,x,z)){
+   if(!lip||!drop)continue;
+   const foot=height-drop*step;
+   block(X+dx*.5,Z+dy*.5,foot,.04+Math.abs(dy)*.96,.04+Math.abs(dx)*.96,.045,ink);
+   for(const off of [-.44,.44])block(X+dx*.5+off*dy,Z+dy*.5+off*dx,foot,.065,.065,height-foot,steel);
+  }
   base=height;
   if(kind==='tank'){
    for(const dx of [-.19,.19]){
@@ -69,6 +75,32 @@ export function factoryScene(canvas,views=null,{grid,map,game=false}){
   const X=b.x+b.w/2,Z=b.y+b.d/2,H=b.height*step/21;
   const part=(x,z,...rest)=>block(X+x,Z+z,...rest);
   part(0,0,0,.98,.98,.15,ink);
+  if(b.kind==='silo'){
+   part(0,0,.14,.84,.84,H-.14,steel,drum);
+   for(const t of [.17,H*.53,H-.08])part(0,0,t,.9,.9,.07,ink,drum);
+   part(0,0,H,.62,.62,.06,wall,drum);part(0,0,H+.06,.26,.26,.05,ink,drum);
+   continue;
+  }
+  if(b.kind==='relay'){
+   part(0,0,.15,.74,.74,.45,wall);part(0,0,.6,.82,.82,.08,gold);
+   part(0,0,.68,.16,.16,H-.68,ink);
+   for(const sign of [-1,1]){
+    part(.24*sign,0,H-.79,.14,.32,.63,steel);
+    part(0,0,H-.54,.54,.09,.08,wall);
+    part(0,sign*.2,.66,.07,.07,H-.92,steel);
+   }
+   part(0,0,H,.14,.14,.12,0xff5224,drum);continue;
+  }
+  if(b.kind==='depot'){
+   part(0,0,.15,.9,.84,H-.15,0x476079);
+   for(const side of [-1,1]){
+    part(0,.42*side,.16,.61,.045,H-.22,ink);
+    for(let j=0;j<4;j++)part(0,.45*side,.18+j*.095,.53,.024,.06,steel);
+   }
+   part(0,0,H,.98,.96,.05,steel);
+   for(let j=-3;j<=3;j++)part(j*.14,0,H+.05,.05,.96,.045,wall);
+   continue;
+  }
   part(0,0,.15,.89,.89,H-.15,wall);
   for(const side of [-1,1]){
    for(const off of [-.4,.4])part(off,side*.41,.12,.12,.13,H-.12,steel);

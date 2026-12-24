@@ -61,14 +61,14 @@ function makeBuilding(projection,{id,x,y,w,d,height:worldHeight}){
 }
 
 export function relayScenery(projection,units,terrainFaces,structures=buildings){
- const subjects=units.map(unit=>({...projection.point(unit),id:unit.id,height:projection.lift(unit.x,unit.y),depth:projection.ground((unit.x+.5)*80,(unit.y+.5)*80).y}));
+ const subjects=units.map(unit=>({...projection.point(unit),id:unit.id,effect:unit.effect,height:projection.lift(unit.x,unit.y),depth:projection.ground((unit.x+.5)*80,(unit.y+.5)*80).y}));
  const fadedIds=new Set(),covered=new Map(subjects.map(unit=>[unit.id,terrainFaces.map(face=>occlusion(unit,face)).filter(Boolean)]));
  const art=structures.map(building=>makeBuilding(projection,building)).sort((a,b)=>a.depth-b.depth).map(building=>{
   let faded=false;
   for(const unit of subjects){
    const faces=building.faces.map(face=>occlusion(unit,face)).filter(Boolean);
    if(!faces.length)continue;
-   faded=true;
+   if(!unit.effect)faded=true;
    covered.get(unit.id).push(...faces);
   }
   if(faded)fadedIds.add(building.id);

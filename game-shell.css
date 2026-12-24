@@ -132,3 +132,5 @@ body:not(.field-3d) .mech-sprite canvas{display:none}
 #board[data-terrain=c2]{position:relative;background:transparent}
 #board[data-terrain=c2] :is(.legacy-walls,.legacy-detail,.tile-surface){opacity:0}
 #board[data-terrain=c2] .relay-buildings [data-faded="false"]{display:none}
+
+#board .burn-mark{display:none}

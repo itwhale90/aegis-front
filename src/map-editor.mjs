@@ -1,3 +1,4 @@
+import {paintGround,sides} from './tile-links.mjs';
 import {template,readDesign,resizeDesign,checkTeams,checkDesign,kinds,DRAFT,LIBRARY} from './map-design.mjs';
 import {factorySurface} from './factory-surface.mjs';
 
@@ -31,11 +32,11 @@ $('#name').oninput=e=>{d.name=e.target.value;if(d.name.trim())cache();say('');};
 const tiles=kinds.map(t=>factorySurface(0,0,t));
 const icon=t=>'<rect width="80" height="80" fill="'+t.fill+'"/>'+t.detail;
 const colors={ally:'#81d6ff',enemy:'#ff887a'};
-const labels={floor:'바닥',road:'도로',wreck:'공장',cover:'엄폐',rubble:'잔해',stairs:'계단',high:'고지',fire:'화재',furnace:'용광로',tank:'탱크'};
+const labels={depot:'창고',relay:'통신탑',silo:'저장고',grate:'철망',pad:'착륙장',floor:'바닥',road:'도로',wreck:'공장',cover:'엄폐',rubble:'잔해',stairs:'계단',high:'고지',fire:'화재',furnace:'용광로',tank:'탱크'};
 const same=(a,b)=>a.x===b.x&&a.y===b.y;
 function occupant(p){return same(p,d.objective)?'goal':Object.keys(d.positions).find(id=>same(d.positions[id],p));}
 function renderCell(b){
- const {x,y}=b.point,t=factorySurface(x,y,d.tiles[y][x]),h=d.heights[y][x],id=occupant(b.point),u=d.positions[id];
+ const {x,y}=b.point,t=factorySurface(x,y,d.tiles[y][x],d),h=d.heights[y][x],id=occupant(b.point),u=d.positions[id];
  let art=icon(t),label='';
  if(h)art+='<rect width="80" height="80" fill="#85dafa" opacity="'+h*.085+'"/>';
  if(u){
@@ -118,10 +119,12 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{mode=b.dataset
 function paint(b){
  const {x,y}=b.point,grid=mode==='height'?d.heights:d.tiles,value=mode==='height'?level:brush;
  if(grid[y][x]===value)return;
- const old=grid[y][x];grid[y][x]=value;
+ const old=grid[y][x],prior=d.heights[y][x];
+ if(mode==='height')grid[y][x]=value;else paintGround(d,x,y,value);
  try{if(occupant(b.point))checkDesign(d);}
- catch(e){grid[y][x]=old;say(e.message);return;}
+ catch(e){grid[y][x]=old;d.heights[y][x]=prior;say(e.message);return;}
  renderCell(b);
+ for(const [dx,dy] of sides)if(d.tiles[y+dy]?.[x+dx])renderCell(board.children[(y+dy)*d.tiles[0].length+x+dx]);
 }
 function place(b){
  const id=occupant(b.point);

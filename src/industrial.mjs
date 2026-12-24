@@ -1,7 +1,8 @@
+import {structures} from './tile-links.mjs';
 import {terrain,key,elevationAt,mapOf} from './stages.mjs';
 import {DIRS} from './data.mjs';
 
-export const solid=t=>t==='wreck'||t==='tank';
+export const solid=t=>structures.includes(t)||t==='tank';
 export const blocked=t=>solid(t)||t==='furnace';
 export const fireCost=(s,path)=>path.slice(1).filter(p=>terrain(p.x,p.y,s)==='fire').length;
 

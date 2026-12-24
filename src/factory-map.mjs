@@ -1,16 +1,17 @@
+import {structures} from './tile-links.mjs';
 // Coordinates start at the north-west corner. Heights are half-levels.
-export const legend={'.':'floor','=':'road',r:'rubble',c:'cover',s:'stairs',h:'high','#':'wreck',f:'fire',X:'furnace',T:'tank'};
+export const legend={'.':'floor','=':'road',r:'rubble',c:'cover',s:'stairs',h:'high','#':'wreck',f:'fire',X:'furnace',T:'tank',D:'depot',R:'relay',S:'silo',G:'grate',P:'pad'};
 const rows=[
  '....shh.hhhs....',
  '...shhshhhhs....',
  '..c.shhchhhs.c..',
  '....shhhhhhs....',
- '.##...##..##..#.',
+ '.D#...#R..SD..#.',
  '...c..r..c..r...',
  '================',
  '..c....r..#..c..',
- '....#X.T..#.f...',
- '..r.#X.f..T...#.',
+ '...G#X.T..D.f.P.',
+ '..r.SX.f..T...R.',
  '....c...##..c...',
  '......r....r....'
 ];
@@ -30,10 +31,10 @@ export const factoryMap=buildMap({name:'폐쇄된 군수 산업단지',objective
  heights:tiles.map((row,y)=>row.map((_,x)=>Number(heights[y]?.[x]??0)))});
 export function buildMap({name,objective,tiles,heights,positions}){
 const terrain={wreck:[],cover:[],tank:[],furnace:[]};
-tiles.forEach((row,y)=>row.forEach((t,x)=>terrain[t]?.push([x,y])));
+tiles.forEach((row,y)=>row.forEach((t,x)=>terrain[structures.includes(t)?"wreck":t]?.push([x,y])));
 return {name,width:tiles[0].length,height:tiles.length,orbit:true,objective,
  tiles,terrain,unitCount:positions?Object.keys(positions).length:deployment.length,
  heights,
- buildings:terrain.wreck.map(([x,y])=>({id:'plant-'+x+'-'+y,x:x+.06,y:y+.06,w:.88,d:.88,height:58+(x+y)%3*13}))
+ buildings:terrain.wreck.map(([x,y])=>({kind:tiles[y][x],id:'plant-'+x+'-'+y,x:x+.06,y:y+.06,w:.88,d:.88,height:({relay:105,silo:74,depot:44})[tiles[y][x]]??58+(x+y)%3*13}))
 };
 }

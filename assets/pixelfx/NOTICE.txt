@@ -11,6 +11,7 @@ at 20 FPS, without the reference actor or backdrop.
   impacts/heavy-landing
   impacts/hit-spark
   impacts/shield-block
+  fire/campfire (ground-fire.png, logs omitted, height 34, 96x96 frames)
   melee/sword-slash
   projectiles/muzzle-pistol
 
