@@ -1,3 +1,4 @@
+import {flightEasing} from './flight-motion.mjs';
 import {renderTerrain} from './battle-terrain.mjs';
 import {rangeOutline} from './range-outline.mjs';
 import {CLASSES,DIRS,MAX_TURN} from './data.mjs';
@@ -77,11 +78,14 @@ export function render(s,ui){
   const elapsed=performance.now()-motion.started;
   if(elapsed<motion.duration){
    const end=projection.point(s.units[motion.id]);
-   const animation=board.querySelector(`[data-unit="${motion.id}"]`).animate([
-    {transform:`translate(${end.x+motion.dx}px,${end.y+motion.dy}px)`},
-    ...(motion.jump?[{transform:`translate(${end.x+motion.dx/2}px,${end.y+motion.dy/2-28}px)`,offset:.5}]:[]),
-    {transform:`translate(${end.x}px,${end.y}px)`}
-   ],{duration:motion.duration,easing:'ease-out'});
+   const points=[{x:end.x+motion.dx,y:end.y+motion.dy},...motion.path.map(p=>projection.point(p))];
+   if(motion.jump){
+    const takeoff=points.at(-2);
+    points.splice(-1,0,{x:(takeoff.x+end.x)/2,y:(takeoff.y+end.y)/2-28});
+   }
+   const animation=board.querySelector('[data-unit="'+motion.id+'"]').animate(
+    points.map(p=>({transform:'translate('+p.x+'px,'+p.y+'px)'})),
+    {duration:motion.duration,easing:flightEasing});
    animation.currentTime=elapsed;
    const route=board.querySelector('[data-draft-route]');
    if(route){

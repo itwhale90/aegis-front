@@ -1,3 +1,4 @@
+import {battleSpeed} from './flight-motion.mjs';
 import {pilots,studyMap,flightPose,duration} from './flight-study.mjs';
 import {factoryScene} from './terrain-model.mjs';
 import {pavement} from './pavement.mjs';
@@ -12,7 +13,7 @@ const mech=createMechRenderer(true,tempestRenderer()),pitch=DEFAULT_TILT*Math.PI
 if(!mech.available){$('pair').textContent='이 시안에는 WebGL 2가 필요합니다.';throw Error('WebGL 2 unavailable')}
 const W=1216,H=800,scale=.474,unit=80*.72*Math.SQRT2;
 let zoom=1,offset=[0,0],time=0,last=0,running=!matchMedia('(prefers-reduced-motion: reduce)').matches;
-const defaults={speed:100,accel:24,brake:30,lean:100,jet:100};
+const defaults={speed:battleSpeed*100,accel:24,brake:30,lean:100,jet:100};
 const settings=Object.fromEntries(['all',...pilots.map(p=>p.type)].map(k=>[k,k==='all'?{...defaults}:{}]));
 const common=settings.all;
 let cells=4,rate=1;

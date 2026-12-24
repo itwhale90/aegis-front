@@ -24,3 +24,11 @@ test('비대칭 가속과 감속에서도 역주행과 도착점 초과가 없�
  }
  for(const p of pilots)assert.equal(duration(p,4,.5),duration(p,4,1)*2);
 });
+
+import {flightTime} from '../src/flight-motion.mjs';
+test('본편의 모든 기체는 시안 80% 기준으로 거리별 시간을 계산한다',()=>{
+ for(const p of pilots)for(const cells of [1,2,4,6]){
+  assert.equal(flightTime(p.type,cells),duration(p,cells,.8));
+ }
+ assert.equal(flightTime('line',2),537.5);
+});

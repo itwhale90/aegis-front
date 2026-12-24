@@ -1,7 +1,8 @@
 import {missile} from './missile-fx.mjs';
 import {seconds} from './tempest-model.mjs';
 import {icon,attackMount,spriteGroundOffset} from './sprites.mjs';
-import {boosterPlume,boosterSpecs,hoverShadow,groundShadow} from './boost.mjs';
+import {flightTime,flightEasing} from './flight-motion.mjs';
+import {boosterPlume,hoverShadow,groundShadow} from './boost.mjs';
 import {DIRS} from './data.mjs';
 import {mapOf} from './stages.mjs';
 import {pixelEffect} from './pixel-fx.mjs';
@@ -114,8 +115,8 @@ export async function playEffect(event,before,{
   const projectedPath=path.map(positionOf);
   const headings=projectedPath.slice(1).map((point,i)=>Math.atan2(point.y-projectedPath[i].y,point.x-projectedPath[i].x)*180/Math.PI);
   const segments=sides.map((side,i)=>({side,heading:headings[i]}));
-  const duration=jumping?340:Math.max(175,Math.min(650,100+segments.length*boosterSpecs[unit.type].duration/30));
-  const easing='cubic-bezier(.47,.02,.35,1)';
+  const duration=flightTime(unit.type,jumping?Math.abs(event.to.x-event.from.x)+Math.abs(event.to.y-event.from.y):segments.length);
+  const easing=flightEasing;
   const flight=jumping?[
    {transform:`translate(${from.x}px,${from.y}px)`},
    {transform:`translate(${(from.x+to.x)/2}px,${(from.y+to.y)/2-38}px)`,offset:.54},
