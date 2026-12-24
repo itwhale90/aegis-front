@@ -21,3 +21,16 @@ node --test tests/warden-finish.test.mjs
 장착점은 src/warden-sockets.mjs에서 관리한다. 게임 좌표 (x,y,z)는 Blender에서 (x,-z,y)로 변환한다. 테스트는 GLB 장착점의 월드 행렬과 조준 후 복귀를 확인한다. 간섭과 외곽선은 실제 화면에서 네 방향으로 확인한다.
 
 GLTFLoader.js 및 BufferGeometryUtils.js는 three@0.180.0에서 가져와 import 경로만 변경했다. 라이선스는 assets/three/LICENSE에 있다.
+
+## V 설계도와 비교
+
+[워든 V 설계도](../warden-design.html)에서 전신, 방향, 부품, 분해 그림과 실제 모델의 동일 축척 투영도를 본다. 방향 그림의 사선 두 컷은 같은 쪽이다. 좌우 형태는 Blender로 렌더링한 실측 6면을 기준으로 한다. 치수는 소총을 든 부유 자세의 평가된 메시 전체를 포함하며 단위는 BU다. 그림에 없는 깊이와 관절 뒷면은 추정했다.
+
+공용 W 프레임과 U의 픽셀 후처리를 유지하고 V의 장갑 메시만 교체했다. 아래 명령은 별도 warden-v.blend와 warden-v.glb, 05-ortho.svg를 갱신한다.
+
+```powershell
+node scripts/warden-sockets.mjs
+& .\test-output\blender-4.5.3-windows-x64\blender.exe -b --factory-startup --python-exit-code 1 --python scripts/build-warden.py -- --variant-v
+& .\test-output\blender-4.5.3-windows-x64\blender.exe -b art/warden/source/warden-v.blend --python-exit-code 1 --python scripts/warden-drawing.py
+node --test tests/warden-finish.test.mjs
+```

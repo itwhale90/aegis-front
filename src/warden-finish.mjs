@@ -5,7 +5,7 @@ import {mountWarden} from './warden-armor.mjs';
 import {attachBlender,sockets} from './warden-sockets.mjs';
 
 const $=s=>document.querySelector(s),stage=$('section'),size=208;
-const cards={},labels={P:'현재 장갑',Q:'정밀 장갑',R:'Q · 셀 셰이딩',S:'R · 음영과 경계',T:'Blender',U:'Blender · 픽셀'};
+const cards={},labels={P:'현재 장갑',Q:'정밀 장갑',R:'Q · 셀 셰이딩',S:'R · 음영과 경계',T:'Blender',U:'Blender · 픽셀',V:'신규 설계 · 픽셀'};
 const [left,right]=document.querySelectorAll('select');
 for(const [key,label] of Object.entries(labels)){
  const card=document.createElement('article');
@@ -14,7 +14,7 @@ for(const [key,label] of Object.entries(labels)){
  cards[key]=card;
  for(const select of [left,right])select.add(new Option(key,key));
 }
-left.value='S';right.value='U';
+left.value='U';right.value='V';
 const pressed=(b,on)=>b.setAttribute('aria-pressed',on);
 const activate=(nav,index)=>[...$(nav).children].forEach((b,i)=>pressed(b,i===index));
 function compare(pair){
@@ -71,7 +71,7 @@ const steps=[31,63,92,117,145,179,221,256];
 // Compare orthographic depths in four directions. Darken the recessed side
 // of a discontinuity and add short-range contact shadows on concave areas.
 function finish(key,src,z){
- const cel='RSU'.includes(key),ao='SU'.includes(key);
+ const cel='RSUV'.includes(key),ao='SUV'.includes(key);
  const dst=cards[key].querySelector('canvas').getContext('2d');
  const out=dst.createImageData(size,size),d=out.data,c=src.data;
  for(let i=4*size;i<c.length-size*4;i+=4){
@@ -128,7 +128,7 @@ function draw(now){
  if(hover!==Number(pose>0)||aim!==Number(pose===2))refresh();
  camera.position.set(0,-.48,14);camera.lookAt(0,-.48,0);
  models.forEach((m,i)=>{
-  const keys=[...['P','QRS','TU'][i]].filter(k=>!cards[k].hidden);
+  const keys=[...['P','QRS','TU','V'][i]].filter(k=>!cards[k].hidden);
   if(!keys.length)return;
   poseFrame(m,hover,aim);
   m.root.rotation.y=T.MathUtils.degToRad(yaw);
@@ -136,7 +136,7 @@ function draw(now){
   scene.add(m.root);
   const src=capture();
   let depth;
-  if(keys.some(k=>'SU'.includes(k))){
+  if(keys.some(k=>'SUV'.includes(k))){
    scene.overrideMaterial=depthMaterial;
    depth=capture().data;
    scene.overrideMaterial=null;
@@ -155,13 +155,15 @@ $('input').oninput=e=>{auto(false);turn(+e.target.value)};
 $('#spin').onclick=()=>auto(!spin);
 [...$('#angle').children].forEach((b,i)=>b.onclick=()=>{auto(false);turn(views[i])});
 [...$('#pose').children].forEach((b,i)=>b.onclick=()=>{pose=i;activate('#pose',pose);refresh()});
-compare(false);turn(36);activate('#pose',1);auto(false);
+compare(true);turn(36);activate('#pose',1);auto(false);
 try{
- const gltf=await new GLTFLoader().loadAsync('assets/warden/warden.glb');
+ for(const stem of ['warden','warden-v']){
+ const gltf=await new GLTFLoader().loadAsync('assets/warden/'+stem+'.glb');
  const model=makeFrame(w);
  attachBlender(model,gltf.scene);
  markParts(model);
  models.push(model);
+ }
  $('#state').hidden=true;
  refresh();
 }catch(error){

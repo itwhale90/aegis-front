@@ -1,5 +1,5 @@
 """Run with Blender --background --factory-startup after node scripts/warden-sockets.mjs."""
-import bpy, json, math, bmesh
+import bpy, json, math, bmesh, sys
 from mathutils import Matrix
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
@@ -174,5 +174,10 @@ for area in bpy.context.screen.areas if bpy.context.screen else []:
         area.spaces.active.overlay.show_extras=False
         area.spaces.active.region_3d.view_distance=10
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(root/'art/warden/source/warden.blend'),compress=True)
-bpy.ops.export_scene.gltf(filepath=str(root/'assets/warden/warden.glb'),export_format='GLB',export_apply=True,export_yup=True)
+variant='--variant-v' in sys.argv
+if variant:
+    script=root/'scripts/warden-v.py'
+    exec(compile(script.read_text(encoding='utf-8-sig'),str(script),'exec'))
+stem='warden-v' if variant else 'warden'
+bpy.ops.wm.save_as_mainfile(filepath=str(root/'art/warden/source'/(stem+'.blend')),compress=True)
+bpy.ops.export_scene.gltf(filepath=str(root/'assets/warden'/(stem+'.glb')),export_format='GLB',export_apply=True,export_yup=True)
