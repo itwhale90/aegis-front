@@ -273,11 +273,11 @@ export function battleScene(s,ui,projection,short,combined=true){
  };
  const borders='<g class="range-outlines" pointer-events="none">'+
   threatBorders(ranges)+threatBorders(focusedRanges,true)+
-  '<g opacity="'+(aiming ? .62 : 1)+'">'+
+  '<g opacity="'+(aiming ? .42 : .68)+'">'+
   outline('move-boundary',rangeOutline(walk,projection),'#56c5ff',aiming?2.2:2.8)+
   outline('jump-boundary',rangeOutline(reachable,projection,0,walk),'#ffda66',2.6,'3 5')+'</g>'+
   outline('attack-range',rangeOutline(rangeCells,projection,inset),'#ff746b',aiming?2.8:2,'8 5',
-   'opacity="'+(aiming?1:.72)+'" data-weapon="'+range.mode+'" data-owner="'+range.owner+'"')+'</g>';
+   'opacity="'+(aiming ? .72 : .5)+'" data-weapon="'+range.mode+'" data-owner="'+range.owner+'"')+'</g>';
  const affected=new Set([...(p.salvo?.hits??[]),...(p.beam?.hits??[]),p.hit].filter(Boolean).map(h=>h.id));
  if(p.hit?.collision?.targetId)affected.add(p.hit.collision.targetId);
  const hitCells=new Set([...affected].map(id=>key(s.units[id].x,s.units[id].y)));
