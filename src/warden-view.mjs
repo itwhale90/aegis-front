@@ -1,10 +1,10 @@
 import {createMechRenderer} from './mech-renderer.mjs';
-import {makeWarden,poseWarden} from './warden-study.mjs';
+import {wardenStudy} from './warden-variants.mjs';
 
 const $=s=>document.querySelector(s);
-const [old,next]=document.querySelectorAll('canvas');
+const panels=[...document.querySelectorAll('article')];
 const poses=[...$('#poses').children];
-const {render,available}=createMechRenderer(true,{type:'study',model:makeWarden(),pose:poseWarden,project:()=>null});
+const {render,available}=createMechRenderer(true,wardenStudy());
 const pressed=(s,v)=>$(s).setAttribute('aria-pressed',v);
 const target={boost:0,aim:0,kick:0,fire:0};
 const weights={...target};
@@ -34,6 +34,17 @@ $('#home').onclick=()=>{rotate(false);turn(48)};
 $('#ink').onclick=()=>{ink=!ink;pressed('#ink',ink);dirty=true};
 $('input').oninput=e=>{rotate(false);turn(+e.target.value)};
 const stage=$('section');
+for(const button of document.querySelectorAll('[data-compare]')){
+ button.onclick=()=>{
+  const keys=button.dataset.compare;
+  for(const panel of panels)panel.hidden=!keys.includes(panel.dataset.key);
+  for(const b of document.querySelectorAll('[data-compare]'))b.setAttribute('aria-pressed',b===button);
+  stage.classList.toggle('pair',keys.length===2);
+  dirty=true;
+ };
+}
+document.querySelector('[data-compare]').click();
+for(const b of document.querySelectorAll('[data-angle]'))b.onclick=()=>{rotate(false);turn(+b.dataset.angle)};
 let drag;
 stage.onpointerdown=e=>{
  rotate(false);stage.setPointerCapture(e.pointerId);
@@ -52,8 +63,12 @@ function draw(now){
  if(!paused||snapPose)updatePose(dt);
  snapPose=false;
  const view={detailSize:144,look:ink?'detail':'clean',yaw:-angle*Math.PI/180,pitch:.16,aligned:true};
- render(old,{...view,type:'line',clip:[0,1,0,2,3][mode],t:mode===1?.5:.22,aiming:mode>=2});
- render(next,{...view,type:'study',clip:weights,t:time});
+ for(const panel of panels){
+  if(panel.hidden)continue;
+  const canvas=panel.querySelector('canvas'),variant=panel.dataset.key;
+  if(variant==='O')render(canvas,{...view,type:'line',clip:[0,1,0,2,3][mode],t:mode===1?.5:.22,aiming:mode>=2});
+  else render(canvas,{...view,type:'study',detailSize:variant==='D'?192:144,clip:{variant,weights,ink},t:time});
+ }
  dirty=false;
 }
 function updatePose(dt){

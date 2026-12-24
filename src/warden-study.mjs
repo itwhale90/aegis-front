@@ -13,7 +13,7 @@ function plume(parent,color,length,radius){
 }
 
 // Local +Z points down the barrel. Both wrists are solved in chest space.
-export function makeWarden(){
+export function makeWarden(refined=false){
  const root=new T.Group(),hips=group(root,'Pelvis'),chest=group(hips,'Hull',0,.87,0);
  box(hips,joint,0,.08,0,1.42,.77,1.03,.16);
  box(hips,ivory,0,-.05,.48,.87,.73,.53,.13,.68,-.15);
@@ -27,7 +27,9 @@ export function makeWarden(){
  box(head,black,0,.01,.62,1.01,.55,.22,.09,.88);
  box(head,blue,0,-.025,.755,.84,.32,.07,.04,.88);
  box(head,white,0,.42,.04,1.21,.49,1.42,.12,.81,-.10);
- box(head,ivory,-.32,.85,-.32,.19,1.11,.27,.04,.67).rotation.x=-.18;
+ const crest=box(head,ivory,0,.85,-.32,.19,1.11,.27,.04,.67);
+ crest.name='Center crest';
+ crest.rotation.x=-.18;
  const limbs=[];
  for(const side of [-1,1]){
   const pod=group(chest,'Vector pod',side*.94,1,-.81);
@@ -71,8 +73,8 @@ export function makeWarden(){
  box(gun,dark,0,.51,.55,.64,.65,2.13,.1);
  box(gun,steel,0,.78,.56,.66,.23,1.84,.06);
  box(gun,black,0,.49,1.64,.47,.47,.07,.04);
- for(const s of [-1,1])for(const z of [.77,1.15])box(gun,blue,s*.331,.49,z,.04,.37,.26,.03);
- const flash=group(gun,'Muzzle',0,.49,1.69);
+ for(const s of [-1,1])for(const z of [.77,1.15])box(gun,blue,s*(refined ? .37 : .331),.49,z,.04,.37,.26,.03);
+ const flash=group(gun,'Muzzle',0,.49,refined?1.84:1.69);
  plume(flash,light(0xff7c18),1.24,.31);
  plume(flash,light(0xffdf65),.84,.39);
  plume(flash,ice,.61,.41);
@@ -81,7 +83,9 @@ export function makeWarden(){
   spark.rotation.set(0,.93,i*Math.PI/3,'ZXY');
   plume(spark,light(0xffae28),.63,.11);
  }
- return {root,hips,chest,head,limbs,gun,flash};
+ const model={root,hips,chest,head,limbs,gun,flash,refined};
+ if(refined)refine(model);
+ return model;
 }
 
 function link(part,a,b){
@@ -91,19 +95,25 @@ function link(part,a,b){
  part.quaternion.setFromUnitVectors(down,axis.normalize());
 }
 export function poseWarden(m,{boost,aim,kick,fire},t){
- const {hips,chest,gun,flash}=m;
+ const {hips,chest,gun,flash,refined}=m;
  hips.position.set(0,.11+Math.sin(t*2.6)*.088,boost*.59-kick*.16);
  hips.rotation.x=boost*.61-kick*.27;
  chest.rotation.x=.08+boost*.28+aim*.065-kick*.14;
  m.head.rotation.x=-.09-boost*.85+kick*.21;
  m.head.position.z=.49+boost*.35;
  gun.position.set(1.53-.98*aim,-1.64+aim*1.72+boost*1.09,.98+aim*.57+boost*.85-kick*.24);
+ if(refined){gun.position.z+=.18;gun.position.y-=.15*aim}
  gun.rotation.x=.29*(1-aim)-chest.rotation.x-hips.rotation.x-kick*.23;
  flash.visible=fire>.01;
  flash.scale.setScalar(fire*(1+.09*Math.sin(t*24)));
  for(const {side,thigh,shin,shoulder,upper,arm,hand,pod,jet} of m.limbs){
-  thigh.rotation.set(-.35+side*.16+boost*.59-kick*.45,0,side*.25);
+  thigh.rotation.set(-.35+side*.16+boost*.59-kick*.45,0,side*(refined ? .19:.25));
   shin.rotation.x=.94-boost*.79-kick*.28;
+  if(refined){
+   thigh.rotation.x+=.14-.13*boost;
+   shin.rotation.x-=.26*(1-boost);
+   pod.position.z=-.97-.14*boost;
+  }
   pod.position.y=1-boost*.49;
   pod.rotation.x=-.23-boost*.73;
   jet.scale.setScalar((.22+boost*.86)*(.95+.08*Math.sin(t*22+side)));
@@ -120,4 +130,53 @@ export function poseWarden(m,{boost,aim,kick,fire},t){
   hand.position.copy(wrist);
   hand.rotation.x=gun.rotation.x*(side<0?aim:1);
  }
+}
+
+// Cut the silhouette in local coordinates before building the ink shell.
+function bevelPlate(mesh,cut){
+ const geometry=mesh.geometry,points=geometry.attributes.position;
+ for(let i=0;i<points.count;i++)points.setXYZ(i,...cut(points.getX(i),points.getY(i),points.getZ(i)));
+ geometry.computeVertexNormals();
+ for(const line of mesh.children.filter(c=>c.isLineSegments)){
+  line.geometry.dispose();
+  line.geometry=new T.EdgesGeometry(geometry,38);
+ }
+}
+function refine({hips,chest,head,limbs,gun}){
+ const armor=node=>node.children.filter(c=>c.isMesh);
+ const [,breast]=armor(chest);
+ bevelPlate(breast,(x,y,z)=>[x*(y<0 ? .84:1),y+(z<0 ? .09:0),z+(z>0&&y>0 ? .18:0)]);
+ chest.position.y+=.10;
+ box(chest,joint,0,-.55,.13,1.1,.46,1.04,.12);
+ box(chest,steel,0,-.49,.64,.77,.13,.08,.03);
+ box(hips,dark,0,0,-.58,1.1,.48,.38,.09);
+ const [,mask,lens,helm]=armor(head);
+ head.position.y+=.09;
+ mask.scale.x=1.09;
+ lens.scale.set(1.08,1.18,1);
+ bevelPlate(helm,(x,y,z)=>[x*(z>0 ? .92:1.04),y+(z<0 ? .1:0),z+(y<0&&z>0 ? .09:0)]);
+ box(head,dark,0,-.23,.59,.62,.19,.37,.05,.77);
+ for(const {side,thigh,shin,arm,shoulder,pod} of limbs){
+  box(head,steel,side*.55,-.03,-.08,.15,.46,.59,.06);
+  box(chest,steel,side*.65,.57,-.94,.44,.54,.85,.08);
+  box(pod,rose,0,.42,-.02,.79,.2,1.14,.09);
+  box(pod,joint,0,-.38,-.48,.84,.32,.49,.08);
+  shoulder.position.x=side*1.49;
+  shoulder.position.y+=.05;
+  bevelPlate(armor(shoulder)[0],(x,y,z)=>[x*1.09,y+(y>0 ? .12:0)-side*x*.20,z*(y>0 ? .84:1.05)]);
+  const badge=shoulder.getObjectByName('Insignia');
+  if(badge){badge.position.set(-.55,.02,.53);badge.scale.set(1.06,1.06,1)}
+  box(shoulder,dark,0,-.55,.01,.83,.25,.98,.06);
+  box(arm,rose,0,-.66,-.11,.78,.29,.73,.09);
+  bevelPlate(armor(thigh)[1],(x,y,z)=>[x*(y<0 ? .77:1),y,z]);
+  box(shin,black,0,.04,.34,.47,.48,.27,.09,.85);
+  box(shin,steel,side*.31,.01,0,.14,.4,.46,.09);
+  bevelPlate(armor(shin)[1],(x,y,z)=>[x*(y<0 ? .82:1.08),y+(z>0 ? .08:0),z+(y>0 ? .1:0)]);
+  box(shin,dark,0,-1.12,.27,.46,.27,.27,.06);
+  box(gun,joint,side*.34,.49,.96,.04,.54,1.05,.03);
+ }
+ box(gun,steel,0,.91,.12,.46,.21,.61,.04);
+ box(gun,joint,0,.52,-.6,.52,.47,.38,.07);
+ box(gun,black,0,.49,1.72,.57,.57,.18,.05);
+ box(gun,dark,0,.49,1.82,.34,.34,.03,.02);
 }

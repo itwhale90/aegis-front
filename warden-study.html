@@ -16,15 +16,36 @@ button:hover{border-color:#9aceff}button[aria-pressed=true]{color:#071929;backgr
 footer{border-top:1px solid #293847;margin-top:20px;padding-top:16px;color:#91a6bd;font-size:13px}
 @media(max-width:650px){main{padding:10px}canvas{aspect-ratio:.78}h2{font-size:12px;left:7px;top:8px}button{padding:9px;font-size:13px}article:before{bottom:15%}footer{gap:14px}}
 @media(orientation:landscape) and (max-height:550px){main{padding:6px}canvas{height:56dvh}header,footer{display:none}section,.row{margin:4px 0}button{padding:6px 10px}}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0}
+.tabs{margin-top:12px;gap:5px}
+.tabs button{font-size:13px;padding:7px 11px}
+canvas{height:clamp(210px,32dvh,375px);width:100%;transform:scale(1.14)}
+.pair canvas{height:min(56dvh,46vw)}
+article:before{bottom:10%}h2{z-index:1;pointer-events:none}
+@media(max-width:650px){
+ .tabs button{padding:6px;font-size:12px}
+ canvas,.pair canvas{height:49vw;transform:scale(1.12) translateY(4%)}
+ .row{gap:4px} .row button{padding:8px 5px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ section:not(.pair){grid-template-columns:repeat(4,minmax(0,1fr))}
+ canvas,.pair canvas{height:48dvh}
+ h2{font-size:11px;top:5px;left:5px}
+ .tabs{margin-top:0}
+}
 </style>
 <main>
 <header><div><small>WARDEN　 /　 MODEL STUDY</small><h1>워든 · 전열기</h1></div><a href="./">← 전장으로</a></header>
-<section aria-label="드래그로 두 기체 회전">
-<article><h2><b>01</b>　기존 전장 모델</h2><canvas aria-label="기존 워든"></canvas></article>
-<article><h2><b>02</b>　설정화 모델</h2><canvas aria-label="신규 워든"></canvas></article>
+<nav class="tabs"><button data-compare="ABCD">전체 비교</button><button data-compare="AB">A · B</button><button data-compare="BC">B · C</button><button data-compare="CD">C · D</button><button data-compare="AD">A · D</button><button data-compare="OA">전장 · A</button><button data-compare="OD">전장 · D</button></nav>
+<section aria-label="드래그로 기체 동시 회전">
+<article data-key="O"><h2><b>O</b>　기존 전장</h2><canvas aria-label="O 기존 전장"></canvas></article>
+<article data-key="A"><h2><b>A</b>　설정화 원형</h2><canvas aria-label="A 설정화 원형"></canvas></article>
+<article data-key="B"><h2><b>B</b>　장갑 정밀화</h2><canvas aria-label="B 장갑 정밀화"></canvas></article>
+<article data-key="C"><h2><b>C</b>　툰 셰이딩</h2><canvas aria-label="C 툰 셰이딩"></canvas></article>
+<article data-key="D"><h2><b>D</b>　고해상도 픽셀</h2><canvas aria-label="D 고해상도 픽셀"></canvas></article>
 </section>
 <nav id="poses"><button>부유</button><button>가속</button><button>조준</button><button>사격</button><button>반동</button></nav>
-<div class="row"><button id="home">사선</button><input aria-label="회전 각도" type="range" min="0" max="360" value="48"><output></output><button id="spin">자동 회전</button></div>
+<div class="row"><button data-angle="0">정면</button><button data-angle="180">후면</button><button id="home">사선</button><input aria-label="회전 각도" type="range" min="0" max="360" value="48"><output></output><button id="spin">자동 회전</button></div>
 <nav><button id="cycle">연속 재생</button><button id="pause">일시 정지</button><button id="ink">굵은 픽셀</button></nav>
 <footer><span>드래그로 함께 회전 · 기존형은 전장 동작 기준</span><nav><a href="art/warden/01-model.png">외형 설정화 ↗</a>　<a href="art/warden/02-motion.png">동작 설정화 ↗</a></nav></footer>
 <p role="alert"></p>

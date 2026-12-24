@@ -85,7 +85,8 @@ function render(canvas,{type,team='ally',look='detail',yaw,pitch,clip=0,t=0,aimi
  ctx.clearRect(0,0,size,size);
  ctx.imageSmoothingQuality='high';
  ctx.drawImage(surface,0,0,size,size);
- if(size!==256)pixelFinish(ctx,size,look==='bold'||detail,detail);
+ if(custom&&guest.finish)guest.finish(ctx,size);
+ else if(size!==256)pixelFinish(ctx,size,look==='bold'||detail,detail);
  if(custom)return guest.project(camera);
  const point=model.muzzle.getWorldPosition(new T.Vector3()).project(camera);
  return point;
