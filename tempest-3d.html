@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>11 · 템페스트 | AEGIS FRONT</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a111c;color:#ecf2ff;font:14px system-ui,sans-serif}
+main{max-width:1260px;margin:auto;padding:18px}header,nav,footer,.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+header,footer{justify-content:space-between}h1{font-size:24px;margin:0}small,a{color:#78e2d1;text-decoration:none}small{font:12px monospace;letter-spacing:2px}
+section{display:grid;grid-template-columns:1fr 1.25fr;gap:12px;margin:14px 0}
+figure{margin:0;position:relative;background:#080a20;border:1px solid #2f4154;border-radius:14px;overflow:hidden}
+figure+figure{background:radial-gradient(ellipse,#243a48,#0a1422 75%)}
+figcaption{position:absolute;top:12px;left:13px;color:#adc4d3;font:12px monospace;pointer-events:none}
+img,canvas{width:100%;height:min(62vh,620px);object-fit:contain;display:block}
+canvas{touch-action:none;cursor:grab;image-rendering:pixelated}canvas:active{cursor:grabbing}
+button{border-radius:7px;border:1px solid #32475a;background:#152333;color:inherit;font:inherit;padding:9px 14px;cursor:pointer}
+[aria-pressed=true]{background:#78e2d1;color:#081622;font-weight:bold}
+input{accent-color:#72d8cb;flex:1;min-width:80px}
+.row{margin-bottom:13px}output{font:13px monospace;min-width:46px}footer{gap:12px}
+@media(max-width:750px){main{padding:10px}section{display:block;position:relative}figure:first-child{position:absolute;z-index:1;width:24%;left:4px;bottom:4px}img{height:auto}figure:first-child figcaption{display:none}canvas{height:min(53vh,92vw)}button{padding:9px;font-size:13px}h1{font-size:19px}}
+</style>
+<main>
+<header><a href="mech-gallery.html?q=템페스트">← 기체 도감</a><div><small>11 / TEMPEST</small><h1>템페스트</h1></div><a href="assets/tempest.glb" download>GLB 저장 ↓</a></header>
+<section>
+<figure><img src="assets/special-mechs/concepts/11-tempest.png" alt="템페스트 원화"><figcaption>원화</figcaption></figure>
+<figure><canvas aria-label="템페스트 3D 회전 모형"></canvas><figcaption id="status">3D · 드래그 회전</figcaption></figure>
+</section>
+<div class="row"><button id="home">원화 각도</button><input type="range" min="-180" max="180" value="-32" aria-label="회전 각도"><output></output><button id="spin" aria-pressed="false">자동 회전</button></div>
+<footer><nav><button aria-pressed="true">부유</button><button>가속</button><button>소총 사격</button><button>미사일 일제사격</button></nav>
+<div class="row"><button id="pause">일시 정지</button><button id="pixel" aria-pressed="true">굵은 픽셀</button></div></footer>
+</main>
+<script type="module" src="src/tempest-view.mjs"></script>
+</html>

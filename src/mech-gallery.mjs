@@ -19,7 +19,13 @@ function open(entry,button){
  document.querySelector('#detail-role').textContent=entry.role;
  const variants=document.querySelector('#variants');variants.replaceChildren();
  for(const v of entry.variants){const b=node('button',v.label);b.type='button';b.dataset.file=v.file;b.addEventListener('click',()=>showVariant(entry,v));variants.append(b);}
+ if(entry.number===11)variants.append(tempestLink());
  showVariant(entry,entry.variants[0]);viewer.showModal();void motion.load(entry);
+}
+function tempestLink(){
+ const link=node('a','3D 보기 ↗','tempest-link');
+ link.href='tempest-3d.html';
+ return link;
 }
 function card(entry){
  const article=node('article',null,'card'),header=node('div',null,'card-header'),title=node('h2');
@@ -31,7 +37,7 @@ function card(entry){
  img.addEventListener('error',()=>{img.hidden=true;art.append(node('span','이미지를 불러오지 못했습니다. 상세 보기에서 원본 경로를 확인해 주세요.','broken'));},{once:true});
  art.append(img);art.addEventListener('click',()=>open(entry,art));
  const bottom=node('div',null,'card-bottom'),badge=node('span',labels[entry.category],`badge ${entry.category}`),detail=node('button',entry.category==='lineup'?`이미지 ${entry.variants.length}장 보기`:'이미지·동작 보기');
- detail.type='button';detail.setAttribute('aria-label',`${entry.name} 이미지 ${entry.variants.length}장 보기`);detail.addEventListener('click',()=>open(entry,detail));bottom.append(badge,detail);
+ detail.type='button';detail.setAttribute('aria-label',`${entry.name} 이미지 ${entry.variants.length}장 보기`);detail.addEventListener('click',()=>open(entry,detail));bottom.append(badge,detail);if(entry.number===11)bottom.prepend(tempestLink());
  article.append(header,art,bottom);return article;
 }
 function render(){
