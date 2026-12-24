@@ -6,17 +6,17 @@ import {boardProjection} from './board-projection.mjs';
 
 const button=document.getElementById('lancer-toggle');
 button.hidden=false;
-const model=makeLancer();
+const standard=makeLancer(),retro=makeLancer({retro:true});
 const scene=new T.Scene();
 const camera=new T.OrthographicCamera(-5,5,5,-5,.1,60);
 const key=new T.DirectionalLight(0xffeee1,2.3);
 key.position.set(-4,8,3);
-scene.add(model.root,key,new T.HemisphereLight(0xfff1ff,0x907890,1.8));
+scene.add(standard.root,retro.root,key,new T.HemisphereLight(0xfff1ff,0x907890,1.8));
 const surface=document.createElement('canvas');
 const context=surface.getContext('webgl2',{alpha:true,antialias:true});
 const renderer=context?new T.WebGLRenderer({canvas:surface,context,alpha:true,antialias:true}):null;
 renderer?.setSize(256,256,false);
-let look=renderer?'bold':'sprite';
+let look=renderer?'detail':'sprite';
 let enabled=!!renderer;
 let action=null,frame=0,shown,ui;
 const mounts=new Map();
@@ -42,11 +42,15 @@ export function update(state,view){
   item.disabled=ui.busy||(!renderer&&item.dataset.look!=='sprite');
   item.setAttribute('aria-pressed',String(item.dataset.look===look));
  }
- document.body.classList.toggle('field-pixel',look==='pixel'||look==='bold');
+ document.body.classList.toggle('field-pixel',enabled&&look!=='normal');
  document.body.classList.toggle('field-3d',enabled);
  if(enabled)paint();
 }
 function drawUnit(sprite,unit,projection,clip,t){
+ const detail=look==='detail';
+ const model=detail?retro:standard;
+ retro.root.visible=detail;
+ standard.root.visible=!detail;
  const event=action?.event.id===unit.id?action.event:null;
  const preview=unit.id===shown.selected&&dockBeamDirection(shown,ui,ui.hover);
  const aiming=!!(preview||event?.dir||event?.kind==='shot');
@@ -72,23 +76,28 @@ function drawUnit(sprite,unit,projection,clip,t){
  model.turret.rotation.y=aiming?0:.32;
  model.gun.rotation.x=aiming?0:-.19;
  model.root.position.z=0;
- model.hips.rotation.y=-.16;
- model.turret.rotation.y+=.16;
+ model.chest.position.y=detail ? .40 : .2;
+ for(const {hip,side} of model.legs)hip.position.x=side*(detail?1.13:1.01);
+ model.hips.rotation.y=detail ? -.44 : -.16;
+ model.turret.rotation.y-=model.hips.rotation.y;
  if(aiming)model.gun.rotation.x-=model.hips.rotation.x+model.chest.rotation.x;
- model.glow.emissive.setHex(unit.team==='ally'?0x188eff:0xff230a);
+ if(detail){
+  // Keep the recessed team lights readable after downsampling.
+  model.glow.emissive.setHex(unit.team==='ally'?0x008aff:0xff230a);
+ }else model.glow.emissive.setHex(unit.team==='ally'?0x188eff:0xff230a);
  model.glow.color.setHex(unit.team==='ally'?0x69e8ff:0xff684a);
- model.glow.emissiveIntensity=clip===2?1.9:.85;
+ model.glow.emissiveIntensity=clip===2?1.9:detail?1.45:.85;
  const center=new T.Vector3(0,2.28,0);
  camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(18).add(center);
  camera.lookAt(center);
  renderer.render(scene,camera);
- const size=look==='normal'?256:80;
+ const size=look==='normal'?256:detail?104:80;
  if(canvas.width!==size)canvas.width=canvas.height=size;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
  ctx.clearRect(0,0,size,size);
  ctx.imageSmoothingQuality='high';
  ctx.drawImage(surface,0,0,size,size);
- if(size!==256)pixelFinish(ctx,size,look==='bold');
+ if(size!==256)pixelFinish(ctx,size,look==='bold'||detail,detail);
  const point=model.muzzle.getWorldPosition(new T.Vector3()).project(camera);
  if(clip===1)return;
  const pos=mounts.get(unit.id)??{};
@@ -132,7 +141,8 @@ function paint(){
 
 // Keep the coverage mask immutable so the outline grows by exactly one pixel.
 const armor=[[23,15,30],[57,41,61],[96,73,95],[142,109,128],[183,148,155],[225,193,187],[255,233,211]];
-function pixelFinish(ctx,size,bold){
+const porcelain=[[21,13,29],[48,34,53],[80,58,80],[115,86,108],[150,115,134],[184,146,157],[213,177,173],[240,206,193],[255,232,216]];
+function pixelFinish(ctx,size,bold,detail){
  const image=ctx.getImageData(0,0,size,size);
  const p=image.data;
  const alpha=new Uint8Array(size*size);
@@ -146,7 +156,11 @@ function pixelFinish(ctx,size,bold){
   }else{
    const r=p[i],g=p[i+1],b=p[i+2];
    const light=(r+2*g+b)/4;
-   if(Math.max(r,g,b)-Math.min(r,g,b)<62){
+   if(detail&&b>r+16&&b>g+10){
+    p.set(b>175?[126,203,255]:[68,108,174],i);
+   }else if(detail&&Math.max(r,g,b)-Math.min(r,g,b)<72){
+    p.set(porcelain[Math.min(8,Math.floor(Math.max(0,light-12)/27))],i);
+   }else if(Math.max(r,g,b)-Math.min(r,g,b)<62){
     p.set(armor[Math.min(6,Math.floor(light/37))],i);
    }else{
     for(let k=i;k<i+3;k++)p[k]=Math.round(p[k]/32)*32;

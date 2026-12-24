@@ -102,7 +102,7 @@
 .game-shell .booster-glow .flight-flame path:first-child{fill:#60c6ff}
 .game-shell :is(.hover-air,[data-fx-actor],.map-unit):has(.unit-enemy) .booster-glow :is(.idle-flame path,.flight-flame path:first-child){fill:#ff6654}
 #lancer-toggle:not([hidden]){display:flex;gap:3px}
-#lancer-toggle button{padding:4px 8px;font-size:12px;white-space:nowrap}
+#lancer-toggle button{padding:4px 6px;font-size:12px;white-space:nowrap}
 @media(max-width:540px){.game-header:has(#lancer-toggle:not([hidden])) strong{display:none}}
 .field-pixel .mech-sprite canvas{image-rendering:pixelated}
 #lancer-toggle button[aria-pressed=true]{background:#493c60;border-color:#c0a0f8;color:#f3eaff}

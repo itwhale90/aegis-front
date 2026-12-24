@@ -58,7 +58,7 @@ function piston(parent,color,start,end,r){
  obj.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());
  return obj;
 }
-export function makeLancer(){
+export function makeLancer({retro=false}={}){
  const root=new T.Group();
  root.name='Lancer';
  const glow=new T.MeshStandardMaterial({color:0xd263ff,emissive:0x7400ff,emissiveIntensity:1.4});
@@ -91,7 +91,7 @@ export function makeLancer(){
   for(let i=-1;i<=1;i++)plate(pack,dark,0,i*.12-.12,-.66,.54,.045,.05,.01);
   const hip=group(hips,'Hip_'+sign,side*1.01,.14,0);
   piston(hip,joint,[0,0,0],[side*.66,-.51,.1],.37);
-  piston(hip,gold,[side*.35,.39,.26],[side*.83,-.49,.41],.131);
+  piston(hip,retro?glow:gold,[side*.35,.39,.26],[side*.83,-.49,.41],retro ? .16 : .131);
   const shin=group(hip,'Shin_'+sign,side*.68,-.51,.07);
   shin.rotation.z=side*.23;
   plate(shin,ivory,0,-.07,0,1.06,.81,1.13,.16,.89,-.13);
@@ -124,12 +124,12 @@ export function makeLancer(){
  plate(slide,ivory,0,.31,.58,1.04,.31,.92,.07);
  plate(slide,joint,0,0,2.31,.68,.68,2.93,.08);
  for(const side of [-1,1]){
-  plate(slide,glow,side*.35,0,2.33,.045,.21,2.62,.012);
-  plate(slide,core,side*.375,0,2.33,.012,.103,2.53,.004);
+  plate(slide,glow,side*.35,0,2.33,.045,retro ? .285 : .21,2.62,.012);
+  plate(slide,core,side*.375,0,2.33,.012,retro ? .16 : .103,2.53,.004);
  }
  for(const y of [-1,1]){
   plate(slide,y>0?ivory:steel,0,y*.264,2.32,.8,.206,2.77,.048);
-  for(let k=0;k<3;k++)plate(slide,y>0?white:steel,0,y*.357,1.46+k*.82,.81,.137,.46,.033);
+  if(!retro)for(let k=0;k<3;k++)plate(slide,y>0?white:steel,0,y*.357,1.46+k*.82,.81,.137,.46,.033);
  }
  plate(slide,steel,0,0,3.77,.83,.83,.31,.09);
  plate(slide,black,0,0,3.933,.63,.67,.035,.075);
