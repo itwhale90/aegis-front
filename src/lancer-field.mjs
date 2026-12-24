@@ -16,18 +16,14 @@ const surface=document.createElement('canvas');
 const context=surface.getContext('webgl2',{alpha:true,antialias:true});
 const renderer=context?new T.WebGLRenderer({canvas:surface,context,alpha:true,antialias:true}):null;
 renderer?.setSize(256,256,false);
+let look=renderer?'bold':'sprite';
 let enabled=!!renderer;
-if(!enabled){
- button.textContent='3D 지원 필요';
- button.disabled=true;
-}
 let action=null,frame=0,shown,ui;
 const mounts=new Map();
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-export function toggle(){
- enabled=!enabled;
- button.textContent=enabled?'랜서 3D':'랜서 2D';
- button.setAttribute('aria-pressed',String(enabled));
+export function setStyle(value){
+ look=renderer?value:'sprite';
+ enabled=look!=='sprite';
 }
 export function begin(event,state){
  if(state.units[event.id]?.type==='cannon'){
@@ -42,7 +38,11 @@ export function mount(id){return enabled?mounts.get(id):null;}
 export function update(state,view){
  shown=state;
  ui=view;
- button.disabled=ui.busy||!renderer;
+ for(const item of button.children){
+  item.disabled=ui.busy||(!renderer&&item.dataset.look!=='sprite');
+  item.setAttribute('aria-pressed',String(item.dataset.look===look));
+ }
+ document.body.classList.toggle('field-pixel',look==='pixel'||look==='bold');
  document.body.classList.toggle('field-3d',enabled);
  if(enabled)paint();
 }
@@ -59,12 +59,12 @@ function drawUnit(sprite,unit,projection,clip,t){
  const v=projection.vector(dx,dy);
  const pitch=projection.iso?ui.tilt*Math.PI/180:.28;
  const yaw=projection.iso?Math.atan2(-v.x,v.y/Math.sin(pitch)):(dx<0?1:-1)*1.23;
- const signature=[yaw,pitch,clip,t,unit.team,aiming].join('/');
+ const signature=[look,yaw,pitch,clip,t,unit.team,aiming].join('/');
  let canvas=sprite.querySelector('canvas');
  if(canvas?.dataset.pose===signature)return;
  if(!canvas){
   canvas=document.createElement('canvas');
-  canvas.width=canvas.height=256;
+
   sprite.append(canvas);
  }
  canvas.dataset.pose=signature;
@@ -82,9 +82,13 @@ function drawUnit(sprite,unit,projection,clip,t){
  camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(18).add(center);
  camera.lookAt(center);
  renderer.render(scene,camera);
- const ctx=canvas.getContext('2d');
- ctx.clearRect(0,0,256,256);
- ctx.drawImage(surface,0,0);
+ const size=look==='normal'?256:80;
+ if(canvas.width!==size)canvas.width=canvas.height=size;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ ctx.clearRect(0,0,size,size);
+ ctx.imageSmoothingQuality='high';
+ ctx.drawImage(surface,0,0,size,size);
+ if(size!==256)pixelFinish(ctx,size,look==='bold');
  const point=model.muzzle.getWorldPosition(new T.Vector3()).project(camera);
  if(clip===1)return;
  const pos=mounts.get(unit.id)??{};
@@ -125,3 +129,30 @@ function paint(){
  if(active)frame=requestAnimationFrame(paint);
 }
 
+
+// Keep the coverage mask immutable so the outline grows by exactly one pixel.
+const armor=[[23,15,30],[57,41,61],[96,73,95],[142,109,128],[183,148,155],[225,193,187],[255,233,211]];
+function pixelFinish(ctx,size,bold){
+ const image=ctx.getImageData(0,0,size,size);
+ const p=image.data;
+ const alpha=new Uint8Array(size*size);
+ for(let i=0;i<alpha.length;i++)alpha[i]=p[i*4+3];
+ for(let j=0;j<alpha.length;j++){
+  const i=j*4;
+  if(alpha[j]<128){
+   p[i+3]=0;
+   if(!bold||!((j%size>0&&alpha[j-1]>=128)||(j%size<size-1&&alpha[j+1]>=128)||alpha[j-size]>=128||alpha[j+size]>=128))continue;
+   p.set(armor[0],i);
+  }else{
+   const r=p[i],g=p[i+1],b=p[i+2];
+   const light=(r+2*g+b)/4;
+   if(Math.max(r,g,b)-Math.min(r,g,b)<62){
+    p.set(armor[Math.min(6,Math.floor(light/37))],i);
+   }else{
+    for(let k=i;k<i+3;k++)p[k]=Math.round(p[k]/32)*32;
+   }
+  }
+  p[i+3]=255;
+ }
+ ctx.putImageData(image,0,0);
+}

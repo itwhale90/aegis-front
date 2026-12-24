@@ -363,7 +363,7 @@ function rotateBoard(delta,tiltDelta=0,anchor=null){
 
 document.addEventListener('click',async e=>{
  if(e.detail>1&&ui.menu?.stage==='warning')return;
- if(e.target.closest('#lancer-toggle')&&!ui.busy){lancerView?.toggle();draw();return;}
+ if(e.target.closest('#lancer-toggle button')&&!ui.busy){lancerView?.setStyle(e.target.closest('button').dataset.look);draw();return;}
  if(e.target.closest('#open-game-menu')){$('game-menu').showModal();return;}
  if(e.target.closest('#close-game-menu')){$('game-menu').close();return;}
  if(e.target.closest('#help')){$('game-menu').close();$('help-dialog').showModal();return;}
