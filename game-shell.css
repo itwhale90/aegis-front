@@ -100,9 +100,9 @@
 .game-shell #board .hp-enemy .filled:not(.extra){fill:#ff6654;stroke:none}
 .game-shell #board[data-view=flat] .hp-slot.extra,.game-shell #board[data-view=flat] .hp-meter-bg:first-child:not(:only-child):has(+ .extra){transform:translate(47px,9px)}
 .game-shell #board[data-view=flat] .unit-readout .hp-meter:has(.extra){transform:translateX(-9px)}
-.game-shell .booster-glow .idle-flame path,
-.game-shell .booster-glow .flight-flame path:first-child{fill:#60c6ff}
-.game-shell :is(.hover-air,[data-fx-actor],.map-unit):has(.unit-enemy) .booster-glow :is(.idle-flame path,.flight-flame path:first-child){fill:#ff6654}
+.game-shell .booster-glow .idle-flame,
+.game-shell .booster-glow .flight-flame path:not(:last-child){fill:#60c6ff}
+.game-shell :is(.hover-air,[data-fx-actor],.map-unit):has(.unit-enemy) .booster-glow :is(.idle-flame,.flight-flame path:not(:last-child)){fill:#ff6654}
 #lancer-toggle:not([hidden]){display:flex;gap:3px}
 #lancer-toggle button{padding:4px 6px;font-size:12px;white-space:nowrap}
 @media(max-width:540px){.game-header:has(#lancer-toggle:not([hidden])) strong{display:none}}
@@ -111,7 +111,7 @@
 .field-3d .unit-shape:has(canvas) foreignObject{overflow:visible;x:-55px;y:-55px;width:110px;height:110px}
 .field-3d .mech-sprite:has(canvas){background:none!important;transform:none;overflow:visible}
 .field-3d .mech-sprite canvas{width:110px;height:110px;display:block}
-.field-3d .hover-air:has(canvas) .booster-glow{display:none}
+.field-3d .hover-air:has(canvas) .booster-glow:not(:has(.flight-flame)){display:none}
 body:not(.field-3d) .mech-sprite canvas{display:none}
 
 .field-3d .map-unit:has(.flight-model) :is(.hp-meter,.hp-label){translate:0 -11px}

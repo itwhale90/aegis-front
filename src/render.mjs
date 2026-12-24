@@ -6,7 +6,7 @@ import {intactBuildings,terrain,mapOf,elevationAt,key} from './stages.mjs';
 import {alive,trialOptions,shot,canControl,beamDamage,healthAfterDamage,healthLabel,totalHealth} from './rules.mjs';
 import {canFireAt,preview,rangePreview,weaponRange,shieldForecast,enemyRanges} from './planning.mjs';
 import {shieldArc,spriteGroundOffset,spriteOrientation} from './sprites.mjs';
-import {hoverSprite} from './boost.mjs';
+import {animateFlightJets,hoverSprite} from './boost.mjs';
 import {renderContext} from './context-menu.mjs';
 import {threatPreview,announcedBeams} from './threats.mjs';
 import {renderMinimap} from './minimap.mjs';
@@ -87,6 +87,7 @@ export function render(s,ui){
     points.map(p=>({transform:'translate('+p.x+'px,'+p.y+'px)'})),
     {duration:motion.duration,easing:flightEasing});
    animation.currentTime=elapsed;
+   animateFlightJets(animation.effect.target,s.units[motion.id].type,points,motion.duration,flightEasing,elapsed);
    const route=board.querySelector('[data-draft-route]');
    if(route){
     route.setAttribute('visibility','hidden');
