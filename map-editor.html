@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전장 편집실 · AEGIS FRONT</title><link rel="stylesheet" href="map-editor.css"></head>
+<body><header><a href="./">← 전장</a><strong>맵 에디터</strong><button id="load">불러오기</button><button id="save">저장</button><button class="primary" id="play">▶ 테스트</button></header>
+<main><section><div class="strip"><input aria-label="맵 이름" maxlength="24" id="name"><button id="undo" aria-label="실행 취소">↶</button><button id="redo" aria-label="다시 실행">↷</button><button id="blank">평지로</button></div>
+<div id="board"></div>
+<footer><span>● 아군 5</span><span>◆ 적군 8</span><span>◇ 중계기</span><small>16 × 12</small></footer></section>
+<aside><nav><button data-tab="ground">지형</button><button data-tab="height">높이</button><button data-tab="units">배치</button></nav>
+<p id="hint"></p><div id="tools"></div><output role="status"></output></aside></main>
+<dialog><div class="strip"><strong>저장된 맵</strong><button id="close">닫기</button></div><div id="list"></div></dialog>
+<script type="module" src="src/map-editor.mjs"></script></body></html>

@@ -7,7 +7,8 @@ import {missilePlan,at,alive,shot,traceBeam,spriteSide,restingSpriteSide,apply,u
 import {approachPlan,cancelLevel,dockBeamDirection,canFireAt} from './planning.mjs';
 import {readyUnits,nextReady,automaticSelection,focusIfOutside,focusNodeIfOutside} from './selection.mjs';
 import {enemyTurn} from './ai.mjs';
-import {load,save} from './storage.mjs';
+import {battleSlot,openBattle} from './battle-entry.mjs';
+import {save,SAVE_KEY} from './storage.mjs';
 import {render} from './render.mjs';
 import {playEffect,LABELS} from './effects.mjs';
 import {preloadPixelFx} from './pixel-fx.mjs';
@@ -68,11 +69,23 @@ const depthField=new URLSearchParams(location.search).get('field')==='depth';
 $('depth-field-link').hidden=depthField;
 $('return-to-operation').hidden=!(depthField||lancerField);
 $('operation-list').hidden=depthField||lancerField;
-const loaded=lancerField?{state:lancerInitial()}:depthField?{state:depthInitial()}:load(storage);let s=loaded.state,protectedSave=!!loaded.warning;
+const loaded=lancerField?{state:lancerInitial()}:depthField?{state:depthInitial()}:(()=>{
+ try{return openBattle(storage,new URLSearchParams(location.search).get('field'));}
+ catch{location.replace('map-editor.html');throw Error('테스트할 편집본이 없습니다.');}
+})();
+if(loaded.retry){
+ $('edit-return').hidden=false;$('operation-list').hidden=true;$('flank-drill').hidden=true;
+ $('return-to-operation').hidden=false;
+}
+function showResume(state){
+ try{$('resume-other').hidden=state.mapId!=='factory'||!battleSlot(storage,true).getItem(SAVE_KEY);}catch{}
+}
+showResume(loaded.state);
+let s=loaded.state,protectedSave=!!loaded.warning;
 s.layout='dock';
 const d=s.draft;
 const canOrbitMap=()=>mapOf(s).orbit;
-const relayCellSize=()=>s.mapId==="factory"?(innerWidth<640?52:62):innerWidth<640?64:72;
+const relayCellSize=()=>mapOf(s).tiles?(innerWidth<640?52:62):innerWidth<640?64:72;
 const clampZoom=size=>Math.max(depthField?24:36,Math.min(112,size));
 const savedCellSize=d?.camera?.cellSize;
 const previousRelayScale=s.mapId==='elevation'&&!d?.camera?.relayScale;
@@ -92,7 +105,7 @@ const camera=createCamera({ui,state:()=>s,viewport:$('map-viewport'),clampZoom,d
  if(!keyboardMoving&&!camera.active)persist();
 }});
 function notice(text){$('notice').textContent=text;$('notice').style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').style.display='none',4000);}
-function persist(){if(lancerField||depthField||protectedSave||orbiting||camera.active)return;const v=$('map-viewport');if(!save(storage,s,{groundAim:ui.groundAim,dockWeapon:ui.dockWeapon,dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,allEnemyRanges:ui.allEnemyRanges,camera:{space:'padded',view:ui.view,rotation:ui.rotation,tilt:ui.tilt,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
+function persist(){if(loaded.retry||lancerField||depthField||protectedSave||orbiting||camera.active)return;const v=$('map-viewport');if(!save(battleSlot(storage,s.mapId!=='factory'),s,{groundAim:ui.groundAim,dockWeapon:ui.dockWeapon,dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,allEnemyRanges:ui.allEnemyRanges,camera:{space:'padded',view:ui.view,rotation:ui.rotation,tilt:ui.tilt,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
 const depthControls=$('depth-scale-controls');
 if(depthField){
  const sliders={far:$('depth-far'),near:$('depth-near')};
@@ -339,7 +352,12 @@ function centerRelay(){
 }
 function reset(factory=elevationInitial){
  if(ui.busy||!confirm('현재 전투를 끝내고 새 전투를 시작할까요?'))return;
- camera.settle();ui.dockWeapon=null;s=factory();ui.rotation=0;ui.tilt=DEFAULT_TILT;$('game-menu').close();
+ camera.settle();ui.dockWeapon=null;s=factory();
+ if(!loaded.retry&&!depthField&&!lancerField){
+  history.replaceState(null,'',s.mapId==='factory'?'./':'?field=resume');
+  showResume(s);
+ }
+ ui.rotation=0;ui.tilt=DEFAULT_TILT;$('game-menu').close();
  if(canOrbitMap()){ui.view='angled';ui.cellSize=relayCellSize();}
  protectedSave=false;clearTimeout(noticeTimer);$('notice').style.display='none';clearTarget();
  const u=s.units[s.selected];ui.dir=u.facing;ui.focus={x:u.x,y:u.y};draw();
@@ -414,7 +432,7 @@ document.addEventListener('click',async e=>{
  if(b.id==='cancel-turn'){$('turn-dialog').close();return;}
  if(b.id==='confirm-turn'){$('turn-dialog').close();await endTurn();return;}
  if(b.id==='restart'){reset(wideInitial);return;}
- if(b.hasAttribute('data-new')){reset(lancerField?lancerInitial:depthField?depthInitial:s.scenario==='flank'?flankDrill:s.mapId==='factory'?factoryBattle:s.mapId==='wide'?wideInitial:elevationInitial);return;}
+ if(b.hasAttribute('data-new')){reset(loaded.retry?loaded.retry:lancerField?lancerInitial:depthField?depthInitial:s.scenario==='flank'?flankDrill:s.mapId==='factory'?factoryBattle:s.mapId==='wide'?wideInitial:elevationInitial);return;}
  if(b.id==='flank-drill'){reset(flankDrill);return;}
  if(b.id==='factory-stage'){reset(factoryBattle);return;}
  if(b.id==='elevation-stage'){reset(elevationInitial);return;}

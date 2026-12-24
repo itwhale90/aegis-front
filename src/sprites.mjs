@@ -10,13 +10,17 @@ const striderBladeUrl=new URL('../assets/strider-amber-blade.png',import.meta.ur
 const baseSprites={
  tempest:{url:new URL('../assets/tempest-idle.png',import.meta.url).href,crop:[0,0,104,104],mount:[92,54],sheetSize:104},
  shield:{url:boostUrl,crop:[77,63,520,512],mount:[560,340],sheetSize:1254},
- scout:{url:striderBladeUrl,crop:[196,151,385,572],anchor:[353,689],scale:.096,mount:[520,645],sheetSize:1774},
+ scout:{url:striderBladeUrl,crop:[196,151,385,572],anchor:[353,689],scale:.096,mount:[520,645],sheetSize:1774,sheetHeight:887},
  line:{url:attackUrl,crop:[93,711,473,451],mount:[555,835],sheetSize:1254},
  cannon:{url:cannonAttackUrl,crop:[87,230,1113,820],mount:[1157,384],sheetSize:1254}
 };
 export function baseSpriteSource(type){
  const spec=baseSprites[type];
  return {url:spec.url,frame:[...spec.crop]};
+}
+export function spriteSheetSize(type){
+ const {sheetSize=atlasSize,sheetHeight=sheetSize}=baseSprites[type];
+ return {width:sheetSize,height:sheetHeight};
 }
 export const boostSpriteSource=baseSpriteSource;
 export const attackSpriteSource=baseSpriteSource;

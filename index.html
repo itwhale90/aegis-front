@@ -18,11 +18,12 @@
  <header class="game-header">
   <div class="brand"><span class="brand-mark" aria-hidden="true">A/F</span><strong>AEGIS FRONT</strong></div>
   <div hidden id="lancer-toggle" role="group" aria-label="랜서 표현"><button data-look="sprite">2D</button><button data-look="normal">3D</button><button data-look="pixel">픽셀</button><button data-look="bold">굵은 선</button><button data-look="detail">개선</button></div>
+  <a hidden id="edit-return" style="color:#7ce4d4" href="map-editor.html">← 편집</a>
   <button id="open-game-menu" aria-haspopup="dialog">메뉴 <span aria-hidden="true">≡</span></button>
  </header>
  <main>
   <section class="brief" aria-label="작전과 턴">
-   <div><h1>고가 중계소</h1><p>◆ 중계소 점령 또는 적 전멸</p></div>
+   <div><h1>폐쇄된 군수 산업단지</h1><p>◆ 중계소 점령 또는 적 전멸</p></div>
    <div id="turn"></div>
    <button id="end-turn" class="primary">턴 종료</button>
   </section>
@@ -67,6 +68,8 @@
  <dialog id="game-menu" aria-labelledby="game-menu-title">
   <div class="dialog-heading"><h2 id="game-menu-title">작전 메뉴</h2><button id="close-game-menu">닫기</button></div>
   <a class="codex-menu-link" href="mech-gallery.html">전체 기체 이미지 도감 →</a>
+  <a class="codex-menu-link" href="map-editor.html">맵 에디터 →</a>
+  <a class="codex-menu-link" hidden id="resume-other" href="?field=resume">다른 전투 이어하기 →</a>
   <div id="operation-list" class="operation-list" aria-label="전장 선택">
    <button id="factory-stage">폐쇄된 군수 산업단지</button>
    <button id="elevation-stage">고가 중계소</button>

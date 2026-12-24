@@ -1,5 +1,5 @@
 // Coordinates start at the north-west corner. Heights are half-levels.
-const legend={'.':'floor','=':'road',r:'rubble',c:'cover',s:'stairs',h:'high','#':'wreck',f:'fire',X:'furnace',T:'tank'};
+export const legend={'.':'floor','=':'road',r:'rubble',c:'cover',s:'stairs',h:'high','#':'wreck',f:'fire',X:'furnace',T:'tank'};
 const rows=[
  '....shh.hhhs....',
  '...shhshhhhs....',
@@ -26,11 +26,14 @@ export const deployment=[
  ['e6',11,9,'e3'],['e7',7,3,'e4'],['e8',14,7,'e5']
 ];
 const tiles=rows.map(row=>Array.from(row,c=>legend[c]));
+export const factoryMap=buildMap({name:'폐쇄된 군수 산업단지',objective:{x:14,y:6},tiles,
+ heights:tiles.map((row,y)=>row.map((_,x)=>Number(heights[y]?.[x]??0)))});
+export function buildMap({name,objective,tiles,heights}){
 const terrain={wreck:[],cover:[],tank:[],furnace:[]};
 tiles.forEach((row,y)=>row.forEach((t,x)=>terrain[t]?.push([x,y])));
-export const factoryMap={
- name:'폐쇄된 군수 산업단지',width:16,height:12,orbit:true,objective:{x:14,y:6},
+return {name,width:tiles[0].length,height:tiles.length,orbit:true,objective,
  tiles,terrain,unitCount:deployment.length,
- heights:tiles.map((row,y)=>row.map((_,x)=>Number(heights[y]?.[x]??0))),
+ heights,
  buildings:terrain.wreck.map(([x,y])=>({id:'plant-'+x+'-'+y,x:x+.06,y:y+.06,w:.88,d:.88,height:58+(x+y)%3*13}))
 };
+}
