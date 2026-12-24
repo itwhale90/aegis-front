@@ -19,6 +19,12 @@ section.reference{grid-template-columns:repeat(3,minmax(0,1fr));--side:min(30vw,
 #reference[data-focus="1"] img{width:267%;transform:translate(-55%,-15%)}
 #reference[data-focus="2"] img{width:286%;transform:translate(-21%,-48%)}
 #reference[data-focus="3"] img{width:330%;transform:translate(-72%,-49%)}
+#ink:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0;background:#122030;border:1px solid #324358;border-radius:8px;padding:8px 12px}
+#ink label{display:flex;align-items:center;gap:7px;flex:1;min-width:215px}
+#ink input{min-width:50px;height:24px;cursor:pointer}
+#ink output{color:var(--a);font:600 14px monospace}
+#ink strong{color:var(--a)}
+@media(max-width:800px){#ink:not([hidden]){gap:3px 8px;padding:5px 8px;font-size:12px}#ink label{min-width:70%;order:1}#ink button{order:2}#ink strong{display:none}}
 #state{color:#ffd580}
 @media(max-width:800px){section.reference{grid-template-columns:repeat(2,minmax(0,1fr));--side:45vw}#reference{grid-column:1/-1}section{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}canvas{height:clamp(112px,calc(33dvh - 120px),275px)}.pair canvas{height:52vw}
 main{padding:10px 2vw}h2{margin:6px 5px 0;font-size:12px;gap:5px}button,select{font-size:12px;padding:8px}header{font-size:12px;margin-bottom:6px}h1{font-size:18px}b{padding:3px}nav{gap:4px}.bar{gap:5px}}
@@ -31,6 +37,10 @@ main{padding:10px 2vw}h2{margin:6px 5px 0;font-size:12px;gap:5px}button,select{f
 <nav id="angle"><button>정면</button><button>사선</button><button>측면</button><button>후면</button></nav></div>
 <p id="state" role="status">Blender 모델 불러오는 중…</p>
 <section><article id="reference"><h2><b>REF</b>워든 V 원화</h2><a href="art/warden/v/01-key.png" target="_blank"><img src="art/warden/v/01-key.png" alt="워든 전신 원화"></a></article></section>
-<div class="bar"><button id="spin">자동 회전</button><input type="range" min="0" max="359" aria-label="회전 각도"><output></output></div>
+<div class="bar"><button id="spin">자동 회전</button><input id="yaw" type="range" min="0" max="359" aria-label="회전 각도"><output id="degrees" for="yaw"></output></div>
+<div id="ink"><strong>X+</strong>
+<label>외곽선<input id="outline" type="range" min="0" max="6" value="3"><output for="outline"></output></label>
+<label>부품 경계<input id="seam" type="range" min="0" max="3" value="1"><output for="seam"></output></label>
+<button id="resetInk">초기화</button></div>
 <footer><span>W 기본 비율 · 드래그로 함께 회전</span><nav><a href="art/warden/source/warden.blend" download>T·U Blender ↓</a><a href="assets/warden/warden.glb" download>T·U GLB ↓</a><a href="art/warden/source/warden-v.blend" download>V Blender ↓</a><a href="assets/warden/warden-v.glb" download>V GLB ↓</a><a href="art/warden/source/warden-w.blend" download>W Blender ↓</a><a href="assets/warden/warden-w.glb" download>W GLB ↓</a><a href="art/warden/source/warden-x.blend" download>X Blender ↓</a><a href="assets/warden/warden-x.glb" download>X GLB ↓</a></nav></footer>
 </main><script type="module" src="src/warden-finish.mjs"></script></body></html>
