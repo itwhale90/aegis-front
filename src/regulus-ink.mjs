@@ -12,10 +12,17 @@ const ramps={
  core:[0xffbf1a,0xffd535,0xffe461,0xfff097,0xfff5b7]
 };
 // At shallow joints, put a single stroke on the darker material.
-const seamOrder={mask:4,joint:3,crimson:2,ivory:1,gold:1,amber:5,core:5};
-const lit=name=>name==='amber'||name==='core';
+const seamOrder={mask:4,joint:3,crimson:2,ivory:1,gold:1,amber:5,core:5,lens:5};
+const lit=name=>name==='amber'||name==='core'||name==='lens';
 function paint({o,gray}){
  const name=o.name;
+ if(name.startsWith('Lance_'))return {Shaft:'joint',Pommel:'gold',Collar:'gold',Grip:'mask',
+  Guard:'ivory',Socket:'mask',Edge:'ivory',Light:'amber',Head:'crimson'}[name.slice(6).replace(/\d+$/,'')];
+ if(name.startsWith('Jet_'))return name.includes('Flare')?'core':'amber';
+ if(/Thumb|NozzleRing|Hub/.test(name))return 'joint';
+ if(/ReactorBezel/.test(name))return 'crimson';
+ if(/ShinRidge|TailPlate/.test(name))return 'ivory';
+ if(/WingTrim|BackTrim|TailTrim/.test(name))return 'gold';
  // The forward crest is a separate ceramic blade on a red mounting band.
  if(/SpireFore|Knuckle/.test(name))return 'ivory';
  if(/SpireBand/.test(name))return 'crimson';
@@ -34,25 +41,29 @@ function paint({o,gray}){
 // color conversion here, since blended IDs would create false seams.
 export function inkPass(meshes,key,rim){
  const detailed=meshes.some(({o})=>o.name==='Armor_SpireFore');
+ const finished=meshes.some(({o})=>o.name==='Lance_Head');
  const target=new T.WebGLRenderTarget(1,1);
  const surfaces=[null,'emblem','amber'],materials=new Map();
  const parts=meshes.map(entry=>{
-  const {o}=entry,tone=paint(entry);
+  const {o}=entry,tone=finished&&o.name.includes('Visor')?'lens':paint(entry);
   const section=o.name.replace(/^\w+?_(Layer)?/,'').replace(/\d+$/,'');
   const group=o.parent.name+':'+section+':'+tone;
   if(!materials.has(group)){
    const id=surfaces.length;
    surfaces.push(tone);
    materials.set(group,new T.ShaderMaterial({
-    defines:{FORE:section==='SpireFore'?1:0,BAND:section==='SpireBand'?1:0,SHOULDER:section==='Escutcheon'?1:0,GRILLE:section==='Grille'?1:0},
-    uniforms:{id:{value:id/255},key:{value:key.position.clone().normalize()},rim:{value:rim.position.clone().normalize()}},
-    vertexShader:`varying vec3 N,world;
+    defines:{EYE:finished&&(section==='Visor'||section==='LensCore')?1:0,FINISH:finished?1:0,FORE:section==='SpireFore'?1:0,BAND:section==='SpireBand'?1:0,SHOULDER:section==='Escutcheon'?1:0,GRILLE:section==='Grille'?1:0},
+    uniforms:{bindPosition:{value:o.getWorldPosition(new T.Vector3())},id:{value:id/255},key:{value:key.position.clone().normalize()},rim:{value:rim.position.clone().normalize()}},
+    vertexShader:`uniform vec3 bindPosition;
+      varying vec3 N,world;
       varying float depth;
       void main(){
        vec4 p=modelViewMatrix*vec4(position,1.);
        depth=.5+(p.z+200.)/160.;
        N=normalMatrix*normal;
-       world=(modelMatrix*vec4(position,1.)).xyz;
+       // Rigid parts store vertices relative to their sockets. Keep decals on
+       // the rest surface as the socket pitches or rotates in flight.
+       world=bindPosition+position;
        gl_Position=projectionMatrix*p;
       }`,
     fragmentShader:`varying vec3 N,world;
@@ -74,6 +85,14 @@ export function inkPass(meshes,key,rim){
        // A soft secondary light keeps rear-facing plates legible.
        light=max(light,.04+.53*max(0.,dot(normal,mat3(viewMatrix)*rim)));
        float surface=id;
+       #if FINISH
+       // Maintain the rim and a dark downward-facing facet at sprite scale.
+       light=light*.94+.1*max(0.,dot(normal,mat3(viewMatrix)*vec3(0.,1.,0.)));
+       #endif
+       #if EYE
+       // Angular amber falloff. The thin high-intensity strip has its own mesh.
+       light=max(0.,normal.z)*(1.-.88*smoothstep(2.9,6.1,abs(world.x)));
+       #endif
        #if FORE
        light=max(.49,light+.19);
        #endif
@@ -114,14 +133,14 @@ export function inkPass(meshes,key,rim){
    renderer.setRenderTarget(prev);
    for(const p of parts)p.o.material=p.saved;
   }
-  paintPixels(pixels,surfaces,image.data,n,detailed);
+  paintPixels(pixels,surfaces,image.data,n,detailed,finished);
   ctx.putImageData(image,0,0);
  };
 }
 
 // Input is bottom-up, output is top-down. At a depth break the line
 // belongs to the rear surface. Never paint over a light or insignia.
-export function paintPixels(p,surfaces,out,n,detailed=false){
+export function paintPixels(p,surfaces,out,n,detailed=false,finished=false){
  out.fill(0);
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
   const i=(y*n+x)*4,k=((n-1-y)*n+x)*4,id=p[i],tone=surfaces[id];
@@ -136,7 +155,7 @@ export function paintPixels(p,surfaces,out,n,detailed=false){
    const delta=p[j+2]-p[i+2];
    if(other===1||id===1)continue;
    if(d===1&&emissive&&!lit(surfaces[other]))hotEdge=true;
-   if(id===other&&Math.abs(delta)<10)continue;
+   if((id===other||(finished&&tone===surfaces[other]))&&Math.abs(delta)<10)continue;
    if(detailed&&d===1&&tone==='gold'&&surfaces[other]==='ivory')edge=true;
    if(d===1&&Math.abs(delta)<5&&seamOrder[tone]>seamOrder[surfaces[other]])edge=true;
    if(d===1&&dy>0&&delta<=0&&surfaces[other]!==tone)shine=1;
@@ -157,7 +176,12 @@ export function paintPixels(p,surfaces,out,n,detailed=false){
    const emission=tone==='core'?232:hotEdge?112:241;
    const value=emissive?emission:p[i+1]-shadow+shine*64;
    const band=value<39?0:value<96?1:value<168?2:value<225?3:4;
-   color=ramps[tone][band];
+   if(tone==='lens'){
+    const intensity=p[i+1];
+    if(intensity<39)color=0x341021;
+    else if(hotEdge)color=intensity<74?0x701a24:0xdb540a;
+    else color=intensity<60?0xb9370e:intensity<130?0xf17705:0xffaf10;
+   }else color=finished&&tone==='core'&&p[i+1]<120?0xffab12:ramps[tone][band];
   }
   out[k]=color>>16;out[k+1]=(color>>8)&255;out[k+2]=color&255;out[k+3]=255;
  }

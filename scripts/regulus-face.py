@@ -1,4 +1,4 @@
-"""Invoked by build-regulus.py --face r2 through r6 or r8 after creating the R1 rig."""
+"""Invoked by build-regulus.py --face r2 through r6, r8 or r9 after creating the R1 rig."""
 # Keep shoulder spacing and body fixed; rest the head farther back on its bearing.
 neck.location.y+=2.2
 origins['neck'].y+=2.2
@@ -32,10 +32,10 @@ def sculpt(detailed):
                     v.co.y+=max(0,y-81)*.88*max(0,min(1,(z+5)/10))
     nodes['crown'].location.z=99-origins['neck'].z
     nodes['crest'].location.y=-4-origins['neck'].y
-    if variant in ('r5','r6','r8'):
+    if variant in ('r5','r6','r8','r9'):
         script=root/'scripts/regulus-precision.py'
         exec(compile(script.read_text(encoding='utf-8-sig'),str(script),'exec'),globals())
-        precision_helmet(layered=variant in ('r6','r8'))
+        precision_helmet(layered=variant in ('r6','r8','r9'))
     else:
         original_helmet(detailed)
     if not detailed:
