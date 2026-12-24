@@ -91,3 +91,10 @@
 }
 
 .game-shell #map-viewport,.game-shell #board{touch-action:none;-webkit-touch-callout:none;user-select:none}
+
+.game-shell #board .unit-enemy .mech-sprite{filter:none}
+.game-shell #board .unit-label,.game-shell #board .hp-label{display:none}
+.game-shell #board .hp-ally .filled:not(.extra){fill:#60c6ff;stroke:none}
+.game-shell #board .hp-enemy .filled:not(.extra){fill:#ff6654;stroke:none}
+.game-shell #board[data-view=flat] .hp-slot.extra,.game-shell #board[data-view=flat] .hp-meter-bg:first-child:not(:only-child):has(+ .extra){transform:translate(47px,9px)}
+.game-shell #board[data-view=flat] .unit-readout .hp-meter:has(.extra){transform:translateX(-9px)}

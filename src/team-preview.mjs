@@ -1,3 +1,4 @@
+import {baseSpriteSource} from './sprites.mjs';
 import {battleScene,updateBoard} from './render.mjs';
 import {elevationInitial} from './stages.mjs';
 import {boardProjection,DEFAULT_TILT,normalizeRotation} from './board-projection.mjs';
@@ -22,10 +23,7 @@ body #board{width:100%;height:100vh;min-height:0;max-height:none;aspect-ratio:au
 .bars .unit-readout>g:first-child{transform:translateY(-62px)}
 .bars .team-ring{opacity:.45}
 .paint #board .idle-flame,.paint #board .idle-flame path{fill:var(--team)}
-.paint #board .mech-sprite::after{content:"";display:block;width:100%;height:100%;background:var(--team);mask-image:var(--atlas);mask-size:var(--size);mask-position:var(--pos);mask-repeat:no-repeat;clip-path:polygon(0 18%,39% 22%,34% 36%,0 32%,0 18%,51% 29%,80% 30%,79% 37%,51% 36%,51% 29%);opacity:.76}
-.paint #board [data-mech=cannon]::after{clip-path:polygon(12% 36%,44% 39%,39% 51%,9% 47%)}
 .combo #board .team-ring{opacity:1;stroke:var(--team)}
-.combo #board .selected-corners{stroke:#ffcf56}
 `;
 async function panel(label,i){
  const host=document.createElement('section');
@@ -42,25 +40,47 @@ async function panel(label,i){
  return frame.contentDocument.querySelector('#board');
 }
 const boards=await Promise.all(variants.map(panel));
-function decorate(board,index){
- if(index===2){
-  for(const sprite of board.querySelectorAll('.mech-sprite')){
-   const css=sprite.style;
-   css.setProperty('--atlas',css.backgroundImage);
-   css.setProperty('--size',css.backgroundSize);
-   css.setProperty('--pos',css.backgroundPosition);
+// Recolor chromatic lights in the original crop, preserving panel shading and alpha.
+async function paintLights(type){
+ const {url,frame:[x,y,w,h]}=baseSpriteSource(type);
+ const image=new Image();
+ image.src=url;
+ await image.decode();
+ const canvas=document.createElement('canvas');
+ canvas.width=w;
+ canvas.height=h;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ ctx.drawImage(image,x,y,w,h,0,0,w,h);
+ const original=ctx.getImageData(0,0,w,h);
+ const variants={};
+ for(const [team,color] of Object.entries({ally:[.12,.74,1],enemy:[1,.18,.08]})){
+  const pixels=ctx.createImageData(w,h);
+  const data=pixels.data;
+  data.set(original.data);
+  for(let i=0;i<data.length;i+=4){
+   const r=data[i],g=data[i+1],b=data[i+2];
+   const high=Math.max(r,g,b),low=Math.min(r,g,b);
+   const colored=b>r+24 || (g>r+22&&b>r+20) || (r>b+55&&g>b+22);
+   if(!colored||high<85)continue;
+   for(let channel=0;channel<3;channel++){
+    data[i+channel]=low+(high-low)*color[channel];
+   }
   }
+  ctx.putImageData(pixels,0,0);
+  variants[team]=URL.createObjectURL(await new Promise(resolve=>canvas.toBlob(resolve)));
  }
- if(index===3){
-  for(const ring of board.querySelectorAll('.team-ring[data-team=enemy]')){
-   const hex=board.ownerDocument.createElementNS(board.namespaceURI,'polygon');
-   hex.setAttribute('points','-25,0 -13,-10 13,-10 25,0 13,10 -13,10');
-   hex.setAttribute('class','team-ring');
-   hex.setAttribute('fill','none');
-   hex.setAttribute('stroke-width','2');
-   hex.setAttribute('vector-effect','non-scaling-stroke');
-   ring.replaceWith(hex);
-  }
+ return [type,variants];
+}
+const types=new Set(Object.values(state.units).map(unit=>unit.type));
+const lights=Object.fromEntries(await Promise.all([...types].map(paintLights)));
+function decorate(board,index){
+ if(index!==2)return;
+ for(const unit of board.querySelectorAll('.map-unit')){
+  const sprite=unit.querySelector('.mech-sprite');
+  const {type,team}=state.units[unit.dataset.unit];
+  sprite.style.backgroundImage='url('+lights[type][team]+')';
+  sprite.style.backgroundSize='100% 100%';
+  sprite.style.backgroundPosition='0 0';
  }
 }
 let zoom=1,frame=0;
@@ -72,11 +92,11 @@ function draw(){
  ui.cellSize=80*scale;
  const center=p.point(state.units.a1);
  const box=[center.x-w/(2*scale),center.y-40-h/(2*scale),w/scale,h/scale];
- const {markup}=battleScene(state,ui,p,true);
+ const {markup}=battleScene(state,ui,p,true,false);
  boards.forEach((board,i)=>{
   board.setAttribute('viewBox',box.join(' '));
   board.dataset.view='angled';
-  updateBoard(board,markup);
+  updateBoard(board,i===3?battleScene(state,ui,p,true).markup:markup);
   decorate(board,i);
  });
  document.querySelector('output').value=Math.round(ui.rotation*90)%360+'° · '+Math.round(zoom*100)+'%';
