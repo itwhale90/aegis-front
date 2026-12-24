@@ -54,7 +54,7 @@ const [left,right]=document.querySelectorAll('.pick select');
 for(const p of panels)for(const menu of [left,right]){
  menu.add(new Option(p.querySelector('h2').textContent.replace('　',' '),p.dataset.key));
 }
-left.value='B';right.value='L';
+left.value='M';right.value='N';
 let mono=false,lighting=true;
 $('#lighting').onclick=()=>{lighting=!lighting;pressed('#lighting',lighting);dirty=true};
 function compare(keys,button){

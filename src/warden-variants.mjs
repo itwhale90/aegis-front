@@ -1,5 +1,6 @@
 import {createPixelPreview} from './warden-pixels.mjs';
 import * as T from '../assets/three/three.module.min.js';
+import {presets} from './warden-presets.mjs';
 import {makeFrameStudy,makeWarden,makeLongFrame,poseWarden} from './warden-study.mjs';
 import {ivory,white,rose,steel,dark,joint,black} from './lancer-model.mjs';
 
@@ -61,13 +62,14 @@ export function wardenStudy(){
  return {
   preview:previews[0],type:'study',model:{root,hips:base.hips},project:camera=>({camera,active}),
   pose(model,{variant,weights,ink,dimensions},t){
-   if('JKL'.includes(variant)&&!studies[variant]){
+   if('JKLMN'.includes(variant)&&!studies[variant]){
     studies[variant]=makeFrameStudy(variant);
     root.add(studies[variant].root);
    }
    const study=studies[variant];
    for(const m of Object.values(studies))m.root.visible=m===study;
    if(variant==='L')study.resize(dimensions);
+   if(presets[variant])study.adjust(dimensions?.trial??presets[variant]);
    base.root.visible=variant==='A';
    long.root.visible=variant==='I';
    fine.root.visible=!study&&!base.root.visible&&!long.root.visible;

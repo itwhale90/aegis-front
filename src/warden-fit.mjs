@@ -3,7 +3,7 @@ import {frameDefaults} from './warden-study.mjs';
 
 const $=s=>document.querySelector(s);
 const size=480;
-function layer(){
+export function layer(){
  const canvas=document.createElement('canvas');
  canvas.width=canvas.height=size;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
@@ -20,17 +20,20 @@ function bounds(data,n){
  const scale=410/(y1-y0+1);
  return {scale,x:240-(x0+x1+1)*scale/2,y:35-y0*scale};
 }
-function aligned(ctx,src){
+export function aligned(ctx,src){
  const n=src.canvas.width;
  const fit=bounds(src.getImageData(0,0,n,n).data,n);
  ctx.clearRect(0,0,size,size);
  ctx.drawImage(src.canvas,fit.x,fit.y,n*fit.scale,n*fit.scale);
  return fit;
 }
-// Sample only the 3/4 panel. Exclude the navy sheet outside the ink contour.
-function reference(image,ctx){
+export const directions=[
+ {label:'사선',x:1150,angle:36},{label:'정면',x:48,angle:0},
+ {label:'측면',x:407,angle:90},{label:'후면',x:750,angle:180}
+];
+export function reference(image,ctx,dir=directions[0]){
  const src=layer();
- src.drawImage(image,1150,75,360,450,0,0,360,450);
+ src.drawImage(image,dir.x,75,360,450,0,0,360,450);
  const pixels=src.getImageData(0,0,size,size),d=pixels.data;
  for(let i=0;i<d.length;i+=4){
   if(d[i]<32&&d[i+1]>=d[i]&&d[i+2]-d[i]>9&&d[i+2]<58)d[i+3]=0;
@@ -39,8 +42,8 @@ function reference(image,ctx){
  return aligned(ctx,src);
 }
 // Hand-read landmarks in 01-model.png. Hidden pivots are approximate.
-const marks=[[1284,100],[1364,176],[1238,193],[1408,199],[1320,283],[1204,340],[1471,329],[1270,361],[1354,365],[1233,506],[1327,494],[1248,141],[1382,142],[1212,259],[1418,258],[1341,230]];
-function points({head,hips,limbs,flash}){
+export const marks=[[1284,100],[1364,176],[1238,193],[1408,199],[1320,283],[1204,340],[1471,329],[1270,361],[1354,365],[1233,506],[1327,494],[1248,141],[1382,142],[1212,259],[1418,258],[1341,230]];
+export function points({head,hips,limbs,flash}){
  const [a,b]=limbs;
  return [[head.getObjectByName('Center crest'),0,.55],[head,0,0,.76],
  [a.shoulder],[b.shoulder],[hips],[a.hand],[flash],[a.shin],[b.shin],
@@ -50,7 +53,7 @@ function points({head,hips,limbs,flash}){
 export function setupFit(render,refresh){
  const dialog=$('#fit'),ctx=$('#trace').getContext('2d'),ref=layer(),model=layer(),src=layer();
  const image=new Image(),dims={...frameDefaults},fade=$('#fade');
- let variant='L',diff=false,joints=false,refFit;
+ let dir=directions[0],variant='M',diff=false,joints=false,refFit;
  const knobs=[];
  for(const [k,label] of Object.entries({legs:'다리 길이',waist:'허리 폭',shoulders:'어깨 폭',helmet:'머리 크기',grip:'손 크기',weapon:'총기 길이'})){
   const row=document.createElement('label');
@@ -65,7 +68,7 @@ export function setupFit(render,refresh){
  $('#dims').append(reset);
  function draw(){
   if(!dialog.open||!refFit)return;
-  const {camera,active}=render(src.canvas,{type:'study',look:'detail',detailSize:144,yaw:-Math.PI/5,pitch:.16,aligned:true,
+  const {camera,active}=render(src.canvas,{type:'study',look:'detail',detailSize:144,yaw:-dir.angle*Math.PI/180,pitch:.16,aligned:true,
    clip:{variant,weights:{boost:0,aim:0,fire:0,kick:0},ink:true,dimensions:dims},t:0});
   const fit=aligned(model,src);
   const opacity=1-fade.value/100;
@@ -87,7 +90,7 @@ export function setupFit(render,refresh){
    $('#overlap').textContent='윤곽 겹침 '+(100*intersection/union).toFixed(1)+'%';
    if(diff)ctx.putImageData(view,0,0);
   }
-  if(joints)points(active).forEach(([node,x=0,y=0,z=0],i)=>{
+  if(joints&&dir===directions[0])points(active).forEach(([node,x=0,y=0,z=0],i)=>{
    const p=node.localToWorld(new Vector3(x,y,z)).project(camera);
    const a=fit.x+(p.x+1)*72*fit.scale,b=fit.y+(1-p.y)*72*fit.scale;
    const u=refFit.x+(marks[i][0]-1150)*refFit.scale,v=refFit.y+(marks[i][1]-75)*refFit.scale;
@@ -106,7 +109,20 @@ export function setupFit(render,refresh){
  fade.oninput=draw;
  $('#diff').onclick=e=>{diff=!diff;e.target.setAttribute('aria-pressed',diff);draw()};
  $('#joints').onclick=e=>{joints=!joints;e.target.setAttribute('aria-pressed',joints);draw()};
- image.onload=()=>{refFit=reference(image,ref);draw()};
+ function direction(d){
+  dir=d;
+  if(image.naturalWidth)refFit=reference(image,ref,dir);
+  $('#joints').hidden=dir!==directions[0];
+  for(const b of $('#fit-directions').children)b.setAttribute('aria-pressed',b.textContent===dir.label);
+  $('#fit-label').textContent='부유 · '+dir.label;
+  draw();
+ }
+ for(const d of directions){
+  const button=document.createElement('button');
+  button.textContent=d.label;button.onclick=()=>direction(d);
+  $('#fit-directions').append(button);
+ }
+ image.onload=()=>direction(dir);
  image.onerror=()=>dialog.querySelector('.key').textContent='원화 파일을 불러올 수 없습니다.';
  $('#fit-open').onclick=()=>{
   dialog.showModal();

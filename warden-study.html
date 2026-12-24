@@ -90,10 +90,20 @@ section.flat canvas{filter:brightness(0) invert(.92)}
 @media(max-width:660px){.fit-body{grid-template-columns:1fr}#trace{max-height:36dvh}#fit{padding:12px}#fit header{top:-12px}}
 section:has([data-key=L]:not([hidden])) .ref:after{width:min(60cqh,90cqw)}
 @media(max-width:650px){#fit header h1{font-size:18px}#fit button{font-size:12px}#fit label{margin:7px 0}}
+#fit-directions{margin-top:8px}#fit #fit-tabs button{padding:7px 10px}
+section:has([data-key=M]:not([hidden])):not(.pair) .ref{height:clamp(210px,32dvh,375px)}
+section.pair:has([data-key=M]:not([hidden])) .ref{height:min(56dvh,46vw)}
+@media(max-width:650px){section:has([data-key=M]:not([hidden])) .ref{height:49vw}}
+@media(max-width:650px){
+ section:has([data-key=M]:not([hidden])):not(.pair) .ref{height:49vw}
+ #fit #fit-tabs button{padding:7px 9px}
+ #fit #fit-directions button{padding:7px 9px}
+}
 </style>
 <main>
 <header><div><small>WARDEN　 /　 MODEL STUDY</small><h1>워든 · 전열기</h1></div><a href="./">← 전장으로</a></header>
-<nav class="tabs"><button data-compare="RBL">원화 · B · L</button><button data-compare="BJKL">B · J · K · L</button><button data-compare="BL">B · L</button><button id="fit-open">원화 겹쳐 보기</button></nav>
+<nav class="tabs"><button data-compare="RKMN">원화 · K · M · N</button><button data-compare="BKMN">B · K · M · N</button><button data-compare="MN">M · N</button><button id="fit-open">원화 겹쳐 보기</button></nav>
+<nav class="tabs"><button data-compare="RBL">원화 · B · L</button><button data-compare="BJKL">B · J · K · L</button><button data-compare="BL">B · L</button></nav>
 <nav class="tabs"><button data-compare="RGI">원화 · G · I</button><button data-compare="GI">G · I</button><button data-compare="HI">H · I</button><button data-compare="RI">원화 · I</button><button data-compare="ABCD">A–D 전체</button><button data-compare="DEFGHR">D–H 전체</button><button id="more">추가 비교</button></nav>
 <nav class="tabs" id="legacy" hidden><button data-compare="DH">D · H</button><button data-compare="EF">E · F</button><button data-compare="FG">F · G</button><button data-compare="GH">G · H</button><button data-compare="HR">H · 원화</button><button data-compare="AB">A · B</button><button data-compare="BC">B · C</button><button data-compare="CD">C · D</button><button data-compare="AD">A · D</button><button data-compare="OA">전장 · A</button><button data-compare="OD">전장 · D</button></nav>
 <section aria-label="드래그로 기체 동시 회전">
@@ -111,6 +121,8 @@ section:has([data-key=L]:not([hidden])) .ref:after{width:min(60cqh,90cqw)}
 <article data-key="J"><h2><b>J</b>　부유 자세</h2><canvas aria-label="J 부유 자세"></canvas></article>
 <article data-key="K"><h2><b>K</b>　체형 조정</h2><canvas aria-label="K 체형 조정"></canvas></article>
 <article data-key="L"><h2><b>L</b>　세부 조형</h2><canvas aria-label="L 세부 조형"></canvas></article>
+<article data-key="M"><h2><b>M</b>　사선 보정</h2><canvas aria-label="M 사선 보정"></canvas></article>
+<article data-key="N"><h2><b>N</b>　4방향 보정</h2><canvas aria-label="N 4방향 보정"></canvas></article>
 </section>
 <nav class="pick"><select aria-label="왼쪽 모델"></select><span>×</span><select aria-label="오른쪽 모델"></select><button id="pair">비교</button><button id="flat" aria-pressed="false">단색 실루엣</button></nav>
 <nav id="poses"><button>부유</button><button>가속</button><button>조준</button><button>사격</button><button>반동</button></nav>
@@ -129,8 +141,8 @@ section:has([data-key=L]:not([hidden])) .ref:after{width:min(60cqh,90cqw)}
 <dialog id="fit">
 <header><h1>원화 대조</h1><button id="fit-close">닫기</button></header>
 <div class="fit-body"><div><canvas id="trace" width="480" height="480" aria-label="높이를 맞춘 사선 원화와 3D 모델"></canvas>
-<div class="key"><span>● 원화</span><span>◆ 모델</span>　부유 · 사선 고정　<strong id="overlap" title="두 윤곽의 교집합 면적 ÷ 합집합 면적"></strong></div></div>
-<div><nav id="fit-tabs"><button>B</button><button>J</button><button>K</button><button>L</button></nav>
+<div class="key"><span>● 원화</span><span>◆ 모델</span>　<span id="fit-label">부유 · 사선</span>　<strong id="overlap" title="두 윤곽의 교집합 면적 ÷ 합집합 면적"></strong></div></div>
+<div><nav id="fit-tabs"><button>B</button><button>J</button><button>K</button><button>L</button><button>M</button><button>N</button></nav><nav id="fit-directions"></nav>
 <label>원화 투명도<input id="fade" type="range" min="0" max="100" value="45"><output></output></label>
 <nav><button id="diff">윤곽 차이</button><button id="joints">기준점</button></nav>
 <fieldset id="dims"><legend>L 부품 배율</legend></fieldset>

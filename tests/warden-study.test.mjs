@@ -35,9 +35,9 @@ test('비율 개선형은 원형의 치수를 유지한 채 별도 모델에서 
  }
 });
 
-test('J K L 양손 견착과 총구가 부품 배율 변경 뒤에도 유지된다',()=>{
+test('J–N 양손 견착과 총구가 부품 배율 변경 뒤에도 유지된다',()=>{
  const baseline=makeWarden(true);
- for(const key of 'JKL'){
+ for(const key of 'JKLMN'){
   const m=makeFrameStudy(key);
   if(key==='L')m.resize({...frameDefaults,weapon:130,legs:125,grip:90});
   for(const kick of [0,.5,1]){

@@ -1,3 +1,4 @@
+import {presets} from './warden-presets.mjs';
 import * as T from '../assets/three/three.module.min.js';
 import {group,plate as box,ivory,white,rose,steel,dark,joint,black} from './lancer-model.mjs';
 
@@ -124,6 +125,17 @@ export function poseWarden(m,{boost,aim,kick,fire},t){
    gun.rotation.x-=.15*idle;
   }
  }
+ const tune=m.tune;
+ if(tune){
+  const idle=(1-aim)*(1-boost);
+  gun.position.x+=tune.gunX*idle;
+  gun.position.y+=tune.gunY*idle;
+  gun.rotation.x+=tune.barrel*idle;
+  gun.rotation.y=tune.yaw*idle;
+  chest.rotation.x+=tune.lean*idle;
+  hips.rotation.z=tune.roll*idle;
+  m.head.position.z+=tune.face;
+ }
  flash.visible=fire>.01;
  flash.scale.setScalar(fire*(1+.09*Math.sin(t*24)));
  if(lean)flash.scale.z*=.74;
@@ -159,11 +171,23 @@ export function poseWarden(m,{boost,aim,kick,fire},t){
    }
    if(fit)pod.position.y+=.08;
   }
+  if(tune){
+   pod.position.y+=tune.podY;
+   pod.position.z+=tune.podZ;
+   shin.rotation.z=side*tune.ankle;
+   thigh.position.z=side*tune.stride;
+   shoulder.position.y=.37+tune.shoulderY;
+   shoulder.rotation.z+=side*tune.slope;
+   thigh.rotation.x+=(tune.hip+side*tune.stagger)*(1-boost);
+   shin.rotation.x+=tune.knee*(1-boost);
+   thigh.rotation.z+=side*tune.spread;
+  }
   const wrist=new V(0,0,0);
   if(side<0)wrist.set(-.22,.035,.79);
   wrist.multiply(gun.scale).applyQuaternion(gun.quaternion).add(gun.position);
   if(side<0)wrist.lerp(new V(lean?-2.25:-1.88,lean?-2.06:-1.78,(lean ? .03:.31)-boost*.45),1-aim);
   if(study&&side<0)wrist.addScaledVector(new V(fit?-.22:-.38,fit ? .32:0,fit?-.12:-.37),1-aim);
+  if(tune&&side<0)wrist.addScaledVector(new V(-tune.armX,tune.armY,0),1-aim);
   // Swing the support elbow forward as the wrist reaches the foregrip.
   const elbow=new V(side*(1.65-.52*aim),-.91+.74*aim+.14*boost,.14+.51*aim+.58*boost);
   if(side<0)elbow.lerp(new V(-.82,-.23,1.32-kick*.15),aim);
@@ -304,5 +328,22 @@ export function makeFrameStudy(key){
   gun.scale.set(1,1,v.weapon/100);
  };
  m.resize();
+ if(key==='M'||key==='N'){
+  m.adjust=values=>{
+   const p=m.tune={width:.89,depth:.81,head:95,legs:112,shoulders:102,waist:90,weapon:107,
+    gunX:0,gunY:0,barrel:0,face:0,podY:0,slope:0,hip:0,stagger:0,knee:0,spread:0,
+    armX:0,armY:0,pods:.94,span:1.4,neck:1.12,torso:.995,thigh:1,yaw:0,lean:0,roll:0,podZ:0,ankle:0,stride:0,shoulderY:0,...values};
+   m.resize({...frameDefaults,...p,helmet:p.head});
+   m.root.scale.set(p.width,1,p.depth);
+   head.position.y=p.neck;
+   chest.position.y=p.torso;
+   for(const {side,pod,shoulder,thigh} of limbs){
+    pod.position.x=side*p.pods;
+    shoulder.position.x=side*p.span;
+    thigh.scale.y=p.thigh;
+   }
+  };
+  m.adjust(presets[key]);
+ }
  return m;
 }
