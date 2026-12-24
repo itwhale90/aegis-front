@@ -20,24 +20,20 @@ function jets(type){
   <path fill="${light}" d="M0 -2H-22V-1H-35V1H-22V2H0Z"/>
  </g>`).join('');
 }
-export function animateFlightJets(hull,type,points,duration,easing,elapsed){
+export function animateFlightJets(hull,type,points,duration,elapsed){
  const glow=hull.querySelector('.hover-air .booster-glow');
  if(!glow)return;
  const idle=glow.cloneNode(true);
  glow.removeAttribute('transform');
  glow.innerHTML='<g class="flight-flame" data-boost-thrust><g>'+jets(type)+'</g></g>';
  const jet=glow.firstElementChild;
- const headings=points.slice(1).map((p,i)=>Math.atan2(p.y-points[i].y,p.x-points[i].x));
- const rotations=[...headings,headings.at(-1)].map((angle,i)=>({
-  transform:'rotate('+angle+'rad)',offset:i/headings.length,easing:'steps(1,end)'
+ const rotations=points.map(({heading,offset})=>({
+  transform:'rotate('+heading+'rad)',offset,easing:'steps(1,end)'
  }));
- jet.animate(rotations,{duration,easing}).currentTime=elapsed;
- const pulse=jet.firstElementChild.animate([
-  {transform:'scale(.28)',opacity:0},
-  {transform:'scale(1.12)',opacity:1,offset:.15},
-  {transform:'scale(1)',opacity:1,offset:.72},
-  {transform:'scale(.18)',opacity:0}
- ],{duration,fill:'both'});
+ jet.animate(rotations,{duration}).currentTime=elapsed;
+ const pulse=jet.firstElementChild.animate(points.map(({power,offset})=>({
+  transform:'scale('+(.2+.88*power)+')',opacity:Math.min(1,power*2),offset
+ })),{duration,fill:'both'});
  pulse.currentTime=elapsed;
  pulse.finished.then(()=>{if(glow.firstElementChild===jet)glow.replaceWith(idle)},()=>{});
 }

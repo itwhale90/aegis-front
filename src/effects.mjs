@@ -1,3 +1,4 @@
+import {jumpSamples,jumpTime} from './trial-flight.mjs';
 import {missile} from './missile-fx.mjs';
 import {seconds} from './tempest-model.mjs';
 import {icon,attackMount,spriteGroundOffset} from './sprites.mjs';
@@ -115,20 +116,21 @@ export async function playEffect(event,before,{
   const projectedPath=path.map(positionOf);
   const headings=projectedPath.slice(1).map((point,i)=>Math.atan2(point.y-projectedPath[i].y,point.x-projectedPath[i].x)*180/Math.PI);
   const segments=sides.map((side,i)=>({side,heading:headings[i]}));
-  const duration=flightTime(unit.type,jumping?Math.abs(event.to.x-event.from.x)+Math.abs(event.to.y-event.from.y):segments.length);
-  const easing=flightEasing;
-  const flight=jumping?[
-   {transform:`translate(${from.x}px,${from.y}px)`},
-   {transform:`translate(${(from.x+to.x)/2}px,${(from.y+to.y)/2-38}px)`,offset:.54},
-   {transform:`translate(${to.x}px,${to.y}px)`}
-  ]:path.map((p,i)=>{
+  const cells=Math.abs(event.to.x-event.from.x)+Math.abs(event.to.y-event.from.y);
+  const duration=jumping?jumpTime(cells):flightTime(unit.type,segments.length);
+  const easing=jumping?'linear':flightEasing;
+  const arc=jumping?jumpSamples(cells):[];
+  const jumpFrames=air=>arc.map(({distance:d,lift,t})=>({
+   transform:'translate('+(from.x+(to.x-from.x)*d)+'px,'+(from.y+(to.y-from.y)*d-(air?lift:0))+'px)',offset:t
+  }));
+  const flight=jumping?jumpFrames(true):path.map((p,i)=>{
    const {x,y}=positionOf(p),lift=i&&i<path.length-1?4:0;
    return {transform:`translate(${x}px,${y-lift}px)`};
   });
   const shadow=el('g');
   shadow.innerHTML=projection?.iso?groundShadow:hoverShadow;
   svg.append(shadow);
-  const shadowFrames=path.map(p=>{const {x,y}=positionOf(p);return {transform:`translate(${x}px,${y}px)`};});
+  const shadowFrames=jumping?jumpFrames(false):path.map(p=>{const {x,y}=positionOf(p);return {transform:`translate(${x}px,${y}px)`};});
   const motion=[animate(shadow,shadowFrames,duration,easing)];
   for(const lag of [78,51,25,0]){
    const actor=lag?el('g',{'data-boost-trail':lag}):el('g',{'data-fx-actor':event.id,'data-from':`${event.from.x},${event.from.y}`});

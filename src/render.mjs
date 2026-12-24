@@ -1,4 +1,4 @@
-import {flightEasing} from './flight-motion.mjs';
+import {projectFlight} from './trial-flight.mjs';
 import {renderTerrain} from './battle-terrain.mjs';
 import {rangeOutline} from './range-outline.mjs';
 import {CLASSES,DIRS,MAX_TURN} from './data.mjs';
@@ -45,7 +45,10 @@ function healthMeter(unit,damage=0){
  return `<g class="hp-meter hp-${unit.team}${damage?' predicted-damage':''}"${damage?` data-after="${totalHealth(after)}"`:''}>${shield}${row(max.hp,unit.hp,after.hp,-3)}</g>`;
 }
 
+const activeFlight=new Set();
 export function render(s,ui){
+ for(const animation of activeFlight)animation.cancel();
+ activeFlight.clear();
  stopBeamKick(document.getElementById('board'));
  document.body.dataset.busy=String(ui.busy);
  const {width:W,height:H}=mapOf(s);
@@ -77,17 +80,19 @@ export function render(s,ui){
  if(motion&&motion.id===s.selected&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   const elapsed=performance.now()-motion.started;
   if(elapsed<motion.duration){
-   const end=projection.point(s.units[motion.id]);
-   const points=[{x:end.x+motion.dx,y:end.y+motion.dy},...motion.path.map(p=>projection.point(p))];
-   if(motion.jump){
-    const takeoff=points.at(-2);
-    points.splice(-1,0,{x:(takeoff.x+end.x)/2,y:(takeoff.y+end.y)/2-28});
-   }
-   const animation=board.querySelector('[data-unit="'+motion.id+'"]').animate(
-    points.map(p=>({transform:'translate('+p.x+'px,'+p.y+'px)'})),
-    {duration:motion.duration,easing:flightEasing});
-   animation.currentTime=elapsed;
-   animateFlightJets(animation.effect.target,s.units[motion.id].type,points,motion.duration,flightEasing,elapsed);
+   const points=projectFlight(motion,projection);
+   const hull=board.querySelector('[data-unit="'+motion.id+'"]');
+   const run=(node,frames)=>{
+    const anim=node.animate(frames,{duration:motion.duration,id:'trial-flight'});
+    activeFlight.add(anim);
+    anim.currentTime=elapsed;
+    return anim;
+   };
+   const animation=run(hull,points.map(({x,y,lift,offset})=>({transform:'translate('+x+'px,'+(y-lift)+'px)',offset})));
+   // Keep the footprint and shadow on the projected ground during takeoff.
+   const ground=points.map(({lift,offset})=>({transform:'translateY('+lift+'px)',offset}));
+   for(const node of hull.querySelectorAll(':scope > .world-fixed:first-child,.ground-shadow,.hover-shadow'))run(node,ground);
+   animateFlightJets(hull,s.units[motion.id].type,points,motion.duration,elapsed);
    const route=board.querySelector('[data-draft-route]');
    if(route){
     route.setAttribute('visibility','hidden');

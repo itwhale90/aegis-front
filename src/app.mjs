@@ -1,4 +1,4 @@
-import {flightTime} from './flight-motion.mjs';
+import {trialMotion} from './trial-flight.mjs';
 import {collapseTowers} from './battle-terrain.mjs';
 import {buildingAt} from './industrial.mjs';
 import {createCamera,snapAngle,turnAccumulator} from './camera-motion.mjs';
@@ -191,18 +191,9 @@ function showTrial(result){
  const id=s.selected,projection=boardProjection(s,ui.view,ui.rotation,ui.tilt);
  const hull=$('board').querySelector('[data-unit="'+id+'"]');
  const from=hull?new DOMPoint().matrixTransform(hull.getScreenCTM()).matrixTransform($('board').getScreenCTM().inverse()):projection.point(s.units[id]);
- const start=s.units[id],dest=result.state.units[id],to=projection.point(dest);
- const moves=result.events.filter(e=>e.kind==='move'||e.kind==='jump');
- // A new landing can replace a pending jump. Never replay the discarded route.
- const rewound=s.pendingMove?.jump||s.pendingMove&&!result.frames?.[0]?.state.pendingMove;
- const path=!rewound&&moves.length&&moves[0].from.x===start.x&&moves[0].from.y===start.y
-  ?moves.flatMap(e=>e.path.slice(1)):[dest];
- const distance=path.reduce((n,v,i)=>{
-  const prev=i?path[i-1]:start;
-  return n+Math.abs(v.x-prev.x)+Math.abs(v.y-prev.y);
- },0);
+ const start=projection.point(s.units[id]),to=projection.point(result.state.units[id]);
+ ui.draftMotion=from.x!==to.x||from.y!==to.y?trialMotion(s,id,result,{dx:from.x-start.x,dy:from.y-start.y}):null;
  const log=s.log;s=result.state;s.log=log;
- ui.draftMotion=from.x!==to.x||from.y!==to.y?{id,dx:from.x-to.x,dy:from.y-to.y,jump:!!s.pendingMove?.jump,started:performance.now(),path,duration:flightTime(start.type,distance)}:null;
  persist();draw();
 }
 function moveTo(plan){
