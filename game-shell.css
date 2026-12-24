@@ -141,3 +141,33 @@ body:not(.field-3d) .mech-sprite canvas{display:none}
  #board .molten-current{animation:molten-flow 2.4s steps(24) infinite}
  #board .molten-sparks{animation:molten-rise 1.5s steps(15) infinite}
 }
+
+#field-toggle{display:none}
+@media (orientation:landscape) and (max-height:540px) and (max-width:1100px){
+ .game-shell{--left:max(8px,env(safe-area-inset-left));--right:max(8px,env(safe-area-inset-right));--bottom:max(8px,env(safe-area-inset-bottom));overflow:hidden;height:100dvh}
+ .game-shell :is(#app,main,.battle-shell,.battle-view){display:block;position:relative;width:100%;height:100%;padding:0;margin:0;border:0;border-radius:0}
+ .game-shell[data-map] #map-viewport{height:100%;min-height:0;scrollbar-width:none;scrollbar-gutter:auto}
+ .game-shell .game-header,.game-shell .brief,.game-shell .bottom,.game-shell .map-header{position:absolute;z-index:6;display:flex;gap:5px;margin:0;align-items:center}
+ .game-shell .game-header,.game-shell .brief{top:7px;left:var(--left);padding:0;background:none;border:none;min-height:0}
+ .game-shell .brand,.game-shell .brief>div:first-child,.game-shell .minimap-panel strong,.game-shell .minimap-legend,.game-shell #command small,.game-shell #command .selection-strip>div:first-child,.game-shell .squad small{display:none}
+ .game-shell .game-header{width:auto;right:auto;justify-content:start}
+ .game-shell #field-toggle{display:block}
+ .game-shell .game-header button,.game-shell .brief #end-turn{min-height:38px;padding:5px 10px;font-size:13px}
+ .game-shell .brief{top:auto;bottom:var(--bottom);flex-direction:row-reverse;background:#121e24df;border-radius:5px;padding-right:8px}
+ .game-shell .map-header{display:none;top:50px;left:var(--left);max-width:calc(100% - var(--left) - var(--right));flex-wrap:wrap;padding:5px;border-radius:5px;z-index:8}
+ .game-shell:has(#field-toggle[aria-expanded=true]) .map-header{display:flex}
+ .game-shell .map-tools{gap:3px;flex-wrap:wrap}
+ .game-shell .map-header button{min-height:36px;padding:4px 7px}
+ .game-shell .minimap-panel{position:absolute;top:7px;right:var(--right);width:clamp(80px,12vw,110px);display:block;padding:2px;background:#11232ab5;border:1px solid #98bbb980;border-radius:4px;z-index:3}
+ .game-shell #minimap{border:none;opacity:.82}
+ .game-shell .bottom{bottom:var(--bottom);left:calc(var(--left) + 158px);height:38px;max-width:calc(100% - 458px - var(--left) - var(--right))}
+ .game-shell #app #squad{display:flex;gap:3px;overflow:auto;scrollbar-width:none;height:100%}
+ .game-shell #app #squad button{flex:0 0 62px;padding:3px;font-size:11px}
+ .game-shell #squad b{font-size:11px}
+ .game-shell .field-tools #command{position:absolute;bottom:var(--bottom);right:var(--right);width:auto;margin:0;z-index:5;max-width:calc(100% - 151px - var(--left) - var(--right))}
+ .game-shell .field-tools .selection-strip>div:last-child{display:flex;flex-wrap:wrap;justify-content:end;gap:4px}
+ .game-shell .field-tools #command :is(button,[data-dock-weapon]){padding:6px;font-size:12px;min-height:38px}
+ .game-shell #risk-status{position:absolute;bottom:54px;left:var(--left);pointer-events:none}
+ .game-shell #game-menu{max-height:92dvh;overflow:auto}
+ @media(max-width:680px){.game-shell .bottom{bottom:55px;left:var(--left);max-width:calc(100% - 320px - var(--left) - var(--right))}}
+}

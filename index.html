@@ -20,6 +20,7 @@
   <div hidden id="lancer-toggle" role="group" aria-label="랜서 표현"><button data-look="sprite">2D</button><button data-look="normal">3D</button><button data-look="pixel">픽셀</button><button data-look="bold">굵은 선</button><button data-look="detail">개선</button></div>
   <a hidden id="edit-return" style="color:#7ce4d4" href="map-editor.html">← 편집</a>
   <button id="open-game-menu" aria-haspopup="dialog">메뉴 <span aria-hidden="true">≡</span></button>
+ <button id="field-toggle" aria-controls="field-options" aria-expanded="false">전장</button>
  </header>
  <main>
   <section class="brief" aria-label="작전과 턴">
@@ -28,7 +29,7 @@
    <button id="end-turn" class="primary">턴 종료</button>
   </section>
   <section class="battle-shell" aria-label="전술 전장">
-   <div class="map-header">
+   <div class="map-header" id="field-options">
     <div class="range-tools">
      <button id="enemy-ranges" aria-pressed="false">전체 적 범위</button>
      <span id="enemy-range-key" hidden><span class="enemy-move-key">┄ 이동</span> <span class="enemy-attack-key">━ 공격</span></span>

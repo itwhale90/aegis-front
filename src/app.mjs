@@ -413,6 +413,12 @@ function rotateBoard(turn){
 document.addEventListener('click',async e=>{
  if(e.detail>1&&ui.menu?.stage==='warning')return;
  if(e.target.closest('#lancer-toggle button')&&!ui.busy){lancerView?.setStyle(e.target.closest('button').dataset.look);draw();return;}
+ const toggle=$('field-toggle');
+ if(e.target.closest('#field-toggle')){
+  toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'));
+  return;
+ }
+ if(toggle&&!e.target.closest('#field-options'))toggle.setAttribute('aria-expanded','false');
  if(e.target.closest('#open-game-menu')){$('game-menu').showModal();return;}
  if(e.target.closest('#close-game-menu')){$('game-menu').close();return;}
  if(e.target.closest('#help')){$('game-menu').close();$('help-dialog').showModal();return;}
