@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>레귤루스 · 치수와 장착점</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e8edf5;background:#070f19;font:14px system-ui}main{max-width:1290px;margin:auto;padding:18px}header,nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}h1{font-size:22px;margin:0 auto 0 0}a{color:#ffcd84;text-decoration:none}button,nav a{background:#122336;color:#ceddea;border:1px solid #30465b;border-radius:5px;padding:9px 13px;cursor:pointer;font:inherit}button[aria-pressed=true]{color:#081522;background:#78e0d0}nav{margin:14px 0}nav a:first-of-type{margin-left:auto}section{overflow:auto;border:1px solid #283b51}svg{display:block;width:100%;height:auto;min-width:840px}p{color:#a3b7cb;line-height:1.7}b{color:#ffd28b}article{display:grid;grid-template-columns:1fr 1fr;gap:22px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:7px;text-align:right;border-bottom:1px solid #223348}td:first-child,th:first-child{text-align:left}th{color:#78e0d0}h2{font-size:17px;margin:18px 0 6px}tr.hot{color:#ffcb7d;background:#1f2227}
+@media(max-width:860px){main{padding:10px}article{grid-template-columns:1fr}nav a:first-of-type{margin:0}button,nav a{font-size:12px;padding:8px}h1{font-size:18px}svg{min-width:0}section.large svg{min-width:1030px}}
+@media(min-width:861px){#big{display:none}}
+</style>
+<main><header><h1>05 레귤루스　/　치수·관절 설계도</h1><a href="regulus-sheet.html">설정화 ↗</a></header>
+<nav><button id="plan" aria-pressed="true">정렬 설계도</button><button id="raw" aria-pressed="false">원본 대조</button><button id="rig" aria-pressed="true">관절선</button><button id="armor" aria-pressed="true">장갑</button><button id="big" aria-pressed="false">확대</button><a id="svg" download="regulus-r1.svg">설계도 SVG ↓</a><a id="json" download="regulus-r1.json">치수 JSON ↓</a></nav>
+<section></section><p id="diff"></p>
+<article><div><h2>외장 치수 · U</h2><p>투구부터 발끝까지를 100 U로 정규화한 외곽 추정치입니다. 깊이는 측면을 전고에 맞춰 환산했습니다.</p><div id="dims"></div><h2>관절 사이 길이 · U</h2><div id="bones"></div></div>
+<div><h2>기준점과 관절 · U</h2><p>발끝 높이와 골반 중심축이 원점입니다. X는 정면 좌우 거리, Y는 높이, Z는 전방이 양수입니다. 가려진 회전축과 깊이는 추정값입니다.</p><div id="coords"></div></div></article></main>
+<script type="module">
+import {plan,measurements} from './src/regulus-plan.mjs';
+import {drawing} from './src/regulus-drawing.mjs';
+const $=s=>document.querySelector(s),data=await (await fetch('art/regulus/03-dimensions.json')).json();
+const m=plan(data),points=Object.values(m.points),opt={raw:false,rig:true,armor:true};
+const press=(id,on)=>$('#'+id).setAttribute('aria-pressed',on);
+function show(){
+ $('section').innerHTML=drawing(data,opt);
+ press('plan',!opt.raw);for(const k of Object.keys(opt))press(k,opt[k]);
+ $('#diff').innerHTML=opt.raw?'뿔 끝과 발끝만 맞춘 원본입니다. 빨간 선은 측면에서 공통 높이로 옮길 거리입니다.':'<b>무릎 · 등 부스터 · 하부 추진구</b>를 같은 높이로 맞췄습니다. 설계선은 설정화에서 옮겨 그렸으며 장비 내부 구조는 추정입니다.';
+}
+for(const k of ['raw','plan','rig','armor'])$('#'+k).onclick=()=>{
+ if(k==='plan'||k==='raw'){opt.raw=k==='raw';opt.armor=true}else opt[k]=!opt[k];show()
+};
+$('#big').onclick=()=>press('big',$('section').classList.toggle('large'));
+const table=(id,cols,rows)=>$(id).innerHTML='<table><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr>'+rows.map(row=>'<tr class="'+(['무릎','등 부스터 중심','하부 추진구'].includes(row[0])?'hot':'')+'">'+row.map(v=>'<td>'+(typeof v==='number'?v.toFixed(1):v)+'</td>').join('')+'</tr>').join('')+'</table>';
+table('#dims',['장갑','폭','깊이','높이'],m.spans);
+table('#coords',['기준점','±X','Y','Z'],points.map(q=>[q.label,q.X,q.Y,q.Z]));
+const record=measurements(data),lengths=record.lengths;
+table('#bones',['연결부','길이'],lengths);
+$('#svg').href=URL.createObjectURL(new Blob([drawing(data)],{type:'image/svg+xml'}));
+
+$('#json').href=URL.createObjectURL(new Blob([JSON.stringify(record,(_,n)=>typeof n==='number'?+n.toFixed(4):n,2)],{type:'application/json'}));
+show();
+</script></html>
