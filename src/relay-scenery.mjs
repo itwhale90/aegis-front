@@ -26,9 +26,9 @@ function clip(points,distance){
 function occlusion(unit,face){
  if(face.source==='terrain-top'&&face.height<=unit.height)return null;
  const front=clip(face.points,p=>p.depth-unit.depth-1);
- // Clip to the hull's screen area. Contact rings and labels are separate layers.
+ // Include the ground marker even when only its lower edge crosses a wall.
  let overlap=front;
- for(const edge of [p=>p.x-unit.x+22,p=>unit.x+22-p.x,p=>p.y-unit.y+56,p=>unit.y-4-p.y])overlap=clip(overlap,edge);
+ for(const edge of [p=>p.x-unit.x+26,p=>unit.x+26-p.x,p=>p.y-unit.y+56,p=>unit.y+11-p.y])overlap=clip(overlap,edge);
  const area=Math.abs(overlap.reduce((sum,p,i)=>{
   const q=overlap[(i+1)%overlap.length];return sum+p.x*q.y-q.x*p.y;
  },0))/2;

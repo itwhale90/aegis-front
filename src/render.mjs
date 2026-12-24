@@ -158,9 +158,9 @@ export function updateBoard(board,markup){
  for(const stale of current.values())stale.remove();
 }
 
-function teamRing(team,iso){
+function teamRing(team,iso,mask){
  const y=iso?0:26;
- const common='class="team-ring" fill="none" stroke-width="2" vector-effect="non-scaling-stroke"';
+ const common=mask+'class="team-ring" fill="none" stroke-width="2" vector-effect="non-scaling-stroke"';
  if(team==='enemy'){
   return `<polygon ${common} data-team="enemy" transform="translate(0,${y})" points="-25,0 -13,-10 13,-10 25,0 13,10 -13,10" stroke="#ff6654"/>`;
  }
@@ -356,10 +356,11 @@ export function battleScene(s,ui,projection,short,combined=true){
   const heightOffset=projection.iso?spriteGroundOffset(v.type):0;
   const meterY=combined?(projection.iso?-62:-30):(projection.iso?12:31);
   const covered=!!scenery?.covered.get(v.id)?.length;
+  const ringMask=covered?`mask="url(#cover-${v.id})" `:"";
   const {scale=1,obscured=false}=depthDisplay.get(v.id)??{};
   return `<g class="map-unit ${ui.hiddenUnit===v.id?'anim-hidden':''}" data-unit="${v.id}" data-occluded="${covered}" data-rear-obscured="${obscured}" pointer-events="none" transform="translate(${point(v)})">
    <g class="world-fixed">
-   ${combined?teamRing(v.team,projection.iso):marks?`<ellipse class="team-ring" data-team="${v.team}" rx="24" ry="${projection.iso?9:12}" cy="${projection.iso?0:26}" fill="none" stroke="${v.team==='enemy'?'#ffad94':'#a7edff'}" ${v.team==='enemy'?'stroke-dasharray="5 3"':''} stroke-width="2" vector-effect="non-scaling-stroke"/>`:projection.iso?`<polygon class="unit-footprint" points="${footprint}" fill="#10222c60" stroke="${selected?'#8ff7dc':v.team==='enemy'?'#e68d89':'#759e9a'}" stroke-width="${selected?2:1.2}"/>`:selected?'<rect x="-36" y="-33" width="72" height="72" rx="7" fill="#6dddc312" stroke="#8ff7dc" stroke-width="2"/>':range.owner===v.id?'<rect x="-34" y="-31" width="68" height="68" rx="5" fill="none" stroke="#edb9bb" stroke-dasharray="4 4" stroke-width="2"/>':''}
+   ${combined?teamRing(v.team,projection.iso,ringMask):marks?`<ellipse ${ringMask}class="team-ring" data-team="${v.team}" rx="24" ry="${projection.iso?9:12}" cy="${projection.iso?0:26}" fill="none" stroke="${v.team==='enemy'?'#ffad94':'#a7edff'}" ${v.team==='enemy'?'stroke-dasharray="5 3"':''} stroke-width="2" vector-effect="non-scaling-stroke"/>`:projection.iso?`<polygon class="unit-footprint" points="${footprint}" fill="#10222c60" stroke="${selected?'#8ff7dc':v.team==='enemy'?'#e68d89':'#759e9a'}" stroke-width="${selected?2:1.2}"/>`:selected?'<rect x="-36" y="-33" width="72" height="72" rx="7" fill="#6dddc312" stroke="#8ff7dc" stroke-width="2"/>':range.owner===v.id?'<rect x="-34" y="-31" width="68" height="68" rx="5" fill="none" stroke="#edb9bb" stroke-dasharray="4 4" stroke-width="2"/>':''}
    ${(combined||marks)&&selected?groundMark('selected-corners',combined?'#ffcf56':'#a8fbe3'):''}
    ${marks&&!selected&&hoveredEnemy?.id!==v.id&&(p.target?.id===v.id||hit)?groundMark('target-brackets','#ff9c91'):!marks&&targetable?'<path d="M-30,-26 h10 M-30,-26 v10 M30,-26 h-10 M30,-26 v10" fill="none" stroke="#ffd27a" stroke-width="3"/>':''}
    ${!moving&&hoveredEnemy?.id!==v.id&&risk?.ordinary.some(t=>t.sourceId===v.id)?'<g class="threat-source possible-source"><rect x="-35" y="-32" width="70" height="70" rx="6" fill="none" stroke="#ffbb72" stroke-width="3" stroke-dasharray="6 4"/><path d="M-32,-20 L-23,-4 L-41,-4 Z" fill="#ffbb72"/></g>':''}
