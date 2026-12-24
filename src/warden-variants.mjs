@@ -1,6 +1,6 @@
 import {createPixelPreview} from './warden-pixels.mjs';
 import * as T from '../assets/three/three.module.min.js';
-import {makeWarden,makeLongFrame,poseWarden} from './warden-study.mjs';
+import {makeFrameStudy,makeWarden,makeLongFrame,poseWarden} from './warden-study.mjs';
 import {ivory,white,rose,steel,dark,joint,black} from './lancer-model.mjs';
 
 // Each armor material has its own four-step ramp. Light stays above camera left.
@@ -46,6 +46,8 @@ export function wardenStudy(){
  const base=makeWarden(),fine=makeWarden(true),root=new T.Group();
  const long=makeLongFrame();
  root.add(base.root,fine.root,long.root);
+ const studies={};
+ let active;
  const previews=[createPixelPreview(fine.root),createPixelPreview(long.root)];
  const parts=[],shaders=new Map();
  for(const frame of [fine,long])frame.root.traverse(o=>{
@@ -57,11 +59,18 @@ export function wardenStudy(){
   parts.push({o,original:o.material,toon:shaders.get(key)});
  });
  return {
-  preview:previews[0],type:'study',model:{root,hips:base.hips},project:()=>null,
-  pose(model,{variant,weights,ink},t){
+  preview:previews[0],type:'study',model:{root,hips:base.hips},project:camera=>({camera,active}),
+  pose(model,{variant,weights,ink,dimensions},t){
+   if('JKL'.includes(variant)&&!studies[variant]){
+    studies[variant]=makeFrameStudy(variant);
+    root.add(studies[variant].root);
+   }
+   const study=studies[variant];
+   for(const m of Object.values(studies))m.root.visible=m===study;
+   if(variant==='L')study.resize(dimensions);
    base.root.visible=variant==='A';
    long.root.visible=variant==='I';
-   fine.root.visible=!base.root.visible&&!long.root.visible;
+   fine.root.visible=!study&&!base.root.visible&&!long.root.visible;
    this.preview=previews[Number(long.root.visible)];
    const enhanced=variant==='D'||long.root.visible;
    const toon=variant==='C'||enhanced;
@@ -70,7 +79,8 @@ export function wardenStudy(){
     else o.visible=!enhanced||o.name==='Ink';
    }
    this.finish=toon?(ctx,n)=>{if(ink)outline(ctx,n,enhanced?2:1)}:null;
-   poseWarden(base.root.visible?base:long.root.visible?long:fine,weights,t);
+   active=study??(base.root.visible?base:long.root.visible?long:fine);
+   poseWarden(active,weights,t);
   }
  };
 }

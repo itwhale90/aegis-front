@@ -1,4 +1,5 @@
 import {createMechRenderer} from './mech-renderer.mjs';
+import {setupFit} from './warden-fit.mjs';
 import {wardenStudy} from './warden-variants.mjs';
 
 const $=s=>document.querySelector(s);
@@ -47,12 +48,13 @@ for(const input of controls.querySelectorAll('input')){
 $('#reset').onclick=()=>controls.querySelectorAll('input').forEach(input=>{
  input.value=input.defaultValue;input.oninput();
 });
+const dimensions=setupFit(render,()=>{dirty=true});
 const buffer=document.createElement('canvas');
 const [left,right]=document.querySelectorAll('.pick select');
 for(const p of panels)for(const menu of [left,right]){
  menu.add(new Option(p.querySelector('h2').textContent.replace('　',' '),p.dataset.key));
 }
-left.value='G';right.value='I';
+left.value='B';right.value='L';
 let mono=false,lighting=true;
 $('#lighting').onclick=()=>{lighting=!lighting;pressed('#lighting',lighting);dirty=true};
 function compare(keys,button){
@@ -92,6 +94,7 @@ stage.onlostpointercapture=()=>drag=null;
 choose(0);turn(angle);pressed('#ink',true);
 function draw(now){
  requestAnimationFrame(draw);
+ if($('#fit').open)return;
  if(!dirty&&((paused&&!spin)||now-prev<33))return;
  const dt=Math.min(.08,(now-prev)/1000);prev=now;
  if(!paused)time+=dt;
@@ -111,13 +114,13 @@ function draw(now){
   const canvas=panel.querySelector('canvas'),variant=panel.dataset.key;
   if(mono){
    const type=variant==='O'?'line':'study';
-   render(canvas,{...view,type,look:'clean',clip:type==='line'?[0,1,0,2,3][mode]:{variant,weights,ink:false},aiming:mode>=2,t:type==='line'?(mode===1?.5:.22):time});
+   render(canvas,{...view,type,look:'clean',clip:type==='line'?[0,1,0,2,3][mode]:{variant,weights,dimensions,ink:false},aiming:mode>=2,t:type==='line'?(mode===1?.5:.22):time});
   }else if(variant==='I'){
    const style=lighting?'H':'G';
    render(buffer,{...view,type:'study',clip:{variant,weights,ink:true,settings,outputs:[[style,canvas]]},t:time});
   }else if(outputs.length&&'DEFGH'.includes(variant))continue;
   else if(variant==='O')render(canvas,{...view,type:'line',clip:[0,1,0,2,3][mode],t:mode===1?.5:.22,aiming:mode>=2});
-  else render(canvas,{...view,type:'study',detailSize:variant==='D'?192:144,clip:{variant,weights,ink},t:time});
+  else render(canvas,{...view,type:'study',detailSize:variant==='D'?192:144,clip:{variant,weights,dimensions,ink},t:time});
  }
  dirty=false;
 }

@@ -74,9 +74,26 @@ section.flat canvas{filter:brightness(0) invert(.92)}
 @media(orientation:landscape) and (max-height:550px){
  .trio canvas,.trio .ref{height:46dvh}
 }
+
+#fit-open{border-color:#64c4cb;color:#97f3ed}
+#fit{background:#101a28;color:inherit;border:1px solid #395168;border-radius:14px;width:min(880px,96vw);max-width:none;padding:18px;max-height:94dvh;overflow:auto}
+#fit::backdrop{background:#030710cf}
+#fit header{display:flex;position:sticky;top:-18px;background:#101a28;z-index:3;padding:5px 0}
+.fit-body{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:center}
+#trace{transform:none;aspect-ratio:1;height:auto;max-height:65dvh;object-fit:contain}
+#fit label{display:flex;align-items:center;gap:6px;margin:12px 0;font-size:13px}
+#fit input{width:55px;flex:1}
+#fit button{padding:7px 12px}
+#dims{border:1px solid #384759;border-radius:8px;margin:16px 0 0;padding:8px 12px}
+#dims legend,#fit-note,.key{color:#acbed1;font-size:12px}
+.key{text-align:center}.key span{margin-right:7px;color:#ffc275}.key span+span{color:#70dfff}
+@media(max-width:660px){.fit-body{grid-template-columns:1fr}#trace{max-height:36dvh}#fit{padding:12px}#fit header{top:-12px}}
+section:has([data-key=L]:not([hidden])) .ref:after{width:min(60cqh,90cqw)}
+@media(max-width:650px){#fit header h1{font-size:18px}#fit button{font-size:12px}#fit label{margin:7px 0}}
 </style>
 <main>
 <header><div><small>WARDEN　 /　 MODEL STUDY</small><h1>워든 · 전열기</h1></div><a href="./">← 전장으로</a></header>
+<nav class="tabs"><button data-compare="RBL">원화 · B · L</button><button data-compare="BJKL">B · J · K · L</button><button data-compare="BL">B · L</button><button id="fit-open">원화 겹쳐 보기</button></nav>
 <nav class="tabs"><button data-compare="RGI">원화 · G · I</button><button data-compare="GI">G · I</button><button data-compare="HI">H · I</button><button data-compare="RI">원화 · I</button><button data-compare="ABCD">A–D 전체</button><button data-compare="DEFGHR">D–H 전체</button><button id="more">추가 비교</button></nav>
 <nav class="tabs" id="legacy" hidden><button data-compare="DH">D · H</button><button data-compare="EF">E · F</button><button data-compare="FG">F · G</button><button data-compare="GH">G · H</button><button data-compare="HR">H · 원화</button><button data-compare="AB">A · B</button><button data-compare="BC">B · C</button><button data-compare="CD">C · D</button><button data-compare="AD">A · D</button><button data-compare="OA">전장 · A</button><button data-compare="OD">전장 · D</button></nav>
 <section aria-label="드래그로 기체 동시 회전">
@@ -91,6 +108,9 @@ section.flat canvas{filter:brightness(0) invert(.92)}
 <article data-key="H"><h2><b>H</b>　그림자 · 빛</h2><canvas aria-label="접촉 그림자와 하이라이트"></canvas></article>
 <article data-key="R"><h2><b>REF</b>　원화 · 고정</h2><div class="ref"></div></article>
 <article data-key="I"><h2><b>I</b>　비율 개선</h2><canvas aria-label="I 비율 개선"></canvas></article>
+<article data-key="J"><h2><b>J</b>　부유 자세</h2><canvas aria-label="J 부유 자세"></canvas></article>
+<article data-key="K"><h2><b>K</b>　체형 조정</h2><canvas aria-label="K 체형 조정"></canvas></article>
+<article data-key="L"><h2><b>L</b>　세부 조형</h2><canvas aria-label="L 세부 조형"></canvas></article>
 </section>
 <nav class="pick"><select aria-label="왼쪽 모델"></select><span>×</span><select aria-label="오른쪽 모델"></select><button id="pair">비교</button><button id="flat" aria-pressed="false">단색 실루엣</button></nav>
 <nav id="poses"><button>부유</button><button>가속</button><button>조준</button><button>사격</button><button>반동</button></nav>
@@ -106,5 +126,15 @@ section.flat canvas{filter:brightness(0) invert(.92)}
 </aside>
 <footer><span>드래그로 함께 회전 · 기존형은 전장 동작 기준</span><nav><a href="art/warden/01-model.png">외형 설정화 ↗</a>　<a href="art/warden/02-motion.png">동작 설정화 ↗</a></nav></footer>
 <p role="alert"></p>
-</main>
+<dialog id="fit">
+<header><h1>원화 대조</h1><button id="fit-close">닫기</button></header>
+<div class="fit-body"><div><canvas id="trace" width="480" height="480" aria-label="높이를 맞춘 사선 원화와 3D 모델"></canvas>
+<div class="key"><span>● 원화</span><span>◆ 모델</span>　부유 · 사선 고정　<strong id="overlap" title="두 윤곽의 교집합 면적 ÷ 합집합 면적"></strong></div></div>
+<div><nav id="fit-tabs"><button>B</button><button>J</button><button>K</button><button>L</button></nav>
+<label>원화 투명도<input id="fade" type="range" min="0" max="100" value="45"><output></output></label>
+<nav><button id="diff">윤곽 차이</button><button id="joints">기준점</button></nav>
+<fieldset id="dims"><legend>L 부품 배율</legend></fieldset>
+<p id="fit-note">L을 선택하면 비율을 조절할 수 있어요.</p>
+</div></div>
+</dialog></main>
 <script type="module" src="src/warden-view.mjs"></script></html>

@@ -95,7 +95,8 @@ function link(part,a,b){
  part.quaternion.setFromUnitVectors(down,axis.normalize());
 }
 export function poseWarden(m,{boost,aim,kick,fire},t){
- const {hips,chest,gun,flash,refined,lean}=m;
+ const {hips,chest,gun,flash,refined,lean,study}=m;
+ const fit=study&&study!=='J';
  hips.position.set(0,.11+Math.sin(t*2.6)*.088,boost*.59-kick*.16);
  hips.rotation.x=boost*.61-kick*.27;
  chest.rotation.x=.08+boost*.28+aim*.065-kick*.14;
@@ -110,6 +111,18 @@ export function poseWarden(m,{boost,aim,kick,fire},t){
   gun.position.x+=.22-.17*aim;
   gun.position.y-=.22-.08*aim;
   gun.position.z+=.23-.16*aim+.34*boost;
+ }
+ if(study){
+  const idle=1-aim;
+  gun.position.x+=.13*idle;
+  gun.position.z+=.16*idle;
+  gun.rotation.x+=.10*idle;
+  if(fit){
+   hips.position.y+=.14;
+   m.head.position.z+=.18;
+   gun.position.y+=.29*idle;
+   gun.rotation.x-=.15*idle;
+  }
  }
  flash.visible=fire>.01;
  flash.scale.setScalar(fire*(1+.09*Math.sin(t*24)));
@@ -133,14 +146,29 @@ export function poseWarden(m,{boost,aim,kick,fire},t){
    pod.position.y+=.14;
    pod.position.z-=.09;
   }
+  if(study){
+   thigh.rotation.x+=(.23-side*.22)*(1-boost);
+   thigh.rotation.z+=side*.065*(1-boost);
+   shin.rotation.x-=.27*(1-boost);
+   shoulder.rotation.z-=side*.12;
+   if(fit){
+    thigh.rotation.x-=(.23+side*.07)*(1-boost);
+    shin.rotation.x+=.28*(1-boost);
+    thigh.rotation.z-=side*.015;
+    shin.rotation.x+=(.14+side*.18)*(1-boost);
+   }
+   if(fit)pod.position.y+=.08;
+  }
   const wrist=new V(0,0,0);
   if(side<0)wrist.set(-.22,.035,.79);
   wrist.multiply(gun.scale).applyQuaternion(gun.quaternion).add(gun.position);
   if(side<0)wrist.lerp(new V(lean?-2.25:-1.88,lean?-2.06:-1.78,(lean ? .03:.31)-boost*.45),1-aim);
+  if(study&&side<0)wrist.addScaledVector(new V(fit?-.22:-.38,fit ? .32:0,fit?-.12:-.37),1-aim);
   // Swing the support elbow forward as the wrist reaches the foregrip.
   const elbow=new V(side*(1.65-.52*aim),-.91+.74*aim+.14*boost,.14+.51*aim+.58*boost);
   if(side<0)elbow.lerp(new V(-.82,-.23,1.32-kick*.15),aim);
   if(lean)elbow.add(new V(side*.24,-.14,.03+.28*aim));
+  if(study)elbow.x+=side*.23*(1-aim);
   link(upper,shoulder.position,elbow);
   link(arm,elbow,wrist);
   hand.position.copy(wrist);
@@ -227,5 +255,54 @@ export function makeLongFrame(){
   plates(arm).at(-1).visible=false;
   plates(shin).at(-1).visible=false;
  }
+ return m;
+}
+
+export const frameDefaults={legs:112,waist:90,shoulders:102,helmet:95,grip:100,weapon:107};
+export function makeFrameStudy(key){
+ const m=makeWarden(true);
+ m.study=key;
+ if(key==='J')return m;
+ m.root.scale.set(.89,1,.81);
+ const {chest,hips,head,limbs,gun}=m;
+ const plates=node=>node.children.filter(o=>o.isMesh);
+ const [core,breast,vent,slot,pack,waist,belt]=plates(chest);
+ chest.position.y+=.025;
+ for(const {shoulder,side} of limbs)shoulder.position.x=side*1.40;
+ core.scale.y=.91;
+ breast.scale.y=.93;
+ pack.scale.x=.92;
+ bevelPlate(breast,(x,y,z)=>[x*(y<0 ? .89:1),y,z]);
+ if(key==='L'){
+  const [,mask,lens,cap]=plates(head);
+  mask.scale.x=1.15;
+  lens.scale.set(1.22,1.22,1);
+  cap.scale.z=1.08;
+  bevelPlate(cap,(x,y,z)=>[x*(z>0 ? .94:1),y-(z>0 ? .045:0),z]);
+  for(const {hand,shin} of limbs){
+   const [,calf,ankle,toe]=plates(shin);
+   bevelPlate(calf,(x,y,z)=>[x*(y<0 ? .86:1),y,z]);
+   for(const p of [ankle,toe])bevelPlate(p,(x,y,z)=>[x*(y<0 ? .65:.93),y,z+y*.18]);
+   toe.position.y-=.045;
+   toe.scale.y=1.28;
+   plates(hand)[0].scale.set(.94,1.08,.95);
+   for(const finger of plates(hand).slice(1))finger.scale.y=1.14;
+  }
+  box(gun,steel,0,.49,1.84,.54,.59,.09,.04);
+  box(gun,black,0,.49,1.9,.27,.39,.04,.02);
+  m.flash.position.z=1.93;
+  for(const s of [-1,1])for(const z of [.77,1.15])box(gun,blue,s*.398,.5,z,.04,.41,.29,.02);
+ }
+ m.resize=(v=frameDefaults)=>{
+  for(const part of [core,vent,slot,waist,belt,...plates(hips)])part.scale.x=v.waist/100;
+  for(const {shin,shoulder,hand} of limbs){
+   shin.scale.y=1+(v.legs-100)*.016;
+   shoulder.scale.x=v.shoulders/100;
+   hand.scale.setScalar(v.grip/100);
+  }
+  head.scale.setScalar(v.helmet/100);
+  gun.scale.set(1,1,v.weapon/100);
+ };
+ m.resize();
  return m;
 }
