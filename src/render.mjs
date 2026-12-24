@@ -1,7 +1,7 @@
 import {renderTerrain} from './battle-terrain.mjs';
 import {rangeOutline} from './range-outline.mjs';
 import {CLASSES,DIRS,MAX_TURN} from './data.mjs';
-import {terrain,mapOf,elevationAt,key} from './stages.mjs';
+import {intactBuildings,terrain,mapOf,elevationAt,key} from './stages.mjs';
 import {alive,trialOptions,shot,canControl,beamDamage,healthAfterDamage,healthLabel,totalHealth} from './rules.mjs';
 import {canFireAt,preview,rangePreview,weaponRange,shieldForecast,enemyRanges} from './planning.mjs';
 import {shieldArc,spriteGroundOffset,spriteOrientation} from './sprites.mjs';
@@ -271,6 +271,7 @@ export function battleScene(s,ui,projection,short,combined=true){
  const affected=new Set([...(p.salvo?.hits??[]),...(p.beam?.hits??[]),p.hit].filter(Boolean).map(h=>h.id));
  if(p.hit?.collision?.targetId)affected.add(p.hit.collision.targetId);
  const hitCells=new Set([...affected].map(id=>key(s.units[id].x,s.units[id].y)));
+ for(const h of p.structures??[])hitCells.add(key(h.x,h.y));
  const beam=p.beam;
  const cells=[],terrainFaces=[],fires=[];
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
@@ -351,7 +352,7 @@ export function battleScene(s,ui,projection,short,combined=true){
   return `<path data-rear-marker="${unit.id}" data-team="${unit.team}" transform="translate(${x} ${y}) scale(${markerScale})"
     d="${shape}" fill="${ally?'#62caff':'#ff6458'}" stroke="#101a24" stroke-width="1.6" stroke-linejoin="round"/>`;
  }).join('');
- const scenery=(s.mapId==='elevation'||mapOf(s).buildings)&&projection.iso?relayScenery(projection,[...physical,...fires],terrainFaces,mapOf(s).buildings):null;
+ const scenery=(s.mapId==='elevation'||mapOf(s).buildings)&&projection.iso?relayScenery(projection,[...physical,...fires],terrainFaces,intactBuildings(s)):null;
  const destination=p.beam?null:risk?.approach?.needsMove?risk.approach:hoveredMove;
  const autoJump=destination?.moveType==='jump';
  let guides=[...protectedTiles.values()].map(({x,y})=>`<g transform="${projection.tile(x,y)}"><rect class="protected-beam-tile" data-protected="${x},${y}" x="6" y="6" width="68" height="68" fill="#7ae7b822" stroke="#a4efca" stroke-width="2" stroke-dasharray="5 4"/></g>`).join('');
@@ -437,8 +438,12 @@ export function battleScene(s,ui,projection,short,combined=true){
    ${protectedIds.has(v.id)?'<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label" x="0" text-anchor="middle" fill="#97ffe2">◆ 보호</text></g>':''}
    </g>${projection.iso?`<rect data-board-unit="${v.id}" data-board-x="${v.x}" data-board-y="${v.y}" x="-14" y="-25" width="28" height="36" fill="transparent" pointer-events="all" style="cursor:pointer"/>`:''}</g>`;
  }).join('');
- if(beam?.stop)guides+=`<g transform="translate(${point(beam.stop)})"><circle class="beam-stop" r="${projection.iso?22:34}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>${beam.stop.kind==='elevation'?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">▲ 단차 차단</text>':beam.stop.kind==='wreck'?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">잔해 차단</text>':beam.stop.kind==='shield'?'<text text-anchor="middle" y="22" fill="#ffd27a" font-size="12">◆ 방패 차단</text>':''}</g>`;
+ if(beam?.stop)guides+=`<g transform="translate(${point(beam.stop)})"><circle class="beam-stop" r="${projection.iso?22:34}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>${beam.stop.kind==='elevation'?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">▲ 단차 차단</text>':beam.stop.kind==='wreck'&&!beam.structures?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">잔해 차단</text>':beam.stop.kind==='shield'?'<text text-anchor="middle" y="22" fill="#ffd27a" font-size="12">◆ 방패 차단</text>':''}</g>`;
  if(projection.iso)cells.sort((a,b)=>depth(a)-depth(b));
+ if(!ui.busy)for(const h of p.structures??[]){
+  const pos=projection.point(h),label=h.after?'내구 '+h.hp+'→'+h.after:'파괴 '+h.hp+'→0';
+  guides+='<g data-structure-preview="'+h.x+','+h.y+'" transform="translate('+pos.x+' '+(pos.y-(projection.iso?29:0))+')"><rect x="-34" y="-11" width="68" height="22" rx="4" fill="#26180e" stroke="#ffb557"/><text text-anchor="middle" y="4" fill="#ffda92" font-size="12" font-weight="bold">'+label+'</text></g>';
+ }
  const markup=`<defs>${scenery?.masks??''}<marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#a2ffe0"/></marker><pattern id="hp-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f3a09b"/><path d="M0,6 L6,0" stroke="#702d43" stroke-width="2"/></pattern><pattern id="shield-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#8fc9ff"/><path d="M0,6 L6,0" stroke="#264c78" stroke-width="2"/></pattern></defs><g class="board-world">${cells.map(cell=>cell.tile).join('')}${fires.map(f=>groundFire(f,projection,scenery)).join('')}${borders}<g class="relay-buildings" pointer-events="none">${scenery?.art??''}</g><g class="world-fixed tactical-guides" pointer-events="none">${lines}${guides}</g>${units}<g class="world-fixed rear-unit-markers" pointer-events="none" aria-hidden="true">${rearMarkers}</g></g>`;
  return {markup,scenery,u,risk,range,showEnemyRanges};
 }

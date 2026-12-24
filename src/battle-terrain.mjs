@@ -1,13 +1,13 @@
 import {factoryScene} from './terrain-model.mjs';
 import {pavement} from './pavement.mjs';
 import {buildings} from './relay-scenery.mjs';
-import {mapOf,elevationAt,terrain} from './stages.mjs';
+import {intactBuildings,mapOf,elevationAt,terrain} from './stages.mjs';
 import {clampTilt} from './board-projection.mjs';
 
 let canvas,draw,current,frame,failed;
 function createScene(s,map){
  const tiles=Array.from({length:map.height},(_,y)=>Array.from({length:map.width},(_,x)=>terrain(x,y,s)));
- const level={...map,tiles,buildings:map.buildings??(s.mapId==='elevation'?buildings:[])};
+ const level={...map,tiles,buildings:intactBuildings(s)??(s.mapId==='elevation'?buildings:[])};
  const grid=tiles.flatMap((row,y)=>row.map((kind,x)=>{
   const cell={x,y,kind:kind==='wreck'&&!map.buildings?'rubble':kind,h:elevationAt(s,x,y)};
   return {...cell,canvas:pavement(cell,level)};
@@ -21,7 +21,7 @@ export function renderTerrain(board,s,p,rotation,tilt,faded){
   delete board.dataset.terrain;
   return;
  }
- const map=mapOf(s),damage=s.destroyedTanks?.join('|')??'';
+ const map=mapOf(s),damage=JSON.stringify([s.destroyedTanks,Object.keys(s.buildingHp??{}).filter(k=>s.buildingHp[k]===0)]);
  try{
   if(!canvas){
    canvas=document.createElement('canvas');canvas.id='terrain-c2';
@@ -45,4 +45,19 @@ export function renderTerrain(board,s,p,rotation,tilt,faded){
   failed=true;if(canvas)canvas.hidden=true;
   delete board.dataset.terrain;console.warn('C2 terrain unavailable',error);
  }
+}
+
+export function collapseTowers(hits){
+ if(!draw||canvas.hidden)return;
+ const towers=hits.map(({x,y})=>'plant-'+x+'-'+y);
+ const scene=draw,start=performance.now();
+ return new Promise(resolve=>{
+  function tick(now){
+   if(scene!==draw)return resolve();
+   const t=Math.min(1,(now-start)/310);
+   scene.crush(towers,t*t);
+   if(t<1)requestAnimationFrame(tick);else resolve();
+  }
+  requestAnimationFrame(tick);
+ });
 }

@@ -1,7 +1,7 @@
 import {fireCost} from './industrial.mjs';
 import {DIRS} from './data.mjs';
 import {terrain,mapOf,key} from './stages.mjs';
-import {missilePlan,missileTarget,alive,directionTo,at,shot,inShotRange,traceBeam,moveOptions,moveBase,travelPlans,executeTrial,trialOptions,startSide} from './rules.mjs';
+import {buildingShot,missilePlan,missileTarget,alive,directionTo,at,shot,inShotRange,traceBeam,moveOptions,moveBase,travelPlans,executeTrial,trialOptions,startSide} from './rules.mjs';
 import {cachedThreat,announcedBeams} from './threat-rules.mjs';
 
 export function suggestAttack(s,id,targetId){
@@ -59,7 +59,8 @@ export function preview(s,ui){
  const beamProtected=mapOf(s).heights&&blocker?traceBeam({
   ...s,units:{...s.units,[blocker]:{...s.units[blocker],hp:0}}
  },u.id,dir).hits.filter(hit=>!beam.hits.some(actual=>actual.id===hit.id)).map(hit=>hit.id):[];
- return {mode,dir,target,hit,salvo,attackLine,beam,beamProtected,
+ const structures=!ui.aimLocked?[]:salvo?.structures??beam?.structures??(mode==='attack'?[buildingShot(s,u.id,aim)].filter(Boolean):[]);
+ return {structures,mode,dir,target,hit,salvo,attackLine,beam,beamProtected,
   shield:mode==='shield'?shieldForecast(s,u.id,dir):null};
 }
 export function beamDirectionTo(s,id,targetId){
@@ -71,13 +72,16 @@ export function canFireAt(s,id,mode,cell){
  const unit=s.units[id];
  if(!unit||!cell||unit.acted||unit.hp<=0)return false;
  const target=at(s,cell.x,cell.y);
- if(mode==='attack')return !!target&&!!shot(s,id,target.id);
- if(mode==='salvo')return !!missilePlan(s,id,cell)?.hits.some(h=>s.units[h.id].team!==s.units[id].team);
+ if(mode==='attack')return target?!!shot(s,id,target.id):!!buildingShot(s,id,cell);
+ if(mode==='salvo'){
+  const plan=missilePlan(s,id,cell);
+  return !!(plan?.structures?.length||plan?.hits.some(h=>s.units[h.id].team!==unit.team));
+ }
  if(mode!=='beam'||unit.type!=='cannon')return false;
  const dir=aimDirection(unit,cell);
  if(!dir)return false;
- const {cells,hits}=traceBeam(s,id,dir);
- return cells.some(p=>p.x===cell.x&&p.y===cell.y)&&hits.some(h=>h.damage>0&&s.units[h.id].team!==unit.team);
+ const {cells,hits,structures}=traceBeam(s,id,dir);
+ return cells.some(p=>p.x===cell.x&&p.y===cell.y)&&(!!structures?.length||hits.some(h=>h.damage>0&&s.units[h.id].team!==unit.team));
 }
 export function approachPlan(s,id,targetId,mode='attack'){
  const u=s.units[id],t=s.units[targetId];
@@ -120,7 +124,7 @@ export function weaponRange(s,id,mode='attack',from=null,dir=null){
  }
  if(!['attack','move'].includes(mode))return [];
  const cells=[],{width:W,height:H}=mapOf(s);
- for(let y=0;y<H;y++)for(let x=0;x<W;x++)if((x!==u.x||y!==u.y)&&!['wreck','tank','furnace'].includes(terrain(x,y,s))&&inShotRange(s,u,{x,y}))cells.push({x,y});
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)if((x!==u.x||y!==u.y)&&!(mapOf(s).tiles?['tank','furnace']:['wreck']).includes(terrain(x,y,s))&&inShotRange(s,u,{x,y}))cells.push({x,y});
  return cells;
 }
 

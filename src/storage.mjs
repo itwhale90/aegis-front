@@ -1,5 +1,5 @@
 import {CLASSES,DIRS,SAVE_VERSION} from './data.mjs';
-import {factoryBattle as initial,terrain,MAPS} from './stages.mjs';
+import {BUILDING_HP,factoryBattle as initial,terrain,MAPS} from './stages.mjs';
 import {faceToward,spriteSide} from './rules.mjs';
 export const SAVE_KEY='aegis-front:v1';
 export const BACKUP_KEY='aegis-front:backup:rules-v1';
@@ -18,6 +18,8 @@ const shield=v=>v===null||v===undefined||(DIRS[v.dir]&&Number.isInteger(v.charge
 export const valid=s=>validFormat(s,false);
 function validFormat(s,legacy){
  const version=legacy||SAVE_VERSION,map=version<4?MAPS.legacy:MAPS[s?.mapId];if(!map)return false;
+ if(s.buildingHp!==undefined&&(!map.tiles||!s.buildingHp||typeof s.buildingHp!=='object'||Array.isArray(s.buildingHp)||
+  !Object.entries(s.buildingHp).every(([k,h])=>Number.isInteger(h)&&h>=0&&h<=BUILDING_HP&&map.terrain.wreck.some(p=>p.join(',')===k))))return false;
  if(map.tiles&&(!Array.isArray(s.destroyedTanks)||new Set(s.destroyedTanks).size!==s.destroyedTanks.length||
   !s.destroyedTanks.every(k=>map.terrain.tank.some(p=>p.join(',')===k))))return false;
  if(!(s?.version===version&&s.phase==='player'&&Number.isInteger(s.turn)&&s.turn>0&&s.units&&Object.keys(s.units).length===(map.unitCount??9)+(['elevation','wide'].includes(s.mapId)&&s.units.a5?.type==='tempest'?1:0)))return false;
@@ -29,7 +31,7 @@ function validFormat(s,legacy){
  if(new Set(occupied).size!==occupied.length)return false;
  if(s.pendingMove){
   const p=s.pendingMove,u=s.units[p.id];
-  if(!u||u.team!=='ally'||u.hp<=0||u.acted||!u.moved||!point(p.origin,map)||!shield(p.origin.shield)||terrain(p.origin.x,p.origin.y,{mapId:version<4?'legacy':s.mapId})==='wreck')return false;
+  if(!u||u.team!=='ally'||u.hp<=0||u.acted||!u.moved||!point(p.origin,map)||!shield(p.origin.shield)||terrain(p.origin.x,p.origin.y,version<4?{mapId:'legacy'}:s)==='wreck')return false;
   if(version>=2&&(!DIRS[p.origin.facing]||typeof p.origin.charged!=='boolean'))return false;
   if(p.jump!==undefined&&(p.jump!==true||version<7||u.travel!=='jump'||u.type!=='scout'))return false;
   if(!Array.isArray(p.path)||p.path.length<2||p.path.length>CLASSES[u.type].move+1+(p.jump?1:0)||!p.path.every(v=>point(v,map)))return false;

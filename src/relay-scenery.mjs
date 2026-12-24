@@ -57,7 +57,7 @@ function makeBuilding(projection,{id,x,y,w,d,height:worldHeight}){
  }).join('');
  const vent=inset.map(p=>along(near(inset[0],center),p,.32));
  const detail=polygon(roof,'fill="#949a8d" stroke="#c2c4ae" stroke-width="2"')+polygon(inset,'fill="#757f77" stroke="#535e58" stroke-width="1.5"')+polygon(vent,'fill="#4c5a56" stroke="#b5baa7" stroke-width="1"');
- return {id,depth:near(base[0],base[2]).y,faces:[...faces,{points:roof,source:'building'}],art:walls+detail};
+ return {id,x:Math.floor(x),y:Math.floor(y),depth:near(base[0],base[2]).y,faces:[...faces,{points:roof,source:'building'}],art:walls+detail};
 }
 
 export function relayScenery(projection,units,terrainFaces,structures=buildings){
@@ -72,7 +72,9 @@ export function relayScenery(projection,units,terrainFaces,structures=buildings)
    covered.get(unit.id).push(...faces);
   }
   if(faded)fadedIds.add(building.id);
-  return `<g data-relay-building="${building.id}" data-faded="${faded}" opacity="${faded ? .36 : 1}">${building.art}</g>`;
+  const pick=!faded&&building.id.startsWith('plant-')?building.faces.map(face=>polygon(face.points,
+   'data-structure="'+building.id+'" data-x="'+building.x+'" data-y="'+building.y+'" fill="transparent" pointer-events="all" cursor="crosshair"')).join(''):'';
+  return `<g data-relay-building="${building.id}" data-faded="${faded}" opacity="${faded ? .36 : 1}">${building.art}</g>${pick}`;
  }).join('');
  const masks=subjects.filter(unit=>covered.get(unit.id).length).map(unit=>{
   const shades=covered.get(unit.id).map(({points,source})=>polygon(points.map(p=>({x:p.x-unit.x,y:p.y-unit.y})),`data-occlusion-source="${source}" fill="#484848"`)).join('');

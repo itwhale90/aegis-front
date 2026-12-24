@@ -35,6 +35,6 @@ tiles.forEach((row,y)=>row.forEach((t,x)=>terrain[structures.includes(t)?"wreck"
 return {name,width:tiles[0].length,height:tiles.length,orbit:true,objective,
  tiles,terrain,unitCount:positions?Object.keys(positions).length:deployment.length,
  heights,
- buildings:terrain.wreck.map(([x,y])=>({kind:tiles[y][x],id:'plant-'+x+'-'+y,x:x+.06,y:y+.06,w:.88,d:.88,height:({relay:105,silo:74,depot:44})[tiles[y][x]]??58+(x+y)%3*13}))
+ buildings:terrain.wreck.map(([x,y],variant)=>({variant,kind:tiles[y][x],id:'plant-'+x+'-'+y,x:x+.06,y:y+.06,w:.88,d:.88,height:({relay:105,silo:74,depot:44})[tiles[y][x]]??58+(x+y)%3*13}))
 };
 }

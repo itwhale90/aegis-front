@@ -1,5 +1,6 @@
 const sheetRoot=new URL('../assets/pixelfx/',import.meta.url);
 const sheets={
+ 'collapse':{size:[240,212],anchor:[120,186],columns:6,frames:36},
  'sword-slash':{size:[136,104],anchor:[68,66],columns:4,frames:16},
  'muzzle-pistol':{size:[96,72],anchor:[44,40],columns:6,frames:37},
  'bullet-impact':{size:[152,100],anchor:[116,60],columns:5,frames:29},

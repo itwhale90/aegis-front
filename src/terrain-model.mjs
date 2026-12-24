@@ -72,6 +72,7 @@ export function factoryScene(canvas,views=null,{grid,map,game=false}){
  for(const [i,b] of map.buildings.entries()){
   group=new T.Group();world.add(group);towers.set(b.id,group);
   base=(map.heights?.[Math.floor(b.y)]?.[Math.floor(b.x)]??0)*step;
+  group.userData.base=base;
   const X=b.x+b.w/2,Z=b.y+b.d/2,H=b.height*step/21;
   const part=(x,z,...rest)=>block(X+x,Z+z,...rest);
   part(0,0,0,.98,.98,.15,ink);
@@ -108,12 +109,12 @@ export function factoryScene(canvas,views=null,{grid,map,game=false}){
     const band=(offset,y,w,h,c)=>part(axis?offset:side*.452,axis?side*.452:offset,y,axis?w:.032,axis ? .032 : w,h,c);
     band(0,.12,.58,H*.47,ink);
     for(let j=0;j<5;j++)band(0,.14+j*H*.085,.53,H*.06,0x78888d).scale[axis?'z':'x']=.09;
-    for(const k of [-1,0,1])band(k*.21,H*.7,.18,.13,k===0&&i%2?0xffbe62:0x183241);
+    for(const k of [-1,0,1])band(k*.21,H*.7,.18,.13,k===0&&(b.variant??i)%2?0xffbe62:0x183241);
     band(0,H-.1,.94,.08,gold);
    }
   }
   part(0,0,H,.99,.99,.08,ink);part(0,0,H+.08,.93,.93,.06,0xb5b9ad);
-  if(i%2===0){
+  if((b.variant??i)%2===0){
    part(-.12,.08,H+.14,.54,.56,.1,wall);
    part(-.12,.08,H+.24,.46,.46,.05,ink,drum);
    for(let j=0;j<4;j++)part(-.12,.08,H+.29,.37,.045,.025,0x6e8086).rotation.y=j*Math.PI/4;
@@ -126,7 +127,7 @@ export function factoryScene(canvas,views=null,{grid,map,game=false}){
    }
   }
   for(const x of [.26,.36])part(x,0,H+.14,.059,.82,.075,0xd18342);
-  if(i%2===0){
+  if((b.variant??i)%2===0){
    part(-.31,-.33,H+.14,.12,.12,.62,ink,drum);
    part(-.31,-.33,H+.76,.14,.14,.08,0xff6747,drum);
    part(-.31,-.33,H+.84,.08,.08,.03,ink,drum);
@@ -146,6 +147,15 @@ export function factoryScene(canvas,views=null,{grid,map,game=false}){
   eye.updateProjectionMatrix();
   if(compare)compare(world,eye,panel);else renderer.render(world,eye);
  }
+ render.crush=(ids,t)=>{
+  for(const id of ids){
+   const tower=towers.get(id);if(!tower)continue;
+   tower.scale.y=1-t*.98;tower.position.y=tower.userData.base*(1-tower.scale.y);
+   tower.position.x=Math.sin(t*32)*.035*(1-t);
+  }
+  renderer.shadowMap.needsUpdate=true;
+  compare(world,eye);
+ };
  render.resize=(w,h)=>renderer.setSize(w,h,false);
  render.dispose=()=>{
   const resources=new Set();

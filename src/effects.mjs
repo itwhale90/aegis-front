@@ -27,7 +27,7 @@ function pushTarget(actors,event,hold,xy){
 }
 
 export async function playEffect(event,before,{
- lancerView=null,host=document.getElementById('fx'),actors=document,viewBox,projection,allowMotion=false,feedback=true,onHealth=()=>{},recoil=true,worldRoot=actors===document?document.getElementById('board'):null
+ lancerView=null,host=document.getElementById('fx'),actors=document,viewBox,projection,allowMotion=false,feedback=true,onCollapse=()=>{},onHealth=()=>{},recoil=true,worldRoot=actors===document?document.getElementById('board'):null
 }={}){
  const positionOf=projection?.point??xy;
  const lift=type=>projection?.iso?spriteGroundOffset(type):0;
@@ -302,6 +302,11 @@ export async function playEffect(event,before,{
  }else if(event.kind==='shield'){
   const unit=before.units[event.id],p=positionOf(event.to);
   await pixelEffect(svg,'shield-block',p,{angle:0,stretch:unit.facing==='W'?-1:1,scale:.92,duration:360});
+ }
+ const ruins=event.structures?.filter(h=>!h.after);
+ if(ruins?.length){
+  host.dataset.stage='collapse';
+  await Promise.all([onCollapse(ruins),...ruins.map(h=>pixelEffect(svg,'collapse',positionOf(h),{duration:510,scale:.58,fade:true}))]);
  }
  }finally{cancelKick();response?.dispose();host.replaceChildren();delete host.dataset.kind;delete host.dataset.stage;}
 }

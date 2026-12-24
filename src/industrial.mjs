@@ -2,6 +2,9 @@ import {structures} from './tile-links.mjs';
 import {terrain,key,elevationAt,mapOf} from './stages.mjs';
 import {DIRS} from './data.mjs';
 
+export function buildingAt(s,x,y){
+ return !!mapOf(s).tiles&&Number.isInteger(x)&&Number.isInteger(y)&&structures.includes(terrain(x,y,s));
+}
 export const solid=t=>structures.includes(t)||t==='tank';
 export const blocked=t=>solid(t)||t==='furnace';
 export const fireCost=(s,path)=>path.slice(1).filter(p=>terrain(p.x,p.y,s)==='fire').length;

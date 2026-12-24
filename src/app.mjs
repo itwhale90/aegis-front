@@ -1,3 +1,5 @@
+import {collapseTowers} from './battle-terrain.mjs';
+import {buildingAt} from './industrial.mjs';
 import {createCamera,snapAngle,turnAccumulator} from './camera-motion.mjs';
 import {paintLights} from './team-lights.mjs';
 import {DIRS,CLASSES} from './data.mjs';
@@ -176,7 +178,7 @@ async function present(result,before){
     ui.attackFacing=direction?{id:event.id,direction}:null;
     lancerView?.begin(event,frame.before);
     ui.animLabel=LABELS[event.kind];ui.hiddenUnit=['move','jump'].includes(event.kind)?event.id:null;draw();
-    await playEffect(event,frame.before,{lancerView,projection:boardProjection(frame.before,ui.view,ui.rotation,ui.tilt),onHealth:(id,after)=>{ui.hitHealth[id]=after;}});
+    await playEffect(event,frame.before,{lancerView,onCollapse:collapseTowers,projection:boardProjection(frame.before,ui.view,ui.rotation,ui.tilt),onHealth:(id,after)=>{ui.hitHealth[id]=after;}});
    }
    lancerView?.end();
    ui.hiddenUnit=null;ui.attackFacing=null;ui.displayState=frame.state;draw();
@@ -215,7 +217,7 @@ async function aimAt(x,y,enemy){
   ui.target=null;ui.aimLocked=false;persist();draw();notice('공격 범위 밖입니다.');return;
  }
  if(ui.aimLocked&&ui.target?.x===x&&ui.target?.y===y&&!travel){
-  if(!ready){notice('피격되는 적이 없습니다.');return;}
+  if(!ready){notice('범위 안에 적이나 건물이 없습니다.');return;}
   s.mode=mode;await commit({repeat:true});return;
  }
  s.mode='move';ui.dockWeapon=mode;ui.hover=null;ui.inspect=null;ui.weaponHover=null;ui.menu=null;
@@ -242,7 +244,7 @@ async function cell(x,y,pointer=null){
   if(t?.team==='enemy'){
    await aimAt(x,y,t);return;
   }
-  if(!t&&(ui.groundAim||ui.dockWeapon==='salvo'&&terrain(x,y,s)==='tank')){await aimAt(x,y);return;}
+  if(!t&&(buildingAt(s,x,y)||ui.groundAim||ui.dockWeapon==='salvo'&&terrain(x,y,s)==='tank')){await aimAt(x,y);return;}
   if(!t||t.id===u.id){
    const {walk,jump}=trialOptions(s,u.id),same=p=>p.x===x&&p.y===y;
    const plan=(s.mode==='jump'?null:walk.find(same))??jump.find(same);
@@ -326,7 +328,7 @@ async function commit({confirmedFriendly=false,repeat=false}={}){
   if(jump)await moveTo(jump);
   return;
  }
- if(s.mode==='attack'){if(!ui.target)return;const t=at(s,ui.target.x,ui.target.y);if(!t)return;cmd.target=t.id;}
+ if(s.mode==='attack'){if(!ui.target)return;const t=at(s,ui.target.x,ui.target.y);if(t)cmd.target=t.id;else Object.assign(cmd,ui.target);}
  if(['beam','salvo'].includes(s.mode)&&!confirmedFriendly){
   const plan=s.mode==='beam'?traceBeam(s,u.id,ui.dir):missilePlan(s,u.id,cmd);
   if(plan.hits.some(h=>h.damage&&s.units[h.id].team==='ally')){ui.weaponHover=null;ui.menu={kind:'action',cell:ui.menu?.cell||{x:u.x,y:u.y},stage:'warning',pointer:ui.menu?.pointer,cursorMenu:ui.menu?.kind==='enemy'||ui.menu?.cursorMenu};persist();draw();return;}
@@ -468,6 +470,8 @@ const boardPoint=e=>{
  if(ui.view==='angled'){
   const unit=e.target?.closest?.('#board [data-board-unit]');
   if(unit)return {x:Number(unit.dataset.boardX),y:Number(unit.dataset.boardY)};
+  const structure=e.target?.closest?.('[data-structure]');
+  if(structure)return {x:Number(structure.dataset.x),y:Number(structure.dataset.y)};
   const belowWall=e.target?.closest?.('[data-orbit-wall]')&&document.elementsFromPoint(e.clientX,e.clientY)
    .find(node=>node.matches('#board .cell [data-surface]'));
   const tile=(belowWall||e.target)?.closest?.('#board .cell');

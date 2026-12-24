@@ -2,7 +2,7 @@ export const MAX_TURN=10;
 export const SAVE_VERSION=7;
 export const DIRS={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
 export const CLASSES={
- tempest:{name:'템페스트',label:'TEMPEST',hp:5,move:3,range:4,damage:2,attackName:'소총 사격',skill:'미사일 일제사격',salvoRange:6,centerDamage:3,splashDamage:2,color:'#84edcf',description:'소총 피해 2 · 미사일 중심 3 / 인접 2 · 적만 피격'},
+ tempest:{name:'템페스트',label:'TEMPEST',hp:5,move:3,range:4,damage:2,attackName:'소총 사격',skill:'미사일 일제사격',salvoRange:6,centerDamage:3,splashDamage:2,color:'#84edcf',description:'소총 피해 2 · 미사일 중심 3 / 인접 2 · 적과 건물 피격'},
  shield:{name:'방패기',label:'AEGIS',hp:6,shieldHp:2,move:3,range:1,damage:2,attackKind:'bash',attackName:'방패 밀치기',color:'#6dddc3',skill:'방어',description:'높은 체력 · 빔을 받아 뒤를 보호 · 방어 시 피해 절반'},
  scout:{name:'기동기',label:'STRIDER',hp:5,move:5,range:1,damage:3,attackKind:'melee',attackName:'황색 빔 검',color:'#ffd27a',skill:'도약',description:'근접 3 · 이동 5 + 도약 3 후 공격 · 낮은 체력'},
  line:{name:'전열기',label:'WARDEN',hp:6,move:4,range:4,damage:2,color:'#91baff',description:'5연사 · 총 피해 2 · 사거리 4'},

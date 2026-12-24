@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {factoryBattle,terrain,intactBuildings} from '../src/stages.mjs';
+import {apply,traceBeam,reachable,missilePlan} from '../src/rules.mjs';
+import {canFireAt,preview} from '../src/planning.mjs';
+import {valid} from '../src/storage.mjs';
+
+const cell={x:2,y:4};
+test('건물 사격 미리보기, 중복 입력, 손상 복원과 격파',()=>{
+ const s=factoryBattle();s.selected='a3';
+ const ui={target:cell,aimLocked:true,dockWeapon:'attack'};
+ const before=structuredClone(s);
+ assert.equal(preview(s,ui).structures[0].after,1);
+ assert.deepEqual(s,before);
+ const cmd={type:'attack',id:'a3',...cell};
+ const damaged=apply(s,cmd).state;
+ assert.equal(damaged.buildingHp['2,4'],1);
+ assert.equal(apply(damaged,cmd).state,damaged);
+ assert.equal(terrain(2,4,damaged),'wreck');
+ assert.ok(valid(damaged));
+ const restored=JSON.parse(JSON.stringify(damaged));
+ const broken=apply(restored,{...cmd,id:'a4'}).state;
+ assert.equal(terrain(2,4,broken),'rubble');
+ assert.equal(terrain(2,4,s),'wreck');
+ assert.equal(canFireAt(broken,'a2','attack',cell),false);
+ assert.ok(valid(broken));
+ assert.equal(valid({...broken,buildingHp:{'0,0':0}}),false);
+});
+test('파괴 빔은 건물에서 멈추고 다음 사선과 이동력 2의 길이 열린다',()=>{
+ const s=factoryBattle();
+ Object.assign(s.units.e3,{x:2,y:3});
+ const onCell=p=>p.x===2&&p.y===4;
+ assert.ok(!reachable(s,'a3').some(onCell));
+ assert.ok(canFireAt(s,'a4','beam',cell));
+ const {state,events}=apply(s,{type:'beam',dir:'N',id:'a4'});
+ assert.equal(events[0].structures[0].after,0);
+ assert.ok(onCell(events[0].cells.at(-1)));
+ assert.equal(state.units.e3.hp,s.units.e3.hp);
+ assert.equal(traceBeam(state,'a4','N').hits[0].id,'e3');
+ assert.equal(reachable(state,'a3').find(onCell).d,3);
+ assert.equal(intactBuildings(state).length,intactBuildings(s).length-1);
+});
+test('적 없는 미사일 범위에서도 중심 건물은 파괴되고 인접 건물은 손상된다',()=>{
+ const s=factoryBattle(),center={x:4,y:8};
+ const plan=missilePlan(s,'a5',center);
+ assert.equal(plan.hits.length,0);
+ assert.ok(canFireAt(s,'a5','salvo',center));
+ const {state,events}=apply(s,{id:'a5',type:'salvo',...center});
+ assert.deepEqual(events[0].structures,plan.structures);
+ assert.equal(state.buildingHp['4,8'],0);
+ assert.equal(state.buildingHp['4,9'],1);
+ assert.ok(valid(state));
+});

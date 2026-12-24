@@ -1,6 +1,6 @@
-import {solid,blocked,fireCost,walkRange,forcedStep,fuelBlast} from './industrial.mjs';
+import {buildingAt,solid,blocked,fireCost,walkRange,forcedStep,fuelBlast} from './industrial.mjs';
 import {MAX_TURN,DIRS,CLASSES} from './data.mjs';
-import {terrain,key,mapOf,elevationAt} from './stages.mjs';
+import {BUILDING_HP,terrain,key,mapOf,elevationAt} from './stages.mjs';
 export const alive=s=>Object.values(s.units).filter(u=>u.hp>0);
 export const at=(s,x,y)=>alive(s).find(u=>u.x===x&&u.y===y);
 export const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
@@ -58,6 +58,17 @@ export function pathSpriteSides(unit,units,path){
  });
 }
 export function faceToward(u,p){u.facing=directionTo(u,p)||u.facing;if(u.shield)u.shield.dir=u.facing;}
+function structureHit(s,{x,y},damage){
+ if(!buildingAt(s,x,y))return null;
+ const hp=s.buildingHp?.[key(x,y)]??BUILDING_HP;
+ return {x,y,hp,damage,after:Math.max(0,hp-damage)};
+}
+export function buildingShot(s,id,cell){
+ const u=s.units[id];
+ if(!u||!cell||!buildingAt(s,cell.x,cell.y)||!inShotRange(s,u,cell))return null;
+ const spec=CLASSES[u.type];
+ return structureHit(s,cell,spec.shotDamage??spec.damage);
+}
 export function traceBeam(s,id,dir,{heightAt=(x,y)=>elevationAt(s,x,y)}={}){
  const u=s.units[id],d=DIRS[dir];if(!u||!d)return {cells:[],hits:[],stop:null};
  const originHeight=heightAt?.(u.x,u.y)??0;
@@ -69,11 +80,13 @@ export function traceBeam(s,id,dir,{heightAt=(x,y)=>elevationAt(s,x,y)}={}){
   const target=at(s,x,y);if(!target)continue;
   if(blocksBeam(target)){hits.push({id:target.id,damage:target.guarding?Math.ceil(beamDamage(u)/2):beamDamage(u),blocked:true});stop={...p,kind:'shield',id:target.id};break;}
   hits.push({id:target.id,damage:beamDamage(u),blocked:false});
- }return {cells,hits,stop};
+ }
+ const structure=stop?.kind==='wreck'&&structureHit(s,stop,beamDamage(u));
+ return {cells,hits,stop,...(structure?{structures:[structure]}:{})};
 }
 function lineClear(s,a,b,jump=false){
  const steps=Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
- for(let i=1;i<steps;i++){const x=Math.round(a.x+(b.x-a.x)*i/steps),y=Math.round(a.y+(b.y-a.y)*i/steps);const t=terrain(x,y,s);if(jump?t==='wreck':solid(t))return false;}return true;
+ for(let i=1;i<steps;i++){const x=Math.round(a.x+(b.x-a.x)*i/steps),y=Math.round(a.y+(b.y-a.y)*i/steps);const t=terrain(x,y,s);if(solid(t)&&(!jump||t!=='tank'))return false;}return true;
 }
 export function inShotRange(s,u,target){
  return distance(u,target)<=(CLASSES[u.type].shotRange??CLASSES[u.type].range)&&lineClear(s,u,target);
@@ -110,7 +123,8 @@ export function missilePlan(s,id,center){
   const damage=distance(t,center)?spec.splashDamage:spec.centerDamage;
   hits.push({id:t.id,damage:t.guarding?Math.ceil(damage/2):damage});
  }
- return {cells,hits,to:{x,y},...fuelBlast(s,cells,hits)};
+ const structures=cells.map(p=>structureHit(s,p,distance(p,center)?spec.splashDamage:spec.centerDamage)).filter(Boolean);
+ return {cells,hits,to:{x,y},...(structures.length?{structures}:{}),...fuelBlast(s,cells,hits)};
 }
 export function canControl(s,u){return !s.outcome&&s.phase==='player'&&u?.team==='ally'&&u.hp>0;}
 export function outcome(s){
@@ -157,7 +171,7 @@ export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
    if(u.type!=='shield')return {state:s,events:[]};u.guarding=true;message=`${u.name} 방어 · 받는 피해 절반`;events.push({kind:'shield',id:u.id,to:{x:u.x,y:u.y}});
   }else if(cmd.type==='salvo'){
    const plan=missilePlan(next,u.id,cmd);
-   if(!plan?.hits.some(h=>next.units[h.id].team!==u.team))return {state:s,events:[]};
+   if(!plan?.structures?.length&&!plan?.hits.some(h=>next.units[h.id].team!==u.team))return {state:s,events:[]};
    faceToward(u,cmd);u.spriteSide=spriteSide(u,cmd.x-u.x);
    events.push({kind:'salvo',id:u.id,from:{x:u.x,y:u.y},...plan});
    for(const tank of plan.tanks??[])next.destroyedTanks.push(key(tank.x,tank.y));
@@ -168,6 +182,13 @@ export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
    const result=traceBeam(next,u.id,cmd.dir,{heightAt});events.push({kind:'beam',id:u.id,from:{x:u.x,y:u.y},dir:cmd.dir,...result});
    for(const h of result.hits){const t=next.units[h.id];Object.assign(t,healthAfterDamage(t,h.damage));}
    u.charged=false;message=`${u.name} 빔 발사 · ${result.hits.map(h=>`${next.units[h.id].name} ${h.blocked?'차단':`−${h.damage}`}`).join(' / ')||'피격 없음'}`;
+  }else if(cmd.type==='attack'&&cmd.target==null){
+   const hit=buildingShot(next,u.id,cmd);
+   if(!hit)return {state:s,events:[]};
+   const to={x:hit.x,y:hit.y};
+   faceToward(u,to);u.spriteSide=spriteSide(u,to.x-u.x);
+   events.push({kind:CLASSES[u.type].attackKind??'shot',id:u.id,from:{x:u.x,y:u.y},to,damage:hit.damage,structures:[hit]});
+   message=u.name+' 건물 공격';
   }else if(cmd.type==='attack'){
    const hit=shot(next,u.id,cmd.target);if(!hit)return {state:s,events:[]};
    const t=next.units[hit.id],to={x:t.x,y:t.y};
@@ -179,6 +200,10 @@ export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
    events.push({kind:CLASSES[u.type].attackKind??'shot',id:u.id,targetId:t.id,from:{x:u.x,y:u.y},to,damage:hit.damage,...(hit.pushTo?{pushTo:hit.pushTo}:{}),...(hit.collision?{collision:hit.collision}:{})});
    message=`${u.name} → ${t.name} −${hit.damage}${hit.pushTo?' · 1칸 밀침':''}${hit.collision?' · 충돌 포함':''}${collisionTarget?` / ${collisionTarget.name} −${hit.collision.damage}`:''}`;
   }else if(cmd.type==='wait'){message=`${u.name} 대기`;}else return {state:s,events:[]};
+  for(const hit of events.at(-1)?.structures??[]){
+   (next.buildingHp??={})[key(hit.x,hit.y)]=hit.after;
+   message=message.replace(/( · 피격 없음| · )$/,'')+(hit.after?' · 건물 '+hit.hp+'→'+hit.after:' · 건물 파괴');
+  }
   if(burn)message+=' · 화재 −'+burn;
   u.acted=true;delete next.pendingMove;
  }
