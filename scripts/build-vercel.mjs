@@ -6,3 +6,5 @@ for (const name of await readdir('.')) {
     await cp(name, `dist/${name}`, { recursive: true });
   }
 }
+
+await cp('art/warden', 'dist/art/warden', { recursive: true });

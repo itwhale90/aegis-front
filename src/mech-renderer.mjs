@@ -45,7 +45,7 @@ function paintArmor(model,team,level){
  }
 }
 
-function render(canvas,{type,team='ally',look='detail',yaw,pitch,clip=0,t=0,aiming=false,aligned=false,paint=0,flightLean=null}){
+function render(canvas,{type,team='ally',look='detail',yaw,pitch,clip=0,t=0,aiming=false,aligned=false,paint=0,flightLean=null,detailSize=104}){
  const detail=look==='detail'||look==='clean';
  const escort=escorts[type];
  const model=escort??(detail?retro:standard);
@@ -79,7 +79,7 @@ function render(canvas,{type,team='ally',look='detail',yaw,pitch,clip=0,t=0,aimi
  camera.updateProjectionMatrix();
  camera.lookAt(center);
  renderer.render(scene,camera);
- const size=(look==='normal'||look==='clean')?256:detail?104:80;
+ const size=(look==='normal'||look==='clean')?256:detail?detailSize:80;
  if(canvas.width!==size)canvas.width=canvas.height=size;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
  ctx.clearRect(0,0,size,size);
