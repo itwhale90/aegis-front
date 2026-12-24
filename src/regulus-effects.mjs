@@ -1,3 +1,4 @@
+import {impactMarks} from './regulus-impact.mjs';
 import {Vector3} from '../assets/three/three.module.min.js';
 
 import {loadPixelSheet} from './pixel-fx.mjs';
@@ -6,7 +7,7 @@ const axis=new Vector3(.78,-.34,.70).normalize();
 const mix=(a,b,t)=>a.map((x,i)=>Math.round(x+(b[i]-x)*t));
 const polar=([x,y],a,d)=>[Math.round(x+Math.cos(a)*d),Math.round(y+Math.sin(a)*d)];
 // Screen-space marks originate at 3D sockets. No frame history or random draws.
-export function effects(g,id,t,state,project,point,root,scale){
+export function effects(g,id,t,state,project,point,root,scale,contact,path){
  const {force,speed,aim,stab,peak,flash,burst}=state;
  const line=(a,b,w,c)=>{
   g.strokeStyle=c;g.lineWidth=Math.max(1,Math.round(w*scale));
@@ -54,6 +55,7 @@ export function effects(g,id,t,state,project,point,root,scale){
   g.globalAlpha=1;
  }
  g.restore();
+ if(state.attack)return impactMarks(g,state,root,point,project,scale,contact,impact,path);
  if(aim>0){
   const lance=root.getObjectByName('lance');
   const tip=project(lance.localToWorld(axis.clone().multiplyScalar(92)));

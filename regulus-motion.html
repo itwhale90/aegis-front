@@ -42,6 +42,13 @@ aside .row{margin:2px 0 13px;justify-content:space-between;color:#c5cadd}
  #clips canvas{height:calc((100svh - 124px)/3);object-fit:contain}#grid{margin-top:7px;grid-template-columns:repeat(8,1fr)}
  .foot{margin-top:6px}.top{top:5px;left:9px;right:9px}#title{font-size:12px}
 }
+#duel{display:flex;gap:5px}#duel[hidden]{visibility:hidden}
+#duel button{font-size:12px;padding:5px 9px}#duel button:disabled{opacity:.5}
+@media(orientation:landscape) and (max-height:540px) and (min-width:540px){
+ aside .row{display:flex;min-height:25px;margin:0 0 4px;gap:3px;font-size:12px}
+ #duel button{padding:3px 6px;font-size:11px}
+ #clips canvas{height:calc((100svh - 156px)/3)}
+}
 </style>
 <main>
 <header><h1>레귤루스</h1><small>05　/　REGULUS　 ·　 R12</small>
@@ -53,12 +60,12 @@ aside .row{margin:2px 0 13px;justify-content:space-between;color:#c5cadd}
 <button id="play">일시 정지</button><time id="clock"></time>
 <button id="peak">대표 자세</button><button id="loop" aria-pressed="true">반복</button>
 <select id="speed" aria-label="재생 속도"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option><option value="1.5">1.5×</option></select></div>
-<div class="tools"><label for="yaw">회전</label><input type="range" id="yaw" min="-180" max="180" value="35" aria-label="시점 회전"><output id="angle"></output><button id="home">원화 각도</button><button id="fx" aria-pressed="true">효과</button><button id="multi" aria-pressed="false">8방향</button></div>
+<div class="tools"><label for="yaw">회전</label><input type="range" id="yaw" min="-180" max="180" value="57" aria-label="시점 회전"><output id="angle"></output><button id="home">원화 각도</button><button id="fx" aria-pressed="true">효과</button><button id="multi" aria-pressed="false">8방향</button></div>
 </div>
-<aside><div class="row">동작 선택<small>06 MOTIONS</small></div><div id="clips"></div></aside>
+<aside><div class="row">동작 선택<div id="duel"><button id="previous" aria-pressed="false">이전 동작</button><button id="target" aria-pressed="true">훈련 표적</button></div></div><div id="clips"></div></aside>
 </div>
 <div id="grid" hidden></div>
-<div class="foot"><span id="status">GLB에 관절 동작 6종이 포함됩니다. 픽셀 명암과 타격 효과는 이 화면에서 적용됩니다.</span><a id="png" download>현재 프레임 PNG ↓</a></div>
+<div class="foot"><span id="status">GLB에 관절 동작 6종이 포함됩니다. 훈련 표적과 픽셀 효과는 이 화면에서 적용됩니다.</span><a id="png" download>현재 프레임 PNG ↓</a></div>
 </main>
 <script type="module" src="src/regulus-player.mjs"></script>
 </html>

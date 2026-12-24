@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {AnimationMixer,LoopOnce,Raycaster,Vector3} from '../assets/three/three.module.min.js';
 import {GLTFLoader} from '../assets/three/GLTFLoader.js';
+import {bladePoint} from '../src/regulus-strike.mjs';
+import {contactPoints,dummyPose} from '../src/regulus-target.mjs';
 import {clips,sampleRegulus} from '../src/regulus-motion.mjs';
 import {exposure,loadModel} from '../scripts/regulus-visibility.mjs';
 
@@ -85,5 +87,33 @@ test('R12 · GLB에 구운 6개 클립을 다시 재생해 브라우저의 장�
    }
   }
   action.stop();
+ }
+});
+
+test('R12 · 손의 창 장착각이 유지되고 표적은 명중 정지 구간 뒤에 밀린다',()=>{
+ const contacts=contactPoints(rig);
+ for(const id of ['thrust','rush']){
+  const {duration,peak}=clips[id];
+  const sample=s=>sampleRegulus(rig,id,peak+s/duration).attack;
+  sample(-.3);
+  const grip=rig.getObjectByName('lance').quaternion.clone();
+  for(const before of [-.14,-.075,-.02]){
+   const attack=sample(before);
+   assert.ok(bladePoint(rig).z<contacts[id].z-6);
+   assert.equal(dummyPose(attack).z,0);
+  }
+  const {hold}=sample(0);
+  assert.ok(hold>=.05&&hold<.09);
+  const frame=snapshot();
+  const paused=sample(hold*.92);
+  assert.deepEqual(frame,snapshot());
+  assert.ok(bladePoint(rig).distanceTo(contacts[id])<.0001);
+  assert.equal(dummyPose(paused).z,0);
+  assert.ok(dummyPose(sample(hold+.12)).z>=12);
+  assert.ok(bladePoint(rig).distanceTo(contacts[id])>5);
+  for(let i=0;i<=80;i++){
+   sampleRegulus(rig,id,i/80);
+   assert.ok(rig.getObjectByName('lance').quaternion.angleTo(grip)<1e-6);
+  }
  }
 });

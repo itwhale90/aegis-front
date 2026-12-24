@@ -1,3 +1,4 @@
+import {strike} from './regulus-strike.mjs';
 import {Vector3} from '../assets/three/three.module.min.js';
 import {setRegulusPose} from './regulus-pose.mjs';
 
@@ -26,9 +27,25 @@ function rig(root){
  return cache.get(root);
 }
 
+function setFlames(b,jets,force){
+ for(const jet of jets){
+  const outlet=b['nozzle'+jet.parent.name.at(-1)].position;
+  const scale=Math.max(.001,force);
+  jet.scale.setScalar(scale);
+  jet.position.copy(outlet).multiplyScalar(1-scale);
+ }
+}
+
 // Sample absolute phase so that seeking backwards, pausing and exporting agree.
-export function sampleRegulus(root,id,t){
+export function sampleRegulus(root,id,t,legacy=false){
  const {nodes:b,jets}=rig(root);
+ if(!legacy&&(id==='rush'||id==='thrust')){
+  const {duration,peak}=clips[id];
+  const state=strike(root,b,id==='rush',(t-peak)*duration);
+  setFlames(b,jets,state.force);
+  b.Regulus_R1.updateMatrixWorld(true);
+  return {...state,peak};
+ }
  const ramp=(a,z)=>smooth(t,a,z);
  const pulse=(a,p,q,z)=>ramp(a,p)*(1-ramp(q,z));
  const cycle=t*2*Math.PI,breath=Math.sin(cycle);
@@ -89,12 +106,7 @@ export function sampleRegulus(root,id,t){
   const delta=weapon.quaternion.clone().setFromUnitVectors(local,goal);
   weapon.quaternion.premultiply(delta.slerp(delta.clone().identity(),1-aim-.55*drive));
  }
- for(const jet of jets){
-  const outlet=b['nozzle'+jet.parent.name.at(-1)].position;
-  const scale=Math.max(.001,force);
-  jet.scale.setScalar(scale);
-  jet.position.copy(outlet).multiplyScalar(1-scale);
- }
+ setFlames(b,jets,force);
  const shrink=Math.max(.001,1-burst);
  body.scale.setScalar(shrink);
  body.position.add(new Vector3(0,center*(1-shrink),0).applyQuaternion(body.quaternion));

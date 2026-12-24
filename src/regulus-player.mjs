@@ -2,6 +2,7 @@ import * as T from '../assets/three/three.module.min.js';
 import {GLTFLoader} from '../assets/three/GLTFLoader.js';
 import {inkPass} from './regulus-ink.mjs';
 import {clips,sampleRegulus} from './regulus-motion.mjs';
+import {contactPoints,trainingDrone,sweepPath} from './regulus-target.mjs';
 import {effects} from './regulus-effects.mjs';
 
 const $=id=>document.getElementById(id);
@@ -13,20 +14,25 @@ const key=new T.DirectionalLight(),rim=new T.DirectionalLight();
 key.position.set(-3,6,4);rim.position.set(2,4,-4);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let id='hover',time=0,playing=!reduced,loop=true,fx=true,last=0,request,gridDirty=false;
-let root,ink;
+let root,ink,contacts,path,training,legacy=false,target=true;
 const angles=[0,45,90,135,180,-135,-90,-45];
 const focus={hover:0,boost:17,thrust:36,rush:55,hit:-4,down:-4};
 
 function view(c,clip,t,yaw,mode='main'){
  const w=c.width,h=c.height,g=c.getContext('2d');
  const a=yaw*Math.PI/180;
- const state=sampleRegulus(root,clip,t);
+ const state=sampleRegulus(root,clip,t,legacy&&mode!=='card');
+ const wide=!!contacts[clip]&&mode==='main'&&target;
+ const duel=!!state.attack&&wide;
+ const visibility=Math.min(1,Math.max(0,(Math.abs(Math.sin(a))-.22)/.25));
+ training.drone.visible=duel&&visibility>0;training.drone.scale.setScalar(visibility);
+ if(duel)training.place(contacts[clip],state.attack);
  const preview=mode==='card';
- const span=Math.max((clip==='down'?174:preview?146:164)*w/h,clip==='rush'?288:clip==='thrust'?228:clip==='boost'?196:151);
- const center=focus[clip]*Math.sin(a);
+ const span=wide?(clip==='rush'?340:298):Math.max((clip==='down'?174:preview?146:164)*w/h,clip==='rush'?288:clip==='thrust'?228:clip==='boost'?196:151);
+ const center=(wide?(clip==='rush'?75:57):focus[clip])*Math.sin(a);
  // Match the square ink pass to a wide film gate. Keep the subject's
  // travel visible with one fixed focal point throughout each sequence.
- const y=clip==='down'?49:58;
+ const y=clip==='down'?49:contacts[clip]?65:58;
  Object.assign(camera,{left:center-span/2,right:center+span/2,top:span/2,bottom:-span/2});
  camera.position.set(-200*Math.sin(a),y,200*Math.cos(a));camera.lookAt(0,y,0);
  camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
@@ -38,6 +44,14 @@ function view(c,clip,t,yaw,mode='main'){
  const body=point('Regulus_R1'),base=project(new T.Vector3(body.x,-6,body.z));
  g.clearRect(0,0,w,h);
  g.imageSmoothingEnabled=false;
+ g.save();
+ if(state.attack&&fx&&!reduced&&mode==='main'){
+  const {seconds,hold,rush}=state.attack;
+  if(seconds>=hold&&seconds<hold+.115){
+   const f=(seconds-hold)/.115;
+   g.translate(Math.round(Math.sin(a)*Math.sin(f*8)*((rush?5:3)*(1-f))),0);
+  }
+ }
  if(!preview&&state.burst<.96){
   g.fillStyle='#05091a8c';g.beginPath();g.ellipse(...base,Math.round(18*w/span),Math.ceil(2.2*w/span),0,0,Math.PI*2);g.fill();
  }
@@ -48,7 +62,8 @@ function view(c,clip,t,yaw,mode='main'){
   ink(renderer,scene,camera,ctx,w);
   g.drawImage(scratch,0,(h-w)/2);
  }
- if((fx||preview)&&mode!=='grid')effects(g,clip,t,state,project,point,root,w/span);
+ if((fx||preview)&&mode!=='grid')effects(g,clip,t,state,project,point,root,w/span,contacts[clip],path);
+ g.restore();
 
 }
 function paint(){
@@ -56,6 +71,7 @@ function paint(){
  $('seek').value=Math.round(t*1000);
  $('angle').textContent=yaw+'°';
  $('clock').textContent=time.toFixed(2)+' / '+clips[id].duration.toFixed(2)+' s';
+ $('title').textContent=clips[id].label+(contacts[id]&&legacy?' · 이전':'');
  $('phase').textContent=String(Math.round(t*100)).padStart(2,'0')+' %';
  if(gridDirty&&!$('grid').hidden){
   for(const [i,c] of $('grid').querySelectorAll('canvas').entries())view(c,id,t,angles[i],'grid');
@@ -93,6 +109,7 @@ function seek(t){
 function angle(v){$('yaw').value=v;queue()}
 function select(name){
  id=name;time=0;
+ $('duel').hidden=!contacts[id];
  $('title').textContent=clips[name].label;
  for(const b of $('clips').children)button(b,b.dataset.id===name);
  if(!$('grid').hidden||reduced)seek(clips[name].peak);
@@ -109,7 +126,14 @@ async function init(){
  const file=await new GLTFLoader().loadAsync('art/regulus/regulus-r10.glb');
  root=file.scene;scene.add(root);
  const meshes=[];root.traverse(o=>{if(o.isMesh)meshes.push({o,gray:o.material})});
+ contacts=contactPoints(root);path=sweepPath(root);
+ training=trainingDrone(meshes);scene.add(training.drone);
  ink=inkPass(meshes,key,rim,true);
+ $('previous').onclick=()=>{
+  button($('previous'),legacy=!legacy);$('target').disabled=legacy;
+  gridDirty=true;queue();
+ };
+ $('target').onclick=()=>{button($('target'),target=!target);queue()};
  for(const [i,name] of Object.keys(clips).entries()){
   const b=frameButton($('clips'),clips[name].label,()=>select(name),154,108);
   b.dataset.id=name;
@@ -138,6 +162,6 @@ async function init(){
   $('png').download='regulus-'+id+'-'+Math.round(time*1000)+'ms.png';
  };
  document.addEventListener('visibilitychange',()=>{last=0});
- select('hover');
+ select('rush');
 }
 init().catch(e=>{$('title').textContent='로딩 오류';$('status').textContent=e.message;console.error(e)});

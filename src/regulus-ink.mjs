@@ -3,6 +3,8 @@ import * as T from '../assets/three/three.module.min.js';
 // Material ramps run from recessed shadow to the sunlit bevel.
 const ink=0x090615;
 const ramps={
+ steel:[0x171c34,0x273353,0x465b7d,0x7897b4,0xbed6ed],
+ ion:[0x165374,0x218eae,0x41cbeb,0x6cfcff,0xb2ffff],
  crimson:[0x300e23,0x59162f,0x92203c,0xaf2c46,0xdc4c54],
  ivory:[0x6b4554,0xb4877f,0xe0bda6,0xffe2c9,0xfff4df],
  gold:[0x7b3422,0xc57c2e,0xf5af46,0xffcf68,0xffecb0],
@@ -19,9 +21,10 @@ export const enamel={
  gold:[0x66311e,0xb96e26,0xf0a239,0xffc75b,0xffe5a1],
  joint:[0x130e1e,0x271a2c,0x473143,0x725062,0x99737c]
 };
-const seamOrder={mask:4,joint:3,crimson:2,ivory:1,gold:1,amber:5,core:5,lens:5};
-const lit=name=>name==='amber'||name==='core'||name==='lens';
+const seamOrder={steel:2,ion:5,mask:4,joint:3,crimson:2,ivory:1,gold:1,amber:5,core:5,lens:5};
+const lit=name=>name==='ion'||name==='amber'||name==='core'||name==='lens';
 export function paint({o,gray}){
+ if(o.userData.targetTone)return o.userData.targetTone;
  const name=o.name;
  if(name.startsWith('Lance_'))return {Shaft:'joint',Pommel:'gold',Collar:'gold',Grip:'mask',
   Guard:'ivory',Socket:'mask',Edge:'ivory',Light:'amber',Head:'crimson'}[name.slice(6).replace(/\d+$/,'')];
