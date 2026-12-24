@@ -7,7 +7,9 @@ const button=document.getElementById('lancer-toggle');
 const field=new URLSearchParams(location.search).get('field');
 const squad=field!=='lancer';
 const paintPreview=field==='paint';
-let paintLevel=0;
+const previewMode=paintPreview||field==='squad'||field==='lancer';
+// Keep the original finish in comparison labs. Live battles use shoulder-only paint.
+let paintLevel=previewMode ? 0 : 3;
 if(paintPreview){
  button.setAttribute('aria-label','피아 도색');
  button.replaceChildren();
@@ -18,7 +20,6 @@ if(paintPreview){
   button.append(option);
  }
 }
-const previewMode=paintPreview||field==='squad'||field==='lancer';
 if(field==='squad'){
  button.setAttribute('aria-label','편대 표현');
  button.querySelector('[data-look=detail]').textContent='픽셀 3D';
