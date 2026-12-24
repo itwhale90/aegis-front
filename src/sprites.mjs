@@ -89,4 +89,7 @@ export function icon(unit,units,target,forcedDirection,pose='idle'){
  return `<g class="unit-shape ${state}"><foreignObject x="${x}" y="${y}" width="${w}" height="${h}" aria-hidden="true"><div xmlns="http://www.w3.org/1999/xhtml" class="mech-sprite" data-mech="${unit.type}" data-pose="${pose}"${walking?' data-walking="true"':''} data-sprite-facing="${direction==='W'?'left':'right'}" style="${atlasStyle}"></div></foreignObject></g>`;
 }
 
-export function shieldArc(u){if(u.type!=='shield')return '';return `<rect class="shield-barrier" x="-32" y="-28" width="64" height="55" rx="14" fill="none" stroke="#8ef6e4" stroke-width="${u.guarding?5:2}" stroke-dasharray="${u.guarding?'':'7 5'}" opacity=".8"/>`;}
+export function shieldArc(u){
+ if(u.type!=='shield'||!u.guarding)return '';
+ return '<rect class="shield-barrier" x="-32" y="-28" width="64" height="55" rx="14" fill="none" stroke="#8ef6e4" stroke-width="5" opacity=".8"/>';
+}

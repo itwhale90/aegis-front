@@ -16,6 +16,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const same=(a,b)=>a&&b&&a.x===b.x&&a.y===b.y;
 const coords=({x,y})=>`${x},${y}`;
+const groundCorners='M-34,-18 V-34 H-18 M18,-34 H34 V-18 M34,18 V34 H18 M-18,34 H-34 V18';
 const targetBrackets='M-26,-33 H-34 V-25 M26,-33 H34 V-25 M34,25 V33 H26 M-26,33 H-34 V25 M-40,-8 L-32,0 L-40,8 M40,-8 L32,0 L40,8';
 
 function healthMeter(unit,damage=0){
@@ -163,7 +164,10 @@ export function battleScene(s,ui,projection,short){
  const size=ui.cellSize||56;
  const east=projection.vector(1,0),south=projection.vector(0,1);
  const groundAxes=`matrix(${east.x},${east.y},${south.x},${south.y},0,0)`;
- const targetMark=`<path class="target-brackets" d="${targetBrackets}" transform="${groundAxes}" fill="none" stroke="#ff9c91" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linecap="round"/>`;
+ const groundMark=(kind,color)=>{
+  const selected=kind==='selected-corners';
+  return `<path class="${kind}" d="${selected?groundCorners:targetBrackets}" transform="${groundAxes}" fill="none" stroke="${color}" stroke-width="${selected?3.5:2.5}" vector-effect="non-scaling-stroke" stroke-linecap="round"/>`;
+ };
  const depth=p=>projection.vector(p.x,p.y).y;
  const sideFor=side=>projection.iso&&projection.vector(1,0).x<0?(side==='W'?'E':'W'):side;
  const footprint=projection.iso?[[-33,-33],[33,-33],[33,33],[-33,33]].map(([x,y])=>coords(projection.vector(x,y))).join(' '):'';
@@ -340,8 +344,9 @@ export function battleScene(s,ui,projection,short){
   const {scale=1,obscured=false}=depthDisplay.get(v.id)??{};
   return `<g class="map-unit ${ui.hiddenUnit===v.id?'anim-hidden':''}" data-unit="${v.id}" data-occluded="${covered}" data-rear-obscured="${obscured}" pointer-events="none" transform="translate(${point(v)})">
    <g class="world-fixed">
-   ${marks?`<ellipse class="team-ring" data-team="${v.team}" rx="24" ry="${projection.iso?9:12}" cy="${projection.iso?0:26}" fill="none" stroke="${v.team==='enemy'?'#ffad94':'#a7edff'}" ${v.team==='enemy'?'stroke-dasharray="5 3"':''} stroke-width="2" vector-effect="non-scaling-stroke"/>`:projection.iso?`<polygon class="unit-footprint" points="${footprint}" fill="#10222c60" stroke="${v.team==='enemy'?'#e68d89':'#759e9a'}" stroke-width="1.2"/>`:!selected&&range.owner===v.id?'<rect x="-34" y="-31" width="68" height="68" rx="5" fill="none" stroke="#edb9bb" stroke-dasharray="4 4" stroke-width="2"/>':''}
-   ${marks&&!selected&&hoveredEnemy?.id!==v.id&&(p.target?.id===v.id||hit)?targetMark:!marks&&targetable?'<path d="M-30,-26 h10 M-30,-26 v10 M30,-26 h-10 M30,-26 v10" fill="none" stroke="#ffd27a" stroke-width="3"/>':''}
+   ${marks?`<ellipse class="team-ring" data-team="${v.team}" rx="24" ry="${projection.iso?9:12}" cy="${projection.iso?0:26}" fill="none" stroke="${v.team==='enemy'?'#ffad94':'#a7edff'}" ${v.team==='enemy'?'stroke-dasharray="5 3"':''} stroke-width="2" vector-effect="non-scaling-stroke"/>`:projection.iso?`<polygon class="unit-footprint" points="${footprint}" fill="#10222c60" stroke="${selected?'#8ff7dc':v.team==='enemy'?'#e68d89':'#759e9a'}" stroke-width="${selected?2:1.2}"/>`:selected?'<rect x="-36" y="-33" width="72" height="72" rx="7" fill="#6dddc312" stroke="#8ff7dc" stroke-width="2"/>':range.owner===v.id?'<rect x="-34" y="-31" width="68" height="68" rx="5" fill="none" stroke="#edb9bb" stroke-dasharray="4 4" stroke-width="2"/>':''}
+   ${marks&&selected?groundMark('selected-corners','#a8fbe3'):''}
+   ${marks&&!selected&&hoveredEnemy?.id!==v.id&&(p.target?.id===v.id||hit)?groundMark('target-brackets','#ff9c91'):!marks&&targetable?'<path d="M-30,-26 h10 M-30,-26 v10 M30,-26 h-10 M30,-26 v10" fill="none" stroke="#ffd27a" stroke-width="3"/>':''}
    ${!moving&&hoveredEnemy?.id!==v.id&&risk?.ordinary.some(t=>t.sourceId===v.id)?'<g class="threat-source possible-source"><rect x="-35" y="-32" width="70" height="70" rx="6" fill="none" stroke="#ffbb72" stroke-width="3" stroke-dasharray="6 4"/><path d="M-32,-20 L-23,-4 L-41,-4 Z" fill="#ffbb72"/></g>':''}
    ${!moving&&risk?.beams.some(t=>t.sourceId===v.id&&t.relevant)?'<g class="threat-source beam-source"><path d="M-32,-23 L-22,-13 L-32,-3 L-42,-13 Z" fill="#ef92ee"/></g>':''}
    </g>${covered?`<g class="covered-hull" mask="url(#cover-${v.id})">`:'<g>'}${hoverSprite(v,livingUnits,selected?p.target:null,screenSide,projection.iso,scale)}${shieldArc(selected&&p.shield?{...v,shield:{dir:p.dir,charge:2}}:v)}</g><g class="world-fixed">
