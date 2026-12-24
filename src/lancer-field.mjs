@@ -8,8 +8,8 @@ const field=new URLSearchParams(location.search).get('field');
 const squad=field!=='lancer';
 const paintPreview=field==='paint';
 const previewMode=paintPreview||field==='squad'||field==='lancer';
-// Keep the original finish in comparison labs. Live battles use shoulder-only paint.
-let paintLevel=previewMode ? 0 : 3;
+// Keep the original finish in comparison labs. Live battles use booster paint.
+let paintLevel=previewMode ? 0 : 1;
 if(paintPreview){
  button.setAttribute('aria-label','피아 도색');
  button.replaceChildren();
