@@ -1,8 +1,8 @@
 const hulls = {
- shield: {halfWidth: 27, top: -55, bottom: -7, outline: 'M-23,-45 -12,-54 14,-53 25,-42 25,-18 15,-8 -16,-8 -25,-20Z'},
- scout: {halfWidth: 20, top: -55, bottom: -6, outline: 'M-12,-54 6,-53 17,-40 15,-23 10,-20 13,-8 -13,-8 -15,-22 -20,-37Z'},
- line: {halfWidth: 23, top: -53, bottom: -7, outline: 'M-18,-48 -7,-54 12,-53 22,-42 24,-23 16,-20 14,-8 -15,-8 -17,-22 -23,-28Z'},
- cannon: {halfWidth: 28, top: -53, bottom: -8, outline: 'M-24,-50 26,-54 28,-43 13,-36 24,-26 19,-11 8,-8 -17,-8 -27,-24 -22,-36Z'}
+ shield: {halfWidth: 27, top: -55, bottom: -7},
+ scout: {halfWidth: 20, top: -55, bottom: -6},
+ line: {halfWidth: 23, top: -53, bottom: -7},
+ cannon: {halfWidth: 28, top: -53, bottom: -8}
 };
 
 export const DEFAULT_DEPTH_SCALE = {far: .95, near: 1.08};
@@ -20,7 +20,7 @@ export function unitDepthDisplay(units, projection, width, height, {far, near} =
   const offset = (depth - min) / span - .5;
   const scale = 1 + 2 * offset * (offset < 0 ? 1 - far : near - 1);
   const hull = hulls[unit.type];
-  const info = {scale, obscured: false, outline: hull.outline};
+  const info = {scale, obscured: false, markerTop: point.y + hull.top * scale};
   result.set(unit.id, info);
   return {
    info,
@@ -41,6 +41,7 @@ export function unitDepthDisplay(units, projection, width, height, {far, near} =
    const overlapY = Math.min(back.bottom, front.bottom) - Math.max(back.top, front.top);
    if (overlapX <= 0 || overlapY <= 0 || overlapX * overlapY < area * .24) continue;
    back.info.obscured = true;
+   back.info.markerTop = Math.min(back.info.markerTop, front.top, front.bottom - 68);
   }
  }
  return result;

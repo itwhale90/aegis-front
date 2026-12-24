@@ -134,4 +134,3 @@ body:is([data-map="elevation"],[data-map="depth"]) .unit-enemy .mech-sprite{filt
 @media(max-width:480px){.map-tools{flex-wrap:wrap;justify-content:flex-end;max-width:100%}.map-header #status{min-width:0;overflow:hidden;text-overflow:ellipsis}.map-tools #reset-board-angle{white-space:nowrap}}
 #enemy-ranges{padding:2px 7px;font-size:11px}#enemy-ranges[aria-pressed=true]{border-color:#ffce85;color:#ffce85}.enemy-move-key{color:#ffdc89}.enemy-attack-key{color:#ff9e95}
 #board [data-rear-obscured=true] .unit-readout{visibility:hidden}
-#board .rear-hull-outline{filter:drop-shadow(0 0 1px #091418) drop-shadow(0 0 1px #091418)}

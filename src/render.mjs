@@ -272,12 +272,18 @@ export function battleScene(s,ui,projection,short){
  const physical=livingUnits;
  const depthDisplay=unitDepthDisplay(physical.filter(unit=>ui.hiddenUnit!==unit.id),projection,W,H,ui.depthScale);
  const rearUnits=physical.filter(unit=>depthDisplay.get(unit.id)?.obscured);
- const teamStroke=team=>team==='enemy'?'#ffad94':'#a7edff';
+ const markerScale=Math.max(.85,Math.min(2.4,80/size));
+ const placed=[];
  const rearMarkers=rearUnits.map(unit=>{
-  const {scale,outline}=depthDisplay.get(unit.id),color=teamStroke(unit.team);
-  return `<g data-rear-marker="${unit.id}" transform="translate(${point(unit)})">
-   <path class="rear-hull-outline" d="${outline}" transform="scale(${scale})" fill="none" stroke="${color}" stroke-width="1.5" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>
-  </g>`;
+  const {x}=projection.point(unit);
+  let y=depthDisplay.get(unit.id).markerTop-13*markerScale;
+  const spacing=16*markerScale;
+  while(placed.some(p=>Math.abs(p.x-x)<spacing&&Math.abs(p.y-y)<spacing))y-=spacing;
+  placed.push({x,y});
+  const ally=unit.team==='ally';
+  const shape=ally?'M0 -6 L6 0 0 6 -6 0Z':'M-7 -5 H7 L0 7Z';
+  return `<path data-rear-marker="${unit.id}" data-team="${unit.team}" transform="translate(${x} ${y}) scale(${markerScale})"
+    d="${shape}" fill="${ally?'#62caff':'#ff6458'}" stroke="#101a24" stroke-width="1.6" stroke-linejoin="round"/>`;
  }).join('');
  const scenery=s.mapId==='elevation'&&projection.iso?relayScenery(projection,physical,terrainFaces):null;
  const destination=p.beam?null:risk?.approach?.needsMove?risk.approach:hoveredMove;
