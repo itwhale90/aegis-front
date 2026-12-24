@@ -1,0 +1,151 @@
+import * as T from '../assets/three/three.module.min.js';
+
+// Material ramps run from recessed shadow to the sunlit bevel.
+const ink=0x090615;
+const ramps={
+ crimson:[0x300e23,0x59162f,0x92203c,0xaf2c46,0xdc4c54],
+ ivory:[0x6b4554,0xb4877f,0xe0bda6,0xffe2c9,0xfff4df],
+ gold:[0x7b3422,0xc57c2e,0xf5af46,0xffcf68,0xffecb0],
+ joint:[0x1c1126,0x312035,0x533346,0x795269,0xa8787d],
+ mask:[0x100918,0x1c0f23,0x311c32,0x482439,0x64354a],
+ amber:[0xd33b10,0xeb570a,0xff8d02,0xffbf21,0xffdf54],
+ core:[0xffbf1a,0xffd535,0xffe461,0xfff097,0xfff5b7]
+};
+// At shallow joints, put a single stroke on the darker material.
+const seamOrder={mask:4,joint:3,crimson:2,ivory:1,gold:1,amber:5,core:5};
+const lit=name=>name==='amber'||name==='core';
+function paint({o,gray}){
+ const name=o.name;
+ if(name.includes('LensCore'))return 'core';
+ if(/Visor|Reactor|Exhaust/.test(name)||(/Vane/.test(name)&&gray.name==='Trim'))return 'amber';
+ if(/Blade|Spire|CrestPlate|HipTrim|Tip/.test(name))return 'gold';
+ if(/Mask|Seal|Jaw|Vent|Intake|Grille|Heart/.test(name))return 'mask';
+ if(/Cheek|BrowLip|Clavicle|Apron|Wing|Collar|Bracer|ChestRidge|Cuisses|Greave|Cap/.test(name))return 'ivory';
+ if(/^Frame|Fist|Digit|Thrust|Backbone|Strut|Bicep/.test(name))return 'joint';
+ return 'crimson';
+}
+
+// R = surface family, G = diffuse light, B = camera depth. No MSAA or
+// color conversion here, since blended IDs would create false seams.
+export function inkPass(meshes,key,rim){
+ const target=new T.WebGLRenderTarget(1,1);
+ const surfaces=[null,'emblem','amber'],materials=new Map();
+ const parts=meshes.map(entry=>{
+  const {o}=entry,tone=paint(entry);
+  const section=o.name.replace(/^\w+?_(Layer)?/,'').replace(/\d+$/,'');
+  const group=o.parent.name+':'+section+':'+tone;
+  if(!materials.has(group)){
+   const id=surfaces.length;
+   surfaces.push(tone);
+   materials.set(group,new T.ShaderMaterial({
+    defines:{SHOULDER:section==='Escutcheon'?1:0,GRILLE:section==='Grille'?1:0},
+    uniforms:{id:{value:id/255},key:{value:key.position.clone().normalize()},rim:{value:rim.position.clone().normalize()}},
+    vertexShader:`varying vec3 N,world;
+      varying float depth;
+      void main(){
+       vec4 p=modelViewMatrix*vec4(position,1.);
+       depth=.5+(p.z+200.)/160.;
+       N=normalMatrix*normal;
+       world=(modelMatrix*vec4(position,1.)).xyz;
+       gl_Position=projectionMatrix*p;
+      }`,
+    fragmentShader:`varying vec3 N,world;
+      varying float depth;
+      uniform float id;
+      uniform vec3 key,rim;
+      #if SHOULDER
+      // The small feather follows the actual shoulder surface through rotation.
+      bool badge(vec2 uv){
+       const int rows[10]=int[10](2,6,14,110,108,60,118,60,24,8);
+       ivec2 cell=ivec2(floor(uv));
+       if(cell.x<0||cell.x>=8||cell.y<0||cell.y>=10)return false;
+       return (rows[cell.y] & (1<<cell.x))!=0;
+      }
+      #endif
+      void main(){
+       vec3 normal=normalize(N);
+       float light=.23+.64*dot(normal,mat3(viewMatrix)*key)+.26*max(0.,dot(normal,mat3(viewMatrix)*rim));
+       // A soft secondary light keeps rear-facing plates legible.
+       light=max(light,.04+.53*max(0.,dot(normal,mat3(viewMatrix)*rim)));
+       float surface=id;
+       #if GRILLE
+       // The rear vanes in R6 sit inside the grille. Paint its outward face.
+       float slot=abs(mod(world.y-94.,3.)-1.5);
+       if(world.z< -25.7 && abs(abs(world.x)-28.)<3.25 && abs(world.y-98.5)<4.2 && slot<.89)surface=2./255.;
+       #endif
+       #if SHOULDER
+       vec2 uv=vec2(abs(world.x)-16.,88.6-world.y)/.91;
+       uv.x+=.42*(uv.y-4.);
+       if(world.z>6. && badge(uv))surface=1./255.;
+       light-=.17*smoothstep(0.,10.,uv.y);
+       #endif
+       gl_FragColor=vec4(surface,clamp(light,0.,1.),depth,1.);
+      }`
+   }));
+  }
+  return {o,material:materials.get(group)};
+ });
+ let pixels,image;
+ return (renderer,scene,cam,ctx,n)=>{
+  if(target.width!==n){
+   target.setSize(n,n);
+   pixels=new Uint8Array(n*n*4);
+   image=ctx.createImageData(n,n);
+  }
+  const prev=renderer.getRenderTarget();
+  try{
+   for(const p of parts){p.saved=p.o.material;p.o.material=p.material}
+   renderer.setRenderTarget(target);
+   renderer.render(scene,cam);
+   renderer.readRenderTargetPixels(target,0,0,n,n,pixels);
+  }finally{
+   renderer.setRenderTarget(prev);
+   for(const p of parts)p.o.material=p.saved;
+  }
+  paintPixels(pixels,surfaces,image.data,n);
+  ctx.putImageData(image,0,0);
+ };
+}
+
+// Input is bottom-up, output is top-down. At a depth break the line
+// belongs to the rear surface. Never paint over a light or insignia.
+export function paintPixels(p,surfaces,out,n){
+ out.fill(0);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const i=(y*n+x)*4,k=((n-1-y)*n+x)*4,id=p[i],tone=surfaces[id];
+  let edge=false,shadow=0,shine=0,hotEdge=false;
+  const emissive=lit(tone);
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+   const d=dx*dx+dy*dy;
+   if(d===0||d>4||x+dx<0||x+dx>=n||y+dy<0||y+dy>=n)continue;
+   const j=i+4*(dy*n+dx),other=p[j];
+   if(!id){if(other)edge=true;continue}
+   if(!other){if(d===1&&(dy>0||dx<0))shine=1;continue}
+   const delta=p[j+2]-p[i+2];
+   if(other===1||id===1)continue;
+   if(d===1&&emissive&&!lit(surfaces[other]))hotEdge=true;
+   if(id===other&&Math.abs(delta)<10)continue;
+   if(d===1&&Math.abs(delta)<5&&seamOrder[tone]>seamOrder[surfaces[other]])edge=true;
+   if(d===1&&dy>0&&delta<=0&&surfaces[other]!==tone)shine=1;
+   if(delta>0){
+    if((d===1&&delta>=5)||(d<=2&&delta>=12))edge=true;
+    shadow=Math.max(shadow,Math.min(delta*6,85)/Math.sqrt(d));
+   }else if(d===1&&delta<-4&&(dy>0||dx<0))shine=1;
+  }
+  if(!id&&!edge)continue;
+  let color=ink;
+  if(id===1)color=0xffc45e;
+  else if(id&&(!edge||emissive)){
+   // Cast a short shadow under overhanging plates, outside the ink itself.
+   if(!emissive&&y+3<n){
+    const above=i+12*n;
+    if(p[above]&&p[above]!==id&&p[above+2]-p[i+2]>6)shadow=Math.max(shadow,48);
+   }
+   const emission=tone==='core'?232:hotEdge?112:241;
+   const value=emissive?emission:p[i+1]-shadow+shine*64;
+   const band=value<39?0:value<96?1:value<168?2:value<225?3:4;
+   color=ramps[tone][band];
+  }
+  out[k]=color>>16;out[k+1]=(color>>8)&255;out[k+2]=color&255;out[k+3]=255;
+ }
+}

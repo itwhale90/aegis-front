@@ -15,14 +15,19 @@ label{display:flex;gap:9px;align-items:center;flex:1;white-space:nowrap}input{mi
 output{min-width:52px;text-align:right;color:#7be5d2;font-variant-numeric:tabular-nums}footer{color:#a4bed3;font-size:13px}#status{margin-right:auto}
 #ref{background:#08091b}#layers{margin:16px 0}
 section.latest{grid-template-columns:repeat(4,1fr)}
+section.ink{grid-template-columns:repeat(3,1fr)}
+section.ink #ref{grid-row:auto}section.ink figure:last-child{border-color:#bd8e4f}
+section.ink figure:last-child figcaption{background:#2a2330}#png{margin-left:auto;color:#ffd391}
 @media(max-width:1180px){.row label{flex-basis:40%}section{grid-template-columns:repeat(3,1fr)}section:not(.latest) #ref{grid-row:span 2;align-self:center}nav{justify-content:start}}
 @media(max-width:760px){main{padding:10px}h1{font-size:17px}header small{width:100%}section{grid-template-columns:repeat(2,1fr);gap:4px}
-section.latest{grid-template-columns:repeat(2,1fr)}section:not(.latest) #ref{grid-row:auto;grid-column:span 2;display:flex;align-items:center;justify-content:space-around}section:not(.latest) #ref canvas{width:34%}section:not(.latest) #ref p{width:30%;background:none}section:not(.latest) #ref figcaption{background:none}
+section.latest{grid-template-columns:repeat(2,1fr)}
+section.ink #ref{grid-column:span 2;width:calc(50% - 2px);justify-self:center}
+section.ink #ref p{display:none}section:not(.latest) #ref{grid-row:auto;grid-column:span 2;display:flex;align-items:center;justify-content:space-around}section:not(.latest) #ref canvas{width:34%}section:not(.latest) #ref p{width:30%;background:none}section:not(.latest) #ref figcaption{background:none}
 figcaption{font-size:12px;padding:7px;gap:4px}figure p{padding:6px;font-size:11px}button,select{padding:7px;font-size:12px}.group{gap:4px}nav{margin:10px 0}.row label{flex-basis:100%}.row{padding:10px;gap:6px}#status{width:100%}}
 </style>
 <main><header><small>REGULUS　/　05</small><h1>얼굴 조형 비교</h1><a href="regulus-frame.html">프레임</a><a href="regulus-sheet.html">설정화</a></header>
-<nav><div class="group" aria-label="시안 비교"><button id="latest" aria-pressed="true">R4 – R6</button><button id="early" aria-pressed="false">R1 – R4</button></div><div class="group" id="views"></div><div class="group"><button id="full">전신</button><button id="zoom">투구</button><button id="detail">눈·턱</button></div><div class="group"><button id="pixel">픽셀 도색</button><button id="overlay">원화 겹치기</button></div></nav>
-<section class="latest"><figure id="ref"><figcaption>기준 원화</figcaption><canvas></canvas><p></p></figure></section>
+<nav><div class="group" aria-label="시안 비교"><button id="ink" aria-pressed="true">R6 · R7</button><button id="latest" aria-pressed="false">R4 – R6</button><button id="early" aria-pressed="false">R1 – R4</button></div><div class="group" id="views"></div><div class="group"><button id="full">전신</button><button id="zoom">투구</button><button id="detail">눈·턱</button></div><div class="group"><button id="pixel">픽셀 도색</button><button id="overlay">원화 겹치기</button></div></nav>
+<section class="latest ink"><figure id="ref"><figcaption>기준 원화</figcaption><canvas></canvas><p></p></figure></section>
 <div class="row">
 <label>회전<input id="yaw" type="range" min="-180" max="180" value="35"><output></output></label>
 <label>머리 크기<input id="size" type="range" min="75" max="115" value="100"><output></output></label>
@@ -30,6 +35,6 @@ figcaption{font-size:12px;padding:7px;gap:4px}figure p{padding:6px;font-size:11p
 <label>턱 깊이<input id="chin" type="range" min="-2" max="2" value="0" step=".1"><output></output></label>
 <label>가슴 돌출<input id="chest" type="range" min="-2" max="3" value="0" step=".1"><output></output></label>
 <button id="reset">초기화</button></div>
-<div class="group" id="layers"><button id="crest">뿔</button><button id="pack">등 장비</button><button id="solo">얼굴만</button><button id="plates">R6 겉장갑</button><label id="fade" style="max-width:245px">원화 농도<input id="alpha" type="range" min="0" max="100" value="48"><output></output></label></div>
+<div class="group" id="layers"><button id="crest">뿔</button><button id="pack">등 장비</button><button id="solo">얼굴만</button><button id="plates">겉장갑</button><a id="png" hidden href="#" download="regulus-r7.png">R7 PNG ↓</a><label id="fade" style="max-width:245px">원화 농도<input id="alpha" type="range" min="0" max="100" value="48"><output></output></label></div>
 <footer><span id="status">모델 불러오는 중…</span><select id="file" aria-label="기본 모델 선택"></select><a id="glb" download>GLB ↓</a><a id="blend" download>Blender ↓</a></footer></main>
 <script type="module" src="src/regulus-face.mjs"></script></html>

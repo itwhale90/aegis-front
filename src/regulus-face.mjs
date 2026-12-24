@@ -1,5 +1,6 @@
 import * as T from '../assets/three/three.module.min.js';
 import {GLTFLoader} from '../assets/three/GLTFLoader.js';
+import {inkPass} from './regulus-ink.mjs';
 const $=id=>document.getElementById(id),press=(b,v)=>b.setAttribute('aria-pressed',v);
 const names=['기존 모델','비율 보정','얼굴 재조형','정밀 장갑','쐐기형 투구','다층 장갑'];
 const tags=['기준 자세','크기 축소 · 목 후퇴','경사 투구 · 감싼 바이저','눈썹 홈 · 턱 · 쇄골','V자 바이저 · 후퇴한 볼 장갑','눈썹 덮개 · 관자놀이 틈 · 턱 덧판'];
@@ -7,7 +8,8 @@ const framing={full:[148,61,182],zoom:[62,97,132],detail:[36,92,104]};
 let frame="zoom";
 const defaults={pixel:true,plates:true,overlay:false,crest:true,pack:true,solo:false};
 const states={...defaults};
-let latest=true;
+let group='ink',renderInk;
+const sprite=document.createElement('canvas');
 const urls=id=>'art/regulus/'+id;
 const views=[['정면',0],['원화 사선',35],['좌향',-90],['우향',90],['후면',180]];
 const loader=new GLTFLoader(),photo=new Image(),sheet=new Image();
@@ -29,6 +31,12 @@ function colorFor(o){
  if(name.startsWith('Frame')||/Fist|Digit|Thrust/.test(name))return 0x46374c;
  return 0xb52946;
 }
+function card(version,name,tag){
+ const fig=document.createElement('figure');
+ fig.innerHTML='<figcaption><small>'+version+'</small>'+name+'</figcaption><canvas aria-label="'+version+' '+name+'"></canvas><p>'+tag+'</p>';
+ document.querySelector('section').append(fig);
+ return {fig,canvas:fig.querySelector('canvas')};
+}
 function study(g,i){
  const root=g.scene,head=root.getObjectByName('neck'),meshes=[];
  root.traverse(o=>{
@@ -43,11 +51,9 @@ function study(g,i){
   meshes.push({o,gray,ink,isHead,z,chest});
  });
  scene.add(root);root.visible=false;
- const fig=document.createElement('figure');
- fig.innerHTML='<figcaption><small>R'+(i+1)+'</small>'+names[i]+'</figcaption><canvas></canvas><p>'+tags[i]+'</p>';
- document.querySelector('section').append(fig);
+ const view=card('R'+(i+1),names[i],tags[i]);
  $('file').add(new Option('R'+(i+1)+' '+names[i],'r'+(i+1)));
- return {fig,root,head,meshes,origin:head.position.z,canvas:fig.querySelector('canvas')};
+ return {...view,root,head,meshes,origin:head.position.z};
 }
 function adjust(m){
  const factor=+$('size').value/100;
@@ -118,9 +124,19 @@ function draw(){
  for(const m of models){
   if(m.fig.hidden)continue;
   if(m===models[5])m.fig.querySelector('p').textContent=states.plates?tags[5]:'겉장갑 해제 · R5와 동일';
-  adjust(m);m.root.visible=true;renderer.render(scene,cam);m.root.visible=false;
-  tc.clearRect(0,0,n,n);tc.drawImage(renderer.domElement,0,0);
-  if(states.pixel)pixelPass(n);
+  const r7=m===models[6];
+  if(!r7)adjust(m); // R7 reuses the R6 scene with the exact same pose and sliders.
+  m.root.visible=true;
+  if(r7&&states.pixel){
+   renderInk(renderer,scene,cam,tc,n);
+   sprite.width=sprite.height=n;sprite.getContext('2d').drawImage(tmp,0,0);
+  }else{
+   renderer.render(scene,cam);
+   tc.clearRect(0,0,n,n);tc.drawImage(renderer.domElement,0,0);
+   if(states.pixel)pixelPass(n);
+  }
+  m.root.visible=false;
+  if(r7)m.fig.querySelector('p').textContent=states.pixel?'굵은 외곽선 · 5단계 명암':'R6와 동일한 회색 모델';
   const c=m.canvas.getContext('2d');m.canvas.width=m.canvas.height=560;
   c.imageSmoothingEnabled=!states.pixel;c.drawImage(tmp,0,0,560,560);
   if(states.overlay&&idx>=0){
@@ -128,7 +144,8 @@ function draw(){
    c.globalAlpha=1;contour(c,n);
   }
  }
- $('status').textContent=states.overlay&&idx<0?'겹치기는 위의 기준 각도에서 표시됩니다.':states.overlay?'민트선은 모델 외곽입니다. 뿔과 발끝을 기준으로 맞췄으며 사선은 부유 자세입니다.':'기본형 기준 상대 조절 · 다운로드는 조절 전 모델입니다.';
+ $('png').hidden=group!=='ink'||!states.pixel;
+ $('status').textContent=states.overlay&&idx<0?'겹치기는 위의 기준 각도에서 표시됩니다.':states.overlay?'민트선은 모델 외곽입니다. 뿔과 발끝을 기준으로 맞췄으며 사선은 부유 자세입니다.':group==='ink'?'R7은 R6의 도색 시안입니다. 3D 파일은 조절 전 회색 모델입니다.':'기본형 기준 상대 조절 · 다운로드는 조절 전 모델입니다.';
  [...$('views').children].forEach((b,i)=>press(b,i===idx));
  for(const [id,u] of Object.entries({yaw:'°',size:'%',chin:' U',chest:' U',shift:' U',alpha:'%'})){
   const el=$(id);el.nextElementSibling.textContent=el.value+u;
@@ -137,18 +154,24 @@ function draw(){
  document.querySelector('section').classList.toggle('pixel',states.pixel);
  $('fade').style.display=states.overlay?'flex':'none';
 }
-function compare(recent){
- latest=recent;
- press($('latest'),latest);press($('early'),!latest);
- document.querySelector('section').classList.toggle('latest',latest);
- $('plates').hidden=!latest;
+const comparisons={ink:[5,6],latest:[3,4,5],early:[0,1,2,3]};
+function compare(key){
+ group=key;
+ for(const id of Object.keys(comparisons))press($(id),id===group);
+ const section=document.querySelector('section');
+ section.classList.toggle('latest',key!=='early');
+ section.classList.toggle('ink',key==='ink');
+ $('plates').hidden=key==='early';
  if(!models)return;
- models.forEach(({fig},i)=>{fig.hidden=latest?i<3:i>3});
- $('file').selectedIndex=latest?5:3;$('file').onchange();
+ models.forEach(({fig},i)=>{fig.hidden=!comparisons[key].includes(i)});
+ $('file').selectedIndex=key==='early'?3:5;$('file').onchange();
  schedule();
 }
-$('latest').onclick=()=>compare(true);
-$('early').onclick=()=>compare(false);
+for(const id of Object.keys(comparisons))$(id).onclick=()=>compare(id);
+$('png').onclick=()=>{
+ $('png').download='regulus-r7-'+frame+'-'+$('yaw').value+'.png';
+ $('png').href=sprite.toDataURL();
+};
 let pending=false,models;
 function schedule(){if(models&&!pending){pending=true;requestAnimationFrame(draw)}}
 function angle(a){$('yaw').value=Math.round(a);schedule()}
@@ -161,7 +184,10 @@ $('file').onchange=()=>{for(const ext of ['glb','blend'])$(ext).href=urls('regul
 try{
  const files=await Promise.all(names.map((_,i)=>loader.loadAsync(urls('regulus-r'+(i+1)+'.glb'))));
  await Promise.all([photo.decode(),sheet.decode()]);
- models=files.map(study);compare(latest);
+ models=files.map(study);
+ renderInk=inkPass(models[5].meshes,light,rim);
+ models.push({...card('R7','원화 픽셀',''),root:models[5].root});
+ compare(group);
  for(const c of document.querySelectorAll('canvas')){
   let start;
   c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);start=[e.clientX,+$('yaw').value]};
