@@ -72,3 +72,20 @@
 .codex-menu-link{display:block;padding:10px 12px;margin:10px 0;border:1px solid #395662;border-radius:6px;color:#aff3e8;text-decoration:none}.codex-menu-link:hover,.codex-menu-link:focus-visible{border-color:#75d9c7}
 
 .game-shell [data-dock-weapon][aria-pressed=true]{border-color:#f59b98;background:#543435;color:#ffe5e3}
+
+.game-shell .field-tools #command{padding:0;margin:14px 0 0;background:none;border:0;box-shadow:none}
+.game-shell .field-tools .selection-strip,.game-shell .field-tools .selection-strip>div:last-child{display:grid;grid-template-columns:1fr;gap:7px}
+.game-shell .field-tools #command [data-dock-weapon]{text-align:left;padding:10px 13px;font-size:16px;font-weight:700;background:#202f38;color:#fff;border:1px solid #68818c;border-right:5px solid #93d7ed;box-shadow:0 3px 8px #0005}
+.game-shell .field-tools #command [data-dock-weapon]:hover{background:#38505a}
+.game-shell .field-tools #command [aria-pressed=true]{background:#572e32;border-color:#ff9286}
+.game-shell .field-tools #command small{font-size:12px;color:#d5dfe3;font-weight:400}
+@media(max-width:760px){
+ .game-shell .field-tools #command{right:16px;top:50%;bottom:auto;transform:translateY(-50%);width:92px;margin:0}
+ .game-shell .field-tools #command [data-dock-weapon]{font-size:13px;padding:7px 6px}
+ .game-shell .field-tools #command small{font-size:10px}
+}
+@media(max-width:760px) and (max-height:540px){
+ .game-shell .field-tools #command{top:auto;bottom:4px;transform:none;width:auto}
+ .game-shell .field-tools .selection-strip>div:last-child{display:flex;gap:3px}
+ .game-shell .field-tools #command small{display:none}
+}

@@ -2,7 +2,7 @@ import {DIRS} from './data.mjs';
 import {wideInitial,flankDrill,elevationInitial,depthInitial,mapOf} from './stages.mjs';
 import {boardProjection,normalizeRotation,clampTilt,DEFAULT_TILT} from './board-projection.mjs';
 import {at,alive,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTrial,trialOptions} from './rules.mjs';
-import {approachPlan,aimDirection,cancelLevel,beamDirectionTo} from './planning.mjs';
+import {approachPlan,aimDirection,cancelLevel,weaponRange,beamDirectionTo} from './planning.mjs';
 import {readyUnits,nextReady,automaticSelection,focusIfOutside,focusNodeIfOutside} from './selection.mjs';
 import {enemyTurn} from './ai.mjs';
 import {load,save} from './storage.mjs';
@@ -150,6 +150,9 @@ async function cell(x,y,pointer=null){
  if(ui.busy){const t=at(ui.displayState||s,x,y);if(t?.team==='ally'&&s.units[t.id]?.hp>0)select(t.id);return;}
  if(s.outcome)return;
  const u=s.units[s.selected],t=at(s,x,y);ui.focus={x,y};
+ const beamCell=ui.dockWeapon==='beam'&&s.mode==='move'&&!ui.menu&&canControl(s,u)&&!u.acted&&
+  weaponRange(s,u.id,'beam').some(p=>p.x===x&&p.y===y);
+ if(beamCell){clearTarget();s.mode='beam';}
  if(t?.team==='ally'&&t.id!==s.selected&&s.mode!=='beam'){select(t.id);return;}
  if(!$('context-menu').hidden){
   const closeOnly=['beam','shield'].includes(s.mode)||ui.menu?.stage==='warning';
@@ -371,10 +374,9 @@ document.addEventListener('click',async e=>{
  if(b.hasAttribute('data-context-wait')){setMode('wait',true);await commit();return;}
  if(b.dataset.dockWeapon){
   ui.dockWeapon=ui.dockWeapon===b.dataset.dockWeapon?null:b.dataset.dockWeapon;
-  if(s.mode==='beam'){s.mode='move';clearTarget();}else if(ui.menu)dismissMenu();
+  s.mode='move';clearTarget();persist();
   draw();return;
  }
- if(b.id==='dock-aim-beam'){await fireWeapon('beam');return;}
  if(b.id==='finish-move'){chooseArrivalAction();return;}
  if(b.dataset.contextMode){await fireWeapon(b.dataset.contextMode);return;}
  if(b.dataset.contextDir){ui.dir=b.dataset.contextDir;ui.aimLocked=true;ui.hover=null;persist();draw();return;}

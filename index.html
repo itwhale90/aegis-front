@@ -49,16 +49,16 @@
    </fieldset>
    <div class="battle-view">
     <div id="map-viewport" tabindex="-1"><div id="map-stage"><div id="board-wrap"><svg id="board" role="group" aria-label="전술 전장"></svg><div id="fx" aria-hidden="true"></div></div></div></div>
-    <aside class="minimap-panel" aria-label="전장 개요">
+    <div class="field-tools"><aside class="minimap-panel" aria-label="전장 개요">
      <strong>미니맵</strong>
      <svg id="minimap" role="button" tabindex="0" aria-label="미니맵. 클릭하거나 방향키로 시점 이동"></svg>
      <div class="minimap-legend"><span class="mini-ally-key">● 아군</span><span class="mini-enemy-key">▲ 적</span><span class="mini-objective-key">◆ 목표</span><span>□ 시야</span></div>
     </aside>
+    <section id="command" class="command" aria-label="무장 및 이동" hidden></section></div>
    </div>
    <div id="risk-status" role="status" hidden></div>
    <div id="result" hidden></div>
   </section>
-  <section id="command" class="command" aria-label="임시 이동" hidden></section>
   <section class="bottom" aria-label="아군 부대">
    <div id="squad" class="squad"></div>
   </section>

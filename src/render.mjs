@@ -301,11 +301,10 @@ export function render(s,ui){
 function command(s,ui,u){
  if(!canControl(s,u)||u.acted||ui.busy)return '';
  const mech=CLASSES[u.type],pending=s.pendingMove?.id===u.id;
- const weapon=(mode,name)=>`<button data-dock-weapon="${mode}" aria-pressed="${ui.dockWeapon===mode}">${name}</button>`;
+ const weapon=(mode,name)=>`<button data-dock-weapon="${mode}" aria-pressed="${ui.dockWeapon===mode}">${name}<small>${mode==="beam"?"직선 ":"사거리 "}${mode==="beam"?mech.range:mech.shotRange??mech.range}칸</small></button>`;
  return `<div class="selection-strip"><div><b>${mech.name}</b></div><div>
   ${weapon('attack',mech.attackName??(u.type==='line'?'5연사':'기본 사격'))}
   ${u.type==='cannon'?weapon('beam','관통 빔'):''}
-  ${ui.dockWeapon==='beam'?'<button id="dock-aim-beam">방향 조준</button>':''}
   ${pending?'<button id="finish-move">행동 선택</button><button id="undo-move">이동 취소</button>':''}
  </div></div>`;
 }
