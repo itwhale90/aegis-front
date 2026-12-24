@@ -1,0 +1,9 @@
+*
+!index.html
+!*.html
+!*.css
+!assets/
+!assets/**
+!src/
+!src/**
+!vercel.json
