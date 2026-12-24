@@ -20,6 +20,10 @@ function open(entry,button){
  const variants=document.querySelector('#variants');variants.replaceChildren();
  for(const v of entry.variants){const b=node('button',v.label);b.type='button';b.dataset.file=v.file;b.addEventListener('click',()=>showVariant(entry,v));variants.append(b);}
  if(entry.number===11)variants.append(tempestLink());
+ if(entry.number===5){
+  const link=node('a','설정화 비교 ↗','tempest-link');
+  link.href='regulus-sheet.html';variants.append(link);
+ }
  showVariant(entry,entry.variants[0]);viewer.showModal();void motion.load(entry);
 }
 function tempestLink(){

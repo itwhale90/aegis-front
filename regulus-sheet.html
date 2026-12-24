@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>05 레귤루스 · 설정화</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c101d;color:#f7efdc;font:14px system-ui}
+main{max-width:1440px;margin:auto;padding:2vw}header,footer{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+a{color:#eed2a3;text-decoration:none}h1{margin:0 auto 0 0;font-size:23px}small{font:12px monospace;letter-spacing:2px;color:#ffbf56}
+section{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#303043;border:1px solid #303043;margin:18px 0}
+figure{margin:0;background:#08081d}figcaption{padding:12px 14px;color:#e8e2df;display:flex;justify-content:space-between;align-items:center}
+.art{display:block;aspect-ratio:1;background-repeat:no-repeat;image-rendering:pixelated}
+footer{font-size:13px;color:#acafc1}footer span{margin-right:auto}
+@media(max-width:800px){figure:nth-child(2),figure:nth-child(3){order:-1}section{grid-template-columns:repeat(2,1fr)}h1{font-size:18px}figcaption{font-size:12px;padding:10px}main{padding:12px}small{font-size:10px}}
+</style>
+<main><header><small>05 / REGULUS</small><h1>레귤루스 · 중장갑 창술형</h1><a href="mech-gallery.html?q=05">← 기체 도감</a></header>
+<section aria-label="원화와 중립 자세 비교"></section>
+<footer><span>측면은 뿔 끝과 발끝을 기준으로 높이를 맞췄습니다. 상면과 창은 별도 배율입니다.</span>
+<a href="art/regulus/01-turnaround.png" download>설정화 PNG ↓</a><a href="art/regulus/02-top.png" download>상면 PNG ↓</a></footer></main>
+<script>
+const sheet='art/regulus/01-turnaround.png',topView='art/regulus/02-top.png';
+const views=[
+ ['원화','KEY',0,0,1254,'assets/special-mechs/concepts/05-regulus.png',1254],
+ ['정면','FRONT',64,6,458],['본체 · 등 장비 제거','BODY',539,6,458],['후면','BACK',1019,6,458],
+ ['측면 · 왼쪽 향함','SIDE L',32,466,506],['측면 · 오른쪽 향함','SIDE R',489,466,506],
+ ['상면 · 아래가 전방','TOP',0,-443.5,1774,topView,1774],['창','LANCE',1024,837,460]
+];
+for(const [title,tag,x,y,span,file=sheet,width=1536] of views){
+ const fig=document.createElement('figure'),cap=document.createElement('figcaption'),art=document.createElement('a');
+ cap.textContent=title;cap.append(Object.assign(document.createElement('small'),{textContent:tag}));
+ art.href=file;art.className='art';art.setAttribute('aria-label',title+' 원본 보기');
+ art.style.backgroundImage='url('+file+')';art.style.backgroundSize=100*width/span+'% auto';
+ art.style.backgroundPosition=(-100*x/span)+'cqw '+(-100*y/span)+'cqw';
+ fig.style.containerType='inline-size';
+ if(tag==='LANCE'){
+  art.style.aspectRatio='4.6';art.style.marginTop='39%';
+ }
+ fig.append(cap,art);document.querySelector('section').append(fig);
+}
+</script></html>
