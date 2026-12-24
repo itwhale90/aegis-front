@@ -2,7 +2,7 @@ import * as T from '../assets/three/three.module.min.js';
 import {GLTFLoader} from '../assets/three/GLTFLoader.js';
 import {frames,makeFrame} from './humanoid-frame.mjs';
 import {attachBlender} from './warden-sockets.mjs';
-import {fitted,ref,groups,preset,restore,fitPose,measure} from './warden-fit-data.mjs';
+import {flight,fitted,ref,groups,preset,restore,fitPose,measure} from './warden-fit-data.mjs';
 import {size,scene,camera,depthMaterial,markParts,capture,finish} from './warden-render.mjs';
 
 const $=s=>document.querySelector(s),view=$('#view'),ctx=view.getContext('2d'),N=view.width;
@@ -11,9 +11,10 @@ const art=new Image(),mask=document.createElement('canvas');
 const H=ref.bottom-ref.top,unit=.86*N/H;
 const refXY=(x,y)=>[N/2+(x-ref.cx)*unit,.07*N+(y-ref.top)*unit];
 const rig=makeFrame(frames.find(f=>f.id==='W'));
-let v={...fitted},backup=preset(),mode=0,tab=0,ready=false,pending=false,dirty=true,proj,rect;
+let v={...flight},backup={...fitted},mode=3,tab=2,side=0,ready=false,pending=false,dirty=true,proj,rect;
 const mint='#75ead4',rose='#ffac90';
 const activate=(s,i)=>[...$(s).children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+const neutral=Object.fromEntries(groups.slice(2).flatMap(g=>g[1].map(([key])=>[key,0])));
 const pin=$('#pin');
 for(const [key,[label]] of Object.entries(ref.points))pin.add(new Option(label,key));
 function schedule(model=true){
@@ -23,6 +24,7 @@ function schedule(model=true){
 }
 function choose(i){
  mode=i;activate('#views',i);
+ $('.legend').hidden=mode===3;
  $('#opacity').hidden=mode>0;
  $('#pins').hidden=mode!==2;
  $('#common').hidden=mode!==1;
@@ -34,43 +36,74 @@ for(const input of document.querySelectorAll('#opacity input')){
  input.oninput=()=>{input.nextElementSibling.value=input.value+'%';schedule(false)};
  input.oninput();
 }
+function currentFields(){
+ const list=groups[tab][1];
+ return tab<3?list:list.filter(([key])=>key.endsWith(String(side)));
+}
 function showFields(i=tab){
  tab=i;activate('#tabs',i);
+ $('#sides').hidden=i<3;activate('#sides',side);
  $('#fields').replaceChildren();
- for(const [key,label,min,max,,,suffix='%'] of groups[i][1]){
+ for(const [key,label,min,max,,,suffix='%'] of currentFields()){
   const row=document.createElement('label');
   row.innerHTML='<span>'+label+'</span><input type="range" id="'+key+'" min="'+min+'" max="'+max+'" value="'+v[key]+'"><output>'+v[key]+suffix+'</output>';
   const input=row.querySelector('input');
   input.onpointerdown=()=>{backup={...v}};
   input.onkeydown=e=>{if(!e.repeat)backup={...v}};
   input.oninput=()=>{
+   if(comparing&&i>=2)compare(false);
    v[key]=input.valueAsNumber;row.lastChild.value=v[key]+suffix;
    $('#note').textContent='';schedule();
   };
   $('#fields').append(row);
  }
 }
-[...$('#tabs').children].forEach((b,i)=>b.onclick=()=>showFields(i));
+groups.forEach(([title],i)=>{
+ const button=document.createElement('button');
+ button.textContent=title;button.onclick=()=>showFields(i);$('#tabs').append(button);
+});
+[...$('#sides').children].forEach((b,i)=>b.onclick=()=>{side=i;showFields()});
+$('#clear').onclick=()=>{
+ const next={...v};
+ for(const [key,,,,value] of currentFields())next[key]=value;
+ apply(next);
+};
+const wrap=yaw=>((yaw+180)%360+360)%360-180;
+$('#prev').onclick=()=>apply({...v,yaw:wrap(v.yaw-45)});
+$('#next').onclick=()=>apply({...v,yaw:wrap(v.yaw+45)});
+$('#home').onclick=()=>apply({...v,yaw:flight.yaw,pitch:flight.pitch});
+let comparing=false;
+function compare(on){
+ comparing=on;
+ $('#compare').textContent=on?'내 자세로 복귀':'이전 자세 보기';
+ $('#compare').setAttribute('aria-pressed',on);
+ schedule();
+}
+$('#compare').onclick=()=>compare(!comparing);
 function apply(values,msg=''){
+ if(comparing&&Object.keys(neutral).some(k=>values[k]!==v[k]))compare(false);
  backup={...v};v=values;showFields();schedule();$('#note').textContent=msg;
 }
-$('#base').onclick=()=>apply(preset());
-$('#suggest').onclick=()=>apply(preset(true));
-$('#fit').onclick=()=>apply({...fitted});
+$('#base').onclick=()=>{compare(false);apply(preset())};
+$('#suggest').onclick=()=>{compare(false);apply(preset(true))};
+$('#flight').onclick=()=>{compare(false);apply({...flight})};
+$('#fit').onclick=()=>{compare(false);apply({...fitted})};
 $('#undo').onclick=()=>apply(backup);
-const slot=()=>'aegis-front:warden-fit:v1:'+$('#slot').selectedIndex;
+const slot=(version=2)=>'aegis-front:warden-fit:v'+version+':'+$('#slot').selectedIndex;
 $('#slot').onchange=()=>$('#note').textContent='';
 $('#save').onclick=()=>{
+ if(comparing)compare(false);
  try{
-  localStorage.setItem(slot(),JSON.stringify({version:1,values:v}));
-  $('#note').textContent=$('#slot').value+'에 체형과 시점을 저장했어.';
+  localStorage.setItem(slot(),JSON.stringify({version:2,values:v}));
+  $('#note').textContent=$('#slot').value+'에 체형·자세·시점을 저장했어.';
  }catch{$('#note').textContent='브라우저 저장 공간을 확인해 줘.'}
 };
 $('#load').onclick=()=>{
+ if(comparing)compare(false);
  try{
-  const raw=localStorage.getItem(slot());
+  const raw=localStorage.getItem(slot())??localStorage.getItem(slot(1));
   if(!raw){$('#note').textContent='비어 있는 슬롯이야.';return}
-  apply(restore(raw),'저장한 체형과 시점을 불러왔어.');
+  apply(restore(raw),'저장한 체형·자세·시점을 불러왔어.');
  }catch{$('#note').textContent='저장값을 읽을 수 없어.'}
 };
 let drag;
@@ -82,7 +115,7 @@ view.onlostpointercapture=()=>drag=null;
 view.onpointermove=e=>{
  if(!drag)return;
  const yaw=Math.round(drag[1]+(e.clientX-drag[0])*360/view.clientWidth);
- v.yaw=((yaw+180)%360+360)%360-180;
+ v.yaw=wrap(yaw);
  if($('#yaw')){$('#yaw').value=v.yaw;$('#yaw').nextElementSibling.value=v.yaw+'°'}
  schedule();
 };
@@ -99,7 +132,8 @@ function prepareMask(){
  c.putImageData(pixels,0,0);
 }
 function render(){
- fitPose(rig,v);
+ $('#angle').value=v.yaw+'°';
+ fitPose(rig,comparing?{...v,...neutral}:v);
  const {bounds,points}=measure(rig,v.pitch),body=bounds.body;
  const height=body.max.y-body.min.y,scale=H*unit*v.zoom/100/height;
  const center=body.getCenter(new T.Vector3());
@@ -180,7 +214,7 @@ function draw(){
  if(mode===2)guides();
 }
 const maskLayer=off.cloneNode();
-choose(0);showFields();
+choose(3);showFields();
 try{
  art.src='art/warden/v/01-key.png';
  const [glb]=await Promise.all([new GLTFLoader().loadAsync('assets/warden/warden-x.glb'),art.decode()]);

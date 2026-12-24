@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>워든 X · 비율 제작실</title>
+<title>워든 X · 비율·자세 제작실</title>
 <style>
 [hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:#080e17;color:#e8eff8;font:14px system-ui,sans-serif;--mint:#75ead4;--rose:#ffac90;--line:#293c50}main{max-width:1480px;margin:auto;padding:18px}
 header,nav,.row,label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,.row{justify-content:space-between}
@@ -16,19 +16,24 @@ label{flex-wrap:nowrap;flex:1}label span{width:83px}input{min-width:0;width:100%
 @media(max-width:920px){main{padding:10px}.layout{grid-template-columns:minmax(0,1fr) 284px;gap:6px}button,select{font-size:12px;padding:7px}.tools,aside{padding:10px}}
 @media(max-width:740px){.layout{display:flex;flex-direction:column;margin-top:9px}section,aside{width:100%}section{position:sticky;top:0;z-index:1}#view{width:min(100%,41dvh)}h1{font-size:17px}header{font-size:12px}.tools{padding:6px 8px}.legend{font-size:11px}label{font-size:12px}nav{gap:4px}section output{width:30px}section label{gap:3px}section label input{width:50px}#fields{gap:2px}}
 @media(max-height:550px){section{position:static}#view{width:min(100%,80dvh)}}
+#tabs,#sides{display:flex;gap:3px}#tabs button,#sides button{flex:1;padding:8px 2px}#sides{margin-top:10px}#sides button[aria-pressed=true]{background:#24454f;color:var(--mint);border-color:#478778}
+#orbit{padding:6px 10px;background:#0f1927}#orbit button{padding:6px 9px}#angle{width:40px}#fields span{width:99px}#fields output{width:38px}
+@media(max-width:740px){#orbit{gap:3px}#orbit button{padding:6px}#view{width:min(100%,37dvh)}}
 </style></head>
 <body><main>
-<header><h1><small>WARDEN　/　X</small>　비율 제작실</h1><nav><a href="warden-finish.html">장갑 비교</a> · <a href="art/warden/v/01-key.png" target="_blank">원화 ↗</a></nav></header>
+<header><h1><small>WARDEN　/　X</small>　비율·자세 제작실</h1><nav><a href="warden-finish.html">장갑 비교</a> · <a href="art/warden/v/01-key.png" target="_blank">원화 ↗</a></nav></header>
 <div class="layout"><section>
 <div class="tools row"><nav id="views"><button>겹치기</button><button>실루엣</button><button>관절</button><button>3D</button></nav><span class="legend"><span id="common" hidden>흰색 겹침　</span><span class="ref">◆ 원화</span>　● 모델</span></div>
 <div class="stage"><canvas id="view" width="1040" height="1040" aria-label="워든 원화와 3D 모델 비교"></canvas><div id="state">워든 불러오는 중…</div></div>
+<div class="tools row" id="orbit"><nav><button id="prev" aria-label="왼쪽 45도">↶</button><button id="home">원화 각도</button><button id="next" aria-label="오른쪽 45도">↷</button><output id="angle"></output></nav><button id="compare">이전 자세 보기</button></div>
 <div class="tools row" id="opacity"><label class="ref">원화<input type="range" id="art" value="70"><output></output></label><label>모델<input type="range" id="model" value="60"><output></output></label></div>
 <div class="tools row" id="pins" hidden><select id="pin" aria-label="기준점"><option value="">전체 기준점</option></select><span id="distance"></span><button id="align">중심 맞춤</button></div>
 </section>
 <aside>
-<div class="row" id="presets"><button id="base">기존 X</button><button id="suggest">초안</button><button id="fit">원화 맞춤</button><button id="undo">이전값</button></div>
-<hr><div class="row"><h2>비율 조정</h2><nav id="tabs"><button>체형</button><button>시점</button></nav></div>
-<div id="fields"></div>
+<div class="row" id="presets"><button id="base">기존 X</button><button id="suggest">초안</button><button id="fit">원화 맞춤</button><button id="flight">비행 자세</button></div>
+<hr><nav id="tabs"></nav>
+<nav id="sides" hidden><button>주먹 쪽</button><button>소총 쪽</button></nav>
+<div id="fields"></div><div class="row"><button id="undo">이전값</button><button id="clear">이 탭 초기화</button></div><hr>
 <div class="row"><select id="slot" aria-label="저장 슬롯"><option>슬롯 1</option><option>슬롯 2</option><option>슬롯 3</option></select><nav><button id="save">저장</button><button id="load">불러오기</button></nav></div>
 <p id="note" role="status"></p>
 <hr><h2>투영 비율</h2>
