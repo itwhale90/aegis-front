@@ -1,0 +1,23 @@
+# 워든 장갑 비교와 Blender 제작 절차
+
+[장갑 비교](../warden-finish.html)는 제작실의 편집값과 별도로 W 기본 비율을 사용한다. P는 기존 조립형, Q는 Three.js로 조형을 보강한 버전이다. R과 S는 Q의 같은 렌더 결과를 팔레트로 양자화한다. S에는 깊이와 부품 번호로 계산한 경계와 접촉 음영을 더한다. T와 U는 Blender GLB를 공유하고 U에만 S와 같은 처리를 적용한다.
+
+## 편집 기준
+
+- art/warden/01-model.png의 사선 원화를 기준으로 흉부와 어깨 표식을 맞췄다. 방열구와 내부 연결부는 추정했다.
+- art/warden/source/warden.blend에는 23개 Socket_ 장착점과 자식 메시가 있다. 이름과 원점을 유지한다. 수동 수정은 별도 사본에 저장한다. 생성 스크립트는 기존 원본과 GLB를 교체한다.
+- assets/warden/warden.glb는 부유 상태의 강체 조립본이다. 수동 내보내기에는 GLB, +Y 위쪽, 모디파이어 적용을 선택하고 장착점을 포함한다. 자세는 웹의 공용 프레임에서 계산하며 파일에는 모션 클립이 없다.
+
+## 재생성
+
+프로젝트 루트에서 Blender 4.5.3 LTS 포터블을 test-output에 푼 환경을 기준으로 한다. 도구 자체는 Git에 포함하지 않는다.
+
+```powershell
+node scripts/warden-sockets.mjs
+& .\test-output\blender-4.5.3-windows-x64\blender.exe --background --factory-startup --python-exit-code 1 --python scripts/build-warden.py
+node --test tests/warden-finish.test.mjs
+```
+
+장착점은 src/warden-sockets.mjs에서 관리한다. 게임 좌표 (x,y,z)는 Blender에서 (x,-z,y)로 변환한다. 테스트는 GLB 장착점의 월드 행렬과 조준 후 복귀를 확인한다. 간섭과 외곽선은 실제 화면에서 네 방향으로 확인한다.
+
+GLTFLoader.js 및 BufferGeometryUtils.js는 three@0.180.0에서 가져와 import 경로만 변경했다. 라이선스는 assets/three/LICENSE에 있다.

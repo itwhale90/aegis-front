@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>워든 · 장갑 비교 P–U</title>
+<style>
+*{box-sizing:border-box}body{background:#090f18;color:#f5f7fc;font:14px system-ui,sans-serif;margin:0;--a:#82e6da}
+main{max-width:1540px;margin:auto;padding:18px 2vw}header,nav,.bar,footer{display:flex;align-items:center;gap:6px;flex-wrap:wrap}header,.bar,footer{justify-content:space-between}header{margin-bottom:15px}h1{font-size:22px;margin:0}small,b{color:var(--a);font:600 13px monospace;letter-spacing:1px}
+a{color:var(--a);text-decoration:none;padding:6px}button,select{color:inherit;background:#152131;border:1px solid #33465a;border-radius:6px;font:inherit;cursor:pointer;padding:8px 12px}button:hover{border-color:var(--a)}[aria-pressed=true]{background:var(--a);color:#0c2230}
+section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:13px 0}article{background:radial-gradient(ellipse,#233347,#101924 81%);border:1px solid #324358;border-radius:10px;position:relative}
+h2{font-size:14px;font-weight:500;margin:10px 13px 0;display:flex;align-items:center;gap:10px}
+b{padding:4px 7px;border:1px solid #477775;border-radius:4px}
+canvas{display:block;object-fit:contain;width:100%;height:clamp(192px,calc(50dvh - 158px),460px);image-rendering:pixelated;cursor:grab;touch-action:pan-y}
+input{flex:1;min-width:110px;accent-color:var(--a)}output{width:44px;text-align:center}footer{margin-top:12px;font-size:12px;color:#abc0cf}
+.pair{grid-template-columns:repeat(2,minmax(0,1fr))}.pair canvas{height:clamp(300px,62dvh,860px)}
+#state{color:#ffd580}
+@media(max-width:800px){section{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}canvas{height:clamp(112px,calc(33dvh - 120px),275px)}.pair canvas{height:52vw}
+main{padding:10px 2vw}h2{margin:6px 5px 0;font-size:12px;gap:5px}button,select{font-size:12px;padding:8px}header{font-size:12px;margin-bottom:6px}h1{font-size:18px}b{padding:3px}nav{gap:4px}.bar{gap:5px}}
+</style></head>
+<body><main>
+<header><h1><small>WARDEN　/　W-01</small>　장갑 비교</h1><nav><a href="frame-lab.html">프레임 제작실</a><a href="warden-study.html">A–O 시안</a><a href="art/warden/01-model.png" target="_blank">원화 ↗</a></nav></header>
+<div class="bar"><nav id="pair"><button>전체</button><select aria-label="왼쪽"></select><select aria-label="오른쪽"></select><button>둘만 비교</button></nav>
+<nav id="pose"><button>기본</button><button>부유</button><button>조준</button></nav>
+<nav id="angle"><button>정면</button><button>사선</button><button>측면</button><button>후면</button></nav></div>
+<p id="state" role="status">Blender 모델 불러오는 중…</p>
+<section></section>
+<div class="bar"><button id="spin">자동 회전</button><input type="range" min="0" max="359" aria-label="회전 각도"><output></output></div>
+<footer><span>W 기본 비율 · 드래그로 함께 회전</span><nav><a href="art/warden/source/warden.blend" download>Blender 원본 ↓</a><a href="assets/warden/warden.glb" download>GLB ↓</a></nav></footer>
+</main><script type="module" src="src/warden-finish.mjs"></script></body></html>

@@ -17,7 +17,7 @@ function cut(mesh,shape){
 }
 
 // Attach shells in joint space. Segment groups inherit only the editable length.
-export function mountWarden(m){
+export function mountWarden(m,detailed=false){
  const {head,hips,trunk,waist,gun,base}=m;
  const shells=[],covered=[];
  function shell(parent,name,replace=false){
@@ -99,6 +99,7 @@ export function mountWarden(m){
   plate(boot,dark,0,-.33,.44,.47*b,.34,.43,.075,.69,-.065);
   for(const z of [.77,1.11])plate(rifle,blue,s*.314,.33,z,.04,.39,.245,.025);
  }
+ if(detailed)machinePanels(shells);
  // Only tint the outer plates. Keep ink shells and the shared chassis untouched.
  for(const node of shells)node.traverse(o=>{
   if(o.isMesh&&o.material.color.getHex()===ivory)o.material=enamel;
@@ -107,4 +108,60 @@ export function mountWarden(m){
   for(const o of shells)o.visible=visible;
   for(const o of covered)o.visible=!visible;
  };
+}
+
+// Q: compound bevels, recessed sensors and separate sliding guards.
+function machinePanels(shells){
+ for(const part of shells){
+  const pivot=part.parent.parent;
+  const side=Math.sign(part.name==='Warden greave'?pivot.parent.position.x:pivot.position.x);
+  const objects=part.children.filter(o=>o.isMesh);
+  switch(part.name){
+   case 'Warden helmet':
+    cut(objects[4],(x,y,z)=>[x*(z>0?.86:1),y+(z<0?.09:0),z+(y<0?.08:0)]);
+    plate(part,joint,0,.14,.81,.84,.084,.11,.018);
+    plate(part,steel,0,-.26,.68,.52,.17,.17,.04,.68);
+    for(const s of [-1,1])plate(part,rose,s*.48,.02,.15,.17,.39,.53,.06,.66,-.05);
+    break;
+   case 'Warden cuirass':
+    cut(objects[1],(x,y,z)=>[x*(y<0?.85:1),y+(z<0?.12:0),z+(y>0?.08:0)]);
+    for(const s of [-1,1]){
+     const collar=plate(part,white,s*.52,.63,.11,.35,.19,1.05,.05,.65,-.13);
+     collar.rotation.z=-s*.23;
+     const guard=plate(part,rose,s*.71,.06,.55,.30,.59,.59,.09,.68,-.07);
+     guard.rotation.z=-s*.29;
+     for(let j=0;j<2;j++)plate(part,joint,s*.72,.12-j*.12,.83,.13,.055,.04,.012);
+    }
+    break;
+   case 'Warden pauldron':{
+    const s=Math.sign(part.parent.position.x);
+    cut(objects[1],(x,y,z)=>[x*(z>0?.90:1),y-s*x*.08,z]);
+    plate(part,white,0,.54,-.03,.91,.22,1.02,.09,.86,-.065);
+    plate(part,rose,0,-.36,.18,1.11,.22,1.03,.065,.89,-.04);
+    for(let i=0;i<2;i++)plate(part,steel,s*(.25+i*.116),.18,.66,.065,.23,.06,.02);
+    break;
+   }
+   case 'Warden bracer':
+    plate(part,rose,0,-.92,.02,.76,.18,.77,.055);
+    plate(part,white,0,-.51,.38,.52,.63,.19,.085,.8,-.055);
+    break;
+   case 'Warden thigh':
+    cut(objects[1],(x,y,z)=>[x*(z>0?.92:1),y,z+(y>0?.07:0)]);
+    plate(part,rose,side*.31,-.46,-.1,.33,.63,.79,.11,.78,-.14);
+    plate(part,ivory,0,-.67,.42,.61,.81,.38,.12,.82,-.08);
+    break;
+   case 'Warden greave':
+    cut(objects[1],(x,y,z)=>[x*(y<0?.88:1),y,z+(y>0?.09:0)]);
+    plate(part,ivory,side*.28,-.49,-.23,.34,.71,.69,.10,.65,-.11);
+    plate(part,white,0,-.72,.39,.43,.76,.19,.06,.78,-.07);
+    break;
+   case 'Warden boot':
+    plate(part,rose,0,-.16,.38,.45,.25,.36,.055,.74,-.09);
+    break;
+   case 'Warden carbine':
+    plate(part,joint,0,.72,-.12,.35,.18,.51,.045);
+    for(let j=0;j<3;j++)plate(part,dark,0,.702,.35+j*.16,.41,.07,.085,.01);
+    break;
+  }
+ }
 }
