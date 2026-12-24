@@ -190,13 +190,16 @@ export function installKeyboardCamera({viewport,enabled,canOrbit,onStart,onOrbit
  const directions={KeyW:[0,-1],KeyA:[-1,0],KeyS:[0,1],KeyD:[1,0]};
  const turns={KeyQ:-1,KeyE:1};
  const pressed=new Set();
- let frame=0,last=0;
+ let frame=0,last=0,nextTurn=0;
  function move(elapsed){
   let x=0,y=0,turn=0;
   for(const code of pressed){
    const [dx,dy]=directions[code]??[0,0];x+=dx;y+=dy;turn+=turns[code]??0;
   }
-  if(turn&&canOrbit())onOrbit(turn*elapsed/500);
+  if(turn&&canOrbit()&&performance.now()>=nextTurn){
+   onOrbit(turn*.5);
+   nextTurn=performance.now()+270;
+  }
   x=Math.sign(x);y=Math.sign(y);
   const length=Math.hypot(x,y)||1;
   const distance=elapsed*.84;
@@ -217,6 +220,7 @@ export function installKeyboardCamera({viewport,enabled,canOrbit,onStart,onOrbit
   event.preventDefault();
   if(pressed.has(event.code))return;
   pressed.add(event.code);
+  if(turns[event.code]){onOrbit(turns[event.code]*.5);nextTurn=performance.now()+380;}
   if(frame)return;
   onStart();move(1000/30);last=performance.now();frame=requestAnimationFrame(tick);
  });

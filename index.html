@@ -35,8 +35,8 @@
     <div class="map-tools" aria-label="카메라">
      <button data-board-view="flat" aria-pressed="true">평면</button>
      <button data-board-view="angled" aria-pressed="false">사선</button>
-     <button data-board-turn="-1" aria-label="왼쪽 90도 회전" title="왼쪽 90도 회전" hidden>↶</button>
-     <button data-board-turn="1" aria-label="오른쪽 90도 회전" title="오른쪽 90도 회전" hidden>↷</button>
+     <button data-board-turn="-1" aria-label="왼쪽 45도 회전" title="왼쪽 45도 회전" hidden>↶</button>
+     <button data-board-turn="1" aria-label="오른쪽 45도 회전" title="오른쪽 45도 회전" hidden>↷</button>
      <button id="reset-board-angle" title="기본 사선 각도" hidden>기본 각도</button>
      <button id="zoom-out" aria-label="전장 축소">−</button>
      <button id="zoom-fit">전체</button>
@@ -110,7 +110,7 @@
   <div class="dialog-heading"><h2 id="help-title">조작 안내</h2><button id="close-help">닫기</button></div>
   <dl>
    <dt>이동과 공격</dt><dd>이동할 칸을 클릭하면 홀로그램이 이동합니다. 이동 확정이나 공격으로 행동을 끝냅니다. 적을 선택하고 무장에 마우스를 올리면 피해를 미리 볼 수 있습니다.</dd>
-   <dt>전장 보기</dt><dd>휠로 확대·축소하고 WASD나 빈 곳 드래그로 화면을 옮깁니다. 고가 중계소의 사선 보기에서는 우클릭 좌우 드래그나 Q/E로 회전합니다. 상하 드래그로 기울기를 바꾸려면 메뉴에서 기울기 조절을 켜세요.</dd>
+   <dt>전장 보기</dt><dd>휠로 확대·축소하고 WASD나 빈 곳 드래그로 화면을 옮깁니다. 고가 중계소의 사선 보기에서는 우클릭 드래그, 두 손가락 회전, Q/E로 45도씩 회전합니다. 상하 드래그로 기울기를 바꾸려면 메뉴에서 기울기 조절을 켜세요.</dd>
    <dt>단차와 빔</dt><dd>반 칸 턱은 이동으로 오릅니다. 한 칸 턱은 도약으로 오르거나 일반 이동으로 내려올 수 있습니다. 빔은 발사 위치보다 한 칸 이상 높은 지형과 첫 방패기에 막힙니다.</dd>
    <dt>취소</dt><dd>Esc로 미리보기를 취소합니다. 확정하지 않은 이동은 다른 기체를 고르거나 턴을 끝내면 출발 위치로 돌아갑니다.</dd>
   </dl>
