@@ -1,6 +1,6 @@
 import {createPixelPreview} from './warden-pixels.mjs';
 import * as T from '../assets/three/three.module.min.js';
-import {makeWarden,poseWarden} from './warden-study.mjs';
+import {makeWarden,makeLongFrame,poseWarden} from './warden-study.mjs';
 import {ivory,white,rose,steel,dark,joint,black} from './lancer-model.mjs';
 
 // Each armor material has its own four-step ramp. Light stays above camera left.
@@ -44,9 +44,11 @@ function outline(ctx,size,radius){
 }
 export function wardenStudy(){
  const base=makeWarden(),fine=makeWarden(true),root=new T.Group();
- root.add(base.root,fine.root);
+ const long=makeLongFrame();
+ root.add(base.root,fine.root,long.root);
+ const previews=[createPixelPreview(fine.root),createPixelPreview(long.root)];
  const parts=[],shaders=new Map();
- fine.root.traverse(o=>{
+ for(const frame of [fine,long])frame.root.traverse(o=>{
   if(o.isLineSegments||o.name==='Ink'){parts.push({o});return}
   if(!o.material?.isMeshStandardMaterial)return;
   const key=o.material.color.getHex();
@@ -55,18 +57,20 @@ export function wardenStudy(){
   parts.push({o,original:o.material,toon:shaders.get(key)});
  });
  return {
-  preview:createPixelPreview(fine.root),type:'study',model:{root,hips:base.hips},project:()=>null,
+  preview:previews[0],type:'study',model:{root,hips:base.hips},project:()=>null,
   pose(model,{variant,weights,ink},t){
    base.root.visible=variant==='A';
-   fine.root.visible=!base.root.visible;
-   const toon=variant==='C'||variant==='D';
-   const enhanced=variant==='D';
-   if(fine.root.visible)for(const {o,original,toon:paint} of parts){
+   long.root.visible=variant==='I';
+   fine.root.visible=!base.root.visible&&!long.root.visible;
+   this.preview=previews[Number(long.root.visible)];
+   const enhanced=variant==='D'||long.root.visible;
+   const toon=variant==='C'||enhanced;
+   if(!base.root.visible)for(const {o,original,toon:paint} of parts){
     if(original)o.material=toon?paint:original;
     else o.visible=!enhanced||o.name==='Ink';
    }
    this.finish=toon?(ctx,n)=>{if(ink)outline(ctx,n,enhanced?2:1)}:null;
-   poseWarden(base.root.visible?base:fine,weights,t);
+   poseWarden(base.root.visible?base:long.root.visible?long:fine,weights,t);
   }
  };
 }

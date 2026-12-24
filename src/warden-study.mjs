@@ -95,7 +95,7 @@ function link(part,a,b){
  part.quaternion.setFromUnitVectors(down,axis.normalize());
 }
 export function poseWarden(m,{boost,aim,kick,fire},t){
- const {hips,chest,gun,flash,refined}=m;
+ const {hips,chest,gun,flash,refined,lean}=m;
  hips.position.set(0,.11+Math.sin(t*2.6)*.088,boost*.59-kick*.16);
  hips.rotation.x=boost*.61-kick*.27;
  chest.rotation.x=.08+boost*.28+aim*.065-kick*.14;
@@ -104,8 +104,16 @@ export function poseWarden(m,{boost,aim,kick,fire},t){
  gun.position.set(1.53-.98*aim,-1.64+aim*1.72+boost*1.09,.98+aim*.57+boost*.85-kick*.24);
  if(refined){gun.position.z+=.18;gun.position.y-=.15*aim}
  gun.rotation.x=.29*(1-aim)-chest.rotation.x-hips.rotation.x-kick*.23;
+ if(lean){
+  hips.position.y+=.14;
+  m.head.position.z+=.25;
+  gun.position.x+=.22-.17*aim;
+  gun.position.y-=.22-.08*aim;
+  gun.position.z+=.23-.16*aim+.34*boost;
+ }
  flash.visible=fire>.01;
  flash.scale.setScalar(fire*(1+.09*Math.sin(t*24)));
+ if(lean)flash.scale.z*=.74;
  for(const {side,thigh,shin,shoulder,upper,arm,hand,pod,jet} of m.limbs){
   thigh.rotation.set(-.35+side*.16+boost*.59-kick*.45,0,side*(refined ? .19:.25));
   shin.rotation.x=.94-boost*.79-kick*.28;
@@ -118,13 +126,21 @@ export function poseWarden(m,{boost,aim,kick,fire},t){
   pod.rotation.x=-.23-boost*.73;
   jet.scale.setScalar((.22+boost*.86)*(.95+.08*Math.sin(t*22+side)));
   shoulder.rotation.z=side*(.21-.12*aim);
+  if(lean){
+   thigh.rotation.x+=.17-.14*boost-side*.23;
+   thigh.rotation.z=side*(.26-.12*boost);
+   shin.rotation.x-=.19*(1-boost);
+   pod.position.y+=.14;
+   pod.position.z-=.09;
+  }
   const wrist=new V(0,0,0);
   if(side<0)wrist.set(-.22,.035,.79);
-  wrist.applyQuaternion(gun.quaternion).add(gun.position);
-  if(side<0)wrist.lerp(new V(-1.88,-1.78,.31-boost*.45),1-aim);
+  wrist.multiply(gun.scale).applyQuaternion(gun.quaternion).add(gun.position);
+  if(side<0)wrist.lerp(new V(lean?-2.25:-1.88,lean?-2.06:-1.78,(lean ? .03:.31)-boost*.45),1-aim);
   // Swing the support elbow forward as the wrist reaches the foregrip.
   const elbow=new V(side*(1.65-.52*aim),-.91+.74*aim+.14*boost,.14+.51*aim+.58*boost);
   if(side<0)elbow.lerp(new V(-.82,-.23,1.32-kick*.15),aim);
+  if(lean)elbow.add(new V(side*.24,-.14,.03+.28*aim));
   link(upper,shoulder.position,elbow);
   link(arm,elbow,wrist);
   hand.position.copy(wrist);
@@ -179,4 +195,37 @@ function refine({hips,chest,head,limbs,gun}){
  box(gun,joint,0,.52,-.6,.52,.47,.38,.07);
  box(gun,black,0,.49,1.72,.57,.57,.18,.05);
  box(gun,dark,0,.49,1.82,.34,.34,.03,.02);
+}
+// Study I inherits B's armor cuts, with separate geometry and joint offsets.
+export function makeLongFrame(){
+ const m=makeWarden(true);
+ m.lean=true;
+ const {chest,hips,head,limbs,gun}=m;
+ const plates=node=>node.children.filter(o=>o.isMesh);
+ const [core,breast,vent,slot,pack,waist,belt]=plates(chest);
+ for(const p of [waist,belt,core,...plates(hips)])p.scale.x=.85;
+ chest.position.y+=.16;
+ core.scale.y=.87;
+ breast.scale.y=.94;
+ vent.scale.x=.82;
+ slot.scale.x=.88;
+ pack.scale.x=.86;
+ const [,mask,lens,helm]=plates(head);
+ mask.scale.x=1.13;
+ lens.scale.set(1.15,1.28,1);
+ helm.scale.set(1.04,1,1.08);
+ gun.scale.set(1.14,1.13,1.23);
+ for(const {side,thigh,shin,shoulder,pod,arm} of limbs){
+  thigh.position.set(side*.68,-.36,side*.22);
+  thigh.scale.y=1.17;
+  thigh.scale.x=.93;
+  shin.position.y=-1.09;
+  shoulder.position.set(side*1.61,.37,-.08);
+  shoulder.scale.set(.95,1,1.01);
+  pod.scale.set(.93,.94,1);
+  // One continuous cuff and a clear recess above the ankle.
+  plates(arm).at(-1).visible=false;
+  plates(shin).at(-1).visible=false;
+ }
+ return m;
 }

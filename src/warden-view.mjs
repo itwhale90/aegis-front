@@ -48,20 +48,37 @@ $('#reset').onclick=()=>controls.querySelectorAll('input').forEach(input=>{
  input.value=input.defaultValue;input.oninput();
 });
 const buffer=document.createElement('canvas');
-for(const button of document.querySelectorAll('[data-compare]')){
- button.onclick=()=>{
-  const keys=button.dataset.compare;
-  for(const panel of panels)panel.hidden=!keys.includes(panel.dataset.key);
-  for(const b of document.querySelectorAll('[data-compare]'))b.setAttribute('aria-pressed',b===button);
-  const pixel=/[EFGH]/.test(keys);
-  stage.classList.toggle('pair',keys.length===2);
-  stage.classList.toggle('sheet',keys.length===6);
-  controls.hidden=!pixel;
-  $('#ink').hidden=pixel;
-  $('#legacy').hidden=!button.closest('#legacy')&&pixel;
-  dirty=true;
- };
+const [left,right]=document.querySelectorAll('.pick select');
+for(const p of panels)for(const menu of [left,right]){
+ menu.add(new Option(p.querySelector('h2').textContent.replace('　',' '),p.dataset.key));
 }
+left.value='G';right.value='I';
+let mono=false,lighting=true;
+$('#lighting').onclick=()=>{lighting=!lighting;pressed('#lighting',lighting);dirty=true};
+function compare(keys,button){
+ for(const panel of panels){
+  panel.hidden=!keys.includes(panel.dataset.key);
+  panel.style.order=keys.indexOf(panel.dataset.key);
+ }
+ if(keys.length===2){left.value=keys[0];right.value=keys[1];$('#pair').disabled=false}
+ $('#lighting').hidden=!keys.includes('I')||mono;
+ for(const b of document.querySelectorAll('[data-compare]'))b.setAttribute('aria-pressed',b===button);
+ stage.classList.toggle('pair',keys.length===2);
+ stage.classList.toggle('trio',keys.length===3);
+ stage.classList.toggle('sheet',keys.length===6);
+ const pixel=/[EFGHI]/.test(keys);
+ controls.hidden=!pixel||mono;
+ $('#ink').hidden=pixel||mono;
+ dirty=true;
+}
+for(const b of document.querySelectorAll('[data-compare]'))b.onclick=()=>compare(b.dataset.compare,b);
+$('#pair').onclick=()=>compare(left.value+right.value);
+for(const menu of [left,right])menu.onchange=()=>{$('#pair').disabled=left.value===right.value};
+$('#flat').onclick=()=>{
+ mono=!mono;pressed('#flat',mono);stage.classList.toggle('flat',mono);
+ const keys=panels.filter(p=>!p.hidden).sort((a,b)=>a.style.order-b.style.order).map(p=>p.dataset.key).join('');
+ compare(keys,$('[data-compare][aria-pressed=true]'));
+};
 document.querySelector('[data-compare]').click();
 for(const b of document.querySelectorAll('[data-angle]'))b.onclick=()=>{rotate(false);turn(+b.dataset.angle)};
 $('#more').onclick=()=>{$('#legacy').hidden=!$('#legacy').hidden};
@@ -83,16 +100,23 @@ function draw(now){
  if(!paused||snapPose)updatePose(dt);
  snapPose=false;
  const view={detailSize:144,look:ink?'detail':'clean',yaw:-angle*Math.PI/180,pitch:.16,aligned:true};
- const outputs=panels.filter(p=>!p.hidden&&'EFGH'.includes(p.dataset.key)).map(p=>[p.dataset.key,p.querySelector('canvas')]);
- if(outputs.length){
+ const live=panels.filter(p=>!p.hidden&&p.dataset.key!=='R');
+ if(live.some(p=>p.dataset.key==='I'))view.framing=.79;
+ const outputs=live.filter(p=>'EFGH'.includes(p.dataset.key)).map(p=>[p.dataset.key,p.querySelector('canvas')]);
+ if(!mono&&outputs.length){
   const d=$('[data-key=D]');
   render(d.hidden?buffer:d.querySelector('canvas'),{...view,type:'study',look:'detail',detailSize:192,clip:{variant:'D',weights,ink:true,settings,outputs},t:time});
-  dirty=false;return;
  }
- for(const panel of panels){
-  if(panel.hidden)continue;
+ for(const panel of live){
   const canvas=panel.querySelector('canvas'),variant=panel.dataset.key;
-  if(variant==='O')render(canvas,{...view,type:'line',clip:[0,1,0,2,3][mode],t:mode===1?.5:.22,aiming:mode>=2});
+  if(mono){
+   const type=variant==='O'?'line':'study';
+   render(canvas,{...view,type,look:'clean',clip:type==='line'?[0,1,0,2,3][mode]:{variant,weights,ink:false},aiming:mode>=2,t:type==='line'?(mode===1?.5:.22):time});
+  }else if(variant==='I'){
+   const style=lighting?'H':'G';
+   render(buffer,{...view,type:'study',clip:{variant,weights,ink:true,settings,outputs:[[style,canvas]]},t:time});
+  }else if(outputs.length&&'DEFGH'.includes(variant))continue;
+  else if(variant==='O')render(canvas,{...view,type:'line',clip:[0,1,0,2,3][mode],t:mode===1?.5:.22,aiming:mode>=2});
   else render(canvas,{...view,type:'study',detailSize:variant==='D'?192:144,clip:{variant,weights,ink},t:time});
  }
  dirty=false;
