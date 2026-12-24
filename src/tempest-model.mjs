@@ -69,6 +69,7 @@ function rifle(hand){
 }
 export function makeTempest(){
  const root=new T.Group();root.name='Tempest';
+ root.scale.set(.90,1,1.06);
  const hips=group(root,'Pelvis',0,0,0);
  const chest=group(hips,'Torso',0,.96,0);
  const pods=[],jets=[],legs=[];
