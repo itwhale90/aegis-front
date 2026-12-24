@@ -118,3 +118,7 @@ body:not(.field-3d) .mech-sprite canvas{display:none}
 .game-shell #squad:has([data-select="a5"]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 .field-3d .map-unit:has([data-mech=tempest] canvas) .hp-meter{translate:0 -21px}
 #board .map-unit:has([data-mech=tempest]) .forecast-badge{transform:translateY(-12px)}
+.game-shell .field-tools #command [data-ground=true]{border-color:#ffcb70;background:#503820}
+#board .hit-hp rect{y:calc(-9px * var(--label-scale));height:calc(18px * var(--label-scale));stroke:#f1bb67}
+#board .hit-hp text{y:calc(4px * var(--label-scale));font-size:calc(12px * var(--label-scale));font-weight:bold}
+#board .hit-hp{pointer-events:none}

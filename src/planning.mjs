@@ -44,7 +44,7 @@ export function dockBeamDirection(s,ui,cell){
 }
 export function preview(s,ui){
  const u=s.units[s.selected];if(!u||u.hp<=0)return {dir:ui.dir};
- const aim=ui.target||(ui.dockWeapon?ui.hover:null);
+ const aim=ui.target;
  const target=aim&&at(s,aim.x,aim.y);
  const dockDir=dockBeamDirection(s,ui,aim);
  const mode=dockDir?'beam':ui.weaponHover||(ui.dockWeapon==='beam'?null:ui.dockWeapon)||s.mode,dir=dockDir||directionFor(s,ui);
@@ -66,11 +66,23 @@ export function beamDirectionTo(s,id,targetId){
  if(!u||u.type!=='cannon'||u.acted||!t||t.hp<=0||(u.x!==t.x&&u.y!==t.y))return null;
  const dir=aimDirection(u,t);return dir&&traceBeam(s,id,dir).hits.some(h=>h.id===targetId)?dir:null;
 }
+export function canFireAt(s,id,mode,cell){
+ const unit=s.units[id];
+ if(!unit||!cell||unit.acted||unit.hp<=0)return false;
+ const target=at(s,cell.x,cell.y);
+ if(mode==='attack')return !!target&&!!shot(s,id,target.id);
+ if(mode==='salvo')return !!missilePlan(s,id,cell)?.hits.length;
+ if(mode!=='beam'||unit.type!=='cannon')return false;
+ const dir=aimDirection(unit,cell);
+ if(!dir)return false;
+ const {cells,hits}=traceBeam(s,id,dir);
+ return cells.some(p=>p.x===cell.x&&p.y===cell.y)&&hits.some(h=>h.damage>0&&s.units[h.id].team!==unit.team);
+}
 export function approachPlan(s,id,targetId,mode='attack'){
  const u=s.units[id],t=s.units[targetId];
  if(!u||u.hp<=0||u.acted||!t||t.hp<=0||u.team===t.team)return null;
  const current={x:u.x,y:u.y,d:0,path:[{x:u.x,y:u.y}],needsMove:false};
- if(s.autoApproach===false)return shot(s,id,targetId)||beamDirectionTo(s,id,targetId)?current:null;
+ if(s.autoApproach===false)return shot(s,id,targetId)||(mode!=='direct'&&beamDirectionTo(s,id,targetId))?current:null;
  const key=`${s.revision}:${id}:${targetId}:${mode}`;
  if(approachCache.state===s&&approachCache.plans.has(key))return approachCache.plans.get(key);
  if(approachCache.state!==s){approachCache.state=s;approachCache.plans=new Map();}
@@ -80,7 +92,7 @@ export function approachPlan(s,id,targetId,mode='attack'){
   const needsMove=p.x!==u.x||p.y!==u.y;
   const projected=needsMove?executeTrial(s,id,p.steps).state:s;
   if(needsMove&&projected===s)continue;
-  const dir=beamDirectionTo(projected,id,targetId);
+  const dir=mode==='direct'?null:beamDirectionTo(projected,id,targetId);
   const hit=shot(projected,id,targetId)||(dir&&traceBeam(projected,id,dir).hits.find(h=>h.id===targetId));if(!hit)continue;
   const risk=cachedThreat(s,id,p,p.steps);if(!risk)continue;
   candidates.push({...p,hit,needsMove,beamCount:risk.beamCount,possibleCount:risk.possibleCount});

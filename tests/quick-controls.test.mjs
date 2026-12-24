@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {initial} from '../src/stages.mjs';
 import {apply,shot,traceBeam} from '../src/rules.mjs';
 import {nextReady,automaticSelection,needsFocus} from '../src/selection.mjs';
-import {preview,weaponRange,rangePreview,beamDirectionTo} from '../src/planning.mjs';
+import {canFireAt,preview,weaponRange,rangePreview,beamDirectionTo} from '../src/planning.mjs';
 import {enemyTurn} from '../src/ai.mjs';
 
 test('대기 뒤 고정 부대 순서로 다음 기체를 선택하고 전멸·행동 완료 기체는 건너뛴다',()=>{
@@ -61,15 +61,31 @@ test('화면 가장자리에 완전히 보이는 기체는 이동시키지 않�
  assert.equal(needsFocus({x:500,y:801,width:46,height:36},viewport),true);
 });
 
-test('관통 빔 호버는 실제 차단 칸까지만 표시하고 범위를 벗어나면 사라진다',()=>{
+test('적 호버만으로는 빔이 표시되지 않고 클릭한 칸의 조준이 유지된다',()=>{
  const s=initial();s.selected='a4';s.mode='move';
  const ui={dockWeapon:'beam',hover:{x:2,y:4},dir:'N'};
- const p=preview(s,ui);
+ s.units.a1.team='enemy';
+ assert.equal(preview(s,ui).beam,null);
+ const p=preview(s,{...ui,target:ui.hover,aimLocked:true,hover:{x:1,y:3}});
  assert.deepEqual(p.beam,traceBeam(s,'a4','E'));
  assert.equal(p.beam.stop.id,'a1');
  assert.deepEqual(p.attackLine.to,p.beam.cells.at(-1));
- assert.equal(preview(s,{...ui,hover:{x:3,y:4}}).beam,null);
- assert.equal(preview(s,{...ui,hover:null}).attackLine,null);
- s.units.a1.team='enemy';
- assert.equal(preview(s,ui).attackLine.kind,'beam');
+});
+
+test('지면 조준은 차단 뒤의 적과 아군만 맞는 경우 발사 불가',()=>{
+ const s=initial(),cell={x:2,y:4};
+ assert.equal(canFireAt(s,'a4','beam',cell),false);
+ s.units.a1.type='line';
+ assert.equal(canFireAt(s,'a4','beam',cell),true);
+ s.units.e1.hp=0;
+ assert.equal(canFireAt(s,'a4','beam',cell),false);
+});
+test('기본 사격은 적 호버 시 피해를 표시하지 않고 조준한 대상만 예측한다',()=>{
+ const s=initial();s.selected='a3';
+ const target={x:3,y:3};Object.assign(s.units.e3,target);
+ const ui={dockWeapon:'attack',hover:target};
+ assert.equal(preview(s,ui).hit,null);
+ const p=preview(s,{...ui,target,aimLocked:true,hover:{x:0,y:0}});
+ assert.deepEqual(p.hit,shot(s,'a3','e3'));
+ assert.equal(canFireAt(s,'a3','attack',target),true);
 });

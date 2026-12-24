@@ -1,7 +1,7 @@
 import {CLASSES,DIRS,MAX_TURN} from './data.mjs';
 import {terrain,mapOf,elevationAt,key} from './stages.mjs';
 import {alive,trialOptions,shot,canControl,beamDamage,healthAfterDamage,healthLabel,totalHealth} from './rules.mjs';
-import {preview,rangePreview,weaponRange,shieldForecast,enemyRanges} from './planning.mjs';
+import {canFireAt,preview,rangePreview,weaponRange,shieldForecast,enemyRanges} from './planning.mjs';
 import {shieldArc,spriteGroundOffset,spriteOrientation} from './sprites.mjs';
 import {hoverSprite} from './boost.mjs';
 import {renderContext} from './context-menu.mjs';
@@ -18,6 +18,12 @@ const same=(a,b)=>a&&b&&a.x===b.x&&a.y===b.y;
 const coords=({x,y})=>`${x},${y}`;
 const groundCorners='M-34,-18 V-34 H-18 M18,-34 H34 V-18 M34,18 V34 H18 M-18,34 H-34 V18';
 const targetBrackets='M-26,-33 H-34 V-25 M26,-33 H34 V-25 M34,25 V33 H26 M-26,33 H-34 V25 M-40,-8 L-32,0 L-40,8 M40,-8 L32,0 L40,8';
+
+function damageLabel(unit,hit){
+ const after=healthAfterDamage(unit,hit.damage);
+ const shield=unit.shieldHp?'◆'+unit.shieldHp+'→'+after.shieldHp+' ':'';
+ return (unit.team==='ally'?'⚠ ':'')+shield+'HP '+unit.hp+'→'+after.hp;
+}
 
 function healthMeter(unit,damage=0){
  const max=CLASSES[unit.type],after=healthAfterDamage(unit,damage);
@@ -103,7 +109,14 @@ export function render(s,ui){
 function command(s,ui,u){
  if(!canControl(s,u)||u.acted||ui.busy)return '';
  const mech=CLASSES[u.type],pending=s.pendingMove?.id===u.id;
- const weapon=(mode,name)=>`<button data-dock-weapon="${mode}" aria-pressed="${ui.dockWeapon===mode}">${name}<small>${mode==="beam"?"직선 ":"사거리 "}${mode==="salvo"?mech.salvoRange:mode==="beam"?mech.range:mech.shotRange??mech.range}칸</small></button>`;
+ const equipped=ui.dockWeapon??'attack';
+ const weapon=(mode,name)=>{
+  const active=equipped===mode,ground=active&&ui.groundAim;
+  const range=mode==='beam'?'직선 '+mech.range:'사거리 '+(mode==='salvo'?mech.salvoRange:mech.shotRange??mech.range);
+  const detail=active&&ui.aimLocked?(canFireAt(s,u.id,mode,ui.target)?'같은 칸을 눌러 공격':'피격 대상 없음')
+   :ground?'지면 조준':range+'칸';
+  return '<button data-dock-weapon="'+mode+'" aria-pressed="'+active+'" data-ground="'+ground+'">'+(ground?'◎ ':'')+name+'<small>'+detail+'</small></button>';
+ };
  return `<div class="selection-strip"><div><b>${mech.name}</b></div><div>
   ${weapon('attack',mech.attackName??(u.type==='line'?'5연사':'기본 사격'))}
   ${u.type==='tempest'?weapon('salvo',mech.skill):''}
@@ -188,20 +201,20 @@ export function battleScene(s,ui,projection,short,combined=true){
  };
  const u=s.units[s.selected],control=canControl(s,u),p=preview(s,ui);
  const pending=control&&!u.acted&&!ui.busy&&s.pendingMove?.id===u.id;
- const options=!ui.dockWeapon&&control&&!u.acted&&!ui.busy&&(pending||!ui.weaponHover&&['move','jump'].includes(s.mode))?trialOptions(s,u.id):{walk:[],jump:[]};
+ const options=!ui.groundAim&&control&&!u.acted&&!ui.busy&&(pending||!ui.weaponHover&&['move','jump'].includes(s.mode))?trialOptions(s,u.id):{walk:[],jump:[]};
  const moves=s.mode==='jump'?options.jump:[...options.walk,...options.jump];
- const hoveredMove=moves.find(v=>same(v,ui.target||ui.hover));
+ const hoveredMove=ui.aimLocked?null:moves.find(v=>same(v,ui.target||ui.hover));
  const hoveredEnemy=!ui.busy&&!ui.menu&&ui.hover&&alive(s).find(v=>v.team==='enemy'&&same(v,ui.hover));
  const enemyInspection=control&&!u.acted?null:hoveredEnemy;
  const showEnemyRanges=!ui.busy&&!s.outcome&&(ui.allEnemyRanges||enemyInspection);
  const ranges=showEnemyRanges?enemyRanges(s,ui.allEnemyRanges?null:enemyInspection.id):null;
  const focusedRanges=ranges&&ui.allEnemyRanges&&enemyInspection?enemyRanges(s,enemyInspection.id):null;
- const risk=ui.dockWeapon||p.beam||hoveredEnemy?null:threatPreview(s,ui);
+ const risk=ui.groundAim||ui.aimLocked||p.beam||hoveredEnemy?null:threatPreview(s,ui);
  const draftWeapon=ui.dockWeapon??'attack';
- const range=(pending||ui.dockWeapon)&&control&&!u.acted&&!ui.busy&&!ui.weaponHover&&['move','attack'].includes(s.mode)
+ const range=(ui.aimLocked||ui.groundAim)&&control&&!u.acted&&!ui.busy&&!ui.weaponHover&&['move','attack'].includes(s.mode)
   ?{owner:u.id,mode:draftWeapon,cells:weaponRange(s,u.id,draftWeapon)}
   :rangePreview(s,risk?.approach||hoveredEnemy&&!enemyInspection?{...ui,hover:null}:ui,risk?.approach||hoveredMove);
- const choosingAttack=pending||ui.dockWeapon||!marks||ui.weaponHover||s.mode==='beam'||s.mode==='attack';
+ const choosingAttack=ui.groundAim||ui.aimLocked||ui.weaponHover||s.mode==='beam'||s.mode==='attack';
  const rangeCells=new Set(choosingAttack&&(pending||!enemyInspection)?range.cells.map(v=>`${v.x},${v.y}`):[]);
  const choosingMove=moves.length>0;
  const moveCells=new Set(moves.map(v=>key(v.x,v.y)));
@@ -351,7 +364,7 @@ export function battleScene(s,ui,projection,short,combined=true){
  const units=physical.map(v=>{
   const c=CLASSES[v.type],selected=v.id===s.selected,healthUnit={...v,...ui.hitHealth?.[v.id]};
   const hit=p.salvo?.hits.find(h=>h.id===v.id)||beam?.hits.find(h=>h.id===v.id)||(p.hit?.id===v.id?p.hit:collision?.targetId===v.id?{damage:collision.damage}:null);
-  const targetable=control&&!u.acted&&v.team==='enemy'&&shot(s,u.id,v.id);
+  const targetable=!!hit;
   const label=size<34?{tempest:'템',shield:'방',scout:'기',line:'전',cannon:'포'}[v.type]:short?{tempest:'템페',shield:'방패',scout:'기동',line:'전열',cannon:'포격'}[v.type]:c.name;
   const damage=hit?.damage||0;
   const facing=ui.attackFacing?.id===v.id?ui.attackFacing.direction:selected&&beam?p.dir:null;
@@ -365,7 +378,7 @@ export function battleScene(s,ui,projection,short,combined=true){
    <g class="world-fixed">
    ${combined?teamRing(v.team,projection.iso,ringMask):marks?`<ellipse ${ringMask}class="team-ring" data-team="${v.team}" rx="24" ry="${projection.iso?9:12}" cy="${projection.iso?0:26}" fill="none" stroke="${v.team==='enemy'?'#ffad94':'#a7edff'}" ${v.team==='enemy'?'stroke-dasharray="5 3"':''} stroke-width="2" vector-effect="non-scaling-stroke"/>`:projection.iso?`<polygon class="unit-footprint" points="${footprint}" fill="#10222c60" stroke="${selected?'#8ff7dc':v.team==='enemy'?'#e68d89':'#759e9a'}" stroke-width="${selected?2:1.2}"/>`:selected?'<rect x="-36" y="-33" width="72" height="72" rx="7" fill="#6dddc312" stroke="#8ff7dc" stroke-width="2"/>':range.owner===v.id?'<rect x="-34" y="-31" width="68" height="68" rx="5" fill="none" stroke="#edb9bb" stroke-dasharray="4 4" stroke-width="2"/>':''}
    ${(combined||marks)&&selected?groundMark('selected-corners',combined?'#ffcf56':'#a8fbe3'):''}
-   ${marks&&!selected&&hoveredEnemy?.id!==v.id&&(p.target?.id===v.id||hit)?groundMark('target-brackets','#ff9c91'):!marks&&targetable?'<path d="M-30,-26 h10 M-30,-26 v10 M30,-26 h-10 M30,-26 v10" fill="none" stroke="#ffd27a" stroke-width="3"/>':''}
+   ${marks&&!selected&&hit?groundMark('target-brackets','#ff9c91'):!marks&&targetable?'<path d="M-30,-26 h10 M-30,-26 v10 M30,-26 h-10 M30,-26 v10" fill="none" stroke="#ffd27a" stroke-width="3"/>':''}
    ${!moving&&hoveredEnemy?.id!==v.id&&risk?.ordinary.some(t=>t.sourceId===v.id)?'<g class="threat-source possible-source"><rect x="-35" y="-32" width="70" height="70" rx="6" fill="none" stroke="#ffbb72" stroke-width="3" stroke-dasharray="6 4"/><path d="M-32,-20 L-23,-4 L-41,-4 Z" fill="#ffbb72"/></g>':''}
    ${!moving&&risk?.beams.some(t=>t.sourceId===v.id&&t.relevant)?'<g class="threat-source beam-source"><path d="M-32,-23 L-22,-13 L-32,-3 L-42,-13 Z" fill="#ef92ee"/></g>':''}
    </g>${covered?`<g class="covered-hull" mask="url(#cover-${v.id})">`:'<g>'}${hoverSprite(v,livingUnits,selected?p.target:null,screenSide,projection.iso,scale)}${shieldArc(selected&&p.shield?{...v,shield:{dir:p.dir,charge:2}}:v)}</g><g class="world-fixed">
@@ -374,7 +387,7 @@ export function battleScene(s,ui,projection,short,combined=true){
    <g transform="translate(0,${meterY})" role="img" aria-label="${healthLabel(healthUnit)}${damage?` · 예상 ${healthLabel({...healthUnit,...healthAfterDamage(healthUnit,damage)})}`:''}">${healthMeter(healthUnit,damage)}</g>
    <text class="unit-label ${v.team==='enemy'?'enemy-label':''}" x="0" y="${(v.type==='shield'?-37:-32)+heightOffset}" text-anchor="middle">${v.type==='cannon'&&size>=34?`포격 ${beamDamage(v)}`:label}${v.team==='enemy'&&size>=34?' ▾':''}</text>
    <text aria-hidden="true" class="hp-label" x="32" y="${meterY+4}">${healthUnit.hp}</text></g>
-   ${hit?`<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label ${v.team==='ally'&&damage?'friendly-warning':''}" x="0" text-anchor="middle">${hit.blocked?`−${damage} ◆`:`${v.team==='ally'?'⚠ ':''}−${damage}`}</text></g>`:''}
+   ${hit?`<g class="forecast-badge hit-hp"><rect x="-${v.shieldHp?48:31}" width="${v.shieldHp?96:62}" rx="3"/><text class="forecast-label ${v.team==='ally'&&damage?'friendly-warning':''}" x="0" text-anchor="middle">${damageLabel(v,hit)}</text></g>`:''}
    ${protectedIds.has(v.id)?'<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label" x="0" text-anchor="middle" fill="#97ffe2">◆ 보호</text></g>':''}
    </g>${projection.iso?`<rect data-board-unit="${v.id}" data-board-x="${v.x}" data-board-y="${v.y}" x="-14" y="-25" width="28" height="36" fill="transparent" pointer-events="all" style="cursor:pointer"/>`:''}</g>`;
  }).join('');

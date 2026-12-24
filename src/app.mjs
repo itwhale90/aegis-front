@@ -4,7 +4,7 @@ import {DIRS,CLASSES} from './data.mjs';
 import {wideBattle as wideInitial,flankDrill,relayBattle as elevationInitial,squadInitial,depthInitial,mapOf} from './stages.mjs';
 import {boardProjection,clampTilt,DEFAULT_TILT} from './board-projection.mjs';
 import {missilePlan,at,alive,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTrial,trialOptions} from './rules.mjs';
-import {approachPlan,cancelLevel,dockBeamDirection,beamDirectionTo} from './planning.mjs';
+import {approachPlan,cancelLevel,dockBeamDirection,canFireAt} from './planning.mjs';
 import {readyUnits,nextReady,automaticSelection,focusIfOutside,focusNodeIfOutside} from './selection.mjs';
 import {enemyTurn} from './ai.mjs';
 import {load,save} from './storage.mjs';
@@ -78,7 +78,7 @@ const savedCellSize=d?.camera?.cellSize;
 const previousRelayScale=s.mapId==='elevation'&&!d?.camera?.relayScale;
 const cellSize=lancerField?(innerWidth<640?72:94):depthField?(innerWidth<640?40:54):Number.isFinite(savedCellSize)?clampZoom(savedCellSize+(previousRelayScale?8:0)):canOrbitMap()?relayCellSize():innerWidth<640?48:56;
 const validPoint=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<mapOf(s).width&&p.y<mapOf(s).height;
-const ui={dockWeapon:['attack','salvo','beam'].includes(d?.dockWeapon)?d.dockWeapon:null,dir:DIRS[d?.dir]?d.dir:s.units[s.selected]?.facing||'E',target:validPoint(d?.target)?d.target:null,aimLocked:!!d?.aimLocked,
+const ui={groundAim:d?.groundAim===true&&['beam','salvo'].includes(d.dockWeapon),dockWeapon:['attack','salvo','beam'].includes(d?.dockWeapon)?d.dockWeapon:null,dir:DIRS[d?.dir]?d.dir:s.units[s.selected]?.facing||'E',target:validPoint(d?.target)?d.target:null,aimLocked:!!d?.aimLocked,
  hover:null,busy:false,inspect:null,focus:{x:s.units[s.selected]?.x??2,y:s.units[s.selected]?.y??4},message:'',hiddenUnit:null,displayState:null,attackFacing:null,hitHealth:{},
  menu:validPoint(d?.menu?.cell)&&['enemy','self','action'].includes(d.menu.kind)?d.menu:null,
  weaponHover:null,allEnemyRanges:d?.allEnemyRanges===true,selectionEpoch:0,cameraEpoch:0,replayEpoch:0,replaySelection:null,lastActionAt:-Infinity,view:d?.camera?.view??(canOrbitMap()?'angled':'flat'),rotation:canOrbitMap()?snapAngle(d?.camera?.rotation):0,
@@ -92,7 +92,7 @@ const camera=createCamera({ui,state:()=>s,viewport:$('map-viewport'),clampZoom,d
  if(!keyboardMoving&&!camera.active)persist();
 }});
 function notice(text){$('notice').textContent=text;$('notice').style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').style.display='none',4000);}
-function persist(){if(lancerField||depthField||protectedSave||orbiting||camera.active)return;const v=$('map-viewport');if(!save(storage,s,{dockWeapon:ui.dockWeapon,dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,allEnemyRanges:ui.allEnemyRanges,camera:{space:'padded',view:ui.view,rotation:ui.rotation,tilt:ui.tilt,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
+function persist(){if(lancerField||depthField||protectedSave||orbiting||camera.active)return;const v=$('map-viewport');if(!save(storage,s,{groundAim:ui.groundAim,dockWeapon:ui.dockWeapon,dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,allEnemyRanges:ui.allEnemyRanges,camera:{space:'padded',view:ui.view,rotation:ui.rotation,tilt:ui.tilt,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
 const depthControls=$('depth-scale-controls');
 if(depthField){
  const sliders={far:$('depth-far'),near:$('depth-near')};
@@ -124,7 +124,7 @@ function draw(){
  render(shown,ui);
  lancerView?.update(shown,ui);
 }
-function clearTarget(){ui.target=null;ui.aimLocked=false;ui.hover=null;ui.weaponHover=null;ui.inspect=null;ui.message='';ui.menu=null;}
+function clearTarget(){ui.groundAim=false;ui.target=null;ui.aimLocked=false;ui.hover=null;ui.weaponHover=null;ui.inspect=null;ui.message='';ui.menu=null;}
 function openSelf(){const u=s.units[s.selected];if(!u)return;ui.menu={kind:'self',cell:{x:u.x,y:u.y},stage:'choices'};ui.hover=null;persist();draw();}
 function dismissMenu(){
  ui.menu=null;ui.inspect=null;ui.hover=null;ui.weaponHover=null;ui.target=null;ui.aimLocked=false;
@@ -183,46 +183,37 @@ function showTrial(result){
 function moveTo(plan){
  const result=executeTrial(s,s.selected,plan.steps);
  if(result.state===s){ui.message='출발점 기준 이동 범위 밖이거나 길이 막혔습니다.';draw();return;}
+ if(ui.dockWeapon==='attack')ui.dockWeapon=null;
  clearTarget();result.state.mode='move';showTrial(result);
 }
-async function targetEnemy(t,pointer=null){
- const u=s.units[s.selected];if(!canControl(s,u)||u.acted){ui.inspect=t.id;draw();return;}
- const fromArrival=s.pendingMove?.id===u.id;
- const mode='attack';s.mode=mode;ui.inspect=null;ui.hover=null;ui.weaponHover=null;
- let result=null;
- const alreadyAimed=s.pendingMove?.id===u.id&&(shot(s,u.id,t.id)||beamDirectionTo(s,u.id,t.id));
- const plan=alreadyAimed||fromArrival?null:approachPlan(s,u.id,t.id,mode);
- if(plan?.needsMove)result=executeTrial(s,u.id,plan.steps||[{type:plan.moveType||'move',x:plan.x,y:plan.y}]);
- ui.target={x:t.x,y:t.y};ui.aimLocked=false;
- ui.menu={kind:'enemy',cell:{x:t.x,y:t.y},stage:'choices',pointer};
- ui.message='';
- if(result&&result.state!==s)showTrial(result);else{persist();draw();}
+async function aimAt(x,y,enemy){
+ const u=s.units[s.selected],mode=ui.dockWeapon??'attack';
+ const cell={x,y};
+ const dir=dockBeamDirection(s,ui,cell);
+ let travel=null;
+ if(mode==='attack'&&enemy&&!shot(s,u.id,enemy.id)){
+  const plan=approachPlan(s,u.id,enemy.id,'direct');
+  if(plan?.needsMove)travel=executeTrial(s,u.id,plan.steps);
+ }
+ const projected=travel?.state??s;
+ const ready=canFireAt(projected,u.id,mode,cell);
+ const inRange=mode==='beam'?dir:mode==='salvo'?missilePlan(s,u.id,cell):ready;
+ if(!inRange){
+  ui.target=null;ui.aimLocked=false;persist();draw();notice('공격 범위 밖입니다.');return;
+ }
+ if(ui.aimLocked&&ui.target?.x===x&&ui.target?.y===y&&!travel){
+  if(!ready){notice('피격되는 적이 없습니다.');return;}
+  s.mode=mode;await commit({repeat:true});return;
+ }
+ s.mode='move';ui.dockWeapon=mode;ui.hover=null;ui.inspect=null;ui.weaponHover=null;ui.menu=null;
+ ui.target=cell;ui.aimLocked=true;if(dir)ui.dir=dir;
+ if(travel)showTrial(travel);
+ else{persist();draw();}
 }
 async function cell(x,y,pointer=null){
  if(ui.busy){const t=at(ui.displayState||s,x,y);if(t?.team==='ally'&&s.units[t.id]?.hp>0)select(t.id);return;}
  if(s.outcome)return;
  const u=s.units[s.selected],t=at(s,x,y);ui.focus={x,y};
- if(ui.dockWeapon==='salvo'&&t?.team==='ally'&&t.id!==s.selected){select(t.id);return;}
- if(ui.dockWeapon&&!ui.menu&&canControl(s,u)&&!u.acted){
-  const mode=ui.dockWeapon;
-  const dir=dockBeamDirection(s,ui,{x,y});
-  const plan=mode==='salvo'&&missilePlan(s,u.id,{x,y});
-  const valid=mode==='beam'?dir:mode==='salvo'?plan:t&&shot(s,u.id,t.id);
-  if(valid){
-   if(ui.aimLocked&&ui.target?.x===x&&ui.target?.y===y){
-    if(dir)ui.dir=dir;
-    if(plan&&!plan.hits.length){notice('범위 안에 적이 없습니다.');return;}
-    s.mode=mode;
-    await commit({repeat:true});return;
-   }
-   clearTarget();ui.target={x,y};ui.aimLocked=true;if(dir)ui.dir=dir;
-   persist();draw();return;
-  }
-  if(t?.team!=='ally'){
-   clearTarget();persist();draw();notice(mode==='attack'?'사거리 안의 적을 선택하세요.':'공격 범위 밖입니다.');return;
-  }
-  ui.dockWeapon=null;clearTarget();
- }
  if(t?.team==='ally'&&t.id!==s.selected){select(t.id);return;}
  if(!$('context-menu').hidden){
   const closeOnly=['beam','shield'].includes(s.mode)||ui.menu?.stage==='warning';
@@ -236,8 +227,9 @@ async function cell(x,y,pointer=null){
  }
  if(canControl(s,u)&&!u.acted){
   if(t?.team==='enemy'){
-   await targetEnemy(t,pointer);return;
+   await aimAt(x,y,t);return;
   }
+  if(!t&&ui.groundAim){await aimAt(x,y);return;}
   if(!t||t.id===u.id){
    const {walk,jump}=trialOptions(s,u.id),same=p=>p.x===x&&p.y===y;
    const plan=(s.mode==='jump'?null:walk.find(same))??jump.find(same);
@@ -263,9 +255,10 @@ function setMode(mode,context=true){
 async function cancel(){
  if(ui.busy)return;
  ui.weaponHover=null;
- if(ui.dockWeapon){
-  if(!ui.aimLocked)ui.dockWeapon=null;
-  s.mode='move';clearTarget();persist();draw();return;
+ if(ui.dockWeapon&&(ui.aimLocked||ui.groundAim||ui.dockWeapon!=='attack')){
+  const ground=ui.groundAim&&ui.aimLocked;
+  if(ui.dockWeapon==='attack'||!ui.aimLocked&&!ui.groundAim)ui.dockWeapon=null;
+  s.mode='move';clearTarget();ui.groundAim=ground;persist();draw();return;
  }
  if(s.pendingMove?.id===s.selected){
   if(ui.menu||s.mode!=='move'||ui.dockWeapon){ui.dockWeapon=null;s.mode='move';clearTarget();persist();draw();return;}
@@ -290,7 +283,8 @@ async function cancel(){
 function arm(mode){
  const u=s.units[s.selected];
  if(ui.busy||!canControl(s,u)||u.acted)return;
- ui.dockWeapon=mode;s.mode='move';clearTarget();persist();draw();
+ const ground=['beam','salvo'].includes(mode)&&ui.dockWeapon===mode&&!ui.groundAim;
+ ui.dockWeapon=mode==='attack'?null:mode;s.mode='move';clearTarget();ui.groundAim=ground;persist();draw();
 }
 async function fireWeapon(mode){
  if(ui.busy)return;
@@ -309,6 +303,7 @@ function chooseArrivalAction(){
 async function commit({confirmedFriendly=false,repeat=false}={}){
  if(ui.busy)return;const u=s.units[s.selected];if(!canControl(s,u)||u.acted)return;
  if(['attack','beam','salvo'].includes(s.mode)&&!repeat&&!(confirmedFriendly&&ui.menu?.stage==='warning'))return;
+ if(['attack','beam','salvo'].includes(s.mode)&&!canFireAt(s,u.id,s.mode,ui.target))return;
  const cmd={id:u.id,type:s.mode,dir:ui.dir};
  if(s.mode==='salvo')Object.assign(cmd,ui.target);
  if(s.mode==='move')return;
@@ -436,7 +431,7 @@ document.addEventListener('click',async e=>{
  if(b.hasAttribute('data-context-undo')){discardTrial();clearTarget();s.mode='move';persist();draw();return;}
  if(b.hasAttribute('data-context-wait')){setMode('wait',true);await commit();return;}
  if(b.dataset.dockWeapon){
-  arm(ui.dockWeapon===b.dataset.dockWeapon?null:b.dataset.dockWeapon);return;
+  arm(b.dataset.dockWeapon);return;
  }
  if(b.dataset.contextMode){await fireWeapon(b.dataset.contextMode);return;}
  if(b.dataset.contextDir){ui.dir=b.dataset.contextDir;ui.aimLocked=true;ui.hover=null;persist();draw();return;}
