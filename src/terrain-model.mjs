@@ -89,12 +89,12 @@ export function factoryScene(canvas,views=null){
   }
  }
  const compare=views?inkStudy(renderer,views):null;
- return (angle,pitch,span,cx,cy)=>{
+ return (angle,pitch,span,cx,cy,panel)=>{
   const horizontal=20*Math.cos(pitch);
   eye.position.set(4+horizontal*Math.sin(angle),20*Math.sin(pitch),4+horizontal*Math.cos(angle));
   eye.lookAt(4,0,4);
   Object.assign(eye,{left:cx-span,right:cx+span,top:cy+span*.8,bottom:cy-span*.8});
   eye.updateProjectionMatrix();
-  if(compare)compare(world,eye);else renderer.render(world,eye);
+  if(compare)compare(world,eye,panel);else renderer.render(world,eye);
  };
 }

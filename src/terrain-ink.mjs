@@ -47,14 +47,16 @@ export function inkStudy(renderer,views){
   }`
  });
  scene.add(new T.Mesh(new T.PlaneGeometry(2,2),shader));
- return (world,eye)=>{
+ return (world,eye,panel)=>{
   renderer.setRenderTarget(target);renderer.render(world,eye);renderer.setRenderTarget(null);
   shader.uniforms.depthScale.value=eye.far-eye.near;
   shader.uniforms.weight.value=Number(document.querySelector('#weight').value);
   shader.uniforms.scale.value=Number(document.querySelector('#pixel').value);
   outputs.forEach((ctx,i)=>{
-   shader.uniforms.pixel.value=i>=2?1:0;
-   shader.uniforms.ink.value=i%2;
+   if(panel!==undefined&&panel!==i)return;
+   const style=panel===undefined?i:1; // Angle study keeps every view at C2.
+   shader.uniforms.pixel.value=style>=2?1:0;
+   shader.uniforms.ink.value=style%2;
    renderer.render(scene,camera);
    ctx.clearRect(0,0,w,h);ctx.drawImage(renderer.domElement,0,0);
   });

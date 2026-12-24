@@ -5,7 +5,8 @@ import {factoryScene} from './terrain-model.mjs';
 import {baseSpriteSource,spriteSheetSize} from './sprites.mjs';
 
 const $=s=>document.querySelector(s);
-const ink=new URLSearchParams(location.search).get('style')==='ink';
+const style=new URLSearchParams(location.search).get('style');
+const angles=style==='angles',ink=angles||style==='ink';
 if(ink){
  document.body.classList.add('ink');
  document.title=$('h1').textContent='3D 전장 · 외곽선과 픽셀';
@@ -16,9 +17,20 @@ if(ink){
  $('#modes').innerHTML='<button>전체</button>'+names.map((_,i)=>'<button>C'+(i+1)+'</button>').join('');
  $('#panes').innerHTML=names.map((name,i)=>'<article><h2><b>C'+(i+1)+'</b>'+name+'</h2><div class="view"></div></article>').join('');
 }
+if(angles){
+ document.body.classList.add('angles');
+ document.title=$('h1').textContent='C2 · 정면 시점 비교';
+ $('small').textContent='AEGIS FRONT　/　ENVIRONMENT 03';
+ $('#angle-link').hidden=true;
+ $('#other').href='?style=ink';$('#other').textContent='← 외곽선 비교';
+ $('#ink-controls').hidden=true;$('#adjust').hidden=false;
+ const titles=['기존 정면','약한 보정','중간 보정','직접 조절'];
+ $('#modes').innerHTML='<button>전체</button>'+titles.map((_,i)=>'<button>'+(i+1)+'</button>').join('');
+ $('#panes').innerHTML=titles.map((name,i)=>'<article><h2><b>0'+(i+1)+'</b>'+name+' <span></span></h2><div class="view"></div></article>').join('');
+}
 const views=[...document.querySelectorAll('.view')];
 const mech=createMechRenderer(true),pitch=DEFAULT_TILT*Math.PI/180,unit=80*.72*Math.SQRT2;
-let turn=0,zoom=1,dx=0,dy=0,show=true,drag,model;
+let turn=angles?1:0,zoom=1,dx=0,dy=0,show=true,drag,model;
 const canvas=document.createElement('canvas');
 if(!ink)views[2].append(canvas);
 if(mech.available)model=factoryScene(canvas,ink?views:null);
@@ -28,46 +40,64 @@ const sheets=views.map(view=>{
  view.append(svg);return svg;
 });
 const sprites=new Map();
-function mechImage(v){
- const key=turn+v.id;
+function mechImage(v,rotation){
+ const yaw=rotation+(v.team==='ally'?-Math.PI/4:Math.PI*.75)+(angles&&$('#stance').checked?Math.PI/18:0);
+ const key=yaw+v.id;
  if(sprites.has(key))return sprites.get(key);
  let art;
  if(mech.available){
   const c=document.createElement('canvas');
-  mech.render(c,{...v,yaw:turn*Math.PI/4+(v.team==='ally'?-Math.PI/4:Math.PI*.75),pitch,aligned:true,paint:1});
+  mech.render(c,{...v,yaw,pitch,aligned:true,paint:1});
   art='<image href="'+c.toDataURL()+'" x="-55" y="-89" width="110" height="110" style="image-rendering:pixelated"/>';
  }else{
   const {url,frame}=baseSpriteSource(v.type),size=spriteSheetSize(v.type);
   art='<svg x="-32" y="-70" width="64" height="64" viewBox="'+frame.join(' ')+'"><image href="'+url+'" width="'+size.width+'" height="'+size.height+'"/></svg>';
  }
+ if(sprites.size>=128)sprites.delete(sprites.keys().next().value);
  sprites.set(key,art);return art;
 }
-function actors(p){
+function actors(p,rotation){
  return pilots.map(v=>({...v,...p.point(v)})).sort((a,b)=>a.y-b.y).map(v=>{
   const ally=v.team==='ally',rim=ally?'<ellipse rx="29" ry="12"/>':'<path d="M-30 0L0 -15L30 0L0 15Z"/>';
-  return '<g transform="translate('+v.x+','+v.y+')"><g stroke="'+(ally?'#65cfff':'#ff7b69')+'" stroke-width="3" fill="#18202a99">'+rim+'</g>'+mechImage(v)+'</g>';
+  return '<g transform="translate('+v.x+','+v.y+')"><g stroke="'+(ally?'#65cfff':'#ff7b69')+'" stroke-width="3" fill="#18202a99">'+rim+'</g>'+mechImage(v,rotation)+'</g>';
  }).join('');
 }
-let center;
-function draw(){
- const p=boardProjection({mapId:'study'},'angled',turn/2);
- center=p.ground(320,320);
- const units=show?actors(p):'';
- sheets.forEach((s,i)=>{s.innerHTML=(!ink&&i<2?svgField(p,i===1):'')+units;});
+const frames=[];
+function draw(only){
+ const custom=Number($('#offset').value);
+ $('#degrees').textContent=custom+'°';
+ const adjustments=[0,7.5,12,custom];
+ sheets.forEach((s,i)=>{
+  if(only!==undefined&&only!==i)return;
+  const offset=angles?adjustments[i]:0;
+  const degrees=turn*45+offset,rotation=degrees*Math.PI/180;
+  const p=boardProjection({mapId:'study'},'angled',degrees/90);
+  frames[i]={rotation,center:p.ground(320,320)};
+  if(angles)s.closest('article').querySelector('h2 span').textContent='+'+offset+'°  ·  '+degrees+'°';
+  s.innerHTML=(!ink&&i<2?svgField(p,i===1):'')+(show?actors(p,rotation):'');
+ });
  $('#angle').textContent=turn*45+'°';$('#units').ariaPressed=String(show);
- camera();
+ camera(only);
 }
-function camera(){
- const offset=ink?15:34;
- const span=500/zoom,cx=center.x+dx,cy=center.y-offset+dy;
- sheets.forEach(s=>s.setAttribute('viewBox',[cx-span,cy-.8*span,2*span,1.6*span].join(' ')));
- model?.(Math.PI/4+turn*Math.PI/4,pitch,span/unit,dx/unit,(offset-dy)/unit);
+function camera(only){
+ const offset=ink?15:34,span=500/zoom;
+ sheets.forEach((s,i)=>{
+  if(only!==undefined&&only!==i)return;
+  const {center,rotation}=frames[i],cx=center.x+dx,cy=center.y-offset+dy;
+  s.setAttribute('viewBox',[cx-span,cy-.8*span,2*span,1.6*span].join(' '));
+  if(angles||i===2)model?.(Math.PI/4+rotation,pitch,span/unit,dx/unit,(offset-dy)/unit,angles?i:undefined);
+ });
  $('#scale').textContent=Math.round(zoom*100)+'%';$('#zoom').value=Math.round(zoom*100);
 }
-function rotate(step){turn=(turn+step+8)%8;draw();}
+$('#offset').oninput=()=>{
+ if($('#panes').classList.contains('single'))select(4);
+ draw(3);
+};
+$('#stance').onchange=()=>draw();
+function rotate(step){turn=(turn+step*(angles?2:1)+8)%8;draw();}
 $('#next').onclick=()=>rotate(1);$('#prev').onclick=()=>rotate(-1);
-for(const el of document.querySelectorAll('#ink-controls select'))el.onchange=camera;
-$('#reset').onclick=()=>{$('#weight').value='2';$('#pixel').value='2';turn=dx=dy=0;zoom=1;show=true;draw();};
+for(const el of document.querySelectorAll('#ink-controls select'))el.onchange=()=>camera();
+$('#reset').onclick=()=>{$('#weight').value='2';$('#pixel').value='2';turn=angles?1:0;dx=dy=0;$('#offset').value='17.5';$('#stance').checked=false;zoom=1;show=true;draw();};
 $('#units').onclick=()=>{show=!show;draw();};
 $('#zoom').oninput=e=>{zoom=e.target.value/100;camera();};
 function select(n){
@@ -105,7 +135,7 @@ for(const view of views){
 }
 for(const [i,article] of [...document.querySelectorAll('article')].entries()){
  if(!ink)continue;
- const button=document.createElement('button');button.textContent='⤢';button.setAttribute('aria-label','C'+(i+1)+' 확대 또는 전체 보기');
+ const button=document.createElement('button');button.textContent='⤢';button.setAttribute('aria-label',(angles?'시점 ':'C')+(i+1)+' 확대 또는 전체 보기');
  button.onclick=()=>select($('#panes').classList.contains('single')?0:i+1);
  article.querySelector('h2').append(button);
 }
