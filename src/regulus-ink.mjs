@@ -16,6 +16,11 @@ const seamOrder={mask:4,joint:3,crimson:2,ivory:1,gold:1,amber:5,core:5};
 const lit=name=>name==='amber'||name==='core';
 function paint({o,gray}){
  const name=o.name;
+ // The forward crest is a separate ceramic blade on a red mounting band.
+ if(/SpireFore|Knuckle/.test(name))return 'ivory';
+ if(/SpireBand/.test(name))return 'crimson';
+ if(/SpireSocket|KneeSocket|Rail/.test(name))return 'mask';
+ if(/RimGuard|KneeJewel|JetTrim/.test(name))return 'gold';
  if(name.includes('LensCore'))return 'core';
  if(/Visor|Reactor|Exhaust/.test(name)||(/Vane/.test(name)&&gray.name==='Trim'))return 'amber';
  if(/Blade|Spire|CrestPlate|HipTrim|Tip/.test(name))return 'gold';
@@ -28,6 +33,7 @@ function paint({o,gray}){
 // R = surface family, G = diffuse light, B = camera depth. No MSAA or
 // color conversion here, since blended IDs would create false seams.
 export function inkPass(meshes,key,rim){
+ const detailed=meshes.some(({o})=>o.name==='Armor_SpireFore');
  const target=new T.WebGLRenderTarget(1,1);
  const surfaces=[null,'emblem','amber'],materials=new Map();
  const parts=meshes.map(entry=>{
@@ -38,7 +44,7 @@ export function inkPass(meshes,key,rim){
    const id=surfaces.length;
    surfaces.push(tone);
    materials.set(group,new T.ShaderMaterial({
-    defines:{SHOULDER:section==='Escutcheon'?1:0,GRILLE:section==='Grille'?1:0},
+    defines:{FORE:section==='SpireFore'?1:0,BAND:section==='SpireBand'?1:0,SHOULDER:section==='Escutcheon'?1:0,GRILLE:section==='Grille'?1:0},
     uniforms:{id:{value:id/255},key:{value:key.position.clone().normalize()},rim:{value:rim.position.clone().normalize()}},
     vertexShader:`varying vec3 N,world;
       varying float depth;
@@ -68,6 +74,12 @@ export function inkPass(meshes,key,rim){
        // A soft secondary light keeps rear-facing plates legible.
        light=max(light,.04+.53*max(0.,dot(normal,mat3(viewMatrix)*rim)));
        float surface=id;
+       #if FORE
+       light=max(.49,light+.19);
+       #endif
+       #if BAND
+       light=max(.68,light);
+       #endif
        #if GRILLE
        // The rear vanes in R6 sit inside the grille. Paint its outward face.
        float slot=abs(mod(world.y-94.,3.)-1.5);
@@ -102,14 +114,14 @@ export function inkPass(meshes,key,rim){
    renderer.setRenderTarget(prev);
    for(const p of parts)p.o.material=p.saved;
   }
-  paintPixels(pixels,surfaces,image.data,n);
+  paintPixels(pixels,surfaces,image.data,n,detailed);
   ctx.putImageData(image,0,0);
  };
 }
 
 // Input is bottom-up, output is top-down. At a depth break the line
 // belongs to the rear surface. Never paint over a light or insignia.
-export function paintPixels(p,surfaces,out,n){
+export function paintPixels(p,surfaces,out,n,detailed=false){
  out.fill(0);
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
   const i=(y*n+x)*4,k=((n-1-y)*n+x)*4,id=p[i],tone=surfaces[id];
@@ -125,6 +137,7 @@ export function paintPixels(p,surfaces,out,n){
    if(other===1||id===1)continue;
    if(d===1&&emissive&&!lit(surfaces[other]))hotEdge=true;
    if(id===other&&Math.abs(delta)<10)continue;
+   if(detailed&&d===1&&tone==='gold'&&surfaces[other]==='ivory')edge=true;
    if(d===1&&Math.abs(delta)<5&&seamOrder[tone]>seamOrder[surfaces[other]])edge=true;
    if(d===1&&dy>0&&delta<=0&&surfaces[other]!==tone)shine=1;
    if(delta>0){

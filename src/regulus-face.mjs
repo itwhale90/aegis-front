@@ -2,13 +2,13 @@ import * as T from '../assets/three/three.module.min.js';
 import {GLTFLoader} from '../assets/three/GLTFLoader.js';
 import {inkPass} from './regulus-ink.mjs';
 const $=id=>document.getElementById(id),press=(b,v)=>b.setAttribute('aria-pressed',v);
-const names=['기존 모델','비율 보정','얼굴 재조형','정밀 장갑','쐐기형 투구','다층 장갑'];
-const tags=['기준 자세','크기 축소 · 목 후퇴','경사 투구 · 감싼 바이저','눈썹 홈 · 턱 · 쇄골','V자 바이저 · 후퇴한 볼 장갑','눈썹 덮개 · 관자놀이 틈 · 턱 덧판'];
+const names=['기존 모델','비율 보정','얼굴 재조형','정밀 장갑','쐐기형 투구','다층 장갑','원화 픽셀','복합 투구와 전신 장갑'];
+const tags=['기준 자세','크기 축소 · 목 후퇴','경사 투구 · 감싼 바이저','눈썹 홈 · 턱 · 쇄골','V자 바이저 · 후퇴한 볼 장갑','눈썹 덮개 · 관자놀이 틈 · 턱 덧판','굵은 외곽선 · 5단계 명암','흰 앞뿔 · 붉은 띠 · 금색 테두리'];
 const framing={full:[148,61,182],zoom:[62,97,132],detail:[36,92,104]};
 let frame="zoom";
-const defaults={pixel:true,plates:true,overlay:false,crest:true,pack:true,solo:false};
+const defaults={pixel:true,fore:true,plates:true,overlay:false,crest:true,pack:true,solo:false};
 const states={...defaults};
-let group='ink',renderInk;
+let group='armor';
 const sprite=document.createElement('canvas');
 const urls=id=>'art/regulus/'+id;
 const views=[['정면',0],['원화 사선',35],['좌향',-90],['우향',90],['후면',180]];
@@ -60,7 +60,7 @@ function adjust(m){
  m.head.scale.setScalar(factor);m.head.position.z=m.origin+(+$('shift').value);
  for(const {o,gray,ink,isHead,z,chest} of m.meshes){
   o.material=states.pixel?ink:gray;
-  o.visible=(states.plates||!o.name.startsWith('Armor_Layer'))&&(!states.solo||isHead)&&(states.pack||!o.name.startsWith('Pack'))&&(states.crest||!/^Armor_(?:Layer)?(Spire|Blade|Brow)/.test(o.name));
+  o.visible=(states.fore||!/^Armor_Spire(Fore|Band|Socket)/.test(o.name))&&(states.plates||!o.name.startsWith('Armor_Layer'))&&(!states.solo||isHead)&&(states.pack||!o.name.startsWith('Pack'))&&(states.crest||!/^Armor_(?:Layer)?(Spire|Blade|Brow)/.test(o.name));
   if(z){
    const a=o.geometry.attributes.position;
    for(let j=0;j<a.count;j++){
@@ -125,18 +125,21 @@ function draw(){
   if(m.fig.hidden)continue;
   if(m===models[5])m.fig.querySelector('p').textContent=states.plates?tags[5]:'겉장갑 해제 · R5와 동일';
   const r7=m===models[6];
-  if(!r7)adjust(m); // R7 reuses the R6 scene with the exact same pose and sliders.
+  if(!r7||models[5].fig.hidden)adjust(m);
   m.root.visible=true;
-  if(r7&&states.pixel){
-   renderInk(renderer,scene,cam,tc,n);
-   sprite.width=sprite.height=n;sprite.getContext('2d').drawImage(tmp,0,0);
+  if(m.renderInk&&states.pixel){
+   m.renderInk(renderer,scene,cam,tc,n);
+   if(m===models[comparisons[group].at(-1)]){
+    sprite.width=sprite.height=n;sprite.getContext('2d').drawImage(tmp,0,0);
+   }
   }else{
    renderer.render(scene,cam);
    tc.clearRect(0,0,n,n);tc.drawImage(renderer.domElement,0,0);
    if(states.pixel)pixelPass(n);
   }
   m.root.visible=false;
-  if(r7)m.fig.querySelector('p').textContent=states.pixel?'굵은 외곽선 · 5단계 명암':'R6와 동일한 회색 모델';
+  if(r7)m.fig.querySelector('p').textContent=states.pixel?tags[6]:'R6와 동일한 회색 모델';
+  if(m===models[7])m.fig.querySelector('p').textContent=states.fore&&states.crest?tags[7]:'어깨 테두리 · 손등 · 무릎';
   const c=m.canvas.getContext('2d');m.canvas.width=m.canvas.height=560;
   c.imageSmoothingEnabled=!states.pixel;c.drawImage(tmp,0,0,560,560);
   if(states.overlay&&idx>=0){
@@ -144,8 +147,10 @@ function draw(){
    c.globalAlpha=1;contour(c,n);
   }
  }
- $('png').hidden=group!=='ink'||!states.pixel;
- $('status').textContent=states.overlay&&idx<0?'겹치기는 위의 기준 각도에서 표시됩니다.':states.overlay?'민트선은 모델 외곽입니다. 뿔과 발끝을 기준으로 맞췄으며 사선은 부유 자세입니다.':group==='ink'?'R7은 R6의 도색 시안입니다. 3D 파일은 조절 전 회색 모델입니다.':'기본형 기준 상대 조절 · 다운로드는 조절 전 모델입니다.';
+ $('png').hidden=!['ink','armor'].includes(group)||!states.pixel;
+ $('png').textContent=group==='armor'?'R8 PNG ↓':'R7 PNG ↓';
+ $('fore').disabled=!states.crest;
+ $('status').textContent=states.overlay&&idx<0?'겹치기는 위의 기준 각도에서 표시됩니다.':states.overlay?'민트선은 모델 외곽입니다. 뿔과 발끝을 기준으로 맞췄으며 사선은 부유 자세입니다.':group==='ink'?'R7은 R6의 도색 시안입니다. 3D 파일은 조절 전 회색 모델입니다.':group==='armor'?'PNG는 현재 모습, 3D 파일은 조절 전 회색 모델입니다.':'기본형 기준 상대 조절 · 다운로드는 조절 전 모델입니다.';
  [...$('views').children].forEach((b,i)=>press(b,i===idx));
  for(const [id,u] of Object.entries({yaw:'°',size:'%',chin:' U',chest:' U',shift:' U',alpha:'%'})){
   const el=$(id);el.nextElementSibling.textContent=el.value+u;
@@ -154,22 +159,23 @@ function draw(){
  document.querySelector('section').classList.toggle('pixel',states.pixel);
  $('fade').style.display=states.overlay?'flex':'none';
 }
-const comparisons={ink:[5,6],latest:[3,4,5],early:[0,1,2,3]};
+const comparisons={armor:[6,7],ink:[5,6],latest:[3,4,5],early:[0,1,2,3]};
 function compare(key){
  group=key;
  for(const id of Object.keys(comparisons))press($(id),id===group);
  const section=document.querySelector('section');
  section.classList.toggle('latest',key!=='early');
- section.classList.toggle('ink',key==='ink');
+ section.classList.toggle('ink',key==='ink'||key==='armor');
+ $('fore').hidden=key!=='armor';
  $('plates').hidden=key==='early';
  if(!models)return;
- models.forEach(({fig},i)=>{fig.hidden=!comparisons[key].includes(i)});
- $('file').selectedIndex=key==='early'?3:5;$('file').onchange();
+ models.forEach(({fig},i)=>{fig.hidden=!comparisons[key].includes(i);fig.classList.toggle('highlight',i===comparisons[key].at(-1))});
+ $('file').value=key==='early'?'r4':key==='armor'?'r8':'r6';$('file').onchange();
  schedule();
 }
 for(const id of Object.keys(comparisons))$(id).onclick=()=>compare(id);
 $('png').onclick=()=>{
- $('png').download='regulus-r7-'+frame+'-'+$('yaw').value+'.png';
+ $('png').download='regulus-'+(group==='armor'?'r8':'r7')+'-'+frame+'-'+$('yaw').value+'.png';
  $('png').href=sprite.toDataURL();
 };
 let pending=false,models;
@@ -182,11 +188,15 @@ for(const e of document.querySelectorAll('input'))e.oninput=schedule;
 $('reset').onclick=()=>{for(const e of document.querySelectorAll('input'))e.value=e.defaultValue;Object.assign(states,defaults);frame="zoom";schedule()};
 $('file').onchange=()=>{for(const ext of ['glb','blend'])$(ext).href=urls('regulus-'+$('file').value+'.'+ext)};
 try{
- const files=await Promise.all(names.map((_,i)=>loader.loadAsync(urls('regulus-r'+(i+1)+'.glb'))));
+ const files=await Promise.all(names.map((_,i)=>i===6?null:loader.loadAsync(urls('regulus-r'+(i+1)+'.glb'))));
  await Promise.all([photo.decode(),sheet.decode()]);
- models=files.map(study);
- renderInk=inkPass(models[5].meshes,light,rim);
- models.push({...card('R7','원화 픽셀',''),root:models[5].root});
+ models=[];
+ for(const [i,file] of files.entries()){
+  // R7 is an ink pass over the R6 geometry. R8 has its own Blender model.
+  const model=file?study(file,i):{...models[5],...card('R7',names[i],tags[i])};
+  if(i>=6)model.renderInk=inkPass(model.meshes,light,rim);
+  models.push(model);
+ }
  compare(group);
  for(const c of document.querySelectorAll('canvas')){
   let start;

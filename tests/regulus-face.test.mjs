@@ -45,3 +45,24 @@ test('레귤루스 R5·R6 · 양쪽 사선과 측면에서 렌즈 노출과 보�
   }
  }
 });
+
+test('레귤루스 R8 · 앞뿔의 깊이와 띠 위치를 분리하고 R6 관절과 바이저 노출을 유지한다',async()=>{
+ const r8=await loadModel('r8'),r6=models[5];
+ r6.traverse(o=>{
+  if(!o.isMesh&&o.name&&o!==r6)assert.ok(at(r8,o.name).distanceTo(at(r6,o.name))<.0001,o.name);
+ });
+ const bounds=name=>{
+  const ob=r8.getObjectByName('Armor_'+name);
+  assert.equal(ob.parent.name,'neck');
+  ob.geometry.computeBoundingBox();
+  return ob.geometry.boundingBox.clone().applyMatrix4(ob.matrixWorld);
+ };
+ const fore=bounds('SpireFore'),band=bounds('SpireBand'),rear=bounds('Spire');
+ assert.ok(fore.max.y<rear.max.y&&fore.max.y>110);
+ assert.ok(fore.getCenter(new Vector3()).z>rear.getCenter(new Vector3()).z+3);
+ assert.ok(band.max.y>fore.min.y&&band.max.y<fore.max.y-10&&band.max.z>fore.max.z);
+ for(const angle of [0,35,-35,60,-60,90,-90]){
+  const before=exposure(r6,angle,.2),after=exposure(r8,angle,.2);
+  assert.ok(after.visible>=before.visible*.99,String(angle));
+ }
+});
