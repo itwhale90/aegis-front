@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LANCER · 아이기스 프론트</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10121a;color:#f5f1f7;font:14px system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh}
+header,footer,nav,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,footer{padding:14px 3vw;justify-content:space-between;background:#171922}
+header{border-bottom:1px solid #353644}a{color:#cac3dd;text-decoration:none}strong{letter-spacing:.16em}main{flex:1;position:relative;min-height:0;background:radial-gradient(ellipse at 50% 50%,#393348,#1b1d29 67%,#12141d)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+h1{margin:0;font-size:clamp(24px,4vw,48px);letter-spacing:.12em}small,output{font:12px monospace;color:#cfb3ff;letter-spacing:.09em}
+.title{position:absolute;top:5%;left:3%;pointer-events:none}
+figure{position:absolute;right:3%;top:5%;margin:0;width:clamp(124px,17vw,250px);padding:10px;border:1px solid #ffffff29;border-radius:10px;background:#131420ab;pointer-events:none}
+img{width:100%;display:block;aspect-ratio:1.27;object-fit:cover}figcaption{font-size:12px;color:#cecbdb}
+button{border:1px solid #444454;border-radius:6px;padding:10px 15px;font:inherit;font-weight:600;background:#252633;color:inherit;cursor:pointer}
+button:hover{border-color:#cdb2f6}button[aria-pressed=true]{background:#ddc4ff;color:#211431;border-color:#ddc4ff}
+footer{border-top:1px solid #393846;justify-content:center;gap:16px}
+.tools{position:absolute;bottom:14px;left:3%;right:3%;justify-content:space-between}
+input{accent-color:#d4a8ff;width:clamp(105px,20vw,300px)}
+#fail{position:absolute;top:50%;left:10%}
+@media(max-width:660px){button{padding:9px 10px;font-size:13px}figure{width:105px;padding:6px}.title,figure{top:12px}footer{gap:8px;padding:10px 4px}header{padding:9px}header strong{display:none}.tools{bottom:8px}.tools output{font-size:10px}nav{gap:5px}input{width:42vw}}
+</style>
+<header><a href="./">← 전장</a><strong>AEGIS FRONT</strong><nav><a href="assets/lancer.glb" download>GLB ↓</a><button id="ref" aria-pressed="true">원본</button><button id="spin" aria-pressed="false">자동 회전</button><button id="reset">기본 시점</button></nav></header>
+<main>
+<canvas aria-label="랜서 3D 모델. 드래그로 회전, 휠 또는 두 손가락으로 확대"></canvas>
+<div class="title"><small>빔 포격기</small><h1>LANCER</h1></div>
+<figure><figcaption>원본 스프라이트</figcaption><img src="assets/mech-cannon-horizontal.png" alt="랜서 원화"></figure>
+<div class="tools row"><output></output><nav><button id="back">후면</button><button id="out" aria-label="축소">−</button><button id="in" aria-label="확대">＋</button></nav></div>
+<div id="fail" hidden>3D 화면을 열 수 없습니다. 브라우저의 WebGL 2 지원을 확인해 주세요.</div>
+</main>
+<footer><nav id="clips"><button aria-pressed="true">대기</button><button>이동</button><button>포격</button><button>반동</button></nav>
+<div class="row"><button id="play">일시 정지</button><input type="range" min="0" max="1000" value="0" aria-label="동작 진행 위치"><button id="slow" aria-pressed="false">0.5×</button></div></footer>
+<script type="module" src="src/lancer-view.mjs"></script>
+</html>
