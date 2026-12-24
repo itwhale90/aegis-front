@@ -44,6 +44,25 @@ select{background:#142534;border:1px solid #385060;color:#9be6d7;padding:5px 8px
 #adjust input[type=checkbox]{width:auto;vertical-align:middle}
 .angles h2 span{font:14px monospace}
 @media(max-width:900px){#adjust{font-size:12px;gap:6px}.links a{font-size:11px}}
+
+#stops:not([hidden]){display:flex;justify-content:center;gap:5px;flex-wrap:wrap}
+#match{display:block;text-align:center;color:#8be7d1;margin:9px auto}
+#match:empty{display:none}
+.pair #panes:not(.single){max-width:100%}
+.pair h2 span{white-space:nowrap}
+@media(min-width:901px){
+ .pair #panes:not(.single) .view{aspect-ratio:1.48}
+ .pair #panes:not(.single) .view>*{height:118.4%;top:-9.2%}
+}
+@media(max-width:900px){
+ .pair main{padding-top:6px}.pair small{display:none}.pair nav{margin:3px 0;padding:3px 0}
+ .pair #match{margin:4px auto;font-size:12px}
+ .pair #panes:not(.single){gap:6px}
+ .pair #panes:not(.single) .view{aspect-ratio:1.83}
+ .pair #panes:not(.single) .view>*{height:146.4%;top:-23.2%}
+ .pair h2{font-size:12px;gap:6px}.pair h2 span{font-size:12px}
+ #stops button{padding:6px 4px;flex:1}
+}
 </style></head>
 <body><main><header><div><small>AEGIS FRONT　/　ENVIRONMENT 01</small><h1>산업단지 전장 비교</h1></div><div class="links"><a id="angle-link" href="?style=angles">C2 시점 비교 →</a><a id="other" href="?style=ink">C 외곽선·픽셀 비교 →</a><a href="./">← 전장</a></div></header>
 <nav><div class="tabs" id="modes"><button>나란히</button><button>A</button><button>B</button><button>C</button></div>
@@ -53,7 +72,7 @@ select{background:#142534;border:1px solid #385060;color:#9be6d7;padding:5px 8px
 <div id="ink-controls" hidden><label>외곽선 <select id="weight"><option value="1">얇게</option><option value="2" selected>보통</option><option value="3">굵게</option></select></label>
 <label>픽셀 크기 <select id="pixel"><option value="2">2배</option><option value="3">3배</option><option value="4">4배</option></select></label></div>
 <div id="adjust" hidden><label for="offset">④ 각도 보정</label><input id="offset" type="range" min="0" max="22.5" step="0.5" value="17.5"><output id="degrees">17.5°</output><label><input id="stance" type="checkbox"> 대기 자세 10° 틀기</label></div>
-<div id="panes">
+<div id="stops" hidden></div><output id="match"></output><div id="panes">
 <article><h2><b>A</b>현재 전장</h2><div class="view"></div><p>기존 SVG 타일 · 단색 외벽</p></article>
 <article><h2><b>B</b>픽셀 아트 강화</h2><div class="view"></div><p>연결 도로 · 접촉 음영 · SVG 공장</p></article>
 <article><h2><b>C</b>3D 픽셀 전장</h2><div class="view"></div><p>입체 구조물 · 계단 · 방향성 그림자</p></article>
