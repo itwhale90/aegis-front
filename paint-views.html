@@ -9,7 +9,7 @@ main{max-width:1430px;margin:auto;padding:16px 3vw}header,nav,footer,.pair{displ
 h1{margin:4px 0;font-size:22px}small{font:11px monospace;letter-spacing:1px;color:#79ddce}nav{padding:3px;background:#192939;border-radius:7px}
 button,a{border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-decoration:none;padding:9px 13px;border-radius:5px}
 a,[aria-pressed=true]{background:#82e1cf;color:#0a2330;font-weight:700}
-.grid{display:grid;grid-template-columns:105px repeat(3,1fr);gap:6px;margin:14px 0}
+.grid{display:grid;grid-template-columns:105px repeat(4,1fr);gap:6px;margin:14px 0}
 .heading{text-align:center;font-size:16px;font-weight:700;padding:6px}
 .heading span,footer{color:#a5b9c9;font-size:12px;font-weight:400}.heading span,.name small{display:block;margin-top:4px}
 .name{align-self:center;font-size:16px;font-weight:700}
@@ -18,8 +18,8 @@ canvas{width:50%;height:100%;object-fit:contain;image-rendering:pixelated;min-wi
 .legend{align-self:center;text-align:left;font-size:12px;color:#8ecaff}.legend div+div{color:#ff9183;margin-top:4px}
 footer a{background:none;color:#86dfd2;padding:0}
 @media(max-width:850px){main{padding:12px}header{flex-wrap:wrap;gap:10px}nav{order:3;width:100%}button{flex:1;padding:9px 2px}h1{font-size:18px}
-.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0 12px}.legend,.name{grid-column:1/-1;display:flex;gap:10px;align-items:center;margin-top:6px;font-size:13px}.legend div+div,.name small{margin:0}
-.heading{font-size:13px;padding:4px 0}.heading span{font-size:10px}.pair{height:clamp(90px,13vh,132px);overflow:hidden}canvas{width:64%;flex-shrink:0;margin:0 -7%}}
+.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:6px 0 12px}.legend,.name{grid-column:1/-1;display:flex;gap:10px;align-items:center;margin-top:6px;font-size:13px}.legend div+div,.name small{margin:0}
+.heading{font-size:13px;padding:4px 0}.heading span{font-size:10px;word-break:keep-all}.pair{height:clamp(90px,12vh,132px);overflow:hidden}canvas{width:64%;flex-shrink:0;margin:0 -7%}}
 </style>
 <main>
 <header><div><small>AEGIS FRONT / IFF</small><h1>피아 도색 비교</h1></div>
@@ -27,9 +27,10 @@ footer a{background:none;color:#86dfd2;padding:0}
 <a href="./?field=paint">전장에서 비교 ↗</a></header>
 <div class="grid">
 <div class="legend"><div>● 아군</div><div>▲ 적군</div></div>
-<div class="heading">01　현재<span>기존 발광부</span></div>
-<div class="heading">02　부분<span>부스터 중심</span></div>
-<div class="heading">03　확장<span>어깨 장갑 중심</span></div>
+<div class="heading">01 현재<span>기존 발광부</span></div>
+<div class="heading">02 부분<span>부스터 중심</span></div>
+<div class="heading">03 확장<span>어깨·부스터 등</span></div>
+<div class="heading">04 어깨만<span>부스터 원색 유지</span></div>
 </div>
 <footer>각 칸의 왼쪽은 아군, 오른쪽은 적군입니다.<a href="./">게임으로</a></footer>
 </main>

@@ -76,7 +76,7 @@ export function makeEscort(type){
   const arm=group(chest,'Arm',side*(width/2+.37),.38,0);
   const span=fast ? .78:heavy?1.39:1.16;
   plate(arm,joint,0,-.45,0,.54,1.23,.63,.14);
-  plate(arm,ivory,0,0,.05,span,span*.74,span*1.09,.21,.82,-.09).userData.paintLevel=2;
+  plate(arm,ivory,0,0,.05,span,span*.74,span*1.09,.21,.82,-.09).userData.shoulder=true;
   plate(arm,rose,0,-span*.31,.05,span*.91,.32,span,.08);
   if(heavy){
    plate(arm,white,0,.35,.18,1.03,.45,1.29,.13,.86);

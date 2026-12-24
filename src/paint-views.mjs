@@ -1,4 +1,4 @@
-import {createMechRenderer} from './mech-renderer.mjs';
+import {createMechRenderer,paintNames} from './mech-renderer.mjs';
 
 const {render,available}=createMechRenderer(true);
 const grid=document.querySelector('.grid');
@@ -6,12 +6,12 @@ const buttons=document.querySelectorAll('nav button');
 const views=[];
 for(const [type,name,code] of [['line','워든','WARDEN'],['shield','아이기스','AEGIS'],['scout','스트라이더','STRIDER'],['cannon','랜서','LANCER']]){
  grid.insertAdjacentHTML('beforeend','<div class="name">'+name+'<small>'+code+'</small></div>');
- for(let paint=0;paint<3;paint++){
+ for(let paint=0;paint<paintNames.length;paint++){
   const pair=document.createElement('div');
   pair.className='pair';
   for(const team of ['ally','enemy']){
    const canvas=document.createElement('canvas');
-   canvas.setAttribute('aria-label',name+' '+(team==='ally'?'아군':'적군')+' '+['현재','부분','확장'][paint]);
+   canvas.setAttribute('aria-label',name+' '+(team==='ally'?'아군':'적군')+' '+paintNames[paint]);
    views.push({canvas,type,team,paint});
    pair.append(canvas);
   }

@@ -79,7 +79,7 @@ export function makeLancer({retro=false}={}){
   const sign=side<0?'L':'R';
   const shoulder=group(chest,'Shoulder_'+sign,side*1.24,.63,-.05);
   shoulder.rotation.z=side*.25;
-  plate(shoulder,ivory,0,0,0,1.03,.93,1.18,.2,.79,-.1).userData.paintLevel=2;
+  plate(shoulder,ivory,0,0,0,1.03,.93,1.18,.2,.79,-.1).userData.shoulder=true;
   plate(shoulder,rose,0,-.35,-.03,.92,.38,1.02,.13,.82);
   for(const k of [-1,1])plate(shoulder,gold,side*.519,.05,k*.1,.024,.28,.117,.005).rotation.x=-.43;
   plate(chest,steel,side*.62,.94,.44,.23,.32,.78,.06,.85,-.17);

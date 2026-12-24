@@ -1,4 +1,4 @@
-import {createMechRenderer} from './mech-renderer.mjs';
+import {createMechRenderer,paintNames} from './mech-renderer.mjs';
 import {DIRS} from './data.mjs';
 import {dockBeamDirection} from './planning.mjs';
 import {boardProjection} from './board-projection.mjs';
@@ -11,7 +11,7 @@ let paintLevel=0;
 if(paintPreview){
  button.setAttribute('aria-label','피아 도색');
  button.replaceChildren();
- for(const [i,label] of ['현재','부분','확장'].entries()){
+ for(const [i,label] of paintNames.entries()){
   const option=document.createElement('button');
   option.dataset.look=String(i);
   option.textContent=label;

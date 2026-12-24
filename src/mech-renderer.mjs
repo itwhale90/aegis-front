@@ -2,6 +2,8 @@ import {makeEscort,poseEscort} from './escort-model.mjs';
 import * as T from '../assets/three/three.module.min.js';
 import {makeLancer,animateLancer} from './lancer-model.mjs';
 
+export const paintNames=['현재','부분','확장','어깨만'];
+
 export function createMechRenderer(squad){
 const standard=makeLancer(),retro=makeLancer({retro:true});
 const escorts={};
@@ -31,12 +33,14 @@ function paintArmor(model,team,level){
  if(!panels.has(model)){
   const parts=[];
   model.root.traverse(mesh=>{
-   if(mesh.userData.paintLevel)parts.push({mesh,base:mesh.material});
+   if(mesh.userData.paintLevel||mesh.userData.shoulder)parts.push({mesh,base:mesh.material});
   });
   panels.set(model,parts);
  }
  for(const {mesh,base} of panels.get(model)){
-  mesh.material=level>=mesh.userData.paintLevel?enamel[team]:base;
+  const {shoulder,paintLevel}=mesh.userData;
+  const tinted=shoulder ? level===2||level===3 : level!==3&&level>=paintLevel;
+  mesh.material=tinted?enamel[team]:base;
  }
 }
 
