@@ -1,6 +1,8 @@
 import {boardProjection,normalizeRotation,clampTilt,DEFAULT_TILT} from './board-projection.mjs';
 
-export const snapAngle=value=>normalizeRotation(Math.round(normalizeRotation(value)*2)/2);
+// A logical stop is 45°. Only the four axis-aligned stops get the 12° offset.
+export const stopAngle=index=>index/2+(index%2?12/90:0);
+export const snapAngle=value=>normalizeRotation(stopAngle(Math.round(normalizeRotation(value)*2)));
 
 // One quarter-turn is 1. A small dead band prevents chatter near the midpoint.
 export function turnAccumulator(){
@@ -50,7 +52,7 @@ export function createCamera({ui,state,viewport,clampZoom,draw,finish}){
   const from=ui.rotation;
   // Retain queued steps even when crossing the 0° boundary.
   const remaining=motion?motion.to-motion.angle:0;
-  const to=reset?Math.round(from/4)*4:Math.round((from+remaining+turn)*2)/2;
+  const to=reset?Math.round(from/4)*4:stopAngle(Math.round((from+remaining+turn)*2));
   const tilt=reset?DEFAULT_TILT:clampTilt((motion?.tilt??ui.tilt)+pitch);
   const size=clampZoom(zoom??motion?.zoom??ui.cellSize);
   if(!fit&&from===to&&tilt===ui.tilt&&size===ui.cellSize){

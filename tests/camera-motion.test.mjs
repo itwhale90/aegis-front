@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {snapAngle,turnAccumulator,createCamera} from '../src/camera-motion.mjs';
+import {stopAngle,snapAngle,turnAccumulator,createCamera} from '../src/camera-motion.mjs';
 import {boardProjection,DEFAULT_TILT} from '../src/board-projection.mjs';
 import {elevationInitial} from '../src/stages.mjs';
 
 test('old camera angles snap to the nearest of eight views',()=>{
- assert.deepEqual([undefined,.24,.26,1.5,-.48,3.87].map(snapAngle),[0,0,.5,1.5,3.5,0]);
+ const stops=[0,57,90,147,180,237,270,327];
+ assert.deepEqual(stops.map((_,i)=>Math.round(snapAngle(i/2)*90)),stops);
+ assert.deepEqual(stops.map(v=>Math.round(snapAngle(v/90)*90)),stops);
+ assert.equal(snapAngle(undefined),0);
 });
 test('drag and twist accumulate without oscillating at a step boundary',()=>{
  const step=turnAccumulator();
@@ -31,7 +34,7 @@ test('camera keeps the cursor pivot through zoom and queued turns across north',
  assert.ok(ui.cellSize>80&&ui.cellSize<90);
  camera.move({turn:.5,anchor,zoom:camera.zoom+5});
  camera.settle();
- assert.equal(ui.rotation,.5);
+ assert.ok(Math.abs(ui.rotation-stopAngle(1))<1e-8);
  assert.equal(ui.cellSize,95);
  assert.ok(Math.abs(project().x*95/80-viewport.scrollLeft-30)<1e-8);
  assert.ok(Math.abs(project().y*95/80-viewport.scrollTop+25)<1e-8);

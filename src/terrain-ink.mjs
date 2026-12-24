@@ -4,22 +4,23 @@ import * as T from '../assets/three/three.module.min.js';
 export function inkStudy(renderer,views){
  const w=640,h=512;
  const target=new T.WebGLRenderTarget(w,h,{depthTexture:new T.DepthTexture(w,h),magFilter:T.NearestFilter,minFilter:T.NearestFilter});
- const outputs=views.map(view=>{
+ const outputs=views?.map(view=>{
   const c=document.createElement('canvas');
   c.width=w;c.height=h;view.append(c);return c.getContext('2d');
  });
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,0,1);
  const shader=new T.ShaderMaterial({
   depthTest:false,depthWrite:false,
-  uniforms:{lit:{value:target.texture},depthMap:{value:target.depthTexture},pixel:{value:0},ink:{value:0},weight:{value:1},scale:{value:2},depthScale:{value:70}},
+  uniforms:{resolution:{value:new T.Vector2(w,h)},lit:{value:target.texture},depthMap:{value:target.depthTexture},pixel:{value:0},ink:{value:0},weight:{value:1},scale:{value:2},depthScale:{value:70}},
   vertexShader:`varying vec2 vUv;
   void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
   fragmentShader:`varying vec2 vUv;
   uniform sampler2D lit,depthMap;
+  uniform vec2 resolution;
   uniform float pixel,ink,weight,scale,depthScale;
   float depth(vec2 p){return texture2D(depthMap,p).x*depthScale;}
   void main(){
-   vec2 size=vec2(640.,512.);
+   vec2 size=resolution;
    float stepSize=mix(1.,scale,pixel);
    vec2 p=(floor(vUv*size/stepSize)+.5)*stepSize/size;
    vec4 col=texture2D(lit,p);
@@ -47,9 +48,20 @@ export function inkStudy(renderer,views){
   }`
  });
  scene.add(new T.Mesh(new T.PlaneGeometry(2,2),shader));
- return (world,eye,panel)=>{
+ function paint(world,eye,panel){
+  if(!outputs){
+   const {width,height}=renderer.domElement;
+   target.setSize(width,height);
+   shader.uniforms.resolution.value.set(width,height);
+  }
   renderer.setRenderTarget(target);renderer.render(world,eye);renderer.setRenderTarget(null);
   shader.uniforms.depthScale.value=eye.far-eye.near;
+  if(!outputs){
+   shader.uniforms.weight.value=2;
+   shader.uniforms.ink.value=1;
+   renderer.render(scene,camera);
+   return;
+  }
   shader.uniforms.weight.value=Number(document.querySelector('#weight').value);
   shader.uniforms.scale.value=Number(document.querySelector('#pixel').value);
   outputs.forEach((ctx,i)=>{
@@ -60,5 +72,7 @@ export function inkStudy(renderer,views){
    renderer.render(scene,camera);
    ctx.clearRect(0,0,w,h);ctx.drawImage(renderer.domElement,0,0);
   });
- };
+ }
+ paint.dispose=()=>{target.dispose();shader.dispose();scene.children[0].geometry.dispose();};
+ return paint;
 }

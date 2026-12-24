@@ -1,3 +1,4 @@
+import {renderTerrain} from './battle-terrain.mjs';
 import {rangeOutline} from './range-outline.mjs';
 import {CLASSES,DIRS,MAX_TURN} from './data.mjs';
 import {terrain,mapOf,elevationAt,key} from './stages.mjs';
@@ -66,9 +67,10 @@ export function render(s,ui){
  const focusPosition=focusCell?{x:focusCell.dataset.x,y:focusCell.dataset.y}:null;
  document.body.classList.remove('side');
  const board=$('board');
- const {markup,u,risk,range,showEnemyRanges}=battleScene(s,ui,projection,board.getBoundingClientRect().width<650);
+ const {markup,scenery,u,risk,range,showEnemyRanges}=battleScene(s,ui,projection,board.getBoundingClientRect().width<650);
  $('enemy-ranges').setAttribute('aria-pressed',String(ui.allEnemyRanges));
  $('enemy-range-key').hidden=!showEnemyRanges;
+ renderTerrain(board,s,projection,rotation,ui.tilt,scenery?.fadedIds);
  updateBoard(board,markup);
  const motion=ui.draftMotion;
  if(motion&&motion.id===s.selected&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -282,12 +284,12 @@ export function battleScene(s,ui,projection,short,combined=true){
   }).join(''):'';
   const level=elevationAt(s,x,y);
   const surface=mapOf(s).tiles?factorySurface(x,y,t):marks?relaySurface(x,y,t,s.mapId):null;
-  const tile=`<g class="cell" role="button" tabindex="${same(ui.focus,{x,y})?0:-1}" aria-label="${x+1}열 ${y+1}행 ${surface?.name?surface.name:t==='wreck'?'잔해':t==='cover'?'엄폐':''}${level?` 높이 ${level/2}칸`:''}" data-x="${x}" data-y="${y}">${rims}<g transform="${projection.tile(x,y)}">
+  const tile=`<g class="cell" role="button" tabindex="${same(ui.focus,{x,y})?0:-1}" aria-label="${x+1}열 ${y+1}행 ${surface?.name?surface.name:t==='wreck'?'잔해':t==='cover'?'엄폐':''}${level?` 높이 ${level/2}칸`:''}" data-x="${x}" data-y="${y}"><g class="legacy-walls">${rims}</g><g transform="${projection.tile(x,y)}">
    <rect class="tile-surface" data-surface="${surface?.kind??'grid'}" x="${marks?0:1}" y="${marks?0:1}" width="${marks?80.1:78}" height="${marks?80.1:78}" rx="${marks?0:3}" fill="${surface?.fill??(t==='wreck'?'#24303b':(x+y)%2?'#17232c':'#1a2831')}" stroke="${marks?'none':'#2c3b45'}"/>
-   ${surface?.detail??''}
+   <g class="${t==='fire'||t==='furnace'?'hazard':'legacy-detail'}">${surface?.detail??''}</g>
    ${(ui.aimLocked&&p.salvo?.cells.some(c=>c.x===x&&c.y===y))||hitCells.has(cellKey)?'<rect class="impact-zone" x="2" y="2" width="76" height="76" fill="#ff892d" fill-opacity="'+(hitCells.has(cellKey) ? .52 : .24)+'" stroke="#ffc178" stroke-width="2" pointer-events="none"/>':''}
    ${ui.dockWeapon&&ui.aimLocked&&same(ui.target,{x,y})?'<rect class="aim-lock" x="4" y="4" width="72" height="72" fill="none" stroke="#fff6c0" stroke-width="5" pointer-events="none"/>':''}
-   ${marks?'':t==='wreck'?'<path d="M13,52 L17,20 L47,13 L67,33 L61,61 L29,67 Z" fill="#3d4c54" stroke="#5e6a6d" stroke-width="2"/><path d="M17,20 L39,40 L67,33 M39,40 L29,67" stroke="#212e38" stroke-width="4"/>':t==='cover'?'<path d="M13,49 L22,36 H64 V51 L55,58 H13 Z" fill="#687267" stroke="#8f9989" stroke-width="2"/>':''}
+   <g class="legacy-detail">${marks?'':t==='wreck'?'<path d="M13,52 L17,20 L47,13 L67,33 L61,61 L29,67 Z" fill="#3d4c54" stroke="#5e6a6d" stroke-width="2"/><path d="M17,20 L39,40 L67,33 M39,40 L29,67" stroke="#212e38" stroke-width="4"/>':t==='cover'?'<path d="M13,49 L22,36 H64 V51 L55,58 H13 Z" fill="#687267" stroke="#8f9989" stroke-width="2"/>':''}</g>
    ${x===s.objective.x&&y===s.objective.y?'<path d="M40,12 L67,40 L40,68 L13,40 Z" fill="#e5b95615" stroke="#ffd27a" stroke-dasharray="5 4" stroke-width="2"/><text x="40" y="74" fill="#ffd27a" font-size="10" text-anchor="middle">RELAY</text>':''}
    ${selected&&!marks?'<rect x="5" y="5" width="70" height="70" rx="4" fill="none" stroke="#ffd27a" stroke-width="3"/>':''}
    ${projection.iso||marks?'':`<text x="6" y="13" fill="#607582" font-size="9">${String.fromCharCode(65+x)}${y+1}</text>`}</g>${projection.iso&&level&&!marks?`<text x="${projection.point({x,y}).x+16}" y="${projection.point({x,y}).y+4}" fill="#e0ece8" font-size="12">${['0','½','1','1½','2'][level]}</text>`:''}</g>`;
@@ -427,5 +429,5 @@ export function battleScene(s,ui,projection,short,combined=true){
  if(beam?.stop)guides+=`<g transform="translate(${point(beam.stop)})"><circle class="beam-stop" r="${projection.iso?22:34}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>${beam.stop.kind==='elevation'?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">▲ 단차 차단</text>':beam.stop.kind==='wreck'?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">잔해 차단</text>':beam.stop.kind==='shield'?'<text text-anchor="middle" y="22" fill="#ffd27a" font-size="12">◆ 방패 차단</text>':''}</g>`;
  if(projection.iso)cells.sort((a,b)=>depth(a)-depth(b));
  const markup=`<defs>${scenery?.masks??''}<marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#a2ffe0"/></marker><pattern id="hp-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f3a09b"/><path d="M0,6 L6,0" stroke="#702d43" stroke-width="2"/></pattern><pattern id="shield-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#8fc9ff"/><path d="M0,6 L6,0" stroke="#264c78" stroke-width="2"/></pattern></defs><g class="board-world">${cells.map(cell=>cell.tile).join('')}${borders}<g class="relay-buildings" pointer-events="none">${scenery?.art??''}</g><g class="world-fixed tactical-guides" pointer-events="none">${lines}${guides}</g>${units}<g class="world-fixed rear-unit-markers" pointer-events="none" aria-hidden="true">${rearMarkers}</g></g>`;
- return {markup,u,risk,range,showEnemyRanges};
+ return {markup,scenery,u,risk,range,showEnemyRanges};
 }

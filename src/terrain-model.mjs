@@ -1,34 +1,43 @@
 import * as T from '../assets/three/three.module.min.js';
 import {inkStudy} from './terrain-ink.mjs';
-import {grid,map} from './terrain-study.mjs';
 
-export function factoryScene(canvas,views=null){
- const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:false});
+
+export function factoryScene(canvas,views=null,{grid,map,game=false}){
+ const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:false,preserveDrawingBuffer:game});
  renderer.setSize(640,512,false);renderer.shadowMap.enabled=true;
  renderer.shadowMap.type=T.PCFShadowMap;
- const world=new T.Scene(),eye=new T.OrthographicCamera(-5,5,4,-4,.1,70);
+ renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
+ const world=new T.Scene(),eye=new T.OrthographicCamera(-5,5,4,-4,.1,game?150:70);
  const sun=new T.DirectionalLight(0xffebcc,2.05);
- sun.position.set(-3,12,8);sun.target.position.set(4,0,4);sun.castShadow=true;
- Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.1,far:32});
+ const mx=map.width/2,mz=map.height/2,r=Math.max(7,Math.hypot(mx,mz)+1),k=r/7;
+ sun.position.set(mx-7*k,12*k,mz+4*k);sun.target.position.set(mx,0,mz);sun.castShadow=true;
+ Object.assign(sun.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:.1,far:32*k});
  sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.012;
  world.add(sun,sun.target,new T.HemisphereLight(0xedf5ff,0x9da9c2,1.63));
  const cube=new T.BoxGeometry(),drum=new T.CylinderGeometry(.5,.5,1,12),palette=new Map();
  const ink=0x253543,wall=0x5e7380,steel=0x9aa7a5,gold=0xe9a445;
+ const towers=new Map();
+ let base=0,group=world;
  function block(x,z,y,w,d,h,color,geometry=cube){
   if(!palette.has(color))palette.set(color,new T.MeshLambertMaterial({color}));
   const mesh=new T.Mesh(geometry,palette.get(color));
-  mesh.position.set(x,y+h/2,z);mesh.scale.set(w,h,d);mesh.castShadow=mesh.receiveShadow=true;world.add(mesh);return mesh;
+  mesh.position.set(x,base+y+h/2,z);mesh.scale.set(w,h,d);mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);return mesh;
  }
  const step=21/(80*.72*Math.sqrt(2)*Math.cos(Math.asin(.38/.72)));
  const plane=new T.PlaneGeometry(1.002,1.002);
  for(const {x,y:z,kind,h,canvas:tex} of grid){
   const height=h*step,X=x+.5,Z=z+.5;
+  base=0;
   block(X,Z,-.23,1,1,kind==='stairs' ? .22 : .22+height,kind==='high'?wall:0x425360);
   if(kind==='stairs'){
+   const level=(dx,dz)=>map.heights[z+dz]?.[x+dx]??h;
+   const slope=([a,b])=>level(a,b)-level(-a,-b);
+   const [a,b]=[[0,-1],[1,0],[0,1],[-1,0]].sort((u,v)=>slope(v)-slope(u))[0];
+   const low=Math.max(0,h-1)*step;
    for(let i=0;i<8;i++){
-    const top=(8-i)*step/4;
-    block(X,z+(i+.5)/8,0,1,.125,top,steel);
-    for(const dx of [-.43,.43])block(X+dx,z+(i+.5)/8,top,.055,.125,.04,gold);
+    const top=low+(height+step-low)*(i+1)/8,t=(i-3.5)/8;
+    block(X+a*t,Z+b*t,-.01,a ? .125 : 1,b ? .125 : 1,top+.01,steel);
+    for(const d of [-.43,.43])block(X+a*t+b*d,Z+b*t+a*d,top,a ? .125 : .055,b ? .125 : .055,.04,gold);
    }
    continue;
   }
@@ -37,6 +46,7 @@ export function factoryScene(canvas,views=null){
   const floor=new T.Mesh(plane,new T.MeshLambertMaterial({map:texture}));
   floor.position.set(X,height,Z);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;world.add(floor);
   if(kind==='high')for(const dx of [-.43,.43])block(X+dx,Z,-.19,.085,1.04,height+.19,steel);
+  base=height;
   if(kind==='tank'){
    for(const dx of [-.19,.19]){
     block(X+dx,Z,0,.36,.36,.57,0xb63826,drum);
@@ -54,7 +64,9 @@ export function factoryScene(canvas,views=null){
   }
  }
  for(const [i,b] of map.buildings.entries()){
-  const X=b.x+.44,Z=b.y+.44,H=b.height*step/21;
+  group=new T.Group();world.add(group);towers.set(b.id,group);
+  base=(map.heights?.[Math.floor(b.y)]?.[Math.floor(b.x)]??0)*step;
+  const X=b.x+b.w/2,Z=b.y+b.d/2,H=b.height*step/21;
   const part=(x,z,...rest)=>block(X+x,Z+z,...rest);
   part(0,0,0,.98,.98,.15,ink);
   part(0,0,.15,.89,.89,H-.15,wall);
@@ -88,13 +100,26 @@ export function factoryScene(canvas,views=null){
    part(-.31,-.33,H+.84,.08,.08,.03,ink,drum);
   }
  }
- const compare=views?inkStudy(renderer,views):null;
- return (angle,pitch,span,cx,cy,panel)=>{
-  const horizontal=20*Math.cos(pitch);
-  eye.position.set(4+horizontal*Math.sin(angle),20*Math.sin(pitch),4+horizontal*Math.cos(angle));
-  eye.lookAt(4,0,4);
-  Object.assign(eye,{left:cx-span,right:cx+span,top:cy+span*.8,bottom:cy-span*.8});
+ const compare=views||game?inkStudy(renderer,views):null;
+ function render(angle,pitch,span,cx,cy,panel,half=span*.8,faded=new Set()){
+  for(const [id,tower] of towers){
+   const visible=!faded.has(id);
+   if(tower.visible!==visible)renderer.shadowMap.needsUpdate=true;
+   tower.visible=visible;
+  }
+  const distance=game?60:20,horizontal=distance*Math.cos(pitch);
+  eye.position.set(mx+horizontal*Math.sin(angle),distance*Math.sin(pitch),mz+horizontal*Math.cos(angle));
+  eye.lookAt(mx,0,mz);
+  Object.assign(eye,{left:cx-span,right:cx+span,top:cy+half,bottom:cy-half});
   eye.updateProjectionMatrix();
   if(compare)compare(world,eye,panel);else renderer.render(world,eye);
+ }
+ render.resize=(w,h)=>renderer.setSize(w,h,false);
+ render.dispose=()=>{
+  const resources=new Set();
+  world.traverse(o=>{if(o.isMesh){resources.add(o.geometry);resources.add(o.material);resources.add(o.material.map);}});
+  for(const resource of resources)resource?.dispose();
+  sun.shadow.dispose();compare?.dispose();renderer.dispose();
  };
+ return render;
 }

@@ -1,5 +1,5 @@
 import {boardProjection,DEFAULT_TILT} from './board-projection.mjs';
-import {pilots,svgField} from './terrain-study.mjs';
+import {pilots,svgField,grid,map} from './terrain-study.mjs';
 import {createMechRenderer} from './mech-renderer.mjs';
 import {factoryScene} from './terrain-model.mjs';
 import {baseSpriteSource,spriteSheetSize} from './sprites.mjs';
@@ -52,7 +52,7 @@ const mech=createMechRenderer(true),pitch=DEFAULT_TILT*Math.PI/180,unit=80*.72*M
 let turn=first,zoom=1,dx=0,dy=0,show=true,drag,model;
 const canvas=document.createElement('canvas');
 if(!ink)views[2].append(canvas);
-if(mech.available)model=factoryScene(canvas,ink?views:null);
+if(mech.available)model=factoryScene(canvas,ink?views:null,{grid,map});
 else for(const view of ink?views:[views[2]])view.innerText='3D 시안은 WebGL 2가 필요합니다.';
 const sheets=views.map(view=>{
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');

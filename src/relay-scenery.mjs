@@ -1,4 +1,4 @@
-const buildings=[
+export const buildings=[
  {id:'workshop',x:1.16,y:2.17,w:.65,d:.54,height:76},
  {id:'control',x:6.18,y:2.14,w:.64,d:.59,height:96},
  {id:'service',x:1.06,y:5.18,w:.75,d:.63,height:70}
@@ -62,7 +62,7 @@ function makeBuilding(projection,{id,x,y,w,d,height:worldHeight}){
 
 export function relayScenery(projection,units,terrainFaces,structures=buildings){
  const subjects=units.map(unit=>({...projection.point(unit),id:unit.id,height:projection.lift(unit.x,unit.y),depth:projection.ground((unit.x+.5)*80,(unit.y+.5)*80).y}));
- const covered=new Map(subjects.map(unit=>[unit.id,terrainFaces.map(face=>occlusion(unit,face)).filter(Boolean)]));
+ const fadedIds=new Set(),covered=new Map(subjects.map(unit=>[unit.id,terrainFaces.map(face=>occlusion(unit,face)).filter(Boolean)]));
  const art=structures.map(building=>makeBuilding(projection,building)).sort((a,b)=>a.depth-b.depth).map(building=>{
   let faded=false;
   for(const unit of subjects){
@@ -71,11 +71,12 @@ export function relayScenery(projection,units,terrainFaces,structures=buildings)
    faded=true;
    covered.get(unit.id).push(...faces);
   }
+  if(faded)fadedIds.add(building.id);
   return `<g data-relay-building="${building.id}" data-faded="${faded}" opacity="${faded ? .36 : 1}">${building.art}</g>`;
  }).join('');
  const masks=subjects.filter(unit=>covered.get(unit.id).length).map(unit=>{
   const shades=covered.get(unit.id).map(({points,source})=>polygon(points.map(p=>({x:p.x-unit.x,y:p.y-unit.y})),`data-occlusion-source="${source}" fill="#484848"`)).join('');
   return `<mask id="cover-${unit.id}" maskUnits="userSpaceOnUse" x="-64" y="-112" width="128" height="160"><rect x="-64" y="-112" width="128" height="160" fill="white"/>${shades}</mask>`;
  }).join('');
- return {art,masks,covered};
+ return {art,masks,covered,fadedIds};
 }
