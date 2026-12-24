@@ -296,7 +296,7 @@ async function cancel(){
 function arm(mode){
  const u=s.units[s.selected];
  if(ui.busy||!canControl(s,u)||u.acted)return;
- const ground=['beam','salvo'].includes(mode)&&ui.dockWeapon===mode&&!ui.groundAim;
+ const ground=mode==='salvo'?ui.dockWeapon!==mode||!ui.groundAim:mode==='beam'&&ui.dockWeapon===mode&&!ui.groundAim;
  ui.dockWeapon=mode==='attack'?null:mode;s.mode='move';clearTarget();ui.groundAim=ground;persist();draw();
 }
 async function fireWeapon(mode){

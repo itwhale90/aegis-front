@@ -49,7 +49,7 @@ export function preview(s,ui){
  const target=aim&&at(s,aim.x,aim.y);
  const dockDir=dockBeamDirection(s,ui,aim);
  const mode=dockDir?'beam':ui.weaponHover||(ui.dockWeapon==='beam'?null:ui.dockWeapon)||s.mode,dir=dockDir||directionFor(s,ui);
- const salvo=mode==='salvo'&&target?.team!==u.team?missilePlan(s,u.id,aim):null;
+ const salvo=mode==='salvo'&&ui.aimLocked&&target?.team!==u.team?missilePlan(s,u.id,aim):null;
  const hit=mode==='attack'&&target?shot(s,u.id,target.id):null;
  const beam=mode==='beam'?traceBeam(s,u.id,dir):null;
  const hoveringEnemy=ui.hover&&at(s,ui.hover.x,ui.hover.y)?.team==='enemy';

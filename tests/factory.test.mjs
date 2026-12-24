@@ -75,3 +75,16 @@ test('미사일과 탱크의 합산 피해, 아군 경고 대상, 중복 방지�
  assert.equal(canFireAt(s,'a5','salvo',cmd),false);
  assert.equal(apply(s,cmd).state,s);
 });
+
+test('미사일 조준 외곽선은 중심 칸까지, 선택 후에는 외곽선 밖 피격 칸도 표시한다',async()=>{
+ const {weaponRange,preview}=await import('../src/planning.mjs');
+ const s=factoryBattle();s.selected='a5';
+ const target={x:9,y:8},ui={dockWeapon:'salvo',target,aimLocked:false};
+ const cells=weaponRange(s,'a5','salvo');
+ assert.ok(cells.some(p=>p.x===9&&p.y===8));
+ assert.ok(!cells.some(p=>p.x===9&&p.y===9));
+ assert.equal(preview(s,ui).salvo,null);
+ const plan=preview(s,{...ui,aimLocked:true}).salvo;
+ assert.ok(plan.cells.some(p=>p.x===9&&p.y===9));
+ assert.deepEqual(plan.hits,apply(s,{id:'a5',type:'salvo',...target}).events[0].hits);
+});

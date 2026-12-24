@@ -28,11 +28,11 @@ export const deployment=[
 const tiles=rows.map(row=>Array.from(row,c=>legend[c]));
 export const factoryMap=buildMap({name:'폐쇄된 군수 산업단지',objective:{x:14,y:6},tiles,
  heights:tiles.map((row,y)=>row.map((_,x)=>Number(heights[y]?.[x]??0)))});
-export function buildMap({name,objective,tiles,heights}){
+export function buildMap({name,objective,tiles,heights,positions}){
 const terrain={wreck:[],cover:[],tank:[],furnace:[]};
 tiles.forEach((row,y)=>row.forEach((t,x)=>terrain[t]?.push([x,y])));
 return {name,width:tiles[0].length,height:tiles.length,orbit:true,objective,
- tiles,terrain,unitCount:deployment.length,
+ tiles,terrain,unitCount:positions?Object.keys(positions).length:deployment.length,
  heights,
  buildings:terrain.wreck.map(([x,y])=>({id:'plant-'+x+'-'+y,x:x+.06,y:y+.06,w:.88,d:.88,height:58+(x+y)%3*13}))
 };

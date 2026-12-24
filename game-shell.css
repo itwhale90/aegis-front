@@ -122,3 +122,7 @@ body:not(.field-3d) .mech-sprite canvas{display:none}
 #board .hit-hp rect{y:calc(-9px * var(--label-scale));height:calc(18px * var(--label-scale));stroke:#f1bb67}
 #board .hit-hp text{y:calc(4px * var(--label-scale));font-size:calc(12px * var(--label-scale));font-weight:bold}
 #board .hit-hp{pointer-events:none}
+
+.game-shell[data-map="custom"] #squad{display:flex;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap}
+.game-shell[data-map="custom"] #squad button{flex:1 0 70px}
+.game-shell[data-map="custom"] h1{max-width:45vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

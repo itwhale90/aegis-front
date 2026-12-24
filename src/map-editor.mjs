@@ -1,14 +1,15 @@
-import {template,checkDesign,kinds,DRAFT,LIBRARY} from './map-design.mjs';
+import {template,readDesign,resizeDesign,checkTeams,checkDesign,kinds,DRAFT,LIBRARY} from './map-design.mjs';
 import {factorySurface} from './factory-surface.mjs';
-import {factoryBattle} from './stages.mjs';
+
 import {baseSpriteSource,spriteSheetSize} from './sprites.mjs';
 import {CLASSES} from './data.mjs';
 
-const $=s=>document.querySelector(s),board=$('#board'),units=factoryBattle().units;
+const $=s=>document.querySelector(s),board=$('#board');
 const say=text=>$('output').textContent=text;
+let tool='move',team='ally',type='line';
 let d=template(),mode='ground',brush='road',level=1,pick=null,drag=null;
 const past=[],future=[];
-try{const raw=sessionStorage.getItem(DRAFT);if(raw)d=checkDesign(JSON.parse(raw));}catch{say('편집본을 읽지 못했습니다. 기본 맵을 엽니다.');}
+try{const raw=sessionStorage.getItem(DRAFT);if(raw)d=readDesign(JSON.parse(raw));}catch{say('편집본을 읽지 못했습니다. 기본 맵을 엽니다.');}
 function cache(){
  try{sessionStorage.setItem(DRAFT,JSON.stringify(d));return true;}
  catch{say('임시 저장 실패 · 브라우저 저장 공간을 확인하세요.');return false;}
@@ -34,7 +35,7 @@ const labels={floor:'바닥',road:'도로',wreck:'공장',cover:'엄폐',rubble:
 const same=(a,b)=>a.x===b.x&&a.y===b.y;
 function occupant(p){return same(p,d.objective)?'goal':Object.keys(d.positions).find(id=>same(d.positions[id],p));}
 function renderCell(b){
- const {x,y}=b.point,t=factorySurface(x,y,d.tiles[y][x]),h=d.heights[y][x],id=occupant(b.point),u=units[id];
+ const {x,y}=b.point,t=factorySurface(x,y,d.tiles[y][x]),h=d.heights[y][x],id=occupant(b.point),u=d.positions[id];
  let art=icon(t),label='';
  if(h)art+='<rect width="80" height="80" fill="#85dafa" opacity="'+h*.085+'"/>';
  if(u){
@@ -49,15 +50,53 @@ function renderCell(b){
  b.setAttribute('aria-label',b.title);
  b.innerHTML='<svg viewBox="0 0 80 80">'+art+'</svg>';
 }
-for(let y=0;y<d.tiles.length;y++)for(let x=0;x<d.tiles[y].length;x++){
+function buildGrid(){
+ const w=d.tiles[0].length,h=d.tiles.length;
+ $('#width').value=w;$('#height').value=h;
+ $('#dimensions').textContent=w+' × '+h;
+ const count=side=>Object.values(d.positions).filter(p=>p.team===side).length;
+ $('#allies').textContent='● 아군 '+count('ally');$('#enemies').textContent='◆ 적군 '+count('enemy');
+ if(board.dataset.size===w+'x'+h)return;
+ board.dataset.size=w+'x'+h;board.replaceChildren();
+ board.style.gridTemplateColumns='repeat('+w+',1fr)';
+ board.style.aspectRatio=w+' / '+h;
+ board.style.minWidth=w*23+'px';
+ board.style.maxWidth='max('+w*23+'px, '+Math.round(w/h*76)+'dvh)';
+ for(let y=0;y<d.tiles.length;y++)for(let x=0;x<d.tiles[y].length;x++){
  const b=document.createElement('button');b.point={x,y};b.dataset.cell=x+','+y;board.append(b);
+}
+}
+$('#resize').onsubmit=e=>{
+ e.preventDefault();
+ try{
+  const {design,moved}=resizeDesign(d,$('#width').valueAsNumber,$('#height').valueAsNumber);
+  const shrink=design.tiles.length<d.tiles.length||design.tiles[0].length<d.tiles[0].length;
+  if(shrink&&!confirm('오른쪽과 아래쪽의 잘리는 지형을 삭제합니다.'+(moved?' 기체와 목표 중 '+moved+'개를 가까운 빈칸으로 옮깁니다.':'')+' 계속할까요?'))return;
+  const old=d;d=design;pick=null;record(old);render();say('크기를 변경했습니다.');$('#width').blur();$('#height').blur();
+ }catch(error){say(error.message);}
+};
+function choice(host,text,active,fn){
+ const b=document.createElement('button');b.textContent=text;b.ariaPressed=String(active);
+ b.onclick=()=>{fn();pick=null;say('');render();};host.append(b);
 }
 function tools(){
  document.querySelectorAll('[data-tab]').forEach(b=>b.ariaPressed=String(mode===b.dataset.tab));
- $('#hint').textContent=mode==='ground'?'클릭하거나 드래그해 칠하세요. 높이는 유지됩니다.':mode==='height'?'선택한 높이로 칠합니다. 계단은 반 칸씩 이어주세요.':pick?'목적지를 누르세요. 다른 기체를 누르면 자리를 바꿉니다.':'기체나 중계기를 선택한 뒤 목적지를 누르세요.';
+ $('#hint').textContent=mode==='ground'?'칸을 눌러 칠하세요. 마우스로 드래그할 수도 있습니다.':mode==='height'?'선택한 높이로 칠합니다. 계단은 반 칸씩 이어주세요.':pick?'목적지를 누르세요. 다른 기체를 누르면 자리를 바꿉니다.':'기체나 중계기를 선택한 뒤 목적지를 누르세요.';
  $('#tools').replaceChildren();
+ const roster=$('#roster');roster.hidden=mode!=='units';roster.replaceChildren();
  if(mode==='units'){
-  const b=document.createElement('button');b.textContent=pick?'선택 취소':'◇ 중계기';b.onclick=()=>{pick=pick?null:'goal';render();};$('#tools').append(b);return;
+  const hints={move:pick?'옮길 칸을 누르세요. 점유된 칸은 자리를 바꿉니다.':'기체나 중계기를 선택한 뒤 목적지를 누르세요.',add:'빈칸에 추가하고, 기체를 누르면 진영과 종류를 교체합니다.',delete:'삭제할 기체를 누르세요. ↶ 로 되돌릴 수 있습니다.'};
+  $('#hint').textContent=hints[tool];
+  for(const [key,text] of [['move','이동'],['add','추가·교체'],['delete','삭제']])choice(roster,text,tool===key,()=>tool=key);
+  if(tool==='add'){
+   for(const [side,text] of [['ally','● 아군'],['enemy','◆ 적군']])choice(roster,text,team===side,()=>team=side);
+   for(const [key,spec] of Object.entries(CLASSES)){
+    const n=Object.values(d.positions).filter(p=>p.team===team&&p.type===key).length;
+    choice($('#tools'),spec.name+' '+n,type===key,()=>type=key);
+   }
+  }else if(tool==='move')choice($('#tools'),pick?'선택 취소':'◇ 중계기',!!pick,()=>{});
+  if(tool==='move')$('#tools button').onclick=()=>{pick=pick?null:'goal';render();};
+  return;
  }
  for(const item of mode==='ground'?tiles:[0,1,2,3,4]){
   const b=document.createElement('button');
@@ -73,7 +112,7 @@ function tools(){
  }
 }
 function render(){
- $('#name').value=d.name;tools();refresh();Array.from(board.children).forEach(renderCell);
+ buildGrid();$('#name').value=d.name;tools();refresh();Array.from(board.children).forEach(renderCell);
 }
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{mode=b.dataset.tab;pick=null;say('');render();});
 function paint(b){
@@ -86,14 +125,28 @@ function paint(b){
 }
 function place(b){
  const id=occupant(b.point);
- if(!pick||pick===id){pick=pick?null:id;render();say(pick&&units[pick]?units[pick].name:'');return;}
+ if(tool!=='move'){
+  if(id==='goal'){say('중계기는 이동 도구로 옮겨주세요.');return;}
+  if(tool==='delete'&&!id)return;
+  const before=structuredClone(d);
+  if(id)delete d.positions[id];
+  if(tool==='add'){
+   const prefix=team==='ally'?'a':'e';
+   let i=1;while(d.positions[prefix+i])i++;
+   const next=id?.startsWith(prefix)?id:prefix+i;
+   d.positions[next]={...b.point,team,type};
+  }
+  try{checkDesign(d);}catch(e){d=before;say(e.message);return;}
+  record(before);render();say(tool==='delete'?'기체 삭제 완료':CLASSES[type].name+' 배치 완료');return;
+ }
+ if(!pick||pick===id){pick=pick?null:id;render();say(pick&&d.positions[pick]?CLASSES[d.positions[pick].type].name:'');return;}
  const before=structuredClone(d),pos=k=>k==='goal'?d.objective:d.positions[k],old={...pos(pick)};
  Object.assign(pos(pick),b.point);if(id)Object.assign(pos(id),old);
  try{checkDesign(d);}catch(e){d=before;say(e.message);return;}
  pick=null;record(before);render();say('배치 변경 완료');
 }
 board.onpointerdown=e=>{
- const b=e.target.closest('button');if(!b||e.button||drag||mode==='units')return;
+ const b=e.target.closest('button');if(!b||e.button||drag||mode==='units'||e.pointerType==='touch')return;
  say('');drag={id:e.pointerId,before:structuredClone(d),last:b.point};board.setPointerCapture(e.pointerId);paint(b);
 };
 board.onpointermove=e=>{
@@ -109,7 +162,7 @@ board.onlostpointercapture=board.onpointercancel=board.onpointerup=e=>{
 board.onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  if(mode==='units')place(b);
- else if(!e.detail){const before=structuredClone(d);paint(b);record(before);}
+ else if(!e.detail||e.pointerType==='touch'){const before=structuredClone(d);paint(b);record(before);}
 };
 $('#blank').onclick=()=>{
  const before=structuredClone(d);d.tiles.forEach(row=>row.fill('floor'));d.heights.forEach(row=>row.fill(0));
@@ -118,7 +171,7 @@ $('#blank').onclick=()=>{
 function library(){
  const maps=JSON.parse(localStorage.getItem(LIBRARY)??'[]');
  if(!Array.isArray(maps))throw Error('맵 목록을 읽지 못했습니다.');
- return maps.map(checkDesign);
+ return maps.map(readDesign);
 }
 $('#save').onclick=()=>{
  try{
@@ -141,6 +194,6 @@ $('#load').onclick=()=>{
 };
 $('#close').onclick=()=>$('dialog').close();
 $('#play').onclick=()=>{
- try{checkDesign(d);if(cache())location.assign('./?field=test');}catch(e){say(e.message);}
+ try{checkDesign(d);checkTeams(d);if(cache())location.assign('./?field=test');}catch(e){say(e.message);}
 };
 render();
