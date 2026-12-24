@@ -1,3 +1,4 @@
+import {rangeOutline} from './range-outline.mjs';
 import {CLASSES,DIRS,MAX_TURN} from './data.mjs';
 import {terrain,mapOf,elevationAt,key} from './stages.mjs';
 import {alive,trialOptions,shot,canControl,beamDamage,healthAfterDamage,healthLabel,totalHealth} from './rules.mjs';
@@ -211,24 +212,56 @@ export function battleScene(s,ui,projection,short,combined=true){
  const focusedRanges=ranges&&ui.allEnemyRanges&&enemyInspection?enemyRanges(s,enemyInspection.id):null;
  const risk=ui.groundAim||ui.aimLocked||p.beam||hoveredEnemy?null:threatPreview(s,ui);
  const draftWeapon=ui.dockWeapon??'attack';
- const range=(ui.aimLocked||ui.groundAim)&&control&&!u.acted&&!ui.busy&&!ui.weaponHover&&['move','attack'].includes(s.mode)
+ const range=(pending||ui.aimLocked||ui.groundAim)&&control&&!u.acted&&!ui.busy&&!ui.weaponHover&&['move','attack'].includes(s.mode)
   ?{owner:u.id,mode:draftWeapon,cells:weaponRange(s,u.id,draftWeapon)}
   :rangePreview(s,risk?.approach||hoveredEnemy&&!enemyInspection?{...ui,hover:null}:ui,risk?.approach||hoveredMove);
- const choosingAttack=ui.groundAim||ui.aimLocked||ui.weaponHover||s.mode==='beam'||s.mode==='attack';
+ const choosingAttack=pending||ui.groundAim||ui.aimLocked||ui.weaponHover||s.mode==='beam'||s.mode==='attack';
  const rangeCells=new Set(choosingAttack&&(pending||!enemyInspection)?range.cells.map(v=>`${v.x},${v.y}`):[]);
- const choosingMove=moves.length>0;
- const moveCells=new Set(moves.map(v=>key(v.x,v.y)));
- const originCell=s.pendingMove?.origin??u;
- if(choosingMove&&originCell)moveCells.add(key(originCell.x,originCell.y));
- const boundary=(set,x,y)=>[[0,-1,'M0,0H80'],[1,0,'M80,0V80'],[0,1,'M0,80H80'],[-1,0,'M0,0V80']].filter(([dx,dy])=>!set.has(key(x+dx,y+dy))).map(([, ,edge])=>edge).join(' ');
+ const walk=new Set(),reachable=new Set();
+ for(const m of moves){
+  const id=key(m.x,m.y);
+  reachable.add(id);
+  if(m.moveType!=='jump')walk.add(id);
+ }
+ if(moves.length){
+  const origin=s.pendingMove?.origin??u;
+  walk.add(key(origin.x,origin.y));
+  reachable.add(key(origin.x,origin.y));
+  reachable.add(key(u.x,u.y));
+  if(!s.pendingMove?.jump)walk.add(key(u.x,u.y));
+ }
+ if(rangeCells.size)rangeCells.add(key(u.x,u.y));
+ const aiming=ui.aimLocked||ui.groundAim;
+ const outline=(name,d,color,width,dash='',extra='')=>d?
+  '<path class="'+name+'" d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round" stroke-dasharray="'+(dash||'none')+'" vector-effect="non-scaling-stroke" '+extra+'/>':'';
+ const inset=Math.min(14,Math.max(6,760/size));
+ // Nested threat contours keep enemy overlap visible without tinting terrain.
+ const threatBorders=(area,focus=false)=>{
+  if(!area)return '';
+  const opacity=focus?1:focusedRanges ? .22 : aiming ? .4 : .9;
+  let paths=outline('enemy-move-range',rangeOutline(area.move,projection,4),'#ffdc89',focus?2.4:1.6,'2 5');
+  for(const level of new Set(area.attack.values())){
+   const region=new Set([...area.attack].filter(([,count])=>count>=level).map(([cell])=>cell));
+   paths+=outline('enemy-attack-range',rangeOutline(region,projection,1),'#ff595e',
+    Math.min(4,1.5+level*.55),'','data-attackers="'+level+'" opacity="'+Math.min(1,.45+level*.18)+'"');
+  }
+  return '<g opacity="'+opacity+'">'+paths+'</g>';
+ };
+ const borders='<g class="range-outlines" pointer-events="none">'+
+  threatBorders(ranges)+threatBorders(focusedRanges,true)+
+  '<g opacity="'+(aiming ? .62 : 1)+'">'+
+  outline('move-boundary',rangeOutline(walk,projection),'#56c5ff',aiming?2.2:2.8)+
+  outline('jump-boundary',rangeOutline(reachable,projection,0,walk),'#ffda66',2.6,'3 5')+'</g>'+
+  outline('attack-range',rangeOutline(rangeCells,projection,inset),'#ff746b',aiming?2.8:2,'8 5',
+   'opacity="'+(aiming?1:.72)+'" data-weapon="'+range.mode+'" data-owner="'+range.owner+'"')+'</g>';
+ const affected=new Set([...(p.salvo?.hits??[]),...(p.beam?.hits??[]),p.hit].filter(Boolean).map(h=>h.id));
+ if(p.hit?.collision?.targetId)affected.add(p.hit.collision.targetId);
+ const hitCells=new Set([...affected].map(id=>key(s.units[id].x,s.units[id].y)));
  const beam=p.beam;
  const cells=[],terrainFaces=[];
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const cellKey=`${x},${y}`,attackers=ranges?.attack.get(cellKey)??0;
-  const attackFocus=!!focusedRanges?.attack.has(cellKey),moveFocus=!!focusedRanges?.move.has(cellKey);
-  const attackOpacity=focusedRanges?(attackFocus ? .38 : .09):Math.min(.68,.24+(attackers-1)*.14);
-  const t=terrain(x,y,s),m=choosingMove&&moves.find(v=>v.x===x&&v.y===y),selected=same(ui.target,{x,y});
-  const jumpTile=m?.moveType==='jump',moveColor=jumpTile?'#ffd27a':'#60c8bc';
+  const cellKey=key(x,y);
+  const t=terrain(x,y,s),selected=same(ui.target,{x,y});
   const lift=projection.lift(x,y);
   if(marks&&projection.iso&&lift){
    const points=[[0,0],[80,0],[80,80],[0,80]].map(([dx,dy])=>{
@@ -246,19 +279,12 @@ export function battleScene(s,ui,projection,short,combined=true){
    return `${facing.y>0?`<path data-orbit-wall="${x*80+x1},${y*80+y1},${x*80+x2},${y*80+y2},${drop}" d="${edge} v${drop} L${a.x},${a.y-lift+drop} Z" fill="${facing.x<0?'#46595d':'#394a4f'}" stroke="#27373c"/>`:''}<path d="${edge}" fill="none" stroke="${steep?'#e5cc99':'#aebfbc'}" stroke-width="${steep?2.3:1.4}" ${steep?'':'stroke-dasharray="4 3"'}/>`;
   }).join(''):'';
   const level=elevationAt(s,x,y);
-  const emphasized=same(hoveredEnemy,{x,y});
   const surface=marks?relaySurface(x,y,t,s.mapId):null;
   const tile=`<g class="cell" role="button" tabindex="${same(ui.focus,{x,y})?0:-1}" aria-label="${x+1}열 ${y+1}행 ${t==='wreck'?'잔해':t==='cover'?'엄폐':''}${level?` 높이 ${level/2}칸`:''}" data-x="${x}" data-y="${y}">${rims}<g transform="${projection.tile(x,y)}">
-   <rect class="${emphasized?'enemy-hover-tile':'tile-surface'}" data-surface="${surface?.kind??'grid'}" x="${marks?0:1}" y="${marks?0:1}" width="${marks?80.1:78}" height="${marks?80.1:78}" rx="${marks?0:3}" fill="${emphasized?'#ad5044':surface?.fill??(t==='wreck'?'#24303b':(x+y)%2?'#17232c':'#1a2831')}" stroke="${emphasized?'#ffd1af':marks?'none':'#2c3b45'}"/>
+   <rect class="tile-surface" data-surface="${surface?.kind??'grid'}" x="${marks?0:1}" y="${marks?0:1}" width="${marks?80.1:78}" height="${marks?80.1:78}" rx="${marks?0:3}" fill="${surface?.fill??(t==='wreck'?'#24303b':(x+y)%2?'#17232c':'#1a2831')}" stroke="${marks?'none':'#2c3b45'}"/>
    ${surface?.detail??''}
-   ${m?`<rect class="move-range" data-travel="${jumpTile?'jump':'move'}" x="4" y="4" width="72" height="72" rx="3" fill="${moveColor}" fill-opacity="${jumpTile ? .22 : .08}"/><${jumpTile?'path d="M40,32 L48,40 L40,48 L32,40 Z"':'circle cx="40" cy="40" r="3"'} fill="${jumpTile?'#ffd27a':'#83e9d0'}"/>`:''}
-   ${moveCells.has(cellKey)?`<path class="move-boundary" d="${boundary(moveCells,x,y)}" fill="none" stroke="#61baff" stroke-width="2.5" vector-effect="non-scaling-stroke" pointer-events="none"/>`:''}
-   ${rangeCells.has(`${x},${y}`)?`<rect class="attack-range" data-weapon="${range.mode}" data-owner="${range.owner}" x="3" y="3" width="74" height="74" rx="3" fill="#e67c83" fill-opacity="${m&&!ui.weaponHover?'.09':'.24'}" stroke="#f19a9e" stroke-opacity="${ui.dockWeapon ? .95 : .65}" stroke-width="${ui.dockWeapon?2:1}" vector-effect="non-scaling-stroke"/>`:''}
-   ${p.salvo?.cells.some(c=>c.x===x&&c.y===y)?'<rect class="salvo-zone" x="2" y="2" width="76" height="76" fill="#ff8432" fill-opacity=".36" stroke="#ffc178" stroke-width="3" pointer-events="none"/>':''}
-   ${ui.dockWeapon&&ui.aimLocked&&same(ui.target,{x,y})?'<rect class="aim-lock" x="4" y="4" width="72" height="72" fill="#ff542955" stroke="#fff6c0" stroke-width="5" pointer-events="none"/>':''}
-   ${attackers?`<rect class="enemy-attack-range" data-attackers="${attackers}" data-range-focus="${attackFocus}" x="2" y="2" width="76" height="76" fill="#e76d65" fill-opacity="${attackOpacity}" stroke="#ec9189" stroke-opacity="${focusedRanges&&!attackFocus ? .24 : .9}" stroke-width="${attackFocus?2:1.25}" vector-effect="non-scaling-stroke" pointer-events="none"/>`:''}
-   ${ranges?.move.has(cellKey)?`<rect class="enemy-move-range" data-range-focus="${moveFocus}" x="5" y="5" width="70" height="70" fill="none" stroke="#ffdc89" stroke-opacity="${focusedRanges&&!moveFocus ? .25 : 1}" stroke-width="${moveFocus?2.2:1.6}" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`:''}
-   ${beam?.cells.some(v=>v.x===x&&v.y===y)?'<rect x="7" y="7" width="66" height="66" fill="#dcabff" opacity=".18"/>':''}
+   ${(p.salvo?.hits.length&&p.salvo.cells.some(c=>c.x===x&&c.y===y))||hitCells.has(cellKey)?'<rect class="impact-zone" x="2" y="2" width="76" height="76" fill="#ff892d" fill-opacity="'+(hitCells.has(cellKey) ? .52 : .24)+'" stroke="#ffc178" stroke-width="2" pointer-events="none"/>':''}
+   ${ui.dockWeapon&&ui.aimLocked&&same(ui.target,{x,y})?'<rect class="aim-lock" x="4" y="4" width="72" height="72" fill="none" stroke="#fff6c0" stroke-width="5" pointer-events="none"/>':''}
    ${marks?'':t==='wreck'?'<path d="M13,52 L17,20 L47,13 L67,33 L61,61 L29,67 Z" fill="#3d4c54" stroke="#5e6a6d" stroke-width="2"/><path d="M17,20 L39,40 L67,33 M39,40 L29,67" stroke="#212e38" stroke-width="4"/>':t==='cover'?'<path d="M13,49 L22,36 H64 V51 L55,58 H13 Z" fill="#687267" stroke="#8f9989" stroke-width="2"/>':''}
    ${x===s.objective.x&&y===s.objective.y?'<path d="M40,12 L67,40 L40,68 L13,40 Z" fill="#e5b95615" stroke="#ffd27a" stroke-dasharray="5 4" stroke-width="2"/><text x="40" y="74" fill="#ffd27a" font-size="10" text-anchor="middle">RELAY</text>':''}
    ${selected&&!marks?'<rect x="5" y="5" width="70" height="70" rx="4" fill="none" stroke="#ffd27a" stroke-width="3"/>':''}
@@ -336,7 +362,7 @@ export function battleScene(s,ui,projection,short,combined=true){
   guides+=`<g class="map-aim" transform="translate(${point(u)})" fill="#a1ffe0" opacity=".8">${angles.map(angle=>`<path transform="rotate(${angle})" d="M56,0 L45,-7 L45,7 Z"/>`).join('')}</g>`;
  }
  if(destination&&!same(destination,u)){
-  if(marks)guides+=`<g transform="${projection.tile(destination.x,destination.y)}"><rect class="destination-footprint" x="7" y="7" width="66" height="66" rx="2" fill="#89e4f038" stroke="${autoJump?'#ffdc91':'#9df2ff'}" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/></g>`;
+  if(marks)guides+=`<g transform="${projection.tile(destination.x,destination.y)}"><rect class="destination-footprint" x="7" y="7" width="66" height="66" rx="2" fill="none" stroke="${autoJump?'#ffdc91':'#9df2ff'}" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/></g>`;
  }
  const movementPath=draft?.path??destination?.path;
  const curved=draft?draft.jump:autoJump;
@@ -367,6 +393,7 @@ export function battleScene(s,ui,projection,short,combined=true){
   const targetable=!!hit;
   const label=size<34?{tempest:'템',shield:'방',scout:'기',line:'전',cannon:'포'}[v.type]:short?{tempest:'템페',shield:'방패',scout:'기동',line:'전열',cannon:'포격'}[v.type]:c.name;
   const damage=hit?.damage||0;
+  const badgeWidth=(v.shieldHp?108:62)*Math.max(1,80/size);
   const facing=ui.attackFacing?.id===v.id?ui.attackFacing.direction:selected&&beam?p.dir:null;
   const screenSide=projection.iso?sideFor(spriteOrientation(v,livingUnits,selected?p.target:null,facing)):facing;
   const heightOffset=projection.iso?spriteGroundOffset(v.type):0;
@@ -387,12 +414,12 @@ export function battleScene(s,ui,projection,short,combined=true){
    <g transform="translate(0,${meterY})" role="img" aria-label="${healthLabel(healthUnit)}${damage?` · 예상 ${healthLabel({...healthUnit,...healthAfterDamage(healthUnit,damage)})}`:''}">${healthMeter(healthUnit,damage)}</g>
    <text class="unit-label ${v.team==='enemy'?'enemy-label':''}" x="0" y="${(v.type==='shield'?-37:-32)+heightOffset}" text-anchor="middle">${v.type==='cannon'&&size>=34?`포격 ${beamDamage(v)}`:label}${v.team==='enemy'&&size>=34?' ▾':''}</text>
    <text aria-hidden="true" class="hp-label" x="32" y="${meterY+4}">${healthUnit.hp}</text></g>
-   ${hit?`<g class="forecast-badge hit-hp"><rect x="-${v.shieldHp?48:31}" width="${v.shieldHp?96:62}" rx="3"/><text class="forecast-label ${v.team==='ally'&&damage?'friendly-warning':''}" x="0" text-anchor="middle">${damageLabel(v,hit)}</text></g>`:''}
+   ${hit?`<g class="forecast-badge hit-hp"><rect x="-${badgeWidth/2}" width="${badgeWidth}" rx="3"/><text class="forecast-label ${v.team==='ally'&&damage?'friendly-warning':''}" x="0" text-anchor="middle">${damageLabel(v,hit)}</text></g>`:''}
    ${protectedIds.has(v.id)?'<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label" x="0" text-anchor="middle" fill="#97ffe2">◆ 보호</text></g>':''}
    </g>${projection.iso?`<rect data-board-unit="${v.id}" data-board-x="${v.x}" data-board-y="${v.y}" x="-14" y="-25" width="28" height="36" fill="transparent" pointer-events="all" style="cursor:pointer"/>`:''}</g>`;
  }).join('');
  if(beam?.stop)guides+=`<g transform="translate(${point(beam.stop)})"><circle class="beam-stop" r="${projection.iso?22:34}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>${beam.stop.kind==='elevation'?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">▲ 단차 차단</text>':beam.stop.kind==='wreck'?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">잔해 차단</text>':beam.stop.kind==='shield'?'<text text-anchor="middle" y="22" fill="#ffd27a" font-size="12">◆ 방패 차단</text>':''}</g>`;
  if(projection.iso)cells.sort((a,b)=>depth(a)-depth(b));
- const markup=`<defs>${scenery?.masks??''}<marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#a2ffe0"/></marker><pattern id="hp-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f3a09b"/><path d="M0,6 L6,0" stroke="#702d43" stroke-width="2"/></pattern><pattern id="shield-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#8fc9ff"/><path d="M0,6 L6,0" stroke="#264c78" stroke-width="2"/></pattern></defs><g class="board-world">${cells.map(cell=>cell.tile).join('')}<g class="relay-buildings" pointer-events="none">${scenery?.art??''}</g><g class="world-fixed tactical-guides" pointer-events="none">${lines}${guides}</g>${units}<g class="world-fixed rear-unit-markers" pointer-events="none" aria-hidden="true">${rearMarkers}</g></g>`;
+ const markup=`<defs>${scenery?.masks??''}<marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#a2ffe0"/></marker><pattern id="hp-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f3a09b"/><path d="M0,6 L6,0" stroke="#702d43" stroke-width="2"/></pattern><pattern id="shield-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#8fc9ff"/><path d="M0,6 L6,0" stroke="#264c78" stroke-width="2"/></pattern></defs><g class="board-world">${cells.map(cell=>cell.tile).join('')}${borders}<g class="relay-buildings" pointer-events="none">${scenery?.art??''}</g><g class="world-fixed tactical-guides" pointer-events="none">${lines}${guides}</g>${units}<g class="world-fixed rear-unit-markers" pointer-events="none" aria-hidden="true">${rearMarkers}</g></g>`;
  return {markup,u,risk,range,showEnemyRanges};
 }
