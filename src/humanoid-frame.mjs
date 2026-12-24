@@ -17,6 +17,7 @@ function hinge(parent,r){
  }
 }
 // The pivot is at the proximal joint. Never scale a posed bone.
+export const segmentOf=bone=>bone.children.find(child=>child.name==='Segment');
 function link(parent,length,r,side,lower){
  const node=group(parent,'Segment');
  box(node,joint,0,-length*.5,0,r*1.45,length*.86,r*1.45,.09);
@@ -101,7 +102,7 @@ export function resizeFrame(m,dims){
   l.fore.position.y=-l.a;l.hand.position.y=-l.f;
   l.shin.position.y=-1.32*p.leg;l.foot.position.y=-1.46*p.leg;
   for(const bone of [l.upper,l.fore,l.thigh,l.shin]){
-   bone.getObjectByName('Segment').scale.y=bone===l.upper||bone===l.fore?p.arm/base.arm:p.leg/base.leg;
+   segmentOf(bone).scale.y=bone===l.upper||bone===l.fore?p.arm/base.arm:p.leg/base.leg;
   }
  }
 }
@@ -125,20 +126,24 @@ export function poseFrame(m,hover,aim){
  hips.position.y=.12*hover;
  chest.rotation.x=.075*hover;
  head.rotation.x=-chest.rotation.x;
- gun.visible=aim>0;
+ gun.visible=hover>0||aim>0;
+ const carry=hover*(1-aim);
+ gun.rotation.x=.24*carry;
  // Bring the support grip within reach on short-armed, wide-shouldered frames.
  const reachZ=Math.sqrt((2.48*p.arm-.025)**2-(p.span+.13)**2-.61**2)-.54;
  gun.position.set(.59,-.31,Math.min(1.26,reachZ));
  for(const l of m.limbs){
   const {s,thigh,shin,foot,hand,fore,upper}=l;
-  thigh.rotation.set(-.12+hover*(-.29+s*.14),0,s*.15);
-  shin.rotation.x=.21+hover*(.64-s*.12);
-  foot.rotation.x=-.09+hover*.52;
+  thigh.rotation.set(-.12+hover*(-.12+s*.12),0,s*.15-.11*hover);
+  shin.rotation.x=.21+hover*(.48-s*.12);
+  foot.rotation.x=-.09+hover*.74;
   const target=new V(s*(p.span+.33),.33-(l.a+l.f)*.924,.34+.19*hover);
+  if(s>0)target.addScaledVector(new V(-.04,.25,.71),hover);
   target.lerp(m.grips[s<0?0:1].position.clone().add(gun.position),aim);
   reach(l,target);
   if(s>0)gun.position.copy(target);
   hand.quaternion.copy(upper.quaternion).multiply(fore.quaternion).invert();
+  if(s>0)hand.quaternion.multiply(gun.quaternion);
  }
  m.root.updateMatrixWorld(true);
 }

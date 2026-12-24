@@ -1,3 +1,4 @@
+import {mountWarden} from './warden-armor.mjs';
 import * as T from '../assets/three/three.module.min.js';
 import {fields,preset,dimensions,parseProfiles,storageKey} from './frame-profiles.mjs';
 import {frames,makeFrame,poseFrame,resizeFrame} from './humanoid-frame.mjs';
@@ -42,10 +43,16 @@ const diagrams=frames.map(p=>{
  m.root.traverse(o=>{if(o.isMesh)o.visible=false});
  return {m,sync:skeleton(m)};
 });
-let bones=false;
-$('#bones').onclick=()=>{
- bones=!bones;pressed($('#bones'),bones);refresh();
-};
+const armor=models.map(mountWarden);
+const assembly=frames.length+1;
+let layerIndex=2;
+function layer(i){
+ layerIndex=i;
+ for(const show of armor)show(i===2);
+ active('#layers',i);
+ refresh();
+}
+const mask=document.createElement('canvas');
 const renderer=new T.WebGLRenderer({alpha:true,antialias:false});
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-4,4,4,-4,.1,60);
 const sun=new T.DirectionalLight(0xfff2eb,2.45),rim=new T.DirectionalLight(0xb3dfff,1.7);
@@ -75,21 +82,25 @@ function auto(value){
 }
 function display(index){
  layout=index;
- const editing=index===-1,sheet=editing?editSheet:index>0;
+ const editing=index===-1,compare=index===assembly,sheet=editing?editSheet:index>0&&!compare;
+ stage.classList.toggle('assembly',compare);
+ $('#layers').hidden=compare;
+ if(!compare)layer(layerIndex);
  active('#layout',index+1);
  $('#work').classList.toggle('edit',editing);
  stage.classList.toggle('sheet',sheet);
  $('#turn').hidden=sheet;
  for(let i=0;i<frames.length;i++){
-  const dims=editing&&i===editIndex?dimensions(data.draft):dimensions(preset(frames[i]));
+  const dims=(editing||compare)&&i===editIndex?dimensions(data.draft):dimensions(preset(frames[i]));
   resizeFrame(models[i],dims);
   resizeFrame(diagrams[i].m,dims);
  }
  auto(false);
  stage.replaceChildren();
- for(let i=0;i<(editing&&!sheet?1:frames.length);i++){
-  const p=frames[editing?editIndex:index?index-1:i],card=document.createElement('article');
-  const label=sheet?$('#angles').children[i].textContent:p.name;
+ const count=compare?3:sheet?angles.length:editing?1:frames.length;
+ for(let i=0;i<count;i++){
+  const p=frames[editing||compare?editIndex:index?index-1:i],card=document.createElement('article');
+  const label=compare?$('#layers').children[i].textContent:sheet?$('#angles').children[i].textContent:p.name;
   const stats=[['어깨',p.span/frames[0].span],['팔',p.arm],['다리',p.leg]];
   card.innerHTML=`<div class="head"><span><b>${p.id}</b>${label}</span></div>
    <canvas aria-label="${p.id} ${label}"></canvas>
@@ -107,22 +118,25 @@ function draw(now){
  aim=approach(aim,Number(pose===2));
  if(hover!==Number(pose>0)||aim!==Number(pose===2))refresh();
  const canvases=stage.querySelectorAll('canvas');
- const h=Math.min(520,Math.round(canvases[0].clientHeight*devicePixelRatio));
+ const h=Math.min(238,Math.round(canvases[0].clientHeight*devicePixelRatio));
  const w=Math.round(h*canvases[0].clientWidth/canvases[0].clientHeight);
  if(!w||!h)return;
  if(renderer.domElement.width!==w||renderer.domElement.height!==h)renderer.setSize(w,h,false);
- const half=Math.max(3.96,3.35*h/w);
+ const half=Math.max(4.08,3.48*h/w);
  camera.top=half;camera.bottom=-half;camera.right=half*w/h;camera.left=-camera.right;
  camera.updateProjectionMatrix();
  canvases.forEach((canvas,i)=>{
-  const idx=layout===-1?editIndex:layout?layout-1:i;
+  const compare=layout===assembly;
+  const idx=layout===-1||compare?editIndex:layout?layout-1:i;
+  const bones=(compare?i:layerIndex)===0;
+  if(compare)armor[idx](i===2);
   const model=bones?diagrams[idx].m:models[idx];
   poseFrame(model,hover,aim);
   if(bones)diagrams[idx].sync();
   scene.add(model.root);
   const a=stage.classList.contains('sheet')?angles[i]:angle;
   model.root.rotation.y=T.MathUtils.degToRad(a);
-  model.root.position.x=-.43*aim*Math.sin(model.root.rotation.y);
+  model.root.position.x=-(.43*aim+.62*(1-aim)*hover)*Math.sin(model.root.rotation.y);
   camera.position.set(0,-.48,14);
   camera.lookAt(0,-.48,0);
   renderer.render(scene,camera);
@@ -131,9 +145,22 @@ function draw(now){
   const ctx=canvas.getContext('2d');
   ctx.clearRect(0,0,w,h);
   ctx.drawImage(renderer.domElement,0,0);
+  if(!bones){
+   if(mask.width!==w||mask.height!==h){mask.width=w;mask.height=h}
+   const ink=mask.getContext('2d');
+   ink.globalCompositeOperation='copy';
+   ink.drawImage(canvas,0,0);
+   ink.globalCompositeOperation='source-in';
+   ink.fillStyle='#160e22';
+   ink.fillRect(0,0,w,h);
+   ctx.globalCompositeOperation='destination-over';
+   ctx.drawImage(mask,1,0);ctx.drawImage(mask,-1,0);
+   ctx.drawImage(mask,0,1);ctx.drawImage(mask,0,-1);
+   ctx.globalCompositeOperation='source-over';
+  }
  });
 }
-for(const [id,select] of [['#layout',i=>display(i-1)],['#views',i=>{editSheet=!!i;active('#views',i);display(-1)}],['#angles',i=>{auto(false);rotate(angles[i])}],['#pose',i=>{
+for(const [id,select] of [['#layers',layer],['#layout',i=>display(i-1)],['#views',i=>{editSheet=!!i;active('#views',i);display(-1)}],['#angles',i=>{auto(false);rotate(angles[i])}],['#pose',i=>{
  pose=i;active('#pose',i);refresh();
 }]]){
  [...$(id).children].forEach((el,i)=>el.onclick=()=>select(i));
@@ -241,4 +268,4 @@ $('#remove').onclick=()=>{
   list();status.textContent=name+' · 삭제했습니다.';
  }
 };
-list();apply(data.draft);rotate(angle);active('#pose',0);
+list();apply(data.draft);rotate(angle);layer(2);pose=1;hover=1;active('#pose',pose);

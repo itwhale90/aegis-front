@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3} from '../assets/three/three.module.min.js';
 import {preset,dimensions,fields,parseProfiles} from '../src/frame-profiles.mjs';
-import {frames,makeFrame,poseFrame,resizeFrame} from '../src/humanoid-frame.mjs';
+import {mountWarden} from '../src/warden-armor.mjs';
+import {frames,makeFrame,poseFrame,resizeFrame,segmentOf} from '../src/humanoid-frame.mjs';
 
 const pos=node=>node.getWorldPosition(new Vector3());
 const distance=(a,b)=>pos(a).distanceTo(pos(b));
@@ -64,4 +65,32 @@ test('워든으로 시작하고 저장된 비율과 편집값을 독립적으로
  assert.throws(()=>parseProfiles(JSON.stringify({...data,version:2})));
  data.saved[0].span=400;
  assert.throws(()=>parseProfiles(JSON.stringify(data)));
+});
+
+test('워든 장갑은 각 관절의 직접 자식에 붙고 조립 전환 중 손잡이와 총구가 유지된다',()=>{
+ for(const p of frames){
+  const m=makeFrame(p),show=mountWarden(m);
+  for(const d of [{span:120,arm:95,leg:120,depth:125,waist:75},{span:85,arm:120,leg:85,depth:75,waist:125}]){
+   resizeFrame(m,dimensions({...preset(p),...d}));
+   for(const l of m.limbs){
+    for(const [bone,key,plate] of [[l.upper,'arm','upper arm'],[l.fore,'arm','bracer'],[l.thigh,'leg','thigh'],[l.shin,'leg','greave']]){
+     const part=segmentOf(bone);
+     assert.equal(part.parent,bone);
+     assert.ok(part.children.some(node=>node.name==='Warden '+plate));
+     near(part.scale.y,d[key]/100/p[key]);
+    }
+   }
+   for(const aim of [0,.5,1]){
+    show(false);poseFrame(m,1,aim);
+    const origin=pos(m.muzzle);
+    assert.ok(m.gun.visible);
+    assert.equal(m.head.getObjectByName('Warden helmet').visible,false);
+    show(true);poseFrame(m,1,aim);
+    assert.ok(m.head.getObjectByName('Warden helmet').visible);
+    near(origin.distanceTo(pos(m.muzzle)),0);
+    near(distance(m.limbs[1].hand,m.grips[1]),0);
+    if(aim===1)near(distance(m.limbs[0].hand,m.grips[0]),0);
+   }
+  }
+ }
 });
