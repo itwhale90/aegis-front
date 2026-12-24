@@ -246,7 +246,7 @@ export function render(s,ui){
    ${marks&&!selected&&hoveredEnemy?.id!==v.id&&(p.target?.id===v.id||hit)?groundMark('target-brackets','#ff9c91'):!marks&&targetable?'<path d="M-30,-26 h10 M-30,-26 v10 M30,-26 h-10 M30,-26 v10" fill="none" stroke="#ffd27a" stroke-width="3"/>':''}
    ${!moving&&hoveredEnemy?.id!==v.id&&risk?.ordinary.some(t=>t.sourceId===v.id)?'<g class="threat-source possible-source"><rect x="-35" y="-32" width="70" height="70" rx="6" fill="none" stroke="#ffbb72" stroke-width="3" stroke-dasharray="6 4"/><path d="M-32,-20 L-23,-4 L-41,-4 Z" fill="#ffbb72"/></g>':''}
    ${!moving&&risk?.beams.some(t=>t.sourceId===v.id&&t.relevant)?'<g class="threat-source beam-source"><path d="M-32,-23 L-22,-13 L-32,-3 L-42,-13 Z" fill="#ef92ee"/></g>':''}
-   </g>${covered?`<g class="covered-hull" mask="url(#cover-${v.id})">`:''}${hoverSprite(v,livingUnits,selected?p.target:null,screenSide,projection.iso,scale)}${shieldArc(selected&&p.shield?{...v,shield:{dir:p.dir,charge:2}}:v)}${covered?'</g>':''}<g class="world-fixed">
+   </g>${covered?`<g class="covered-hull" mask="url(#cover-${v.id})">`:'<g>'}${hoverSprite(v,livingUnits,selected?p.target:null,screenSide,projection.iso,scale)}${shieldArc(selected&&p.shield?{...v,shield:{dir:p.dir,charge:2}}:v)}</g><g class="world-fixed">
    ${v.team==='ally'&&v.acted?'<g class="spent-mark" transform="translate(26,-14)"><circle/><text text-anchor="middle" dominant-baseline="central">✓</text></g>':''}
    <g class="unit-readout">
    <g transform="translate(0,${meterY})" role="img" aria-label="${healthLabel(healthUnit)}${damage?` · 예상 ${healthLabel({...healthUnit,...healthAfterDamage(healthUnit,damage)})}`:''}">${healthMeter(healthUnit,damage)}</g>
@@ -258,7 +258,8 @@ export function render(s,ui){
  }).join('');
  if(beam?.stop)guides+=`<g transform="translate(${point(beam.stop)})"><circle class="beam-stop" r="${projection.iso?22:34}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>${beam.stop.kind==='elevation'?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">▲ 단차 차단</text>':beam.stop.kind==='wreck'?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">잔해 차단</text>':beam.stop.kind==='shield'?'<text text-anchor="middle" y="22" fill="#ffd27a" font-size="12">◆ 방패 차단</text>':''}</g>`;
  if(projection.iso)cells.sort((a,b)=>depth(a)-depth(b));
- board.innerHTML=`<defs>${scenery?.masks??''}<marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#a2ffe0"/></marker><pattern id="hp-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f3a09b"/><path d="M0,6 L6,0" stroke="#702d43" stroke-width="2"/></pattern><pattern id="shield-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#8fc9ff"/><path d="M0,6 L6,0" stroke="#264c78" stroke-width="2"/></pattern></defs><g class="board-world">${cells.map(cell=>cell.tile).join('')}<g class="relay-buildings" pointer-events="none">${scenery?.art??''}</g><g class="world-fixed tactical-guides" pointer-events="none">${lines}${guides}</g>${units}<g class="world-fixed rear-unit-markers" pointer-events="none" aria-hidden="true">${rearMarkers}</g></g>`;
+ const markup=`<defs>${scenery?.masks??''}<marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#a2ffe0"/></marker><pattern id="hp-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f3a09b"/><path d="M0,6 L6,0" stroke="#702d43" stroke-width="2"/></pattern><pattern id="shield-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#8fc9ff"/><path d="M0,6 L6,0" stroke="#264c78" stroke-width="2"/></pattern></defs><g class="board-world">${cells.map(cell=>cell.tile).join('')}<g class="relay-buildings" pointer-events="none">${scenery?.art??''}</g><g class="world-fixed tactical-guides" pointer-events="none">${lines}${guides}</g>${units}<g class="world-fixed rear-unit-markers" pointer-events="none" aria-hidden="true">${rearMarkers}</g></g>`;
+ updateBoard(board,markup);
  const motion=ui.draftMotion;
  if(motion&&motion.id===s.selected&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   const elapsed=performance.now()-motion.started;
@@ -308,4 +309,50 @@ function command(s,ui,u){
   ${pending&&u.type==='shield'?'<button data-context-mode="shield">방어</button>':''}
   ${pending?'<button data-context-wait>대기</button><button id="undo-move">이동 취소</button>':''}
  </div></div>`;
+}
+
+// Preserve live sprite layers and their animation clocks across camera frames.
+function syncUnit(node,next){
+ for(const name of node.getAttributeNames()){
+  if(!next.hasAttribute(name))node.removeAttribute(name);
+ }
+ for(const attr of next.attributes){
+  if(node.getAttribute(attr.name)!==attr.value)node.setAttribute(attr.name,attr.value);
+ }
+ if(node.matches('.mech-sprite'))return;
+ if(!node.querySelector('.mech-sprite')){
+  if(!node.isEqualNode(next))node.replaceChildren(...next.childNodes);
+  return;
+ }
+ const children=[...next.children];
+ if(node.children.length!==children.length||children.some((child,i)=>child.tagName!==node.children[i].tagName)){
+  node.replaceChildren(...children);
+  return;
+ }
+ children.forEach((child,i)=>syncUnit(node.children[i],child));
+}
+
+function updateBoard(board,markup){
+ const world=board.querySelector('.board-world');
+ if(!world){board.innerHTML=markup;return;}
+ const staging=document.createElementNS(board.namespaceURI,'svg');
+ staging.innerHTML=markup;
+ board.querySelector('defs').replaceWith(staging.firstElementChild);
+ const current=new Map([...world.querySelectorAll('.map-unit')].map(node=>[node.dataset.unit,node]));
+ for(const child of [...world.children]){
+  if(!child.matches('.map-unit'))child.remove();
+ }
+ let cursor=world.firstElementChild;
+ for(const child of [...staging.lastElementChild.children]){
+  const unit=current.get(child.dataset.unit);
+  if(!unit){world.insertBefore(child,cursor);continue;}
+  current.delete(child.dataset.unit);
+  syncUnit(unit,child);
+  if(unit!==cursor){
+   if(world.moveBefore)world.moveBefore(unit,cursor);
+   else world.insertBefore(unit,cursor);
+  }
+  cursor=unit.nextElementSibling;
+ }
+ for(const stale of current.values())stale.remove();
 }

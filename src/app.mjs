@@ -33,9 +33,10 @@ s.layout='dock';
 const d=s.draft;
 const canOrbitMap=()=>mapOf(s).orbit;
 const relayCellSize=()=>innerWidth<640?64:72;
+const clampZoom=size=>Math.max(depthField?24:36,Math.min(112,size));
 const savedCellSize=d?.camera?.cellSize;
 const previousRelayScale=s.mapId==='elevation'&&!d?.camera?.relayScale;
-const cellSize=depthField?(innerWidth<640?40:54):Number.isFinite(savedCellSize)?Math.max(16,Math.min(88,savedCellSize+(previousRelayScale?8:0))):canOrbitMap()?relayCellSize():innerWidth<640?48:56;
+const cellSize=depthField?(innerWidth<640?40:54):Number.isFinite(savedCellSize)?clampZoom(savedCellSize+(previousRelayScale?8:0)):canOrbitMap()?relayCellSize():innerWidth<640?48:56;
 const validPoint=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<mapOf(s).width&&p.y<mapOf(s).height;
 const ui={dir:DIRS[d?.dir]?d.dir:s.units[s.selected]?.facing||'E',target:validPoint(d?.target)?d.target:null,aimLocked:!!d?.aimLocked,
  hover:null,busy:false,inspect:null,focus:{x:s.units[s.selected]?.x??2,y:s.units[s.selected]?.y??4},message:'',hiddenUnit:null,displayState:null,attackFacing:null,hitHealth:{},
@@ -447,7 +448,7 @@ if(!selected||selected.team!=='ally'||selected.hp<=0||selected.acted){const next
 draw();
 {
  const v=$('map-viewport'),m=mapOf(s),old=d?.camera,padded=old?.space==='padded';
- const ratio=previousRelayScale&&savedCellSize>0?ui.cellSize/savedCellSize:1;
+ const ratio=savedCellSize>0?ui.cellSize/savedCellSize:1;
  v.scrollLeft=(Number.isFinite(old?.left)?old.left*ratio:0)+(padded?0:v.clientWidth/2-Math.max(0,(v.clientWidth-m.width*ui.cellSize)/2));
  v.scrollTop=(Number.isFinite(old?.top)?old.top*ratio:0)+(padded?0:v.clientHeight/2);
  if(!old&&canOrbitMap())centerRelay();
@@ -467,7 +468,7 @@ function zoom(action){
 function zoomTo(size,anchor=null){
  if(ui.busy||orbiting)return;const v=$('map-viewport'),r=board.getBoundingClientRect(),vr=v.getBoundingClientRect();
  const p=anchor||{x:vr.left+v.clientWidth/2,y:vr.top+v.clientHeight/2},x=(p.x-r.left)/r.width,y=(p.y-r.top)/r.height;
- const nextSize=Math.max(depthField?8:16,Math.min(88,size));if(Math.abs(nextSize-ui.cellSize)<.001)return;
+ const nextSize=clampZoom(size);if(Math.abs(nextSize-ui.cellSize)<.001)return;
  cancelAnimationFrame(hoverFrame);ui.cellSize=nextSize;draw();const next=board.getBoundingClientRect();
  v.scrollLeft+=next.left+x*next.width-p.x;v.scrollTop+=next.top+y*next.height-p.y;updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);persist();positionContext(s,ui);
 }
@@ -477,7 +478,9 @@ installMapGestures({viewport:$('map-viewport'),canPan:event=>{const p=boardPoint
   if(ui.busy)return;
   if(ui.view==='angled'&&canOrbitMap()&&turn){
    const target=document.elementFromPoint(center.x,center.y)||board;
+   ui.cellSize=clampZoom(ui.cellSize*factor);
    rotateBoard(turn,0,orbitAnchorAt({target,clientX:center.x,clientY:center.y}));
+   return;
   }
   zoomTo(ui.cellSize*factor,center);
  },
