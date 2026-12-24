@@ -101,6 +101,35 @@ const ui={groundAim:d?.groundAim===true&&['beam','salvo'].includes(d.dockWeapon)
  cellSize,tilt:canOrbitMap()?clampTilt(d?.camera?.tilt):DEFAULT_TILT};
 if(!ui.menu&&ui.target&&s.mode==='attack')ui.menu={kind:'enemy',cell:ui.target,stage:'choices'};
 if(!ui.menu&&s.units[s.selected]&&s.mode!=='move')ui.menu={kind:'action',cell:ui.target||s.units[s.selected],stage:'aim'};
+// Fullscreen the outer document so portrait rotation stays intact.
+const fullButton = $('fullscreen');
+const host = window.frameElement?.id === 'battle-screen' ? parent.document : document;
+const root = host.documentElement;
+const isFull = () => Boolean(host.fullscreenElement || host.webkitFullscreenElement);
+function syncFullscreen(){
+ const active = isFull();
+ fullButton.title = active ? '전체화면 종료' : '전체화면';
+ fullButton.setAttribute('aria-label', fullButton.title);
+ fullButton.setAttribute('aria-pressed', String(active));
+}
+if(fullButton && (host !== document || matchMedia('(any-pointer: coarse)').matches)
+   && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches){
+ fullButton.hidden = false;
+ syncFullscreen();
+ host.addEventListener('fullscreenchange', syncFullscreen);
+ host.addEventListener('webkitfullscreenchange', syncFullscreen);
+ fullButton.addEventListener('click', async () => {
+  try {
+   if(isFull()) await (host.exitFullscreen || host.webkitExitFullscreen).call(host);
+   else if(host.fullscreenEnabled && root.requestFullscreen) await root.requestFullscreen({navigationUI:'hide'});
+   else if(host.webkitFullscreenEnabled && root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+   else notice('전체화면 미지원 · 브라우저 메뉴에서 홈 화면에 추가 후 웹 앱으로 열어주세요.');
+  } catch {
+   notice('전체화면 전환이 차단됐습니다. 브라우저에서 직접 열어주세요.');
+  }
+ });
+}
+
 let noticeTimer,hoverFrame,resizeFrame,orbiting=false,keyboardMoving=false;
 const camera=createCamera({ui,state:()=>s,viewport:$('map-viewport'),clampZoom,draw,finish:()=>{
  updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);

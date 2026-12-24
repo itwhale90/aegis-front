@@ -176,3 +176,7 @@ body:not(.field-3d) .mech-sprite canvas{display:none}
 @media (orientation:portrait){
  #battle-screen{width:100dvh;height:100vw;transform-origin:top left;transform:translateX(100vw) rotate(90deg)}
 }
+
+.game-shell #fullscreen{display:grid;place-items:center;width:40px;height:40px;padding:0}
+#fullscreen[aria-pressed=false] path:last-child,
+#fullscreen[aria-pressed=true] path:first-child{display:none}

@@ -3,6 +3,8 @@
 <head>
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="mobile-web-app-capable" content="yes">
+ <meta name="apple-mobile-web-app-capable" content="yes">
  <title>AEGIS FRONT</title>
  <link rel="stylesheet" href="style.css">
  <link rel="stylesheet" href="game-shell.css">
@@ -21,6 +23,12 @@
   <a hidden id="edit-return" style="color:#7ce4d4" href="map-editor.html">← 편집</a>
   <button id="open-game-menu" aria-haspopup="dialog">메뉴 <span aria-hidden="true">≡</span></button>
  <button id="field-toggle" aria-controls="field-options" aria-expanded="false">전장</button>
+  <button id="fullscreen" hidden aria-label="전체화면" title="전체화면" aria-pressed="false">
+   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+    <path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/>
+    <path d="M9 3V9H3 M21 9H15V3 M15 21V15H21 M3 15H9V21"/>
+   </svg>
+  </button>
  </header>
  <main>
   <section class="brief" aria-label="작전과 턴">
