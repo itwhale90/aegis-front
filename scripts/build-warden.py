@@ -7,8 +7,14 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
 scene.name='WARDEN | W-01'
 C=Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
+standard_args=[arg.removeprefix('--standard-') for arg in sys.argv if arg.startswith('--standard-')]
+standard=standard_args[0] if standard_args else None
+if standard_args and (len(standard_args)!=1 or not standard.isascii() or not standard.isalnum()
+                      or not (root/'scripts'/(standard+'-standard.py')).is_file()):
+    raise ValueError('Choose one registered standard model')
+socket_file=standard+'-standard.json' if standard else 'warden-sockets.json'
 sockets={}
-for key,flat in json.loads((root/'test-output/warden-sockets.json').read_text()).items():
+for key,flat in json.loads((root/'test-output'/socket_file).read_text()).items():
     n=bpy.data.objects.new('Socket_'+key,None)
     scene.collection.objects.link(n)
     n.empty_display_size=.08
@@ -176,9 +182,11 @@ for area in bpy.context.screen.areas if bpy.context.screen else []:
 bpy.context.preferences.filepaths.save_version=0
 variants=['v','w','x']
 selected=[v for v in variants if '--variant-'+v in sys.argv]
-if len(selected)>1:
+if len(selected)>1 or (standard and selected):
     raise ValueError('Choose one Warden variant')
 stem='warden'
+if standard:
+    selected=['x']
 if selected:
     for v in variants:
         stem='warden-'+v
@@ -186,5 +194,16 @@ if selected:
         exec(compile(script.read_text(encoding='utf-8-sig'),str(script),'exec'))
         if v==selected[0]:
             break
-bpy.ops.wm.save_as_mainfile(filepath=str(root/'art/warden/source'/(stem+'.blend')),compress=True)
-bpy.ops.export_scene.gltf(filepath=str(root/'assets/warden'/(stem+'.glb')),export_format='GLB',export_apply=True,export_yup=True)
+source=root/'art/warden/source'
+output=root/'assets/warden'
+if standard:
+    stem=standard+'-standard'
+    scene.name=stem
+    script=root/'scripts'/(stem+'.py')
+    exec(compile(script.read_text(encoding='utf-8-sig'),str(script),'exec'))
+    source=root/'art/mechs'/standard
+    output=root/'assets/mechs'
+    for directory in (source,output):
+        directory.mkdir(parents=True,exist_ok=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(source/(stem+'.blend')),compress=True)
+bpy.ops.export_scene.gltf(filepath=str(output/(stem+'.glb')),export_format='GLB',export_apply=True,export_yup=True)

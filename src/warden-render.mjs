@@ -66,7 +66,7 @@ function stroke(d,src,depth,outer,inner){
 }
 // Compare orthographic depths in four directions. Darken the recessed side
 // of a discontinuity and add short-range contact shadows on concave areas.
-function finish(key,src,z,canvas,outer=2,inner=2){
+function finish(key,src,z,canvas,outer=2,inner=2,polish=false){
  const cel='RSUVWXY'.includes(key),ao='SUVWXY'.includes(key);
  const dst=canvas.getContext('2d');
  const out=dst.createImageData(size,size),d=out.data,c=src.data;
@@ -82,7 +82,7 @@ function finish(key,src,z,canvas,outer=2,inner=2){
    if(b>r+36&&b>135){
     [r,g,b]=g>195?[94,233,255]:[26,138,255];
    }else if(r>190&&g>b*1.7&&b<110){
-    [r,g,b]=[255,174,60];
+    [r,g,b]=polish?(g>185?[255,224,120]:[255,154,33]):[255,174,60];
    }else{
     const l=(r*3+g*5+b*2)/10;
     let band=0;
@@ -97,6 +97,8 @@ function finish(key,src,z,canvas,outer=2,inner=2){
      }
      if(edge&&(key!=='Y'||inner>0))band=Math.min(1,band);
      else if(contact>=2&&band>1)band--;
+     else if(polish&&band===7&&l<239)band=6;
+     else if(polish&&band>=3&&band<=6&&z[i]-z[i-4*size]>9)band++;
     }
     [r,g,b]=palette[band];
    }

@@ -1,0 +1,31 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>인간형 메카 제작실 · Aegis Front</title>
+<style>
+*{box-sizing:border-box}body{background:#0b111b;color:#edf5ff;font:14px system-ui;margin:0}main{max-width:1240px;margin:auto;padding:20px}
+header,nav,footer,.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}header{margin-bottom:16px}h1{font-size:21px;margin:0 auto 0 0}small,a,output{color:#7de0cd;text-decoration:none}small{display:block;font:11px monospace;letter-spacing:2px;margin-bottom:6px}
+button,select{font:inherit;color:#cddeef;background:#172636;border:1px solid #32465c;padding:9px 12px;border-radius:6px;cursor:pointer}
+button:hover,select:hover{border-color:#83d9cc}button[aria-pressed=true],#save{color:#051e23;background:#77e3cd;font-weight:650}
+section{display:grid;grid-template-columns:1fr 310px;gap:14px}article,aside,figure{background:#111e2c;border:1px solid #283b4f;border-radius:10px;min-width:0}
+article{display:grid;grid-template-columns:43% 57%;overflow:hidden;background:#090f20}
+figure{position:relative;margin:0;border:0;border-radius:0;align-self:center;background:transparent}
+img,canvas{display:block;width:100%;image-rendering:pixelated}img{height:clamp(240px,38vw,475px);object-fit:contain}
+#ref{overflow:hidden}#ref.strip img{width:200%;max-width:none;transform:scale(1.47);transform-origin:28% 50%}
+#stage{background:radial-gradient(#22374b,#101c2a);align-self:stretch;display:grid;align-items:center}
+#stage:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent 49.9%,#abfff438 50%,transparent 50.2%);display:none}
+#stage.guide:after{display:block}figcaption,#readout{position:absolute;top:12px;left:14px;font:12px monospace;color:#9bb3c9;z-index:1}
+#view{cursor:ew-resize;touch-action:pan-y}#tiny{width:64px;position:absolute;right:5px;bottom:4px}
+aside{padding:12px}nav{gap:4px}nav button{flex:1;font-size:13px;padding:9px 4px}#controls{height:318px;overflow:auto;margin:10px 0;padding-right:6px;scrollbar-color:#32465c transparent}
+label{display:grid;grid-template-columns:90px 1fr 44px;gap:4px;align-items:center;min-height:34px;font-size:13px}input{accent-color:#78dece;min-width:0;width:100%}output{text-align:right}h3{font-size:13px;color:#93aabf;margin:10px 0}
+footer{border-top:1px solid #283b4f;padding-top:10px}footer button{flex:1;font-size:13px;padding:8px 4px}
+#status{color:#acc0d3;font-size:12px;margin-top:8px;min-height:16px}
+#angles{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:12px 0}#angles button{padding:0 0 6px;font:12px monospace}#angles button[aria-pressed=true]{background:#1c3642;color:#88ffe7;border-color:#77e3cd}
+aside{grid-column:2;grid-row:1 / 3;align-self:start}@media(max-width:900px){aside{grid-column:1}}.row a{margin-left:auto}#yaw{width:150px}#angle{width:42px}
+@media(max-width:900px){main{padding:10px}section{grid-template-columns:1fr}#angles{grid-template-columns:repeat(4,1fr)}aside{grid-row:3}section{gap:6px}#controls{height:215px}header{margin-bottom:8px}header h1{width:100%}#tiny{width:38px}figcaption,#readout{font-size:10px;top:6px;left:6px}.row button{padding:8px}#yaw{width:100px}}
+</style>
+<main><header><h1><small>AEGIS FRONT　/　FRAME LAB</small>인간형 메카 제작실</h1><button id="warden">01 워든</button><button id="strider">02 스트라이더</button><a href="warden-fit.html">워든 비율 비교 ↗</a></header>
+<section><article><figure id="ref"><img alt="기체 원화"><figcaption>원화</figcaption></figure>
+<figure id="stage" class="guide"><div id="readout"></div><canvas id="view" width="208" height="208"></canvas><canvas id="tiny" width="208" height="208"></canvas></figure></article>
+<aside><nav></nav><div id="controls"></div><footer><button id="save">설정 저장</button><button id="load">불러오기</button><button id="reset">기본값</button></footer><div id="status" role="status">모델 준비 중…</div></aside>
+<div id="bottom"><div class="row"><button id="axis" aria-pressed="true">중심선</button><button id="front">정면</button><button id="match">원화 각도</button><input id="yaw" aria-label="좌우 회전" type="range" min="-180" max="180"><output id="angle"></output><a id="file" download>GLB ↓</a></div>
+<div id="angles"></div></div></section><a href="index.html">← 전장</a></main>
+<script type="module" src="src/mech-workshop.mjs"></script></html>
