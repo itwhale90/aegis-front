@@ -171,3 +171,8 @@ body:not(.field-3d) .mech-sprite canvas{display:none}
  .game-shell #game-menu{max-height:92dvh;overflow:auto}
  @media(max-width:680px){.game-shell .bottom{bottom:55px;left:var(--left);max-width:calc(100% - 320px - var(--left) - var(--right))}}
 }
+
+#battle-screen{display:block;position:fixed;inset:0;border:0;width:100%;height:100dvh;background:#1a2428}
+@media (orientation:portrait){
+ #battle-screen{width:100dvh;height:100vw;transform-origin:top left;transform:translateX(100vw) rotate(90deg)}
+}

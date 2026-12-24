@@ -357,7 +357,9 @@ function reset(factory=elevationInitial){
  if(ui.busy||!confirm('현재 전투를 끝내고 새 전투를 시작할까요?'))return;
  camera.settle();ui.dockWeapon=null;s=factory();
  if(!loaded.retry&&!depthField&&!lancerField){
-  history.replaceState(null,'',s.mapId==='factory'?'./':'?field=resume');
+  const battleUrl=s.mapId==='factory'?'./':'?field=resume';
+  history.replaceState(null,'',battleUrl);
+  if(window.frameElement?.id==='battle-screen')parent.history.replaceState(null,'',battleUrl);
   showResume(s);
  }
  ui.rotation=0;ui.tilt=DEFAULT_TILT;$('game-menu').close();
