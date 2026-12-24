@@ -73,12 +73,11 @@ function drawUnit(sprite,unit,projection,clip,t){
  }
  canvas.dataset.pose=signature;
  animateLancer(model,clip,t);
- model.turret.rotation.y=aiming?0:.32;
- model.gun.rotation.x=aiming?0:-.19;
+ model.turret.rotation.y=aiming||detail?0:.32;
+ model.gun.rotation.x=aiming?0:detail ? -.395 : -.19;
  model.root.position.z=0;
  model.chest.position.y=detail ? .40 : .2;
- for(const {hip,side} of model.legs)hip.position.x=side*(detail?1.13:1.01);
- model.hips.rotation.y=detail ? -.44 : -.16;
+ model.hips.rotation.y=detail ? -.38 : -.16;
  model.turret.rotation.y-=model.hips.rotation.y;
  if(aiming)model.gun.rotation.x-=model.hips.rotation.x+model.chest.rotation.x;
  if(detail){
@@ -87,8 +86,10 @@ function drawUnit(sprite,unit,projection,clip,t){
  }else model.glow.emissive.setHex(unit.team==='ally'?0x188eff:0xff230a);
  model.glow.color.setHex(unit.team==='ally'?0x69e8ff:0xff684a);
  model.glow.emissiveIntensity=clip===2?1.9:detail?1.45:.85;
- const center=new T.Vector3(0,2.28,0);
+ const center=new T.Vector3(0,detail ? 1.73 : 2.28,0);
  camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(18).add(center);
+ camera.zoom=detail ? .92 : 1;
+ camera.updateProjectionMatrix();
  camera.lookAt(center);
  renderer.render(scene,camera);
  const size=look==='normal'?256:detail?104:80;

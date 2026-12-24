@@ -106,8 +106,9 @@ export function makeLancer({retro=false}={}){
   plate(foot,rose,0,.19,.53,.72,.13,.6,.035,.84,-.15);
   legs.push({hip,shin,foot,side});
  }
- plate(chest,dark,0,1.2,-.76,1.39,.5,1.22,.14);
- const turret=group(chest,'TurretYaw',0,1.81,-.79);
+ const mountX=retro ? -1.12 : 0;
+ plate(chest,dark,mountX,1.2,-.76,1.39,.5,1.22,.14);
+ const turret=group(chest,'TurretYaw',mountX,1.81,-.79);
  turret.rotation.y=.52;
  const gun=group(turret,'GunPitch');
  gun.rotation.x=-.082;
@@ -136,7 +137,7 @@ export function makeLancer({retro=false}={}){
  plate(slide,glow,0,0,3.96,.47,.56,.023,.045);
  plate(slide,black,0,0,3.98,.34,.44,.025,.023);
  const muzzle=group(slide,'Muzzle',0,0,4);
- return {root,hips,chest,legs,turret,gun,slide,muzzle,glow};
+ return {retro,root,hips,chest,legs,turret,gun,slide,muzzle,glow};
 }
 
 export const durations=[3.2,2.8,3,1.65];
@@ -159,6 +160,18 @@ export function animateLancer(model,clip,t){
  gun.rotation.x=-.082-.045*kick+.028*charge-.13*drive;
  slide.position.z=.36-.48*kick;
  for(const {hip,shin,foot,side} of legs){
+  if(model.retro){
+   // Suspend the shins below the hip, with toes trailing behind the torso.
+   hip.position.set(side*.91,.21,-.26);
+   hip.rotation.z=-side*(.49+.12*drive);
+   hip.rotation.x=-.23+.26*drive-.09*kick;
+   shin.rotation.z=side*.55;
+   shin.rotation.x=.51+.23*drive;
+   foot.rotation.y=side*.16;
+   foot.rotation.x=1.69;
+   foot.scale.set(.74,.95,.85);
+   continue;
+  }
   hip.rotation.x=drive*(.57+side*.22*drift)-.09*kick;
   hip.rotation.z=side*(.08*drive-.08*charge);
   shin.rotation.x=.21*drive;
