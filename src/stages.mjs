@@ -41,6 +41,14 @@ export function elevationInitial(){
  s.log=['고가 중계소 · 계단과 도약으로 고지를 확보하고 중앙 빔을 차단하세요.'];
  return s;
 }
+export function squadInitial(){
+ const state=elevationInitial();
+ state.units.e4.x=6;
+ state.units.a1.y=4;
+ state.units.a3.x=2;
+ state.selected='a4';
+ return state;
+}
 export function depthInitial(){
  const s=initial();
  const formation=[

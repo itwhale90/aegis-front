@@ -107,9 +107,9 @@
 .field-pixel .mech-sprite canvas{image-rendering:pixelated}
 #lancer-toggle button[aria-pressed=true]{background:#493c60;border-color:#c0a0f8;color:#f3eaff}
 .field-3d .unit-shape:has(canvas) foreignObject{overflow:visible;x:-55px;y:-55px;width:110px;height:110px}
-.field-3d .mech-sprite[data-mech=cannon]:has(canvas){background:none!important;transform:none;overflow:visible}
+.field-3d .mech-sprite:has(canvas){background:none!important;transform:none;overflow:visible}
 .field-3d .mech-sprite canvas{width:110px;height:110px;display:block}
 .field-3d .hover-air:has(canvas) .booster-glow{display:none}
 body:not(.field-3d) .mech-sprite canvas{display:none}
 
-.field-3d .map-unit:has(.flight-lancer) :is(.hp-meter,.hp-label){translate:0 -11px}
+.field-3d .map-unit:has(.flight-model) :is(.hp-meter,.hp-label){translate:0 -11px}

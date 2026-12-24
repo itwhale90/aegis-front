@@ -1,6 +1,6 @@
 import {paintLights} from './team-lights.mjs';
 import {DIRS,CLASSES} from './data.mjs';
-import {wideInitial,flankDrill,elevationInitial,depthInitial,mapOf} from './stages.mjs';
+import {wideInitial,flankDrill,elevationInitial,squadInitial,depthInitial,mapOf} from './stages.mjs';
 import {boardProjection,normalizeRotation,clampTilt,DEFAULT_TILT} from './board-projection.mjs';
 import {at,alive,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTrial,trialOptions} from './rules.mjs';
 import {approachPlan,aimDirection,cancelLevel,dockBeamDirection,beamDirectionTo} from './planning.mjs';
@@ -37,9 +37,11 @@ try{tiltSetting.checked=storage.getItem(orbitTiltKey)==='true';}catch{/* default
 tiltSetting.addEventListener('change',()=>{
  try{storage.setItem(orbitTiltKey,String(tiltSetting.checked));}catch{/* keep the current session setting */}
 });
-const lancerField=new URLSearchParams(location.search).get('field')==='lancer';
+const squadField=new URLSearchParams(location.search).get('field')==='squad';
+const lancerField=squadField||new URLSearchParams(location.search).get('field')==='lancer';
 const lancerView=lancerField?await import('./lancer-field.mjs'):null;
 function lancerInitial(){
+ if(squadField)return squadInitial();
  const state=elevationInitial();
  state.selected='a4';
  return state;

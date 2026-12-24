@@ -1,3 +1,4 @@
+import {makeEscort,poseEscort} from './escort-model.mjs';
 import * as T from '../assets/three/three.module.min.js';
 import {makeLancer,animateLancer} from './lancer-model.mjs';
 import {DIRS} from './data.mjs';
@@ -7,7 +8,16 @@ import {boardProjection} from './board-projection.mjs';
 const button=document.getElementById('lancer-toggle');
 button.hidden=false;
 const standard=makeLancer(),retro=makeLancer({retro:true});
+const squad=new URLSearchParams(location.search).get('field')==='squad';
+const escorts={};
+if(squad){
+ button.setAttribute('aria-label','편대 표현');
+ button.querySelector('[data-look=detail]').textContent='픽셀 3D';
+ for(const type of ['line','shield','scout'])escorts[type]=makeEscort(type);
+}
 const scene=new T.Scene();
+const models=[standard,retro,...Object.values(escorts)];
+for(const model of Object.values(escorts))scene.add(model.root);
 const camera=new T.OrthographicCamera(-5,5,5,-5,.1,60);
 const key=new T.DirectionalLight(0xffeee1,2.3);
 key.position.set(-4,8,3);
@@ -26,7 +36,7 @@ export function setStyle(value){
  enabled=look!=='sprite';
 }
 export function begin(event,state){
- if(state.units[event.id]?.type==='cannon'){
+ if(state.units[event.id]&&(squad||state.units[event.id].type==='cannon')){
   action={event,start:performance.now(),fire:null};
  }
 }
@@ -48,22 +58,21 @@ export function update(state,view){
 }
 function drawUnit(sprite,unit,projection,clip,t){
  const detail=look==='detail';
- const model=detail?retro:standard;
- retro.root.visible=detail;
- standard.root.visible=!detail;
+ const escort=escorts[unit.type];
+ const model=escort??(detail?retro:standard);
  const event=action?.event.id===unit.id?action.event:null;
- const preview=unit.id===shown.selected&&dockBeamDirection(shown,ui,ui.hover);
- const aiming=!!(preview||event?.dir||event?.kind==='shot');
+ const preview=!escort&&unit.id===shown.selected&&dockBeamDirection(shown,ui,ui.hover);
+ const aiming=!!(preview||event?.dir||['shot','bash','melee'].includes(event?.kind));
  const aim=event?.dir||preview||unit.facing;
  let [dx,dy]=DIRS[aim]||DIRS[unit.team==='ally'?'E':'W'];
- if(event?.kind==='shot'){
+ if(['shot','bash','melee'].includes(event?.kind)){
   dx=event.to.x-event.from.x;
   dy=event.to.y-event.from.y;
  }
  const v=projection.vector(dx,dy);
  const pitch=projection.iso?ui.tilt*Math.PI/180:.28;
  const yaw=projection.iso?Math.atan2(-v.x,v.y/Math.sin(pitch)):(dx<0?1:-1)*1.23;
- const signature=[look,yaw,pitch,clip,t,unit.team,aiming].join('/');
+ const signature=[look,projection.iso,yaw,pitch,clip,t,unit.team,aiming].join('/');
  let canvas=sprite.querySelector('canvas');
  if(canvas?.dataset.pose===signature)return;
  if(!canvas){
@@ -72,23 +81,27 @@ function drawUnit(sprite,unit,projection,clip,t){
   sprite.append(canvas);
  }
  canvas.dataset.pose=signature;
- canvas.classList.toggle('flight-lancer',detail&&projection.iso);
- animateLancer(model,clip,t);
- model.root.position.z=0;
- model.chest.position.y=detail ? .40 : .2;
- // In the flight variant, aim the whole chassis and keep the barrel parallel to it.
- model.hips.rotation.y=detail ? (aiming ? 0 : -.22) : -.16;
- model.turret.rotation.y=detail ? 0 : (aiming ? 0 : .32)-model.hips.rotation.y;
- model.gun.rotation.x=detail ? 0 : aiming ? -model.hips.rotation.x-model.chest.rotation.x : -.19;
+ canvas.classList.toggle('flight-model',detail&&projection.iso);
+ for(const entry of models)entry.root.visible=entry===model;
+ if(escort)poseEscort(model,clip,t,aiming);
+ else {
+  animateLancer(model,clip,t);
+  model.root.position.z=0;
+  model.chest.position.y=detail ? .40 : .2;
+  // In the flight variant, aim the whole chassis and keep the barrel parallel to it.
+  model.hips.rotation.y=detail ? (aiming ? 0 : -.22) : -.16;
+  model.turret.rotation.y=detail ? 0 : (aiming ? 0 : .32)-model.hips.rotation.y;
+  model.gun.rotation.x=detail ? 0 : aiming ? -model.hips.rotation.x-model.chest.rotation.x : -.19;
+ }
  if(detail){
   // Keep the recessed team lights readable after downsampling.
   model.glow.emissive.setHex(unit.team==='ally'?0x008aff:0xff230a);
  }else model.glow.emissive.setHex(unit.team==='ally'?0x188eff:0xff230a);
  model.glow.color.setHex(unit.team==='ally'?0x69e8ff:0xff684a);
  model.glow.emissiveIntensity=clip===2?1.9:detail?1.45:.85;
- const center=new T.Vector3(0,detail ? 1.73 : 2.28,0);
+ const center=new T.Vector3(0,escort ? 1.65 : detail ? 1.73 : 2.28,0);
  camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(18).add(center);
- camera.zoom=detail ? .92 : 1;
+ camera.zoom=escort ? .90 : detail ? .92 : 1;
  camera.updateProjectionMatrix();
  camera.lookAt(center);
  renderer.render(scene,camera);
@@ -113,7 +126,7 @@ function paint(){
  const projection=boardProjection(shown,ui.view,ui.rotation,ui.tilt);
  let active=false;
  for(const unit of Object.values(shown.units)){
-  if(unit.type!=='cannon'||unit.hp<=0)continue;
+  if((!squad&&unit.type!=='cannon')||unit.hp<=0)continue;
   const current=action?.event.id===unit.id?action:null;
   const motion=ui.draftMotion?.id===unit.id?ui.draftMotion:null;
   const moving=['move','jump'].includes(current?.event.kind);
@@ -133,7 +146,7 @@ function paint(){
     active=true;
    }
   }
-  const selector=moving?'#fx .mech-sprite[data-mech=cannon]':'#board [data-unit="'+unit.id+'"] .mech-sprite';
+  const selector=moving?'#fx .mech-sprite[data-mech='+unit.type+']':'#board [data-unit="'+unit.id+'"] .mech-sprite';
   for(const sprite of document.querySelectorAll(selector))drawUnit(sprite,unit,projection,clip,t);
  }
  if(active)frame=requestAnimationFrame(paint);

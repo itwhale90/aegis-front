@@ -180,3 +180,4 @@ export function animateLancer(model,clip,t){
  }
  return {phase,drive,fire,age,charge,drift};
 }
+export {group,plate,piston,ivory,white,rose,steel,dark,joint,black,gold};
