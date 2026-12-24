@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>템페스트 · 고가 중계소</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="game-shell.css">
+<style>
+body{display:grid;grid-template-rows:auto 1fr auto;height:100dvh;background:#101b24;margin:0}
+.bar{display:flex;align-items:center;gap:10px;padding:14px max(12px,4vw);background:#101b24;flex-wrap:wrap}
+a{color:#85e2d2;text-decoration:none}strong{margin-right:auto}small{color:#a1b9c8}
+section{overflow:hidden;min-height:0;background:radial-gradient(#36484b,#17252b)}
+#board{display:block;touch-action:manipulation;cursor:crosshair;background:transparent}
+#board .unit-label,#board .hp-label{display:none}
+#board .unit-readout{display:block}
+button{min-height:40px}#launch{background:#83e6d5;color:#081b20;font-weight:bold}
+[data-unit=t] .hp-meter{translate:0 -20px!important} #aim,#shots{pointer-events:none}
+@media(max-width:600px){.bar{gap:6px;font-size:13px;padding:8px}small{width:100%}button{padding:8px}}
+</style>
+<body class="field-3d field-pixel" data-map="elevation">
+<div class="bar"><a href="tempest-3d.html">← 3D</a><strong>고가 중계소　/　템페스트</strong>
+<button id="left" aria-label="왼쪽 회전">↶</button><button id="right" aria-label="오른쪽 회전">↷</button>
+<button id="minus" aria-label="축소">−</button><button id="plus" aria-label="확대">＋</button></div>
+<section><svg id="board" data-view="angled" aria-label="5기 편대 전장"></svg></section>
+<div class="bar"><strong id="count"></strong><small>칸을 눌러 조준 · 중심과 인접 4칸</small><button id="reset">기본 배치</button><button id="launch">미사일 일제사격</button></div>
+<script type="module" src="src/tempest-field.mjs"></script></body></html>
+

@@ -5,7 +5,7 @@ const jade=0x438b80,sea=0x72b5a1,deep=0x254e54,red=0xf36251;
 const light=new T.MeshBasicMaterial({color:0x46ffff});
 const flare=new T.MeshBasicMaterial({color:0xff7859});
 export const clips=['Hover','Boost','Rifle','Salvo'];
-export const seconds=[3,2,1.6,3];
+export const seconds=[3,2,1.6,1.32];
 const tau=Math.PI*2;
 function launcher(parent,side){
  const mount=group(parent,'PodPivot'+side,side*1.68,2.24,-.88);

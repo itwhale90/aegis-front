@@ -25,10 +25,13 @@ function start(){
  for(const jet of model.jets)plume(jet,.18,.69,0x46faff);
  const shots=model.pods.flatMap(({tubes},side)=>tubes.map((port,i)=>{
   const rocket=new T.Group();
-  const body=new T.Mesh(new T.CylinderGeometry(.128,.128,.81,10),new T.MeshStandardMaterial({color:0xffe6d5}));
-  rocket.add(body);rocket.rotation.x=Math.PI/2;
-  const tip=plume(rocket,.135,.35,0xff6049);tip.rotation.x=0;tip.position.y=.55;
-  plume(rocket,.12,.65,0xffb742).position.y=-.73;
+  const body=new T.Mesh(new T.CylinderGeometry(.108,.108,.96,10),new T.MeshStandardMaterial({color:0xffe6d5}));
+  const fins=new T.Mesh(new T.BoxGeometry(.48,.21,.055),new T.MeshStandardMaterial({color:0x395467}));
+  fins.position.y=-.35;
+  rocket.add(body,fins);
+  const cross=fins.clone();cross.rotation.y=Math.PI/2;rocket.add(cross);rocket.rotation.x=Math.PI/2;
+  const tip=plume(rocket,.135,.35,0xff6049);tip.rotation.x=0;tip.position.y=.65;
+  plume(rocket,.115,1.24,0xffb742).position.y=-1.1;
   port.add(rocket);
   return {rocket,port,time:.26+(2*i+side)/24};
  }));
@@ -76,7 +79,7 @@ function start(){
   for(const {rocket,port,time} of shots){
    const elapsed=t-time;
    rocket.visible=clip===3&&elapsed>=0&&elapsed<.19;
-   rocket.position.z=.38+Math.max(0,elapsed)*43;
+   rocket.position.z=.38+Math.max(0,elapsed)*62;
    for(const part of port.children)if(part!==rocket)part.visible=clip!==3||elapsed<0||t>.95;
   }
   bolt.visible=burst>.56;

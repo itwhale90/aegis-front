@@ -4,12 +4,13 @@ import {makeLancer,animateLancer} from './lancer-model.mjs';
 
 export const paintNames=['현재','부분','확장','어깨만'];
 
-export function createMechRenderer(squad){
+export function createMechRenderer(squad,guest=null){
 const standard=makeLancer(),retro=makeLancer({retro:true});
 const escorts={};
 if(squad){
  for(const type of ['line','shield','scout'])escorts[type]=makeEscort(type);
 }
+if(guest)escorts[guest.type]=guest.model;
 const scene=new T.Scene();
 const models=[standard,retro,...Object.values(escorts)];
 for(const model of Object.values(escorts))scene.add(model.root);
@@ -50,7 +51,9 @@ function render(canvas,{type,team='ally',look='detail',yaw,pitch,clip=0,t=0,aimi
  const model=escort??(detail?retro:standard);
  paintArmor(model,team,paint);
  for(const entry of models)entry.root.visible=entry===model;
- if(escort)poseEscort(model,clip,t,aiming);
+ const custom=guest&&model===guest.model;
+ if(custom)guest.pose(model,clip,t);
+ else if(escort)poseEscort(model,clip,t,aiming);
  else {
   animateLancer(model,clip,t);
   model.root.position.z=0;
@@ -60,14 +63,16 @@ function render(canvas,{type,team='ally',look='detail',yaw,pitch,clip=0,t=0,aimi
   model.turret.rotation.y=detail ? 0 : (aiming ? 0 : .32)-model.hips.rotation.y;
   model.gun.rotation.x=detail ? 0 : aiming ? -model.hips.rotation.x-model.chest.rotation.x : -.19;
  }
- if(detail){
-  // Keep the recessed team lights readable after downsampling.
-  model.glow.emissive.setHex(team==='ally'?0x008aff:0xff230a);
- }else model.glow.emissive.setHex(team==='ally'?0x188eff:0xff230a);
- model.glow.color.setHex(team==='ally'?0x69e8ff:0xff684a);
- model.glow.emissiveIntensity=clip===2?1.9:detail?1.45:.85;
+ if(!custom){
+  if(detail){
+   // Keep the recessed team lights readable after downsampling.
+   model.glow.emissive.setHex(team==='ally'?0x008aff:0xff230a);
+  }else model.glow.emissive.setHex(team==='ally'?0x188eff:0xff230a);
+  model.glow.color.setHex(team==='ally'?0x69e8ff:0xff684a);
+  model.glow.emissiveIntensity=clip===2?1.9:detail?1.45:.85;
+ }
  if(aligned)model.hips.rotation.y=0;
- const center=new T.Vector3(0,escort ? 1.65 : detail ? 1.73 : 2.28,0);
+ const center=new T.Vector3(0,custom ? 0 : escort ? 1.65 : detail ? 1.73 : 2.28,0);
  camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(18).add(center);
  camera.zoom=escort ? .90 : detail ? .92 : 1;
  camera.updateProjectionMatrix();
@@ -80,6 +85,7 @@ function render(canvas,{type,team='ally',look='detail',yaw,pitch,clip=0,t=0,aimi
  ctx.imageSmoothingQuality='high';
  ctx.drawImage(surface,0,0,size,size);
  if(size!==256)pixelFinish(ctx,size,look==='bold'||detail,detail);
+ if(custom)return guest.project(camera);
  const point=model.muzzle.getWorldPosition(new T.Vector3()).project(camera);
  return point;
 }
