@@ -134,3 +134,10 @@ body:not(.field-3d) .mech-sprite canvas{display:none}
 #board[data-terrain=c2] .relay-buildings [data-faded="false"]{display:none}
 
 #board .burn-mark{display:none}
+
+@keyframes molten-flow{to{stroke-dashoffset:-48}}
+@keyframes molten-rise{0%{opacity:0}25%{opacity:1}100%{opacity:0;transform:translate(4px,-16px)}}
+@media(prefers-reduced-motion:no-preference){
+ #board .molten-current{animation:molten-flow 2.4s steps(24) infinite}
+ #board .molten-sparks{animation:molten-rise 1.5s steps(15) infinite}
+}

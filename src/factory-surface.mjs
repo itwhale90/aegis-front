@@ -1,3 +1,4 @@
+import {furnace} from './furnace.mjs';
 import {edges} from './tile-links.mjs';
 const art={
  depot:['#465560','<path fill="#adb6b4" stroke="#263a46" stroke-width="4" d="M7 16H73V64H7Z"/><path stroke="#596f81" stroke-width="5" d="M16 19V61M28 19V61M40 19V61M52 19V61M64 19V61"/>'],
@@ -11,12 +12,12 @@ const art={
  stairs:['#55696c','<path d="M5 12H75M5 29H75M5 46H75M5 63H75" stroke="#b7c3b9" stroke-width="7"/><path d="M8 5V75M72 5V75" stroke="#dfbd72" stroke-width="4"/>'],
  high:['#788887','<path d="M4 75V5H76" fill="none" stroke="#a2b7ae" stroke-width="2"/><path d="M8 68H24" stroke="#485d62" stroke-width="4"/>'],
  wreck:['#39494f','<rect x="6" y="6" width="68" height="68" fill="#485860" stroke="#b5bab2" stroke-width="3"/><path d="M14 17H66M14 26H66M14 35H66" stroke="#22343d" stroke-width="4"/>'],
- furnace:['#30262a','<rect x="4" y="4" width="72" height="72" fill="none" stroke="#f4b447" stroke-width="7" stroke-dasharray="10 6"/><path d="M15 19H65V61H15Z" fill="#8d3021"/><path d="M24 26L56 54M56 26L24 54" stroke="#ffc077" stroke-width="8"/>'],
  fire:['#78483b','<path d="M40 70Q4 65 21 26L30 39L45 6Q75 45 59 60Z" fill="#ff783a" stroke="#522e27" stroke-width="3"/><path d="M39 65Q23 56 44 34Q60 63 39 65" fill="#ffdb75"/>'],
  tank:['#454a49','<rect x="16" y="10" width="48" height="60" rx="13" fill="#b44032" stroke="#321f23" stroke-width="4"/><path d="M17 22H63M17 57H63" stroke="#e3bd91" stroke-width="5"/><path d="M40 26L54 40L40 54L26 40Z" fill="#ffcd70"/><path d="M40 32V42M40 44V48" stroke="#602e24" stroke-width="4"/>']
 };
 const names={depot:'창고',relay:'통신탑',silo:'저장고',grate:'철망 바닥',pad:'착륙장',road:'수송도로',cover:'낮은 엄폐',rubble:'잔해 · 이동력 2',stairs:'계단',high:'고지',wreck:'공장',furnace:'용광로 · 추락 시 격파',fire:'화재 · 피해 1',tank:'연료 탱크 · 인접 피해 2',floor:'콘크리트'};
 export function factorySurface(x,y,kind,map){
+ if(kind==='furnace')return {kind,fill:'#30262a',name:names[kind],detail:'<g pointer-events="none">'+furnace(x,y,map)+'</g>'};
  let [fill,detail]=art[kind]??[['#737b77','#717976','#737c79'][(x+2*y)%3],(x+y)%3?'':'<path d="M0 23L23 30L29 25L41 39" stroke="#59645f" stroke-width="1.5" fill="none"/>'];
  if(map&&(kind==='road'||kind==='high')){
   detail=edges(map,x,y).map(({road,lip},i)=>{
