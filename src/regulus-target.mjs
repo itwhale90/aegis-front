@@ -7,22 +7,22 @@ const ease=x=>clamp(x)**2*(3-2*clamp(x));
 
 // Stationary until contact. Resolve the socket at the impact frame once,
 // instead of following the moving weapon during recovery.
-export function contactPoints(root){
+export function contactPoints(root,version=12){
  const points={};
  for(const id of ['rush','thrust']){
-  sampleRegulus(root,id,clips[id].peak);
+  sampleRegulus(root,id,clips[id].peak,false,version);
   points[id]=bladePoint(root);
  }
  sampleRegulus(root,'hover',0);
  return points;
 }
 // Capture the real edge trajectory, independent of playback FPS or seek order.
-export function sweepPath(root){
+export function sweepPath(root,version=12){
  const {duration,peak}=clips.rush;
  const path=[];
  for(let i=0;i<=48;i++){
   const seconds=.06+i*.01;
-  sampleRegulus(root,'rush',peak+seconds/duration);
+  sampleRegulus(root,'rush',peak+seconds/duration,false,version);
   path.push({seconds,tip:bladePoint(root),inner:bladePoint(root,66)});
  }
  sampleRegulus(root,'hover',0);

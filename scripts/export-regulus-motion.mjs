@@ -6,6 +6,8 @@ import {loadModel} from './regulus-visibility.mjs';
 import {enamel,paint} from '../src/regulus-ink.mjs';
 import {clips,sampleRegulus} from '../src/regulus-motion.mjs';
 
+const version=Number(process.argv[2]??12);
+if(![12,13,14].includes(version))throw Error('Expected 12, 13 or 14');
 const path=id=>new URL('../art/regulus/regulus-'+id+'.glb',import.meta.url);
 const file=readFileSync(path('r10')),root=await loadModel('r10');
 const end=20+file.readUInt32LE(12),json=JSON.parse(file.toString('utf8',20,end));
@@ -50,7 +52,7 @@ for(const [name,{duration}] of Object.entries(clips)){
  const anim={name,samplers:[],channels:[]};
  const samples=tracks.map(()=>[]);
  for(let i=0;i<=frames;i++){
-  sampleRegulus(root,name,i/frames);
+  sampleRegulus(root,name,i/frames,false,version);
   tracks.forEach(({ref},j)=>samples[j].push(...ref.toArray()));
  }
  tracks.forEach(({index,path,initial},i)=>{
@@ -62,12 +64,12 @@ for(const [name,{duration}] of Object.entries(clips)){
  });
  json.animations.push(anim);
 }
-json.scenes[0].name='Regulus R12';
+json.scenes[0].name='Regulus R'+version;
 json.buffers[0].byteLength=offset;
 const data=Buffer.from(JSON.stringify(json));
 const size=Math.ceil(data.length/4)*4,header=Buffer.alloc(20+size+8,32);
 header.write('glTF');header.writeUInt32LE(2,4);header.writeUInt32LE(header.length+offset,8);
 header.writeUInt32LE(size,12);header.write('JSON',16);data.copy(header,20);
 header.writeUInt32LE(offset,20+size);header.writeUInt32LE(0x004e4942,24+size);
-writeFileSync(path('r12'),Buffer.concat([header,...chunks]));
+writeFileSync(path('r'+version),Buffer.concat([header,...chunks]));
 console.log(json.animations.map(a=>[a.name,a.channels.length]));

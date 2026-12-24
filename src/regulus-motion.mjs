@@ -1,3 +1,4 @@
+import {choreograph} from './regulus-choreography.mjs';
 import {strike} from './regulus-strike.mjs';
 import {Vector3} from '../assets/three/three.module.min.js';
 import {setRegulusPose} from './regulus-pose.mjs';
@@ -37,8 +38,14 @@ function setFlames(b,jets,force){
 }
 
 // Sample absolute phase so that seeking backwards, pausing and exporting agree.
-export function sampleRegulus(root,id,t,legacy=false){
+export function sampleRegulus(root,id,t,legacy=false,version=12){
  const {nodes:b,jets}=rig(root);
+ if(version>=13&&['thrust','rush','boost'].includes(id)){
+  const state=choreograph(root,b,id,t,clips[id],version);
+  setFlames(b,jets,state.force);
+  b.Regulus_R1.updateMatrixWorld(true);
+  return state;
+ }
  if(!legacy&&(id==='rush'||id==='thrust')){
   const {duration,peak}=clips[id];
   const state=strike(root,b,id==='rush',(t-peak)*duration);

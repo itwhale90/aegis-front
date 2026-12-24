@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>레귤루스 · 비행과 창술 비교</title>
+<link rel="stylesheet" href="src/regulus-action.css">
+<main>
+ <header><div><small>05　/　REGULUS</small><h1>레귤루스 <span>모션 비교</span></h1></div>
+ <nav><a href="regulus-face.html">원화 · 조형</a><a href="regulus-motion.html">R12 원본 ↗</a></nav></header>
+ <div id="actions" class="row" role="group" aria-label="동작 선택">
+  <button data-act="boost">가속</button><button data-act="brake">감속</button>
+  <button data-act="thrust">창 찌르기</button><button data-act="rush" aria-pressed="true">돌진 공격</button>
+  <span class="gap"></span><button id="target" aria-pressed="true">훈련 표적</button><button id="fx" aria-pressed="true">효과</button>
+ </div>
+ <div class="pair">
+  <section><div class="row"><select aria-label="왼쪽 시안" id="left"></select><a download>GLB ↓</a></div>
+   <canvas width="384" height="224" aria-label="왼쪽 동작"></canvas></section>
+  <section><div class="row"><select aria-label="오른쪽 시안" id="right"></select><a download>GLB ↓</a></div>
+   <canvas width="384" height="224" aria-label="오른쪽 동작"></canvas></section>
+ </div>
+ <div class="deck">
+  <div class="row" id="transport">
+   <button id="play">재생</button>
+   <input type="range" id="seek" min="0" max="1000" value="500" aria-label="재생 위치">
+   <output id="clock"></output>
+   <select id="speed" aria-label="재생 속도"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+   <button id="loop" aria-pressed="true">반복</button>
+  </div>
+  <div class="row" id="poses" role="group" aria-label="주요 자세"></div>
+  <div class="row" id="angle">
+   <label for="yaw">시점</label><input id="yaw" type="range" min="-180" max="180" value="57">
+   <output id="degrees">57°</output>
+   <div id="angles" role="group" aria-label="시점 선택"></div>
+  </div>
+ </div>
+ <footer><span id="note" role="status">기체 준비 중…</span><a id="capture" download="regulus.png">비교 PNG ↓</a></footer>
+</main>
+<script type="module" src="src/regulus-action.mjs"></script>
+</html>

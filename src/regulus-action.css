@@ -1,0 +1,61 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffce86;--line:#323c53;--muted:#acb7ce;--red:#f66865}
+body{margin:0;background:#0a0e18;color:#f3f1ee;font:14px system-ui,sans-serif}
+main{max-width:min(1480px,calc(340vh - 1050px));min-width:min(100%,930px);margin:auto;padding:20px 3vw}
+header,nav,.row,footer,#angles{display:flex;align-items:center;gap:8px}
+header,section .row,footer{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:16px}
+header div{border-left:5px solid var(--red);padding-left:14px}
+nav{gap:22px}
+small,output{font:12px ui-monospace,monospace;letter-spacing:.05em;color:var(--muted)}
+small,a{color:var(--gold)}
+a{cursor:pointer;text-decoration:none;white-space:nowrap}
+a:hover{color:#fff}
+h1{font-size:23px;margin:2px 0 0;letter-spacing:-.04em}h1 span{font-size:.8em;color:var(--muted);font-weight:500}
+button,select{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:6px;background:#181f30;color:#e1e7f1;padding:8px 14px}
+button:hover,select:hover{border-color:var(--gold)}
+button[aria-pressed=true]{border-color:#d1985f;color:var(--gold);background:#392920}
+#actions [data-act][aria-pressed=true],#play{color:#181728;background:var(--gold);font-weight:750}
+#actions{margin:15px 0}
+button:disabled{opacity:.37;cursor:default}
+.gap{flex:1}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+section,.deck{border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:0;background:#101625}
+section .row{padding:8px 14px;background:#151b2b;border-bottom:1px solid var(--line)}
+section a{font:12px monospace}
+section select{font-weight:700;padding:6px 8px;max-width:100%}
+section+section select{color:var(--gold)}
+canvas{display:block;width:100%;image-rendering:pixelated;touch-action:pan-y;cursor:grab;
+ background:linear-gradient(90deg,#9aaeff08 1px,transparent 1px),linear-gradient(#9aaeff08 1px,transparent 1px),radial-gradient(ellipse at 50% 52%,#303950,#171e32 66%,#101425);background-size:34px 34px,34px 34px,auto}
+canvas:active{cursor:grabbing}
+.deck{margin-top:14px;padding:12px 18px}
+#transport,#angle{gap:14px}
+#play{min-width:95px}
+input{min-width:50px;flex:1;accent-color:var(--gold);cursor:pointer;height:26px}
+#clock{width:108px;text-align:center}
+#degrees{width:42px;text-align:right}
+#poses{justify-content:center;margin:10px 0 14px}
+#poses button,#angles button{font-size:13px;padding:6px 14px}
+#angle{border-top:1px solid var(--line);padding-top:12px;color:var(--muted)}
+footer{margin-top:12px;color:var(--muted);font-size:12px}
+@media(max-width:940px){
+ main{padding:12px}#angle{flex-wrap:wrap}#angles{flex:auto;justify-content:center}
+ #angles button{padding:6px 8px}
+}
+@media(max-width:680px){
+ body{font-size:12px}main{padding:10px}header{padding-bottom:9px}h1{font-size:17px}small{font-size:10px}nav{gap:10px}
+ .pair{grid-template-columns:1fr;gap:7px}
+ section .row{padding:3px 9px}section select{padding:3px 6px}
+ canvas{max-height:26svh;object-fit:contain}
+ #actions,.row,#angle,#transport,#angles{gap:4px}#actions{margin:8px 0}
+ button,select,#poses button,#angles button{font-size:11px;padding:7px 5px}
+ #play{min-width:58px}#clock{font-size:10px;width:44px;white-space:nowrap}
+ .deck{margin-top:7px;padding:7px}#poses{margin:6px 0}#poses button,#angles button{flex:auto}
+ #angle{padding-top:4px}#angles{width:100%}footer{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:681px){
+ main{padding:5px 10px}header,footer{display:none}#actions{margin:0 0 5px}
+ button,select,#poses button,#angles button,section select{font-size:11px;padding:4px 8px}
+ section .row{padding:3px 8px}canvas{height:calc(100svh - 191px);object-fit:contain}
+ .deck{padding:4px 8px;margin-top:5px}#angle{padding-top:3px}#poses{margin:4px 0}
+}
