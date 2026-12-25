@@ -1,7 +1,7 @@
 import {impactMarks} from './impact.mjs';
 import {Vector3} from '../../../assets/three/three.module.min.js';
 
-import {loadPixelSheet} from '../../../src/pixel-fx.mjs';
+import {loadPixelSheet} from '../../../src/effects/pixel-fx.mjs';
 const [impact,hit,explosion]=await Promise.all(['hit-spark','blunt-hit','collapse'].map(loadPixelSheet));
 const axis=new Vector3(.78,-.34,.70).normalize();
 const mix=(a,b,t)=>a.map((x,i)=>Math.round(x+(b[i]-x)*t));

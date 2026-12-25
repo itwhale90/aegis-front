@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3} from '../assets/three/three.module.min.js';
-import {makeFrameStudy,frameDefaults,makeWarden,makeLongFrame,poseWarden} from '../src/warden-study.mjs';
+import {makeFrameStudy,frameDefaults,makeWarden,makeLongFrame,poseWarden} from '../tools/warden/warden-study.mjs';
 
 for(const refined of [false,true])test((refined?'B–D ':'A ')+'워든 조준과 반동 중 손은 총의 두 장착점에 붙고 화염은 총구에서 시작한다',()=>{
  const m=makeWarden(refined);

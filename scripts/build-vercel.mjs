@@ -9,7 +9,7 @@ for (const name of await readdir('.')) {
 }
 
 await cp('art/backdrops', 'dist/art/backdrops', { recursive: true });
-await cp('tools/mech-viewer', 'dist/tools/mech-viewer', {recursive:true});
+await cp('tools', 'dist/tools', {recursive:true,filter:file=>!file.endsWith('.md')});
 for(const {files} of packages){
   for(const file of files)await cp(file,'dist/'+file);
 }

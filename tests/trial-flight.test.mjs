@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {factoryBattle} from '../src/stages.mjs';
-import {trialOptions,executeTrial} from '../src/rules.mjs';
-import {trialMotion,projectFlight} from '../src/trial-flight.mjs';
-import {boardProjection} from '../src/board-projection.mjs';
+import {factoryBattle} from '../src/maps/stages.mjs';
+import {trialOptions,executeTrial} from '../src/battle/rules.mjs';
+import {trialMotion,projectFlight} from '../src/effects/trial-flight.mjs';
+import {boardProjection} from '../src/camera/board-projection.mjs';
 
 function go(s,x,y){
  const {walk,jump}=trialOptions(s,'a2');

@@ -1,12 +1,12 @@
-import {legend} from '../src/factory-map.mjs';
-import {blocked} from '../src/industrial.mjs';
+import {legend} from '../src/maps/factory-map.mjs';
+import {blocked} from '../src/maps/industrial.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {factoryBattle,relayBattle,mapOf,terrain} from '../src/stages.mjs';
-import {shot,apply,reachable,traceBeam,missilePlan,undoMove,executeTrial} from '../src/rules.mjs';
-import {valid,load,save} from '../src/storage.mjs';
-import {enemyTurn} from '../src/ai.mjs';
-import {canFireAt} from '../src/planning.mjs';
+import {factoryBattle,relayBattle,mapOf,terrain} from '../src/maps/stages.mjs';
+import {shot,apply,reachable,traceBeam,missilePlan,undoMove,executeTrial} from '../src/battle/rules.mjs';
+import {valid,load,save} from '../src/battle/storage.mjs';
+import {enemyTurn} from '../src/battle/ai.mjs';
+import {canFireAt} from '../src/battle/planning.mjs';
 const put=(s,id,x,y)=>Object.assign(s.units[id],{x,y});
 test('산업단지 배치와 이전 작전 저장 호환',()=>{
  const s=factoryBattle(),map=mapOf(s);
@@ -79,7 +79,7 @@ test('미사일과 탱크의 합산 피해, 아군 경고 대상, 중복 방지�
 });
 
 test('미사일 조준 외곽선은 중심 칸까지, 선택 후에는 외곽선 밖 피격 칸도 표시한다',async()=>{
- const {weaponRange,preview}=await import('../src/planning.mjs');
+ const {weaponRange,preview}=await import('../src/battle/planning.mjs');
  const s=factoryBattle();s.selected='a5';
  const target={x:9,y:8},ui={dockWeapon:'salvo',target,aimLocked:false};
  const cells=weaponRange(s,'a5','salvo');

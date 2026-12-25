@@ -1,25 +1,25 @@
-import {trialMotion} from './trial-flight.mjs';
-import {collapseTowers} from './battle-terrain.mjs';
-import {buildingAt} from './industrial.mjs';
-import {createCamera,snapAngle,turnAccumulator} from './camera-motion.mjs';
-import {paintLights} from './team-lights.mjs';
-import {DIRS,CLASSES} from './data.mjs';
-import {factoryBattle,terrain,wideBattle as wideInitial,flankDrill,relayBattle as elevationInitial,squadInitial,depthInitial,mapOf} from './stages.mjs';
-import {boardProjection,clampTilt,DEFAULT_TILT} from './board-projection.mjs';
-import {missilePlan,at,alive,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTrial,trialOptions} from './rules.mjs';
-import {approachPlan,cancelLevel,dockBeamDirection,canFireAt} from './planning.mjs';
-import {readyUnits,nextReady,automaticSelection,focusIfOutside,focusNodeIfOutside} from './selection.mjs';
-import {enemyTurn} from './ai.mjs';
-import {battleSlot,openBattle} from './battle-entry.mjs';
-import {save,SAVE_KEY} from './storage.mjs';
-import {render} from './render.mjs';
-import {playEffect,LABELS} from './effects.mjs';
-import {preloadPixelFx} from './pixel-fx.mjs';
-import {positionContext} from './context-menu.mjs';
-import {installMapGestures,installMapOrbit,installKeyboardCamera} from './map-gestures.mjs';
-import {installMinimap,updateMinimapView} from './minimap.mjs';
-import {installAudioControls} from './audio-controls.mjs';
-import {DEFAULT_DEPTH_SCALE} from './unit-depth-display.mjs';
+import {trialMotion} from './effects/trial-flight.mjs';
+import {collapseTowers} from './terrain/battle-terrain.mjs';
+import {buildingAt} from './maps/industrial.mjs';
+import {createCamera,snapAngle,turnAccumulator} from './camera/camera-motion.mjs';
+import {paintLights} from './render/team-lights.mjs';
+import {DIRS,CLASSES} from './battle/data.mjs';
+import {factoryBattle,terrain,wideBattle as wideInitial,flankDrill,relayBattle as elevationInitial,squadInitial,depthInitial,mapOf} from './maps/stages.mjs';
+import {boardProjection,clampTilt,DEFAULT_TILT} from './camera/board-projection.mjs';
+import {missilePlan,at,alive,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTrial,trialOptions} from './battle/rules.mjs';
+import {approachPlan,cancelLevel,dockBeamDirection,canFireAt} from './battle/planning.mjs';
+import {readyUnits,nextReady,automaticSelection,focusIfOutside,focusNodeIfOutside} from './battle/selection.mjs';
+import {enemyTurn} from './battle/ai.mjs';
+import {battleSlot,openBattle} from './battle/battle-entry.mjs';
+import {save,SAVE_KEY} from './battle/storage.mjs';
+import {render} from './render/render.mjs';
+import {playEffect,LABELS} from './effects/effects.mjs';
+import {preloadPixelFx} from './effects/pixel-fx.mjs';
+import {positionContext} from './ui/context-menu.mjs';
+import {installMapGestures,installMapOrbit,installKeyboardCamera} from './camera/map-gestures.mjs';
+import {installMinimap,updateMinimapView} from './camera/minimap.mjs';
+import {installAudioControls} from './ui/audio-controls.mjs';
+import {DEFAULT_DEPTH_SCALE} from './render/unit-depth-display.mjs';
 const $=id=>document.getElementById(id);
 installAudioControls($('audio-controls'));
 
@@ -44,7 +44,7 @@ tiltSetting.addEventListener('change',()=>{
 });
 const squadField=['squad','paint'].includes(new URLSearchParams(location.search).get('field'));
 const lancerField=squadField||new URLSearchParams(location.search).get('field')==='lancer';
-const lancerView=await import('./lancer-field.mjs').catch(error=>{
+const lancerView=await import('./mechs/lancer-field.mjs').catch(error=>{
  console.warn('3D 렌더러를 불러오지 못해 2D로 표시합니다.',error);
  return null;
 });

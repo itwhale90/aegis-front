@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {relayBattle,wideBattle,elevationInitial,wideInitial} from '../src/stages.mjs';
-import {valid} from '../src/storage.mjs';
-import {apply,missilePlan} from '../src/rules.mjs';
-import {preview,weaponRange} from '../src/planning.mjs';
+import {relayBattle,wideBattle,elevationInitial,wideInitial} from '../src/maps/stages.mjs';
+import {valid} from '../src/battle/storage.mjs';
+import {apply,missilePlan} from '../src/battle/rules.mjs';
+import {preview,weaponRange} from '../src/battle/planning.mjs';
 
 test('기존 편성과 템페스트가 포함된 두 작전 모두 저장 가능',()=>{
  for(const factory of [relayBattle,wideBattle,elevationInitial,wideInitial])assert.ok(valid(factory()));

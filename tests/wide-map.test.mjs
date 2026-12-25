@@ -1,12 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DIRS} from '../src/data.mjs';
-import {initial,wideInitial,mapOf,terrain} from '../src/stages.mjs';
-import {apply,inside,reachable,shot,traceBeam} from '../src/rules.mjs';
-import {weaponRange} from '../src/planning.mjs';
-import {valid,load,save,SAVE_KEY} from '../src/storage.mjs';
-import {placeCursorMenu} from '../src/menu-layout.mjs';
-import {needsFocus} from '../src/selection.mjs';
+import {DIRS} from '../src/battle/data.mjs';
+import {initial,wideInitial,mapOf,terrain} from '../src/maps/stages.mjs';
+import {apply,inside,reachable,shot,traceBeam} from '../src/battle/rules.mjs';
+import {weaponRange} from '../src/battle/planning.mjs';
+import {valid,load,save,SAVE_KEY} from '../src/battle/storage.mjs';
+import {placeCursorMenu} from '../src/ui/menu-layout.mjs';
+import {needsFocus} from '../src/battle/selection.mjs';
 
 test('광역 전장은 20×15이며 기존 12×9 전장과 지형·목표가 분리된다',()=>{
  const s=wideInitial(),old=initial();assert.equal(mapOf(s).width*mapOf(s).height,300);assert.equal(mapOf(old).width*mapOf(old).height,108);

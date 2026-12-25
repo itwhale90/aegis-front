@@ -2,7 +2,7 @@ import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_PATH).href);
-const browser=await chromium.launch({headless:true,channel:'msedge'}),page=await browser.newPage({viewport:{width:1440,height:1080}}),errors=[];
+const browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:1440,height:1080}}),errors=[];
 page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(10000);await mkdir('test-output',{recursive:true});
 const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('aegis-front:v1'))),idle=()=>page.waitForFunction(()=>document.body.dataset.busy==='false');
 const battle=s=>{const n=structuredClone(s);delete n.draft;return JSON.stringify(n);};
@@ -13,7 +13,7 @@ const world=p=>page.evaluate(p=>{const r=document.getElementById('board').getBou
 const samePoint=(a,b)=>{assert.ok(Math.abs(a.x-b.x)<.04,JSON.stringify({a,b}));assert.ok(Math.abs(a.y-b.y)<.04,JSON.stringify({a,b}));};
 const drag=async(from,to)=>{await page.mouse.move(from.x,from.y);await page.mouse.down();await page.mouse.move(to.x,to.y,{steps:8});await page.mouse.up();await page.waitForTimeout(50);};
 const fixture=async()=>{
- await page.evaluate(async()=>{const {wideInitial}=await import('/src/data.mjs');const s=wideInitial();for(const u of Object.values(s.units)){u.hp=0;u.shieldHp=0;}Object.assign(s.units.a3,{x:3,y:7,hp:6});Object.assign(s.units.e5,{x:5,y:7,hp:6});s.selected='a3';s.draft={camera:{space:'padded',cellSize:64,left:0,top:480}};localStorage.setItem('aegis-front:v1',JSON.stringify(s));});await page.reload();await idle();
+ await page.evaluate(async()=>{const {wideInitial}=await import('/src/maps/stages.mjs');const s=wideInitial();for(const u of Object.values(s.units)){u.hp=0;u.shieldHp=0;}Object.assign(s.units.a3,{x:3,y:7,hp:6});Object.assign(s.units.e5,{x:5,y:7,hp:6});s.selected='a3';s.draft={camera:{space:'padded',cellSize:64,left:0,top:480}};localStorage.setItem('aegis-front:v1',JSON.stringify(s));});await page.reload();await idle();
 };
 try{
  await page.goto('http://127.0.0.1:4179');await idle();
@@ -49,7 +49,7 @@ try{
  await fixture();await cell(4,7).click();await idle();raw=battle(await state());const esc=await center(cell(5,8));await page.mouse.move(esc.x,esc.y);await page.mouse.down();await page.mouse.move(esc.x-40,esc.y,{steps:4});await page.keyboard.press('Escape');await page.mouse.up();assert.equal(battle(await state()),raw);assert.equal((await state()).units.a3.x,4);assert.equal(await page.locator('#map-viewport').evaluate(e=>e.classList.contains('map-dragging')),false);await page.locator('#undo-move').click();await idle();assert.equal((await state()).units.a3.x,3);
  console.log('PASS Escape cancels only the active gesture without undoing a unit move or changing selection');
 
- await page.setViewportSize({width:900,height:800});await page.evaluate(async()=>{const {wideInitial}=await import('/src/data.mjs');const s=wideInitial();s.draft={camera:{cellSize:56,left:40,top:80}};localStorage.setItem('aegis-front:v1',JSON.stringify(s));});await page.reload();await idle();
+ await page.setViewportSize({width:900,height:800});await page.evaluate(async()=>{const {wideInitial}=await import('/src/maps/stages.mjs');const s=wideInitial();s.draft={camera:{cellSize:56,left:40,top:80}};localStorage.setItem('aegis-front:v1',JSON.stringify(s));});await page.reload();await idle();
  const rect=await page.locator('#board').boundingBox(),viewport=await page.locator('#map-viewport').boundingBox();assert.ok(Math.abs(rect.x-viewport.x+40)<2);assert.ok(Math.abs(rect.y-viewport.y+80)<2);assert.equal((await state()).draft.camera.space,'padded');
  const restored=(await state()).draft.camera;await page.reload();await idle();assert.deepEqual((await state()).draft.camera,restored);assert.deepEqual(errors,[]);
  console.log('PASS old camera saves keep the same visible map position, padded camera restore is idempotent and no browser errors');

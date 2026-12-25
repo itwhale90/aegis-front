@@ -1,0 +1,36 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readdirSync,readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {posix} from 'node:path';
+
+const root=fileURLToPath(new URL('../',import.meta.url));
+const pages=readdirSync(root).filter(name=>name.endsWith('.html'));
+const files=new Set(pages);
+for(const dir of ['src','tools','mechs','assets/three']){
+ for(const entry of readdirSync(posix.join(root,dir),{recursive:true})){
+  files.add(dir+'/'+entry.replaceAll('\\','/'));
+ }
+}
+const read=file=>readFileSync(posix.join(root,file),'utf8');
+
+test('화면과 내부 프레임의 스크립트·스타일 경로가 대소문자까지 일치한다',()=>{
+ for(const file of files){
+  if(!/\.(html|mjs)$/.test(file))continue;
+  // srcdoc inherits its containing page's base URL, not the module directory.
+  for(const [,url] of read(file).matchAll(/(?:href|src)=["']([.\w/-]+\.(?:mjs|css))["']/g)){
+   assert.ok(files.has(posix.normalize(url)),file+' → '+url);
+  }
+ }
+});
+
+test('상대 경로로 연결된 모듈이 존재하고 실전 코드는 비교 도구를 불러오지 않는다',()=>{
+ for(const file of files){
+  if(!file.endsWith('.mjs'))continue;
+  for(const [,url] of read(file).matchAll(/(?:from\s*|import\s*\(?\s*)['"](\.\.?\/[^'"]+\.(?:mjs|js))['"]/g)){
+   const target=posix.join(posix.dirname(file),url);
+   assert.ok(files.has(target),file+' → '+target);
+   if(file.startsWith('src/'))assert.ok(!target.startsWith('tools/'),file+' → '+target);
+  }
+ }
+});

@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initial} from '../src/stages.mjs';
-import {approachPlan} from '../src/planning.mjs';
-import {threatAt,threatPreview} from '../src/threats.mjs';
-import {apply,shot,moveOptions,movePath} from '../src/rules.mjs';
+import {initial} from '../src/maps/stages.mjs';
+import {approachPlan} from '../src/battle/planning.mjs';
+import {threatAt,threatPreview} from '../src/render/threats.mjs';
+import {apply,shot,moveOptions,movePath} from '../src/battle/rules.mjs';
 const fixture=kind=>{
  const s=initial();s.selected='a3';s.units={a3:{...s.units.a3,x:6,y:4},e3:{...s.units.e3,x:9,y:4}};
  if(kind==='beam')s.units.e1={...initial().units.e1,x:11,y:4};

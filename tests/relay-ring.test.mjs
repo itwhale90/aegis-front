@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {battleScene} from '../src/render.mjs';
-import {elevationInitial} from '../src/stages.mjs';
-import {boardProjection} from '../src/board-projection.mjs';
+import {battleScene} from '../src/render/render.mjs';
+import {elevationInitial} from '../src/maps/stages.mjs';
+import {boardProjection} from '../src/camera/board-projection.mjs';
 
 test('relay walls mask team rings with the hull and release them after rotation',()=>{
  const state=elevationInitial();

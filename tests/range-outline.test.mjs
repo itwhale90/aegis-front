@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {rangeOutline} from '../src/range-outline.mjs';
-import {boardProjection} from '../src/board-projection.mjs';
-import {relayBattle} from '../src/stages.mjs';
+import {rangeOutline} from '../src/render/range-outline.mjs';
+import {boardProjection} from '../src/camera/board-projection.mjs';
+import {relayBattle} from '../src/maps/stages.mjs';
 
 const flat=boardProjection(relayBattle(),'flat');
 const edges=d=>d.split('M').slice(1);

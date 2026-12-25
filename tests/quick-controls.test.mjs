@@ -1,10 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initial} from '../src/stages.mjs';
-import {apply,shot,traceBeam} from '../src/rules.mjs';
-import {nextReady,automaticSelection,needsFocus} from '../src/selection.mjs';
-import {canFireAt,preview,weaponRange,rangePreview,beamDirectionTo} from '../src/planning.mjs';
-import {enemyTurn} from '../src/ai.mjs';
+import {initial} from '../src/maps/stages.mjs';
+import {apply,shot,traceBeam} from '../src/battle/rules.mjs';
+import {nextReady,automaticSelection,needsFocus} from '../src/battle/selection.mjs';
+import {canFireAt,preview,weaponRange,rangePreview,beamDirectionTo} from '../src/battle/planning.mjs';
+import {enemyTurn} from '../src/battle/ai.mjs';
 
 test('대기 뒤 고정 부대 순서로 다음 기체를 선택하고 전멸·행동 완료 기체는 건너뛴다',()=>{
  const s=initial();s.units.a2.hp=0;s.units.a3.acted=true;

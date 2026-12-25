@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pilots,studyMap,flightPose,duration} from '../src/flight-study.mjs';
+import {pilots,studyMap,flightPose,duration} from '../tools/motion/flight-study.mjs';
 
 test('두 확장 전장에서 다섯 비행 경로의 6칸이 모두 열린다',()=>{
  for(const [w,h] of [[20,16],[24,18]]){
@@ -25,7 +25,7 @@ test('비대칭 가속과 감속에서도 역주행과 도착점 초과가 없�
  for(const p of pilots)assert.equal(duration(p,4,.5),duration(p,4,1)*2);
 });
 
-import {flightTime} from '../src/flight-motion.mjs';
+import {flightTime} from '../src/effects/flight-motion.mjs';
 test('본편의 모든 기체는 시안 80% 기준으로 거리별 시간을 계산한다',()=>{
  for(const p of pilots)for(const cells of [1,2,4,6]){
   assert.equal(flightTime(p.type,cells),duration(p,cells,.8));

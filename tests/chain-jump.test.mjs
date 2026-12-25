@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initial} from '../src/stages.mjs';
-import {apply,reachable,shot,traceBeam,startSide,travelPlans,executeTravel,executeTrial,trialOptions,undoMove} from '../src/rules.mjs';
-import {threatAt} from '../src/threats.mjs';
-import {load,SAVE_KEY,valid} from '../src/storage.mjs';
+import {initial} from '../src/maps/stages.mjs';
+import {apply,reachable,shot,traceBeam,startSide,travelPlans,executeTravel,executeTrial,trialOptions,undoMove} from '../src/battle/rules.mjs';
+import {threatAt} from '../src/render/threats.mjs';
+import {load,SAVE_KEY,valid} from '../src/battle/storage.mjs';
 
 test('이동 후 도약은 현재 위치의 3칸 범위이며 도약·일반 이동을 더 반복하지 못한다',()=>{
  let s=apply(initial(),{id:'a2',type:'move',x:4,y:6}).state;

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import * as T from '../assets/three/three.module.min.js';
 import {GLTFExporter} from '../test-output/lancer-tools/node_modules/three/examples/jsm/exporters/GLTFExporter.js';
 import {GLTFLoader} from '../test-output/lancer-tools/node_modules/three/examples/jsm/loaders/GLTFLoader.js';
-import {makeTempest,poseTempest,clips,seconds} from '../src/tempest-model.mjs';
+import {makeTempest,poseTempest,clips,seconds} from '../src/mechs/tempest-model.mjs';
 
 globalThis.FileReader=class {
  readAsArrayBuffer(blob){

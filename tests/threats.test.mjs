@@ -1,10 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initial} from '../src/stages.mjs';
-import {apply,shot,reachable,startSide,travelPlans,executeTravel} from '../src/rules.mjs';
-import {approachPlan} from '../src/planning.mjs';
-import {threatAt,threatPreview,announcedBeams} from '../src/threats.mjs';
-import {enemyTurn} from '../src/ai.mjs';
+import {initial} from '../src/maps/stages.mjs';
+import {apply,shot,reachable,startSide,travelPlans,executeTravel} from '../src/battle/rules.mjs';
+import {approachPlan} from '../src/battle/planning.mjs';
+import {threatAt,threatPreview,announcedBeams} from '../src/render/threats.mjs';
+import {enemyTurn} from '../src/battle/ai.mjs';
 
 test('이동 위험은 실제 이동 후 적의 합법 이동·사격과 일치하며 조회는 불변이다',()=>{
  const s=initial(),raw=JSON.stringify(s),to={x:4,y:4},risk=threatAt(s,'a1',to);

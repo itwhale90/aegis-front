@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {stopAngle,snapAngle,turnAccumulator,createCamera} from '../src/camera-motion.mjs';
-import {boardProjection,DEFAULT_TILT} from '../src/board-projection.mjs';
-import {elevationInitial} from '../src/stages.mjs';
+import {stopAngle,snapAngle,turnAccumulator,createCamera} from '../src/camera/camera-motion.mjs';
+import {boardProjection,DEFAULT_TILT} from '../src/camera/board-projection.mjs';
+import {elevationInitial} from '../src/maps/stages.mjs';
 
 test('old camera angles snap to the nearest of eight views',()=>{
  const stops=[0,57,90,147,180,237,270,327];

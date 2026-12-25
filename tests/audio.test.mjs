@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {AUDIO_KEY,SOUNDS,readAudioSettings,soundSamples,impactBatch,createAudio} from '../src/audio.mjs';
+import {AUDIO_KEY,SOUNDS,readAudioSettings,soundSamples,impactBatch,createAudio} from '../src/effects/audio.mjs';
 test('오디오 설정만 전용 버전 키에 저장하며 손상·미지원 저장에도 동작한다',()=>{
  const values=new Map(),storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
  values.set('aegis-front:v1','battle');const audio=createAudio({storage});audio.setVolume(.8);audio.setMuted(true);

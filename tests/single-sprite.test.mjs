@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {icon,baseSpriteSource,boostSpriteSource,attackSpriteSource,attackMount} from '../src/sprites.mjs';
+import {icon,baseSpriteSource,boostSpriteSource,attackSpriteSource,attackMount} from '../src/mechs/sprites.mjs';
 
 const classes=['shield','scout','line','cannon'];
 const imageGeometry=html=>html.replace(/data-pose="[^"]*"/,'');

@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3} from '../assets/three/three.module.min.js';
-import {preset,dimensions,fields,parseProfiles} from '../src/frame-profiles.mjs';
-import {mountWarden} from '../src/warden-armor.mjs';
-import {frames,makeFrame,poseFrame,resizeFrame,segmentOf} from '../src/humanoid-frame.mjs';
+import {preset,dimensions,fields,parseProfiles} from '../tools/frame/frame-profiles.mjs';
+import {mountWarden} from '../tools/warden/warden-armor.mjs';
+import {frames,makeFrame,poseFrame,resizeFrame,segmentOf} from '../tools/frame/humanoid-frame.mjs';
 
 const pos=node=>node.getWorldPosition(new Vector3());
 const distance=(a,b)=>pos(a).distanceTo(pos(b));

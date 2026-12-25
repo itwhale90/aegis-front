@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>전장 시점 비교 · Aegis Front</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="src/ui/style.css">
 <style>
  main{max-width:1300px}.back{color:var(--mint)}
  .controls,.legend{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
@@ -58,6 +58,6 @@
   <figure class="view"><svg id="elevation-board" viewBox="0 0 560 320" role="img" aria-label="높이가 표시된 사선 골목과 선택한 이동 경로"></svg></figure>
  </section>
 </main>
-<script type="module" src="src/tactics-view-preview.mjs"></script>
-<script type="module" src="src/elevation-preview.mjs"></script>
+<script type="module" src="tools/field/tactics-view-preview.mjs"></script>
+<script type="module" src="tools/field/elevation-preview.mjs"></script>
 </html>

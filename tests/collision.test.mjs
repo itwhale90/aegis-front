@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initial} from '../src/stages.mjs';
-import {shot,apply,healthAfterDamage} from '../src/rules.mjs';
-import {preview} from '../src/planning.mjs';
-import {save,load} from '../src/storage.mjs';
+import {initial} from '../src/maps/stages.mjs';
+import {shot,apply,healthAfterDamage} from '../src/battle/rules.mjs';
+import {preview} from '../src/battle/planning.mjs';
+import {save,load} from '../src/battle/storage.mjs';
 function scene(){const s=initial();Object.assign(s.units.a1,{x:5,y:2});Object.assign(s.units.e3,{x:6,y:2});return s;}
 const command={id:'a1',type:'attack',target:'e3'};
 test('잔해 충돌은 기본 2 + 충돌 1이며 미리보기와 실제 HP가 일치한다',()=>{

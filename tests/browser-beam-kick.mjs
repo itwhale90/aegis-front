@@ -1,10 +1,10 @@
 import {pathToFileURL} from 'node:url';
 import {mkdir,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import {initial} from '../src/stages.mjs';
-import {apply} from '../src/rules.mjs';
+import {initial} from '../src/maps/stages.mjs';
+import {apply} from '../src/battle/rules.mjs';
 const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_PATH).href);
-const browser=await chromium.launch({headless:true,channel:'msedge'}),page=await browser.newPage({viewport:{width:1440,height:1080}}),errors=[];
+const browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:1440,height:1080}}),errors=[];
 page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));await mkdir('test-output',{recursive:true});
 await page.addInitScript(()=>{const s=sessionStorage.getItem('kick-fixture');if(s){sessionStorage.removeItem('kick-fixture');localStorage.setItem('aegis-front:v1',s);}localStorage.setItem('aegis-front:audio:v1',JSON.stringify({version:1,muted:true,volume:.35}));});
 const idle=()=>page.waitForFunction(()=>document.body.dataset.busy==='false');
@@ -74,7 +74,7 @@ try{
  await page.waitForTimeout(350);await page.locator('#beam-recoil').click();await page.getByRole('button',{name:'기동 빔 재생',exact:true}).click();await page.waitForTimeout(400);assert.equal(await page.locator('[data-beam-kick]').count(),0);
  await page.waitForTimeout(350);
  const timings=await page.evaluate(async()=>{
-  const {playEffect}=await import('/src/effects.mjs'),{initial}=await import('/src/data.mjs'),{icon}=await import('/src/sprites.mjs');
+  const {playEffect}=await import('/src/effects/effects.mjs'),{initial}=await import('/src/maps/stages.mjs'),{icon}=await import('/src/mechs/sprites.mjs');
   const card=document.querySelector('.studio-card:last-child'),actors=card.querySelector('.studio-actors'),host=card.querySelector('.studio-effects'),root=actors.ownerSVGElement,s=initial();
   Object.assign(s.units.a4,{x:1,y:0,charged:true,moved:false});Object.assign(s.units.e3,{x:3,y:0});
   const event={id:'a4',kind:'beam',dir:'E',from:{x:1,y:0},cells:[{x:2,y:0},{x:3,y:0},{x:4,y:0}],hits:[{id:'e3',damage:3}],stop:null};

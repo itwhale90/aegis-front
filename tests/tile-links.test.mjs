@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {edges,paintGround,structures} from '../src/tile-links.mjs';
-import {template,readDesign} from '../src/map-design.mjs';
-import {solid} from '../src/industrial.mjs';
+import {edges,paintGround,structures} from '../src/maps/tile-links.mjs';
+import {template,readDesign} from '../src/maps/map-design.mjs';
+import {solid} from '../src/maps/industrial.mjs';
 
 test('도로의 교차로는 같은 높이로 맞닿은 방향만 연결한다',()=>{
  const map=template();

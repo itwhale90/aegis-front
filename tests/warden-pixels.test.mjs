@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pixelStudy} from '../src/warden-pixels.mjs';
+import {pixelStudy} from '../tools/warden/warden-pixels.mjs';
 
 test('워든의 부품 경계는 뒤쪽에만 그리며 그림자와 독립적으로 조절된다',()=>{
  const n=10,data=new Uint8ClampedArray(n*n*4),ids=new Uint8Array(data.length);

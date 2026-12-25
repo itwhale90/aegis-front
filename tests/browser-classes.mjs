@@ -1,9 +1,9 @@
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
-import {initial} from '../src/stages.mjs';
+import {initial} from '../src/maps/stages.mjs';
 const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_PATH).href);
-const browser=await chromium.launch({headless:true,channel:'msedge'});
+const browser=await chromium.launch({headless:true});
 const page=await browser.newPage({viewport:{width:1440,height:1080}}),errors=[];
 await page.context().addInitScript(s=>{const reset=sessionStorage.getItem('fresh-class-fixture');sessionStorage.removeItem('fresh-class-fixture');if(reset||!localStorage.getItem('aegis-front:v1'))localStorage.setItem('aegis-front:v1',JSON.stringify(s));},initial());
 page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());page.setDefaultTimeout(10000);
@@ -50,7 +50,7 @@ try{
  await fresh();await select('a4');await cell(0,4);await idle();await self('a4');await weapon('beam').click();await cell(10,4);assert.match(await menu.innerText(),/아군/);await execute();assert.equal((await state()).units.a1.hp,6);assert.equal((await state()).units.e1.hp,4);
  await end();assert.equal((await state()).units.a4.charged,false);await wait('a4');await end();assert.equal((await state()).units.a4.charged,true);console.log('PASS friendly shield also intercepts weak beam with damage confirmation, stationary cannon prepares 3');
 
- await page.evaluate(async()=>{const {initial}=await import('/src/data.mjs'),{apply}=await import('/src/rules.mjs');let s=apply(initial(),{id:'a2',type:'move',x:4,y:6}).state;s.selected='a2';s.version=2;s.units.a2.hp=20;for(const u of Object.values(s.units))delete u.guarding;delete s.pendingMove.origin.guarding;s.units.a1.shield={dir:'N',charge:1};localStorage.removeItem('aegis-front:backup:rules-v2');localStorage.setItem('legacy-test',JSON.stringify(s));localStorage.setItem('aegis-front:v1',JSON.stringify(s));});
+ await page.evaluate(async()=>{const {initial}=await import('/src/maps/stages.mjs'),{apply}=await import('/src/battle/rules.mjs');let s=apply(initial(),{id:'a2',type:'move',x:4,y:6}).state;s.selected='a2';s.version=2;s.units.a2.hp=20;for(const u of Object.values(s.units))delete u.guarding;delete s.pendingMove.origin.guarding;s.units.a1.shield={dir:'N',charge:1};localStorage.removeItem('aegis-front:backup:rules-v2');localStorage.setItem('legacy-test',JSON.stringify(s));localStorage.setItem('aegis-front:v1',JSON.stringify(s));});
  await page.reload();await idle();s=await state();assert.equal(s.version,7);assert.equal(s.mode,'jump');assert.equal(s.units.a2.x,4);assert.equal(s.units.a2.hp,5);assert.equal(await page.evaluate(()=>localStorage.getItem('aegis-front:backup:rules-v2')===localStorage.getItem('legacy-test')),true);await page.reload();assert.equal((await state()).units.a2.x,4);
  assert.deepEqual(errors,[]);console.log('PASS version 2 original backup, HP rescaling and position preservation, automatic jump continuation and idempotent restore');
  const touch=await browser.newContext({viewport:{width:390,height:836},hasTouch:true,isMobile:true,reducedMotion:'reduce'}),tp=await touch.newPage();tp.on('dialog',d=>d.accept());tp.on('pageerror',e=>errors.push(e.message));

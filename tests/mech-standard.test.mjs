@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {GLTFLoader} from '../assets/three/GLTFLoader.js';
 import {Vector3} from '../assets/three/three.module.min.js';
-import {models,frame,pose} from '../src/mech-standard.mjs';
-import {sockets,attachBlender} from '../src/warden-sockets.mjs';
-import {restore} from '../src/warden-fit-data.mjs';
+import {models,frame,pose} from '../tools/frame/mech-standard.mjs';
+import {sockets,attachBlender} from '../tools/warden/warden-sockets.mjs';
+import {restore} from '../tools/warden/warden-fit-data.mjs';
 
 for(const [id,{values}] of Object.entries(models))test(id+' · Blender pivots and balanced front survive edits',async()=>{
  const bytes=await readFile(new URL('../assets/mechs/'+id+'-standard.glb',import.meta.url));

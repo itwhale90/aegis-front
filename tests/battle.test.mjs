@@ -1,10 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {CLASSES} from '../src/data.mjs';
-import {initial,flankDrill} from '../src/stages.mjs';
-import {traceBeam,apply,reachable,shot,outcome} from '../src/rules.mjs';
-import {enemyTurn} from '../src/ai.mjs';
-import {save,load,SAVE_KEY} from '../src/storage.mjs';
+import {CLASSES} from '../src/battle/data.mjs';
+import {initial,flankDrill} from '../src/maps/stages.mjs';
+import {traceBeam,apply,reachable,shot,outcome} from '../src/battle/rules.mjs';
+import {enemyTurn} from '../src/battle/ai.mjs';
+import {save,load,SAVE_KEY} from '../src/battle/storage.mjs';
 function beamScene(){const s=initial();for(const u of Object.values(s.units))u.hp=0;Object.assign(s.units.a4,{hp:4,x:1,y:4});Object.assign(s.units.e2,{hp:6,x:5,y:4});Object.assign(s.units.e3,{hp:6,x:7,y:4});return s;}
 test('방패는 피해를 받으며 빔을 멈추고 뒤를 보호하며 미리보기는 불변이다',()=>{const s=beamScene(),raw=JSON.stringify(s),p=traceBeam(s,'a4','E');assert.deepEqual(p.hits,[{id:'e2',damage:3,blocked:true}]);assert.equal(JSON.stringify(s),raw);const r=apply(s,{id:'a4',type:'beam',dir:'E'});assert.equal(r.state.units.e2.hp,5);assert.equal(r.state.units.e2.shieldHp,0);assert.equal(r.state.units.e3.hp,6);assert.deepEqual(r.events[0].hits,p.hits);});
 test('격파되는 빔도 뒤를 보호하며 다음 빔부터 관통된다',()=>{let s=beamScene();Object.assign(s.units.e2,{hp:1,shieldHp:2});s=apply(s,{id:'a4',type:'beam',dir:'E'}).state;assert.equal(s.units.e2.hp,0);assert.equal(s.units.e3.hp,6);s.units.a4.acted=false;s.units.a4.charged=true;s=apply(s,{id:'a4',type:'beam',dir:'E'}).state;assert.equal(s.units.e3.hp,3);});

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {placeMenu,overlapArea} from '../src/menu-layout.mjs';
+import {placeMenu,overlapArea} from '../src/ui/menu-layout.mjs';
 test('546 화면에서 공격자와 적이 양옆에 있어도 둘을 모두 피한다',()=>{
  const zones=[{x:175,y:405,width:54,height:62},{x:345,y:405,width:54,height:62}];
  const r=placeMenu({viewport:{width:546,height:836},width:194,height:150,anchor:{x:372,y:435},protectedRects:zones});

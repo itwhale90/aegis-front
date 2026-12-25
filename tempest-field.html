@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>템페스트 · 고가 중계소</title>
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="game-shell.css">
+<link rel="stylesheet" href="src/ui/style.css"><link rel="stylesheet" href="src/ui/game-shell.css">
 <style>
 body{display:grid;grid-template-rows:auto 1fr auto;height:100dvh;background:#101b24;margin:0}
 .bar{display:flex;align-items:center;gap:10px;padding:14px max(12px,4vw);background:#101b24;flex-wrap:wrap}
@@ -20,5 +20,5 @@ button{min-height:40px}#launch{background:#83e6d5;color:#081b20;font-weight:bold
 <button id="minus" aria-label="축소">−</button><button id="plus" aria-label="확대">＋</button></div>
 <section><svg id="board" data-view="angled" aria-label="5기 편대 전장"></svg></section>
 <div class="bar"><strong id="count"></strong><small>칸을 눌러 조준 · 중심과 인접 4칸</small><button id="reset">기본 배치</button><button id="launch">미사일 일제사격</button></div>
-<script type="module" src="src/tempest-field.mjs"></script></body></html>
+<script type="module" src="tools/mechs/tempest-field.mjs"></script></body></html>
 

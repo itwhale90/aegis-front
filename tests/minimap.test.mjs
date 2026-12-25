@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {minimapView,minimapPoint} from '../src/minimap.mjs';
+import {minimapView,minimapPoint} from '../src/camera/minimap.mjs';
 
 test('미니맵 화면 영역은 카메라 중심과 현재 배율로 표시하고 맵 경계에서 자른다',()=>{
  const map={width:20,height:15};

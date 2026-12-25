@@ -1,11 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initial,flankDrill} from '../src/stages.mjs';
-import {apply,shot,reachable,traceBeam,startSide,undoMove,beamDamage,moveOptions,executeTravel} from '../src/rules.mjs';
-import {approachPlan,shieldForecast} from '../src/planning.mjs';
-import {threatAt,threatPreview} from '../src/threats.mjs';
-import {enemyTurn} from '../src/ai.mjs';
-import {load,save,valid,SAVE_KEY,BACKUP_KEY} from '../src/storage.mjs';
+import {initial,flankDrill} from '../src/maps/stages.mjs';
+import {apply,shot,reachable,traceBeam,startSide,undoMove,beamDamage,moveOptions,executeTravel} from '../src/battle/rules.mjs';
+import {approachPlan,shieldForecast} from '../src/battle/planning.mjs';
+import {threatAt,threatPreview} from '../src/render/threats.mjs';
+import {enemyTurn} from '../src/battle/ai.mjs';
+import {load,save,valid,SAVE_KEY,BACKUP_KEY} from '../src/battle/storage.mjs';
 
 test('기동기는 인접 근접 전용이고 엄폐를 무시하되 방어 중인 방패에는 피해가 감소한다',()=>{
  const s=initial();Object.assign(s.units.a2,{x:6,y:2});Object.assign(s.units.e2,{x:7,y:2,guarding:true});

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initial} from '../src/stages.mjs';
-import {beamKickPlan} from '../src/beam-kick.mjs';
+import {initial} from '../src/maps/stages.mjs';
+import {beamKickPlan} from '../src/effects/beam-kick.mjs';
 test('고출력 반동은 발사 전 준비 상태로 판단해 피해 감소·빈 사선에도 유지한다',()=>{
  const s=initial(),raw=structuredClone(s),event={id:'a4',kind:'beam',dir:'E',hits:[{id:'e2',damage:1,blocked:true}]};
  assert.ok(beamKickPlan(event,s));assert.ok(beamKickPlan({...event,hits:[]},s));assert.deepEqual(s,raw);

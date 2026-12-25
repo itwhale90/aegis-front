@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {template,checkDesign,testBattle,readDesign,resizeDesign} from '../src/map-design.mjs';
-import {factoryBattle,relayBattle,terrain,elevationAt,mapOf} from '../src/stages.mjs';
-import {apply,reachable} from '../src/rules.mjs';
-import {openBattle,battleSlot} from '../src/battle-entry.mjs';
-import {save,SAVE_KEY} from '../src/storage.mjs';
+import {template,checkDesign,testBattle,readDesign,resizeDesign} from '../src/maps/map-design.mjs';
+import {factoryBattle,relayBattle,terrain,elevationAt,mapOf} from '../src/maps/stages.mjs';
+import {apply,reachable} from '../src/battle/rules.mjs';
+import {openBattle,battleSlot} from '../src/battle/battle-entry.mjs';
+import {save,SAVE_KEY} from '../src/battle/storage.mjs';
 
 test('편집본을 전장에 복사하고 점령 판정과 재도전을 분리한다',()=>{
  const d=template();d.tiles[0][0]='wreck';d.heights[0][0]=3;

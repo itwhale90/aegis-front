@@ -1,9 +1,9 @@
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
-import {initial} from '../src/stages.mjs';
+import {initial} from '../src/maps/stages.mjs';
 const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_PATH).href);
-const browser=await chromium.launch({headless:true,channel:'msedge'});
+const browser=await chromium.launch({headless:true});
 const page=await browser.newPage({viewport:{width:1440,height:1080}}),errors=[];
 await page.context().addInitScript(s=>{const fixture=sessionStorage.getItem('threat-fixture');if(fixture){sessionStorage.removeItem('threat-fixture');localStorage.setItem('aegis-front:v1',fixture);}else if(!localStorage.getItem('aegis-front:v1'))localStorage.setItem('aegis-front:v1',JSON.stringify(s));},initial());
 page.on('pageerror',e=>errors.push(e.message));await mkdir('test-output',{recursive:true});
@@ -43,7 +43,7 @@ try{
  for(const kind of ['beam','count']){
   await page.setViewportSize({width:1440,height:1080});
   await page.evaluate(async kind=>{
-   const {initial}=await import('/src/data.mjs');const s=initial();s.selected='a3';
+   const {initial}=await import('/src/maps/stages.mjs');const s=initial();s.selected='a3';
    for(const u of Object.values(s.units)){u.hp=0;u.shieldHp=0;}
    s.units.a3={...initial().units.a3,x:6,y:4};s.units.e3={...initial().units.e3,x:9,y:4};
    if(kind==='beam')s.units.e1={...initial().units.e1,x:11,y:4};
@@ -62,7 +62,7 @@ try{
  }
  assert.deepEqual(errors,[]);console.log('PASS safer beam-free/fewer-enemy destination preview matches actual movement, immutable hover and instant shot');
  const timing=await page.evaluate(async()=>{
-  const {threatAt,threatPreview}=await import('/src/threats.mjs');const {initial}=await import('/src/data.mjs');
+  const {threatAt,threatPreview}=await import('/src/render/threats.mjs');const {initial}=await import('/src/maps/stages.mjs');
   const measure=s=>{for(let i=0;i<5;i++)threatAt(s,'a1',{x:4,y:4});let begin=performance.now();for(let i=0;i<50;i++)threatAt(s,'a1',{x:4,y:4});const cold=(performance.now()-begin)/50;
    const ui={hover:{x:4,y:4}};threatPreview(s,ui);begin=performance.now();for(let i=0;i<1000;i++)threatPreview(s,ui);return {computeMs:cold,cachedMs:(performance.now()-begin)/1000};};
   const small=initial(),large=initial();for(let i=0;i<81;i++)large.units[`stress${i}`]={...large.units.e3,id:`stress${i}`,x:9,y:6};

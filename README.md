@@ -11,7 +11,7 @@
 Node.js 20 이상에서 프로젝트 폴더를 열고 `npm start`를 실행합니다. 기본 주소는 [로컬 전투](http://127.0.0.1:4179/)입니다. 빌드나 외부 패키지 설치 없이 실행됩니다.
 
 - `npm test` — 전투 규칙, 저장 복원, 카메라 계산 등 `tests/*.test.mjs` 실행
-- `node tests/browser-check.mjs` — 기본 브라우저 회귀 검사. 로컬 서버를 실행하고 `PLAYWRIGHT_PATH`에 설치된 Playwright의 `index.mjs` 경로를 지정합니다.
+- `node tests/browser-check.mjs` — 기본 브라우저 회귀 검사. 로컬 서버를 실행하고 `PLAYWRIGHT_PATH`에 설치된 Playwright의 `index.mjs` 경로를 지정합니다. 브라우저 검사는 Playwright 전용 Chromium을 사용합니다.
 - `node tests/benchmark.mjs` — 전투 계산 성능 측정
 - 추가 검증과 과거 결과는 [VALIDATION.md](VALIDATION.md)에 기록합니다.
 
@@ -33,18 +33,39 @@ Node.js 20 이상에서 프로젝트 폴더를 열고 `npm start`를 실행합�
 
 실제 전장의 기본 네 기체는 대기·이동·공격에 같은 기본 이미지와 몸체 배율을 사용합니다. 전열기는 조준 자세의 5연사·반동(총 피해 2), 포격기는 수평 포신의 충전·빔·반동, 방패기는 부스터 돌진·밀치기, 기동기는 돌진·검 궤적으로 공격을 표현합니다. 공격 중 별도 자세 이미지로 교체하지 않으며, 도감도 같은 전투 연출을 사용합니다.
 
+## 프로젝트 폴더 안내
+
+기존 주소를 유지하기 위해 HTML은 프로젝트 최상위에 둡니다. 화면을 고친다면 해당 HTML의 `script`와 `link`에 연결된 파일부터 확인합니다.
+
+| 작업 | 찾아갈 폴더 |
+| --- | --- |
+| 실제 전투 진입과 입력 | [src/game-screen.mjs](src/game-screen.mjs) → [src/app.mjs](src/app.mjs) |
+| 판정·AI·저장 | [src/battle](src/battle/) |
+| 맵 정의·편집 데이터 | [src/maps](src/maps/) |
+| 시점·제스처·미니맵 | [src/camera](src/camera/) |
+| 전장 표시·지형 조형 | [src/render](src/render/) · [src/terrain](src/terrain/) |
+| 실전 기체와 연출 | [src/mechs](src/mechs/) · [src/effects](src/effects/) |
+| 조작 메뉴·편집 화면·공용 스타일 | [src/ui](src/ui/) |
+| 전투 기체 도감·전체 이미지 도감 | [src/gallery](src/gallery/) |
+| 개별 기체 원화·도면·GLB·모션 | [mechs](mechs/README.md) |
+| 제작실·비교 시안과 공용 3D 상세 화면 | [tools](tools/README.md) |
+| 도감 목록·모델 내보내기·배포본 생성 | [scripts](scripts/) |
+| 이전 시안·로컬 검사 결과·배포용 복사본 | [tmp](tmp/README.md) · `test-output` · `dist` |
+
+실전과 시안이 같은 기능을 쓰면 구현은 `src`에 두고 시안에서 불러옵니다. 예를 들어 실전의 [기체 렌더러](src/mechs/mech-renderer.mjs)를 [도색 비교](tools/mechs/paint-views.mjs)에서도 사용합니다.
+
 ## 코드와 데이터
 
 | 파일 | 역할 |
 | --- | --- |
-| [src/data.mjs](src/data.mjs) | 병종의 체력, 이동, 공격, 이름과 공통 전투 상수 |
-| [src/stages.mjs](src/stages.mjs) | 맵 크기, 지형, 단차, 목표, 카메라 지원과 초기 편성 |
-| [src/rules.mjs](src/rules.mjs), [src/planning.mjs](src/planning.mjs), [src/ai.mjs](src/ai.mjs) | 이동·피해·빔 판정, 행동 미리보기, 적 행동 |
-| [src/app.mjs](src/app.mjs), [src/render.mjs](src/render.mjs) | 입력과 전투 진행 연결, 전장과 UI 표시 |
-| [src/sprites.mjs](src/sprites.mjs), [src/effects.mjs](src/effects.mjs) | 기체 프레임과 공격·이동·피격 연출 |
-| [src/storage.mjs](src/storage.mjs) | 전투 저장 유효성 검사와 이전 형식 변환 |
+| [src/battle/data.mjs](src/battle/data.mjs) | 병종의 체력, 이동, 공격, 이름과 공통 전투 상수 |
+| [src/maps/stages.mjs](src/maps/stages.mjs) | 맵 크기, 지형, 단차, 목표, 카메라 지원과 초기 편성 |
+| [src/battle/rules.mjs](src/battle/rules.mjs), [src/battle/planning.mjs](src/battle/planning.mjs), [src/battle/ai.mjs](src/battle/ai.mjs) | 이동·피해·빔 판정, 행동 미리보기, 적 행동 |
+| [src/app.mjs](src/app.mjs), [src/render/render.mjs](src/render/render.mjs) | 입력과 전투 진행 연결, 전장과 UI 표시 |
+| [src/mechs/sprites.mjs](src/mechs/sprites.mjs), [src/effects/effects.mjs](src/effects/effects.mjs) | 기체 프레임과 공격·이동·피격 연출 |
+| [src/battle/storage.mjs](src/battle/storage.mjs) | 전투 저장 유효성 검사와 이전 형식 변환 |
 
-새 스테이지를 만들 때 [src/stages.mjs](src/stages.mjs)에 맵 정의와 초기 배치를 추가합니다. 초기 배치 함수는 고유 유닛 ID, 시작 좌표와 선택 기체를 정하고, 기본 체력과 방패 수치는 [src/data.mjs](src/data.mjs)의 병종 정의를 사용합니다. 메뉴에 공개할 때는 `index.html`과 `src/app.mjs`에서 전장 선택 및 재도전을 연결합니다.
+새 스테이지를 만들 때 [src/maps/stages.mjs](src/maps/stages.mjs)에 맵 정의와 초기 배치를 추가합니다. 초기 배치 함수는 고유 유닛 ID, 시작 좌표와 선택 기체를 정하고, 기본 체력과 방패 수치는 [src/battle/data.mjs](src/battle/data.mjs)의 병종 정의를 사용합니다. 메뉴에 공개할 때는 `index.html`과 `src/app.mjs`에서 전장 선택 및 재도전을 연결합니다.
 
 전투는 `aegis-front:v1`에 저장되며 현재 형식은 **7**입니다. 이전 형식을 변환할 때는 원본을 버전별 키로 백업합니다. 광역 기동 시험장 플레이는 일반 전투 저장과 분리돼 있으며 새로고침하면 초기 배치로 돌아갑니다.
 

@@ -2,8 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {GLTFLoader} from '../assets/three/GLTFLoader.js';
-import {frames,makeFrame,poseFrame} from '../src/humanoid-frame.mjs';
-import {attachBlender,sockets} from '../src/warden-sockets.mjs';
+import {frames,makeFrame,poseFrame} from '../tools/frame/humanoid-frame.mjs';
+import {attachBlender,sockets} from '../tools/warden/warden-sockets.mjs';
 
 for(const stem of ['warden','warden-v','warden-w','warden-x'])test(stem+' Blender 워든의 부유 좌표와 장착점 23개가 프레임과 일치하고 조준 후 복귀한다',async()=>{
  const binary=await readFile(new URL('../assets/warden/'+stem+'.glb',import.meta.url));

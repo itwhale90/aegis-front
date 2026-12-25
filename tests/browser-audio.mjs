@@ -1,10 +1,10 @@
 import {pathToFileURL} from 'node:url';
 import {mkdir,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import {initial} from '../src/stages.mjs';
-import {apply} from '../src/rules.mjs';
+import {initial} from '../src/maps/stages.mjs';
+import {apply} from '../src/battle/rules.mjs';
 const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_PATH).href);
-const browser=await chromium.launch({headless:true,channel:'msedge'}),page=await browser.newPage({viewport:{width:1440,height:1080}}),errors=[];
+const browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:1440,height:1080}}),errors=[];
 page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(e.message));await mkdir('test-output',{recursive:true});
 await page.addInitScript(()=>{
  const s=sessionStorage.getItem('audio-fixture');if(s){sessionStorage.removeItem('audio-fixture');localStorage.setItem('aegis-front:v1',s);}
@@ -21,7 +21,7 @@ await page.addInitScript(()=>{
 });
 const idle=()=>page.waitForFunction(()=>document.body.dataset.busy==='false');
 const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('aegis-front:v1')));
-const sound=()=>page.evaluate(async()=>{const {audio}=await import('/src/audio.mjs');return audio.inspect();});
+const sound=()=>page.evaluate(async()=>{const {audio}=await import('/src/effects/audio.mjs');return audio.inspect();});
 const fixtures=['shot','melee','bash','blocked','break','defeat','multi','multi-defeat','wreck'].map(kind=>{
  const s=initial();s.autoApproach=false;let id='a3',target='e3',type='attack';Object.assign(s.units.a3,{x:3,y:4});Object.assign(s.units.e3,{x:6,y:4});
  if(kind==='melee'){id='a2';Object.assign(s.units.a2,{x:5,y:4});}if(kind==='bash'){id='a1';Object.assign(s.units.a1,{x:5,y:4});}if(kind==='defeat')s.units.e3.hp=1;
@@ -43,7 +43,7 @@ try{
  for(const f of fixtures){
   await page.evaluate(s=>sessionStorage.setItem('audio-fixture',JSON.stringify(s)),f.s);await page.reload();await idle();
   const target=f.s.units[f.command.target];await page.locator(`.cell[data-x="${target.x}"][data-y="${target.y}"]`).click();await idle();
-  await page.waitForFunction(async()=>{const {audio}=await import('/src/audio.mjs');return audio.inspect().state==='running';});
+  await page.waitForFunction(async()=>{const {audio}=await import('/src/effects/audio.mjs');return audio.inspect().state==='running';});
   const weapon=page.locator(`[data-context-mode="${f.command.type==='beam'?'beam':'attack'}"]`);await weapon.hover();assert.equal((await sound()).history.length,0);
   const raw=JSON.stringify(await state());await page.locator('.sound-volume').focus();await page.keyboard.press('ArrowLeft');await page.keyboard.press('End');assert.equal(await page.locator('#context-menu').isVisible(),true);assert.equal(JSON.stringify(await state()),raw);
   await startRecording();await page.evaluate(()=>{window.audioBusyMs=0;let started=0,old=false;new MutationObserver(()=>{const busy=document.body.dataset.busy==='true';if(busy&&!old)started=performance.now();if(!busy&&old)window.audioBusyMs=performance.now()-started;old=busy;}).observe(document.body,{attributes:true,attributeFilter:['data-busy']});});
@@ -66,14 +66,14 @@ try{
  await page.reload();await idle();assert.equal(await page.locator('.sound-mute').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('.sound-volume').inputValue(),'0');assert.equal((await sound()).state,'locked');
  await page.locator('.sound-mute').click();assert.equal(await page.locator('.sound-level').innerText(),'35%');
  await page.locator('.sound-volume').focus();await page.keyboard.press('End');
- await startRecording();await page.evaluate(async()=>{const {audio,SOUNDS}=await import('/src/audio.mjs');for(let i=0;i<30;i++)for(const name of Object.keys(SOUNDS))audio.play(name);for(let i=0;i<100;i++)audio.impact('defeat');});await page.waitForTimeout(300);const stress=await sound(),stressCapture=await finishRecording('stress');assert.ok(stress.peakVoices<=6);assert.ok(stress.dropped>0);assert.ok(stressCapture.peak<.7);
- await page.evaluate(async()=>{const {audio}=await import('/src/audio.mjs');audio.play('beam');audio.schedule(()=>audio.play('defeat'),80);});await page.locator('.sound-mute').click();const mutedHistory=(await sound()).history.length;await page.waitForTimeout(140);assert.equal((await sound()).history.length,mutedHistory);
+ await startRecording();await page.evaluate(async()=>{const {audio,SOUNDS}=await import('/src/effects/audio.mjs');for(let i=0;i<30;i++)for(const name of Object.keys(SOUNDS))audio.play(name);for(let i=0;i<100;i++)audio.impact('defeat');});await page.waitForTimeout(300);const stress=await sound(),stressCapture=await finishRecording('stress');assert.ok(stress.peakVoices<=6);assert.ok(stress.dropped>0);assert.ok(stressCapture.peak<.7);
+ await page.evaluate(async()=>{const {audio}=await import('/src/effects/audio.mjs');audio.play('beam');audio.schedule(()=>audio.play('defeat'),80);});await page.locator('.sound-mute').click();const mutedHistory=(await sound()).history.length;await page.waitForTimeout(140);assert.equal((await sound()).history.length,mutedHistory);
  const silentPeak=await page.evaluate(()=>{const samples=new Float32Array(2048);window.audioProbe.analyser.getFloatTimeDomainData(samples);return Math.max(...samples.map(Math.abs));});assert.ok(silentPeak<.00001);
- await page.locator('.sound-mute').click();await page.evaluate(async()=>{const {audio}=await import('/src/audio.mjs');audio.setVisible(false);audio.play('beam');audio.schedule(()=>audio.play('defeat'),30);});const hiddenHistory=(await sound()).history.length;await page.waitForTimeout(70);assert.equal((await sound()).history.length,hiddenHistory);await page.evaluate(async()=>{const {audio}=await import('/src/audio.mjs');audio.setVisible(true);});
+ await page.locator('.sound-mute').click();await page.evaluate(async()=>{const {audio}=await import('/src/effects/audio.mjs');audio.setVisible(false);audio.play('beam');audio.schedule(()=>audio.play('defeat'),30);});const hiddenHistory=(await sound()).history.length;await page.waitForTimeout(70);assert.equal((await sound()).history.length,hiddenHistory);await page.evaluate(async()=>{const {audio}=await import('/src/effects/audio.mjs');audio.setVisible(true);});
  console.log('PASS voice overload hard cap 6, priority/drop, no clipping, mute cancels pending sound, settings restore, background has no queued replay',stressCapture);
  const volumePeaks=[];for(const percent of [100,25]){
   await page.locator('.sound-volume').evaluate((e,value)=>{e.value=value;e.dispatchEvent(new Event('input',{bubbles:true}));},String(percent));await page.waitForTimeout(220);
-  await page.evaluate(async()=>{window.audioProbe.max=0;const {audio}=await import('/src/audio.mjs');audio.play('hit');});await page.waitForTimeout(140);volumePeaks.push(await page.evaluate(()=>window.audioProbe.max));
+  await page.evaluate(async()=>{window.audioProbe.max=0;const {audio}=await import('/src/effects/audio.mjs');audio.play('hit');});await page.waitForTimeout(140);volumePeaks.push(await page.evaluate(()=>window.audioProbe.max));
  }assert.ok(volumePeaks[1]/volumePeaks[0]>.17&&volumePeaks[1]/volumePeaks[0]<.35,JSON.stringify(volumePeaks));console.log('PASS actual output silence and volume attenuation',volumePeaks);
  for(const width of [546,390]){await page.setViewportSize({width,height:836});await page.screenshot({path:`test-output/audio-controls-${width}.png`,fullPage:true});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);const r=await page.locator('#audio-controls').boundingBox();assert.ok(r.x>=0&&r.x+r.width<=width);}
  await page.emulateMedia({reducedMotion:'reduce'});const f=fixtures[0];await page.evaluate(s=>sessionStorage.setItem('audio-fixture',JSON.stringify(s)),f.s);await page.reload();await idle();await page.locator('.cell[data-x="6"][data-y="4"]').click();await page.locator('[data-context-mode="attack"]').click();await idle();await page.waitForTimeout(160);assert.equal((await state()).units.e3.hp,4);assert.ok((await sound()).history.some(h=>h.name==='hit'));

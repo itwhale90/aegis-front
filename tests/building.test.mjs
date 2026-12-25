@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {factoryBattle,terrain,intactBuildings} from '../src/stages.mjs';
-import {apply,traceBeam,reachable,missilePlan} from '../src/rules.mjs';
-import {canFireAt,preview} from '../src/planning.mjs';
-import {valid} from '../src/storage.mjs';
+import {factoryBattle,terrain,intactBuildings} from '../src/maps/stages.mjs';
+import {apply,traceBeam,reachable,missilePlan} from '../src/battle/rules.mjs';
+import {canFireAt,preview} from '../src/battle/planning.mjs';
+import {valid} from '../src/battle/storage.mjs';
 
 const cell={x:2,y:4};
 test('건물 사격 미리보기, 중복 입력, 손상 복원과 격파',()=>{

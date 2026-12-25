@@ -1,10 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {initial} from '../src/stages.mjs';
-import {apply,moveOptions,movePath,undoMove,shot,outcome,inShotRange} from '../src/rules.mjs';
-import {suggestAttack,shieldForecast,cancelLevel,preview} from '../src/planning.mjs';
-import {enemyTurn} from '../src/ai.mjs';
-import {save,load} from '../src/storage.mjs';
+import {initial} from '../src/maps/stages.mjs';
+import {apply,moveOptions,movePath,undoMove,shot,outcome,inShotRange} from '../src/battle/rules.mjs';
+import {suggestAttack,shieldForecast,cancelLevel,preview} from '../src/battle/planning.mjs';
+import {enemyTurn} from '../src/battle/ai.mjs';
+import {save,load} from '../src/battle/storage.mjs';
 
 test('목적지 반복 변경은 최초 출발점 범위를 사용하며 이동을 무한 연장하지 못한다',()=>{
  let s=initial();const hp=Object.values(s.units).map(u=>u.hp);

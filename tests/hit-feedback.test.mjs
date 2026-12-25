@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {hitResponse} from '../src/hit-feedback.mjs';
+import {hitResponse} from '../src/effects/hit-feedback.mjs';
 test('명중 연출은 체력 결과를 바꾸지 않고 쉴드 유지·파손·격파를 구분한다',()=>{
  const u={type:'shield',hp:6,shieldHp:2},raw=structuredClone(u);
  assert.equal(hitResponse(u,1,{blocked:true}).type,'blocked');

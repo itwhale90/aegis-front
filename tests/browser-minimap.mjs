@@ -2,7 +2,7 @@ import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_PATH).href);
-const browser=await chromium.launch({headless:true,channel:'msedge'}),page=await browser.newPage({viewport:{width:1440,height:1080}}),errors=[];
+const browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:1440,height:1080}}),errors=[];
 page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());page.setDefaultTimeout(10000);await mkdir('test-output',{recursive:true});
 const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('aegis-front:v1'))),idle=()=>page.waitForFunction(()=>document.body.dataset.busy==='false');
 const battle=s=>{const n=structuredClone(s);delete n.draft;return JSON.stringify(n);};
@@ -41,7 +41,7 @@ try{
  await page.evaluate(()=>{const v=document.getElementById('map-viewport');v.scrollLeft+=120;v.scrollTop+=60;});await settle();await checkFrame();await page.screenshot({path:'test-output/minimap-zoomed.png',fullPage:true});
  console.log('PASS unit movement updates marker; wheel zoom and camera pan update the frame using actual visible board geometry');
 
- await page.evaluate(async()=>{const {initial}=await import('/src/data.mjs');const s=initial();s.selected='a3';Object.assign(s.units.a3,{x:4,y:2});s.units.e2.hp=2;s.units.e2.shieldHp=0;s.draft={camera:{space:'padded',cellSize:88,left:650,top:220}};localStorage.setItem('aegis-front:v1',JSON.stringify(s));});await page.reload();await idle();await cell(8,2).click();await idle();
+ await page.evaluate(async()=>{const {initial}=await import('/src/maps/stages.mjs');const s=initial();s.selected='a3';Object.assign(s.units.a3,{x:4,y:2});s.units.e2.hp=2;s.units.e2.shieldHp=0;s.draft={camera:{space:'padded',cellSize:88,left:650,top:220}};localStorage.setItem('aegis-front:v1',JSON.stringify(s));});await page.reload();await idle();await cell(8,2).click();await idle();
  const selected=(await state()).selected,target=(await state()).draft.target;await clickMini(.95,.9);assert.equal((await state()).selected,selected);assert.deepEqual((await state()).draft.target,target);assert.equal(await page.locator('#context-menu').isVisible(),true);
  await page.locator('[data-context-mode="attack"]').click();await page.waitForSelector('#fx[data-kind="shot"]');const during=await clickMini(.95,.9);await idle();closePoint(await center(),during);assert.equal((await state()).selected,'a4');assert.equal((await state()).units.e2.hp,0);assert.equal(await mini.locator('[data-mini-unit="e2"]').count(),0);assert.equal(await mini.locator('[data-team="enemy"]').count(),4);
  assert.equal(await mini.getAttribute('viewBox'),'0 0 120 90');await checkFrame();console.log('PASS legacy map, open attack target preserved, dead enemies removed; manual minimap camera wins during automatic next-unit selection');

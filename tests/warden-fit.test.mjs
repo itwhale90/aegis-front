@@ -1,14 +1,14 @@
 import {readFile} from 'node:fs/promises';
 import {GLTFLoader} from '../assets/three/GLTFLoader.js';
-import {frames,makeFrame} from '../src/humanoid-frame.mjs';
-import {attachBlender} from '../src/warden-sockets.mjs';
-import {ref,fields,preset,fitPose,measure} from '../src/warden-fit-data.mjs';
+import {frames,makeFrame} from '../tools/frame/humanoid-frame.mjs';
+import {attachBlender} from '../tools/warden/warden-sockets.mjs';
+import {ref,fields,preset,fitPose,measure} from '../tools/warden/warden-fit-data.mjs';
 const rig=makeFrame(frames.find(f=>f.id==='W'));
 const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(await readFile(new URL('../assets/warden/warden-x.glb',import.meta.url))).buffer,'');
 attachBlender(rig,scene);
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {flight,fitted,restore} from '../src/warden-fit-data.mjs';
+import {flight,fitted,restore} from '../tools/warden/warden-fit-data.mjs';
 function evaluate(v){
  fitPose(rig,v);
  const {bounds,points}=measure(rig,v.pitch);
@@ -59,7 +59,7 @@ test('버전 1을 읽으면 자세만 초기화하고 버전 2는 개별 관절�
 });
 
 test('균형 비행은 정면에서 무릎과 발끝을 골반 양쪽에 놓고 측면에서 앞뒤로 구분한다',async()=>{
- const {balanced}=await import('../src/warden-fit-data.mjs');
+ const {balanced}=await import('../tools/warden/warden-fit-data.mjs');
  const front=pose=>{
   fitPose(rig,{...pose,yaw:0});
   return measure(rig,0).points;

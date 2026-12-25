@@ -2,13 +2,18 @@ import {pathToFileURL} from 'node:url';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-import {initial} from '../src/stages.mjs';
-import {apply} from '../src/rules.mjs';
+import {initial} from '../src/maps/stages.mjs';
+import {apply} from '../src/battle/rules.mjs';
 const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_PATH).href);
 await mkdir('test-output',{recursive:true});
 const old=spawnSync('git',['show','9fedb07:src/effects.mjs'],{encoding:'utf8'});assert.equal(old.status,0);
-await writeFile('test-output/effects-before.mjs',old.stdout.replaceAll("from './","from '../src/"));
-const browser=await chromium.launch({headless:true,channel:'msedge'}),page=await browser.newPage({viewport:{width:1440,height:1080}}),errors=[];
+const baseline=old.stdout
+ .replace("import {DIRS,mapOf} from './data.mjs';","import {DIRS} from '../src/battle/data.mjs';import {mapOf} from '../src/maps/stages.mjs';")
+ .replace("from './sprites.mjs'","from '../src/mechs/sprites.mjs'")
+ .replace("from './rules.mjs'","from '../src/battle/rules.mjs'")
+ .replaceAll("from './","from '../src/effects/");
+await writeFile('test-output/effects-before.mjs',baseline);
+const browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:1440,height:1080}}),errors=[];
 page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));
 await page.addInitScript(()=>{const s=sessionStorage.getItem('hit-fixture');if(s){sessionStorage.removeItem('hit-fixture');localStorage.setItem('aegis-front:v1',s);}});
 const idle=()=>page.waitForFunction(()=>document.body.dataset.busy==='false');
@@ -30,7 +35,7 @@ try{
  await page.goto('http://127.0.0.1:4179');await idle();
  // Same machine, fixtures, assets and DOM. Baseline is the previously committed effect.
  const timings=await page.evaluate(async fixtures=>{
-  const current=await import('/src/effects.mjs'),baseline=await import('/test-output/effects-before.mjs'),{icon}=await import('/src/sprites.mjs');
+  const current=await import('/src/effects/effects.mjs'),baseline=await import('/test-output/effects-before.mjs'),{icon}=await import('/src/mechs/sprites.mjs');
   const box=document.createElement('div');box.style.cssText='position:fixed;left:0;top:0;width:960px;height:720px;background:#112433;z-index:100';
   box.innerHTML='<svg viewBox="0 0 960 720" width="960" height="720"><g class="actors"></g></svg><div class="effects" style="position:absolute;inset:0"></div>';document.body.append(box);
   const actors=box.querySelector('.actors'),host=box.querySelector('.effects'),results=[];
