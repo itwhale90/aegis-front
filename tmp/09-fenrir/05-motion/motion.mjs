@@ -15,7 +15,8 @@ export function sample(root,id,t){
   node('wrist').rotation.x+=.03;
   node('wrist').rotation.z-=sign*.74;
   node('wrist').rotation.y=sign*.53;
-  node('booster').rotation.x-=.14;
+  node('booster').rotation.x-=.43;
+  node('booster').rotation.y=-sign*.12;
   node('hip').rotation.x+=.12;
   node('knee').rotation.x+=.10;
   node('ankle').rotation.x+=.21;

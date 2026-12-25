@@ -80,12 +80,49 @@ def export(path):
 
 export(base/"04-model/frame.glb")
 
-# C: Fenrir. The visor remains recessed under a silver V-shaped brow.
-shell("neck","Helmet","joint",(0,84,4,13,14),(0,90,3,21,21),(0,97,1,18,18),(0,100,1,11,12))
-shell("neck","Crown","joint",(0,94,5,19,18),(0,98,3,17,18),(0,102,-2,11,13))
-z("neck","Muzzle","mask",(0,89,10,18,12),(0,89,15,13,9),(0,88,17,7,5))
-shell("neck","Visor","ion",(0,86.6,17,4,1.3),(0,90.2,16.9,12.7,2.2),(0,91,16.4,13,2.4))
-shell("neck","Brow","ivory",(0,92,17,3,3),(0,94,14,14,9),(0,96,10,8,6),(0,98,6,2,2))
+import json
+profiles=json.loads((base/"02-blueprint/profiles.json").read_text(encoding="utf8"))
+def profile(part,name):
+    return next(row[2] for row in profiles[part]["layers"] if row[0]==name)
+
+# Contoured armor plates extruded normal to the reference silhouette.
+def facet(j,n,t,poly,depth,axis="z",bevel=.45):
+    objmesh=bpy.data.meshes.new(n)
+    verts=[]
+    for face in depth:
+        for u,v in poly:
+            h=face(u,v) if callable(face) else face
+            verts.append(point((u,v,h) if axis=="z" else (h,v,u))-origins[j])
+    count=len(poly)
+    faces=[tuple(range(count)),tuple(reversed(range(count,count*2)))]
+    for i in range(count):
+        k=(i+1)%count
+        faces.append((i,k,k+count,i+count))
+    objmesh.from_pydata(verts,[],faces)
+    bm=bmesh.new()
+    bm.from_mesh(objmesh)
+    bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
+    bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>4])
+    bm.to_mesh(objmesh)
+    bm.free()
+    objmesh.materials.append(bpy.data.materials[t])
+    obj=bpy.data.objects.new(n,objmesh)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.parent=bones[j]
+    if bevel:
+        mod=obj.modifiers.new("Rim","BEVEL")
+        mod.width=bevel
+        mod.segments=1
+        mod.limit_method="ANGLE"
+
+# Compact face, swept split brow and a single recessed sensor.
+shell("neck","Helmet","joint",(0,84,3,12,12),(0,90,2,21,19),(0,96,1,18,18),(0,100,-1,10,11))
+shell("neck","Crown","steel",(0,95,2,15,16),(0,99,0,13,13),(0,101,-1,6,8))
+facet("neck","Muzzle","mask",profile("face","Mask"),[9,lambda x,y:16.1-abs(x)*.24])
+facet("neck","Visor","ion",profile("face","Glass"),[14,lambda x,y:16.65-abs(x)*.22],bevel=.08)
+facet("neck","Diadem","ivory",profile("face","Diadem"),[
+    lambda x,y:13-.38*abs(x)-max(y-95,0)*2.65,
+    lambda x,y:18-.36*abs(x)-max(y-95,0)*2.65],bevel=.25)
 shell("waist","Breast","joint",(0,65,3,22,15),(0,70,4,33,20),(0,80,2,40,23),(0,84,1,31,19))
 z("waist","Pectoral","ivory",(0,78,8,33,12),(0,78,15,18,9),(0,77,17,8,5))
 shell("waist","Belt","steel",(0,58,1,16,14),(0,62,1,20,17),(0,65,1,17,15))
@@ -97,7 +134,6 @@ for side,s in (("L",-1),("R",1)):
         z(j,n,t,*[(s*x,y,z0,w,d) for x,y,z0,w,d in rows])
     def plate(j,n,t,*rows):
         shell(j,n,t,*[(s*x,y,z0,w,d) for x,y,z0,w,d in rows])
-    wing("neck","Ear","ivory",(5,93,16,5,4),(8,97,8,5,5),(12,106,-14,.5,.65))
     wing("neck","Temple","ivory",(9,91,9,5,6),(11,93,0,5,5),(14,96,-8,.4,.6))
     wing("neck","Jaw","steel",(8,88,3,7,10),(8,88,11,5,8),(5,85,15,3,3))
     wing("waist","Rib","joint",(12,74,7,16,14),(11,74,14,12,11),(10,73,16.2,8,7))
@@ -106,10 +142,10 @@ for side,s in (("L",-1),("R",1)):
     cap="mantle"+side
     origins[cap]=origins[sh]
     bones[cap]=pivot(cap,bones["waist"],origins[sh]-origins["waist"])
-    plate(cap,"Shoulder","ivory",(26,76,-2,19,19),(27,83,-2,24,22),(24,89,-3,16,15))
-    plate(cap,"ShoulderEdge","steel",(26,73,-1,14,16),(25,76,-2,18,19))
-    for x in (23,26,29):
-        wing(cap,"Rank","ion",(x,82,8,1.6,4),(x,82,9.3,1.4,3.6))
+    plate(cap,"Shoulder","ivory",(28,76,-2,20,20),(28,82,-2,26,23),(24,89,-3,17,15))
+    plate(cap,"ShoulderEdge","steel",(26,73,-1,14,16),(26,76,-2,20,19))
+    for x in (24,27.4,30.8):
+        plate(cap,"Rank","ion",(x-1,81,9.55,1.6,.70),(x-.7,82,9.7,1.6,.70),(x+1.4,86.4,7.2,1.6,.70))
     plate(el,"Gauntlet","joint",(29,70,-6,11,11),(32,64,-4,17,18),(34,55,-3,18,17))
     plate(el,"Bracer","steel",(35,55,0,14,15),(34,64,0,16,14),(32,68,-1,11,10))
     plate(el,"BracerCap","ivory",(37,63,0,11,15),(36,66,1,12,14),(34,69,0,8,9))
@@ -144,18 +180,21 @@ for side,s in (("L",-1),("R",1)):
     plate(jet,"Jet","steel",(23.24,29,-16.2,12,13),(22,37,-13,15,16),(21,42,-10,10,10))
     plate(jet,"Exhaust","mask",(23.24,27,-16.2,10,11),(23.24,30,-16,13,14))
     plate(jet,"ExhaustLight","ion",(23.24,26.6,-16.2,6,7),(23.24,28,-16.2,7,7))
-    # Swept, longitudinal nacelles. Their lower struts stay on the backpack joints.
-    plate("waist","PackSupport","mask",(10,73,-8,10,12),(18,88,-16,11,13),(26,97,-18,9,10))
-    wing(pack,"Pod","joint",(28,98,-35,15,14),(28,99,-26,20,19),
-         (28,99,-6,21,17),(28,95,1,16,11))
-    wing(pack,"Intake","mask",(28,102,-7,14,7),(28,94,3,13,9))
-    wing(pack,"IntakeLight","ion",(28,104,-5,8,3),(28,95,3.5,8,3))
-    wing(pack,"PodHood","steel",(28,104,-30,17,6),(28,105,-10,20,9),(28,102,-4,16,5))
-    wing(pack,"PodRim","ivory",(34,101,-28,7,10),(36,102,-10,6,9),(35,98,1,4,4))
-    wing(pack,"PodFin","ivory",(36,99,-7,6,6),(36,104,-18,6,6),(36,108,-23,6,7),(36,111,-36,.4,.4))
-    wing(pack,"PodSide","ion",(38.5,99,-27,2,3),(38.6,98,-10,2,3))
-    wing(pack,"Turbine","mask",(28,98,-40,14,14),(28,98,-33,17,17))
-    wing(pack,"TurboLight","ion",(28,98,-40.4,8,8),(28,98,-39,10,10))
+    # Separate the engine barrel from its sloping cowling.
+    plate("waist","PackSupport","mask",(10,73,-8,10,12),(17,87,-15,10,11),(23,96,-19,9,10))
+    axle(pack,"Gimbal",s,22,96,-18,6,7,"steel")
+    wing(pack,"Pod","joint",(28,98,-41,14,14),(28,99,-32,20,18),(28,99,-10,21,17),(28,94,1,15,9))
+    wing(pack,"Intake","mask",(28,105,-10,17,9),(28,95,4,14,9))
+    wing(pack,"IntakeLight","ion",(28,107,-6,7,3),(28,99,3.5,7,3))
+    wing(pack,"PodHood","steel",(28,105,-33,16,4),(28,106,-22,18,6),(28,106,-11,17,6),(28,106,-8,16,5))
+    wing(pack,"Turbine","mask",(28,99,-53,14,13),(28,99,-49,17,15),(28,99,-37,15,15))
+    wing(pack,"TurboRim","steel",(28,99,-54,13,12),(28,99,-50,16,15))
+    wing(pack,"TurboDark","mask",(28,99,-54.5,11,10),(28,99,-54,12,11))
+    wing(pack,"TurboLight","ion",(28,99,-55,8,7),(28,99,-54,10,10))
+    spans=[(24,36.8),(36.7,37.8),(23,39),(30,38.6),(25,36),(38.5,39.2),(34,39.6),(25,38)]
+    for (name,tone,points),(inner,outer) in zip(profiles["pod"]["layers"],spans):
+        facet(pack,name,tone,points,[s*inner,s*outer],"x",.16 if tone=="ion" else .55)
+    wing(pack,"Dock","joint",(21,97,-14,8,10),(19,90,-9,8,9))
 # Shrink the complete shell once, keeping the neck pivot in the R15 frame.
 for o in bones["neck"].children:
     if o.type=="MESH" and o.name!="Collar":
