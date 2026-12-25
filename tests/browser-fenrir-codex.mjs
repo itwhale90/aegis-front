@@ -12,7 +12,7 @@ export async function check(browser){
   await page.goto('http://127.0.0.1:4179/mech-viewer.html?id=09-fenrir#original');
   await page.waitForSelector('fieldset:enabled');
   assert.ok(await page.isVisible('#source'));
-  const angles={main:25,face:16,original:33};
+  const angles={main:33,card:25,face:16,original:33};
   const ids=[...Object.keys(angles),'plan','final','parts'];
   for(const id of ids){
    await page.click('[data-image='+id+']');
@@ -27,24 +27,24 @@ export async function check(browser){
     return rgba[3]===0&&rgba.some((v,i)=>i%4===3&&v>245);
    }),true,id);
   }
-  // Verify the face is a native-resolution cutout, including the edge of each booster.
+  // Verify the face is a native-resolution cutout, preserving the booster at the edge.
   assert.ok(await page.evaluate(async()=>{
    const [main,face]=['main','face'].map(id=>document.querySelector('[data-image='+id+'] img'));
    await Promise.all([main.decode(),face.decode()]);
-   if(face.naturalWidth!==466||face.naturalHeight!==466)return false;
+   if(face.naturalWidth!==348||face.naturalHeight!==348)return false;
    const pixels=(image,x,y)=>{
     const c=document.createElement('canvas');
-    c.width=c.height=466;
+    c.width=c.height=348;
     const ctx=c.getContext('2d');
-    ctx.drawImage(image,x,y,466,466,0,0,466,466);
-    return ctx.getImageData(0,0,466,466).data;
+    ctx.drawImage(image,x,y,348,348,0,0,348,348);
+    return ctx.getImageData(0,0,348,348).data;
    };
-   const expected=pixels(main,437,118);
+   const expected=pixels(main,528,234);
    return pixels(face,0,0).every((v,i)=>v===expected[i]);
   }));
   await page.goto('http://127.0.0.1:4179/mech-viewer.html?id=09-fenrir#card');
   await page.waitForSelector('fieldset:enabled');
-  assert.equal(await page.getAttribute('[data-image=main]','aria-pressed'),'true');
+  assert.equal(await page.getAttribute('[data-image=card]','aria-pressed'),'true');
   await frame();
   const body=await pixels();
   await page.click('#frames [value=claw]');

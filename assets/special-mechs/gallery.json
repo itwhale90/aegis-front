@@ -155,13 +155,13 @@
       "role": "클로 격투형",
       "variants": [
         {
-          "file": "mechs/09-fenrir/03-illustration/main-lunge.png",
+          "file": "mechs/09-fenrir/03-illustration/rush-twin.png",
           "kind": "concept",
           "label": "돌진 전신 · 투명 PNG",
           "width": 1254,
           "height": 1254,
           "metadata": null,
-          "bytes": 1361064,
+          "bytes": 1328943,
           "transparent": true
         },
         {
@@ -174,7 +174,7 @@
           "bytes": 1519360
         }
       ],
-      "preview": "mechs/09-fenrir/03-illustration/card-lunge.png",
+      "preview": "mechs/09-fenrir/03-illustration/main-twin.png",
       "galleryCover": true,
       "version": "F23",
       "detailPage": "mech-viewer.html?id=09-fenrir",

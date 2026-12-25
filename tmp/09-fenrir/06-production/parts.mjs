@@ -3,7 +3,7 @@ import {loadGLB} from '../../../scripts/final-plan.mjs';
 import {geometry,views,project} from '../../../scripts/orthographic.mjs';
 import {Vector3} from '../../../assets/three/three.module.min.js';
 
-const dir=new URL('../',import.meta.url);
+const dir=new URL(process.argv.includes('--published')?'../../../mechs/09-fenrir/':'../',import.meta.url);
 const {scene}=await loadGLB(new URL('04-model/model.glb',dir));
 scene.updateMatrixWorld(true);
 const sheet=['<svg xmlns="http://www.w3.org/2000/svg" width="1660" height="2619" viewBox="0 0 1660 2619" font-family="system-ui" fill="#e6f4ff">',

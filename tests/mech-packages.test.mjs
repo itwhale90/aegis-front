@@ -47,3 +47,16 @@ test('완성 도감의 공통 순서, 투명 PNG와 8방향 뷰어 경로를 확
   assert.ok(files.includes('mechs/'+mech.id+'/'+(mech.fieldViewer??'05-motion/field.mjs')));
  }
 });
+
+test('펜리르 GLB의 기본색은 도감의 장갑과 발광부 색상에 맞는다',async()=>{
+ const {palette}=await import('../mechs/09-fenrir/05-motion/palette.mjs');
+ const {Color}=await import('../assets/three/three.module.min.js');
+ const model=packages.find(p=>p.mech.id==='09-fenrir').mech.model;
+ const bytes=readFileSync(new URL('../mechs/09-fenrir/'+model,import.meta.url));
+ const {materials}=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
+ const bands={ivory:3,steel:2,mask:2,joint:2,ion:4,core:4};
+ for(const [name,band] of Object.entries(bands)){
+  const {baseColorFactor}=materials.find(m=>m.name===name).pbrMetallicRoughness;
+  assert.equal(new Color().fromArray(baseColorFactor).getHex(),palette[name][band],name);
+ }
+});

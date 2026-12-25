@@ -32,32 +32,36 @@
     {
       "id": "main",
       "label": "메인 일러스트",
-      "file": "03-illustration/card-lunge.png",
+      "file": "03-illustration/main-twin.png",
+      "frame": "full",
+      "yaw": 33,
+      "galleryCover": true,
+      "detail": {
+        "scale": 2.9,
+        "origin": "12% 55%"
+      }
+    },
+    {
+      "id": "card",
+      "label": "기체 카드",
+      "file": "03-illustration/card-twin.png",
       "frame": "card",
       "fadeBottom": false,
       "detail": {
         "scale": 1.55,
         "origin": "0% 96%"
-      },
-      "galleryCover": true
-    },
-    {
-      "id": "card",
-      "label": "기체 카드",
-      "file": "03-illustration/card-lunge.png",
-      "frame": "card",
-      "alias": "main"
+      }
     },
     {
       "id": "face",
       "label": "얼굴",
-      "file": "03-illustration/face-card.png",
+      "file": "03-illustration/face-twin.png",
       "frame": "face"
     },
     {
       "id": "original",
       "label": "돌진 전신",
-      "file": "03-illustration/main-lunge.png",
+      "file": "03-illustration/rush-twin.png",
       "frame": "full",
       "detail": {
         "scale": 1.84,
