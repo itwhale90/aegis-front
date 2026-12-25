@@ -48,7 +48,7 @@ function frameView(name){
  }
  frame=name;
  $('art').classList.toggle('detail',frame==='lance');
- const needBlade=frame==='lance'&&(selected.dataset.frame==='face'||selected.hasAttribute('data-original'));
+ const needBlade=frame==='lance'&&(selected.dataset.frame==='face'||selected.hasAttribute('data-original')||selected.hasAttribute('data-plan'));
  showArt(needBlade?choices[0]:selected);
  if(frame==='lance')$('yaw').value=0;
  else if(!manualAngle)$('yaw').value=frame==='face'?19:$('yaw').defaultValue;
@@ -59,10 +59,12 @@ function frameView(name){
 function showArt(b){
  for(const other of choices)other.setAttribute('aria-pressed',other===b);
  const url=b.querySelector('img').src;
- $('art').dataset.format=b.hasAttribute('data-original')?'original':b.dataset.frame;
- $('title').textContent=b.textContent;
- $('picture').alt='레귤루스 '+b.textContent;
- $('picture').src=$('png').href=$('art').href=url;
+ const plan=b.hasAttribute('data-plan');
+ $('art').dataset.format=plan?'plan':b.dataset.frame;
+ $('title').textContent=plan?'R1 설계도':b.textContent;
+ $('picture').alt=plan?'레귤루스 R1 정면·측면 관절 정렬도':'레귤루스 '+b.textContent;
+ $('art-file').textContent=plan?'SVG ↓':'투명 PNG ↓';
+ $('picture').src=$('art-file').href=$('art').href=url;
 }
 for(const b of choices)b.onclick=()=>{
  selected=b;
