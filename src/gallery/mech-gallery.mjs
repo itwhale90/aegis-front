@@ -44,7 +44,8 @@ function card(entry){
  const article=node('article',null,'card'),header=node('div',null,'card-header'),title=node('h2');
  if(entry.number)title.append(node('small',String(entry.number).padStart(2,'0')));
  title.append(document.createTextNode(entry.name));header.append(title,node('p',entry.role));
- const primary=entry.variants[0],art=detailControl(entry,null,'art-button','이미지 크게 보기');
+ const primary=entry.galleryCover?{file:entry.preview,label:'메인 일러스트',transparent:true}:entry.variants[0];
+ const art=detailControl(entry,null,'art-button','이미지 크게 보기');
  art.classList.toggle('transparent',primary.transparent||['base','legacy'].includes(primary.kind));
  const img=node('img');img.src=primary.file;img.alt=`${entry.name} · ${primary.label}`;img.loading='lazy';img.decoding='async';
  img.addEventListener('error',()=>{img.hidden=true;art.append(node('span','이미지를 불러오지 못했습니다. 상세 보기에서 원본 경로를 확인해 주세요.','broken'));},{once:true});

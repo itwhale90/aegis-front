@@ -32,37 +32,36 @@
     {
       "id": "main",
       "label": "메인 일러스트",
-      "file": "03-illustration/main.png",
-      "frame": "full",
+      "file": "03-illustration/card-lunge.png",
+      "frame": "card",
+      "fadeBottom": false,
       "detail": {
-        "scale": 2.7,
-        "origin": "8% 57%"
-      }
+        "scale": 1.55,
+        "origin": "0% 96%"
+      },
+      "galleryCover": true
     },
     {
       "id": "card",
       "label": "기체 카드",
-      "file": "03-illustration/card.png",
+      "file": "03-illustration/card-lunge.png",
       "frame": "card",
-      "detail": {
-        "scale": 2.25,
-        "origin": "0% 72%"
-      }
+      "alias": "main"
     },
     {
       "id": "face",
       "label": "얼굴",
-      "file": "03-illustration/portrait.png",
+      "file": "03-illustration/face-card.png",
       "frame": "face"
     },
     {
       "id": "original",
-      "label": "수정 원화",
-      "file": "01-reference/original.png",
+      "label": "돌진 전신",
+      "file": "03-illustration/main-lunge.png",
       "frame": "full",
       "detail": {
-        "scale": 3,
-        "origin": "14% 52%"
+        "scale": 1.84,
+        "origin": "0% 58%"
       },
       "source": "assets/special-mechs/concepts/09-fenrir.png",
       "yaw": 33

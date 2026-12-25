@@ -56,7 +56,9 @@ for(const {mech} of packages){
  });
  add(e,'mechs/'+id+'/'+original.file,'concept',original.label+(original.transparent===false?' · PNG':' · 투명 PNG'));
  e.variants.at(-1).transparent=original.transparent!==false;
- e.preview='mechs/'+id+'/'+images.find(image=>image.id==='main').file;
+ const main=images.find(image=>image.id==='main');
+ e.preview='mechs/'+id+'/'+main.file;
+ if(main.galleryCover)e.galleryCover=true;
  e.version=mech.version;
  Object.assign(e,{name,role,detailPage:'mech-viewer.html?id='+id});
 }

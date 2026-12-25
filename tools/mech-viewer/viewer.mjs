@@ -15,7 +15,10 @@ async function load(){
  $('name').textContent=mech.name;
  $('english').textContent=mech.nameEn;
 
+ const requested=mech.images.find(i=>i.id===location.hash.slice(1));
+ if(requested?.alias)history.replaceState(null,'','#'+requested.alias);
  for(const image of mech.images){
+  if(image.alias)continue;
   const b=document.createElement('button'),img=new Image();
   img.src=new URL(image.file,base).href;
   img.alt='';
@@ -113,6 +116,7 @@ function init(mech,modelURL,{clips,defaultLines,createView}){
   const image=images.get(b.dataset.image);
   $('art').style.setProperty('--zoom',image.detail?.scale??1);
   $('art').style.setProperty('--origin',image.detail?.origin??'center');
+  $('art').toggleAttribute('data-fade-bottom',image.fadeBottom!==false);
   $('art').dataset.format=image.file.endsWith('.svg')?'plan':image.frame;
   $('title').textContent=image.title??image.label;
   $('picture').toggleAttribute('data-render',!!image.render);
@@ -128,6 +132,10 @@ function init(mech,modelURL,{clips,defaultLines,createView}){
   frameView(b.dataset.frame);
  };
  for(const b of frames)b.onclick=()=>frameView(b.value);
+ window.addEventListener('hashchange',()=>{
+  const image=images.get(location.hash.slice(1));
+  if(image)Array.from(choices).find(b=>b.dataset.image===(image.alias??image.id))?.click();
+ });
 
  function queue(){
   if(render&&!request&&!document.hidden)request=requestAnimationFrame(tick);

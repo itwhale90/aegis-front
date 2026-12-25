@@ -155,13 +155,13 @@
       "role": "클로 격투형",
       "variants": [
         {
-          "file": "mechs/09-fenrir/01-reference/original.png",
+          "file": "mechs/09-fenrir/03-illustration/main-lunge.png",
           "kind": "concept",
-          "label": "수정 원화 · 투명 PNG",
+          "label": "돌진 전신 · 투명 PNG",
           "width": 1254,
           "height": 1254,
           "metadata": null,
-          "bytes": 999845,
+          "bytes": 1361064,
           "transparent": true
         },
         {
@@ -174,7 +174,8 @@
           "bytes": 1519360
         }
       ],
-      "preview": "mechs/09-fenrir/03-illustration/main.png",
+      "preview": "mechs/09-fenrir/03-illustration/card-lunge.png",
+      "galleryCover": true,
       "version": "F23",
       "detailPage": "mech-viewer.html?id=09-fenrir",
       "category": "concept"

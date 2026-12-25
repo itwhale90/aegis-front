@@ -31,7 +31,7 @@ em{border-right:1px solid #434559;padding-right:12px}
 .plate{position:relative;display:block;width:min(100cqw,100cqh);aspect-ratio:1;background:var(--background);overflow:hidden}
 #art[data-format=card] .plate{aspect-ratio:4/5;width:min(100cqw,80cqh)}
 #art[data-format=plan] .plate{width:100%;height:100%;background:#0a1422}
-#art[data-format=card] img{mask-image:linear-gradient(#000 77%,transparent 88%)}
+#art[data-format=card][data-fade-bottom] img{mask-image:linear-gradient(#000 77%,transparent 88%)}
 #art.detail img{transform:scale(var(--zoom));transform-origin:var(--origin)}
 .style-row,#lines,#scenes{display:flex;align-items:center;justify-content:center;gap:6px}
 .style-row{gap:clamp(14px,3vw,50px)}
@@ -116,10 +116,8 @@ output{min-width:4ch;text-align:right}
  #scenes button:before{width:28px;height:22px}
  aside{gap:4px}
  aside button{padding:2px;gap:0;font-size:10px;min-height:0}
- aside:has(button:nth-child(6)) button{grid-template-columns:20px 1fr;grid-template-rows:1fr;align-items:center}
- aside:has(button:nth-child(6)) img{max-height:25px}
- aside:has(button:nth-child(7)) button{grid-template-columns:14px 1fr;font-size:9px;letter-spacing:-.06em;white-space:nowrap;overflow:hidden}
- aside:has(button:nth-child(7)) img{max-height:18px}
+ aside:has(button:nth-child(6)) button{grid-template-columns:14px 1fr;grid-template-rows:1fr;align-items:center;font-size:9px;letter-spacing:-.06em;white-space:nowrap;overflow:hidden}
+ aside:has(button:nth-child(6)) img{max-height:18px}
  .label{height:30px;padding:0 10px}
  fieldset{padding:5px;gap:8px}
  button,select{padding:0 6px;font-size:12px}

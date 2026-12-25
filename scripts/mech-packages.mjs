@@ -35,10 +35,11 @@ export function readPackages(base=new URL('../mechs/',import.meta.url)){
    .filter(file=>file.endsWith('.mjs')).map(file=>'05-motion/'+file)];
   check(files.includes(viewer),viewer);
   if(mech.fieldViewer)check(files.includes(mech.fieldViewer),mech.fieldViewer);
-  for(const {file,source} of images){
+  for(const {file,source,alias} of images){
+   if(alias)check(images.some(i=>i.id===alias&&!i.alias&&i.file===file),'image.alias');
    if(source)check(source==='assets/special-mechs/concepts/'+id+'.png'&&statSync(new URL('../'+source,base)).isFile(),'source');
    check(/^0[123]-[a-z]+\/[a-z0-9-]+\.(png|svg)$/.test(file),file);
-   files.push(file);
+   if(!files.includes(file))files.push(file);
   }
   for(const file of files)check(statSync(new URL(file,dir)).isFile(),file);
   return {mech,files:files.map(file=>'mechs/'+id+'/'+file)};
