@@ -19,7 +19,7 @@ export function sampleBody(root,id,t,peak){
  return {aim,speed,hit,down};
 }
 
-export function standardRig(clips,sample){
+export function standardRig(clips,sample,palette){
  async function setup(url,shared){
   const [{scene:root},{rig}]=await Promise.all([new GLTFLoader().loadAsync(url),
    fetch(new URL('../mech.json',url)).then(r=>r.json())]);
@@ -28,7 +28,7 @@ export function standardRig(clips,sample){
   scene.add(root);
   const objects=[];
   root.traverse(o=>{if(o.isMesh)objects.push({o,gray:o.material})});
-  const ink=inkPass(objects,{position:new T.Vector3(-3,6,4)},{position:new T.Vector3(2,4,-4)},true);
+  const ink=inkPass(objects,{position:new T.Vector3(-3,6,4)},{position:new T.Vector3(2,4,-4)},true,palette);
   const muzzle=new T.Vector3(...rig.tip).normalize().multiplyScalar(rig.length);
   return {clips,draw(canvas,yaw,pitch,id,t,target,team,showEffects,lines=fieldFrame.lines){
    const n=shared?fieldFrame.size:canvas.width,span=shared?fieldFrame.span:175;

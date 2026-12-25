@@ -52,7 +52,7 @@ export function paint({o,gray}){
 
 // R = surface family, G = diffuse light, B = camera depth. No MSAA or
 // color conversion here, since blended IDs would create false seams.
-export function inkPass(meshes,key,rim,polished=false){
+export function inkPass(meshes,key,rim,polished=false,palette){
  const detailed=meshes.some(({o})=>o.name==='Armor_SpireFore');
  const finished=meshes.some(({o})=>o.name==='Lance_Head');
  const target=new T.WebGLRenderTarget(1,1);
@@ -154,15 +154,14 @@ export function inkPass(meshes,key,rim,polished=false){
    renderer.setRenderTarget(prev);
    for(const p of parts)p.o.material=p.saved;
   }
-  paintPixels(pixels,surfaces,image.data,n,detailed,finished,polished,lines);
+  paintPixels(pixels,surfaces,image.data,n,detailed,finished,polished,lines,palette);
   ctx.putImageData(image,0,0);
  };
 }
 
 // Input is bottom-up, output is top-down. At a depth break the line
 // belongs to the rear surface. Never paint over a light or insignia.
-export function paintPixels(p,surfaces,out,n,detailed=false,finished=false,polished=false,{outer,inner}=defaultLines){
- const palette=polished?enamel:ramps;
+export function paintPixels(p,surfaces,out,n,detailed=false,finished=false,polished=false,{outer,inner}=defaultLines,palette=polished?enamel:ramps){
  const radius=Math.max(2,inner),seam=inner*inner;
  out.fill(0);
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
@@ -242,7 +241,10 @@ export function paintPixels(p,surfaces,out,n,detailed=false,finished=false,polis
       warm=4-d;break;
     }
    }
-   if(warm&&tone!=='ivory'){
+   if(warm&&tone!=='ivory'&&palette.glow==='cool'){
+    const g=Math.min(255,((color>>8)&255)+warm*6),b=Math.min(255,(color&255)+warm*14);
+    color=(color&0xff0000)|(g<<8)|b;
+   }else if(warm&&tone!=='ivory'){
     const r=Math.min(255,(color>>16)+warm*16),g=Math.min(255,((color>>8)&255)+warm*5);
     color=(r<<16)|(g<<8)|(color&255);
    }

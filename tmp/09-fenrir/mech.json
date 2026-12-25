@@ -1,0 +1,45 @@
+{
+  "id": "09-fenrir",
+  "name": "펜리르",
+  "nameEn": "FENRIR",
+  "role": "클로 격투형",
+  "version": "DRAFT",
+  "model": "04-model/model.glb",
+  "viewer": "05-motion/view.mjs",
+  "rig": {
+    "weapon": "clawL",
+    "hand": "gripL",
+    "tip": [
+      -2,
+      -26,
+      4
+    ],
+    "length": 26.38181191654584,
+    "exhaust": [
+      "nozzleL",
+      "nozzleR"
+    ]
+  },
+  "images": [
+    {
+      "id": "final",
+      "label": "조형 도면",
+      "file": "02-blueprint/final.svg",
+      "frame": "full"
+    }
+  ],
+  "frames": [
+    {
+      "id": "full",
+      "label": "전신",
+      "yaw": 35
+    }
+  ],
+  "study": {
+    "type": "line",
+    "status": "비율 검토",
+    "original": "assets/special-mechs/concepts/09-fenrir.png",
+    "source": "05-regulus",
+    "revision": "R15"
+  }
+}
