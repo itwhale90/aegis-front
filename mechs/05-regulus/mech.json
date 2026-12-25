@@ -1,0 +1,22 @@
+{
+  "id": "05-regulus",
+  "name": "레귤루스",
+  "nameEn": "REGULUS",
+  "role": "중장갑 창술형",
+  "version": "R15",
+  "model": "04-model/regulus.glb",
+  "viewer": "05-motion/view.mjs",
+  "images": [
+    {"id":"main", "label":"메인 일러스트", "file":"03-illustration/main.png", "frame":"full", "detail":{"scale":1.8,"origin":"99% 80%"}},
+    {"id":"card", "label":"기체 카드", "file":"03-illustration/card.png", "frame":"card", "detail":{"scale":1.56,"origin":"99% 92%"}},
+    {"id":"face", "label":"얼굴", "file":"03-illustration/portrait.png", "frame":"face"},
+    {"id":"original", "label":"기존 원화", "file":"01-reference/original.png", "frame":"full"},
+    {"id":"plan", "label":"설계도", "file":"02-blueprint/blueprint.svg", "frame":"full", "title":"R1 설계도"}
+  ],
+  "frames": [
+    {"id":"full", "label":"전신", "yaw":35},
+    {"id":"card", "label":"상반신", "yaw":35},
+    {"id":"face", "label":"얼굴", "yaw":19},
+    {"id":"lance", "label":"창 확대", "yaw":0, "inspect":true}
+  ]
+}

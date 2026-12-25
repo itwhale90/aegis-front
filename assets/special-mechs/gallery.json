@@ -79,7 +79,7 @@
       "role": "중장갑 창술형",
       "variants": [
         {
-          "file": "assets/special-mechs/concepts/05-regulus.png",
+          "file": "mechs/05-regulus/01-reference/original.png",
           "kind": "concept",
           "label": "기존 원화 · 투명 PNG",
           "width": 1254,
@@ -89,7 +89,7 @@
           "transparent": true
         }
       ],
-      "detailPage": "regulus-art.html",
+      "detailPage": "mech-viewer.html?id=05-regulus",
       "category": "concept"
     },
     {

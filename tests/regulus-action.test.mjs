@@ -1,15 +1,16 @@
+import {modelFile} from '../mechs/05-regulus/06-production/model-file.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {AnimationMixer,LoopOnce,Raycaster,Vector3} from '../assets/three/three.module.min.js';
 import {GLTFLoader} from '../assets/three/GLTFLoader.js';
-import {sampleRegulus,clips} from '../src/regulus-motion.mjs';
-import {paint} from '../src/regulus-ink.mjs';
-import {bladePoint} from '../src/regulus-strike.mjs';
-import {contactPoints,dummyPose,trainingDrone} from '../src/regulus-target.mjs';
-import {loadModel} from '../scripts/regulus-visibility.mjs';
+import {sampleRegulus,clips} from '../mechs/05-regulus/05-motion/motion.mjs';
+import {paint} from '../mechs/05-regulus/05-motion/ink.mjs';
+import {bladePoint} from '../mechs/05-regulus/05-motion/strike.mjs';
+import {contactPoints,dummyPose,trainingDrone} from '../mechs/05-regulus/05-motion/target.mjs';
+import {loadModel} from '../mechs/05-regulus/06-production/regulus-visibility.mjs';
 
-const rig=await loadModel('r15');
+const rig=await loadModel();
 const node=n=>rig.getObjectByName(n);
 const at=n=>node(n).getWorldPosition(new Vector3());
 const pose=(id,t)=>sampleRegulus(rig,id,t,false,15);
@@ -77,7 +78,7 @@ test('R15 · 이동과 공격 전 구간에 걸쳐 손의 고정과 창대 간�
  }
 });
 test('R15 · GLB 재생과 웹 자세를 관절과 추진구에서 비교한다',async()=>{
- const file=readFileSync(new URL('../art/regulus/regulus-r15.glb',import.meta.url));
+ const file=readFileSync(modelFile());
  const {scene,animations}=await new GLTFLoader().parseAsync(Uint8Array.from(file).buffer,'');
  const mixer=new AnimationMixer(scene);
  assert.deepEqual(animations.map(a=>a.name),Object.keys(clips));

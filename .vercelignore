@@ -5,3 +5,5 @@ skillsets
 *.md
 *.bat
 server.mjs
+test-output
+mechs/*/06-production

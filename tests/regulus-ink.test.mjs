@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {paintPixels} from '../src/regulus-ink.mjs';
+import {paintPixels} from '../mechs/05-regulus/05-motion/ink.mjs';
 
 function surface(){
  const n=11,p=new Uint8Array(n*n*4),out=new Uint8ClampedArray(p.length);

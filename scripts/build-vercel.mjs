@@ -1,3 +1,4 @@
+import {packages} from './build-mech-gallery.mjs';
 import { cp, mkdir, readdir } from 'node:fs/promises';
 
 await mkdir('dist', { recursive: true });
@@ -8,7 +9,8 @@ for (const name of await readdir('.')) {
 }
 
 await cp('art/backdrops', 'dist/art/backdrops', { recursive: true });
-await cp('art/regulus/cutouts', 'dist/art/regulus/cutouts', { recursive: true });
-await cp('art/regulus/04-plan.svg', 'dist/art/regulus/04-plan.svg');
-await cp('art/regulus/regulus-r15.glb', 'dist/art/regulus/regulus-r15.glb');
+await cp('tools/mech-viewer', 'dist/tools/mech-viewer', {recursive:true});
+for(const {files} of packages){
+  for(const file of files)await cp(file,'dist/'+file);
+}
 await cp('art/warden', 'dist/art/warden', { recursive: true });

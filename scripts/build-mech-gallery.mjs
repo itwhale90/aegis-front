@@ -2,11 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
+import {readPackages} from './mech-packages.mjs';
+
+export const packages=readPackages();
 const root=fileURLToPath(new URL('../',import.meta.url));
 const assetRoot='assets/special-mechs';
 const names=[
  ['warden-arc','워든 아크','균형 사격형'],['aegis','아이기스','대형 방패'],['strider','스트라이더','쌍검 기동형'],['lancer','랜서','빔 포격형'],
- ['regulus','레귤루스','중장갑 창술형'],['kestrel','케스트럴','장거리 저격형'],['bulwark','불워크','구조·공병형'],['oracle','오라클','드론 전자전형'],
+ ['kestrel','케스트럴','장거리 저격형'],['bulwark','불워크','구조·공병형'],['oracle','오라클','드론 전자전형'],
  ['fenrir','펜리르','클로 격투형'],['paladin','팔라딘','검과 소형 방패'],['tempest','템페스트','다연장 미사일'],['eclipse','이클립스','도끼창 지휘관형'],
  ['seraph','세라프','날개형 요격기'],['manticore','맨티코어','대형 개틀링'],['vesper','베스퍼','쌍단검 은밀 기동'],['thunderhead','썬더헤드','장갑 돌파형'],
  ['nereid','네레이드','수리 드론 지원형'],['rampart','램파트','쌍방패 방어형'],['helix','헬릭스','분리 총열 레일건'],['corsair','커세어','곡도·산탄총'],
@@ -35,11 +38,15 @@ function add(e,file,kind,label,metadata=null){
 }
 for(const item of files(`${assetRoot}/concepts`).filter(f=>f.isFile()&&f.name.endsWith('.png'))){
  const id=item.name.slice(0,-4),e=entry(id);
- add(e,`${assetRoot}/concepts/${item.name}`,'concept',id==='05-regulus'?'기존 원화 · 투명 PNG':'디자인 시안');
- if(id==='05-regulus'){
-  e.variants[0].transparent=true;
-  e.detailPage='regulus-art.html';
- }
+ add(e,`${assetRoot}/concepts/${item.name}`,'concept','디자인 시안');
+}
+for(const {mech} of packages){
+ const {id,name,role,images}=mech,e=entry(id);
+ if(e.variants.length)throw Error('Duplicate gallery concept: '+id);
+ const original=images.find(image=>image.id==='original');
+ add(e,'mechs/'+id+'/'+original.file,'concept',original.label+' · 투명 PNG');
+ e.variants[0].transparent=true;
+ Object.assign(e,{name,role,detailPage:'mech-viewer.html?id='+id});
 }
 for(const mech of files(`${assetRoot}/game-ready`).filter(f=>f.isDirectory())){
  const e=entry(mech.name),dir=`${assetRoot}/game-ready/${mech.name}`;

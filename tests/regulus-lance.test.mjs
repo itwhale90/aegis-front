@@ -1,14 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Raycaster,Vector3} from '../assets/three/three.module.min.js';
-import {loadModel} from '../scripts/regulus-visibility.mjs';
-import {fitLanceGrip} from '../src/regulus-pose.mjs';
-import {sampleRegulus} from '../src/regulus-motion.mjs';
-import {paint} from '../src/regulus-ink.mjs';
-import {bladePoint} from '../src/regulus-strike.mjs';
+import {loadModel} from '../mechs/05-regulus/06-production/regulus-visibility.mjs';
+import {fitLanceGrip} from '../mechs/05-regulus/05-motion/pose.mjs';
+import {sampleRegulus} from '../mechs/05-regulus/05-motion/motion.mjs';
+import {paint} from '../mechs/05-regulus/05-motion/ink.mjs';
+import {bladePoint} from '../mechs/05-regulus/05-motion/strike.mjs';
 
 test('R15 · 양면 발광부와 손잡이, 실제 날 끝과 명중점을 검사한다',async()=>{
- const root=await loadModel('r15');
+ const root=await loadModel();
  const mount=root.getObjectByName('lance'),grip=root.getObjectByName('gripL');
  const parts=mount.children;
  for(const part of grip.children.filter(o=>o.isMesh)){

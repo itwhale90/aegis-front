@@ -111,6 +111,7 @@ function boost(card,unit){
  card.actors.innerHTML=`<g class="flight-shadow"><ellipse cy="72" rx="25" ry="5" fill="#091117" opacity=".48"/></g>
   ${[3,2,1].map(i=>`<g class="afterimage" data-lag="${i}" opacity="0"><g class="face"><g class="flight-pitch">${body}</g></g></g>`).join('')}
   <g class="booster-actor"><g class="face"><g class="flight-pitch">
+   ${boosterPlume(card.type,'E')}
    ${boosterPlume(card.type,'E',0,true)}
    ${body}
   </g></g></g>`;
@@ -167,7 +168,8 @@ async function replay(card,kind){
  }
 }
 
-for(const [type,unitClass] of Object.entries(CLASSES)){
+for(const type of Object.keys(actions)){
+ const unitClass=CLASSES[type];
  const node=document.createElement('article');
  node.className='studio-card';
  node.innerHTML=`<h2 style="color:${unitClass.color}">${unitClass.name}</h2>
