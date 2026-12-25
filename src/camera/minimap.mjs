@@ -1,3 +1,4 @@
+import {coversMap,dockHeight} from './overview.mjs';
 import {mapOf} from '../maps/stages.mjs';
 import {alive} from '../battle/rules.mjs';
 import {boardProjection} from './board-projection.mjs';
@@ -34,8 +35,10 @@ export function updateMinimapView(s,cellSize,view,rotation,tilt){
  const v=document.getElementById('map-viewport'),frame=document.getElementById('minimap-view');if(!v||!frame)return;
  const r=v.getBoundingClientRect(),left=clamp(-r.left,0,v.clientWidth),top=clamp(-r.top,0,v.clientHeight);
  const right=clamp(innerWidth-r.left,0,v.clientWidth),bottom=clamp(innerHeight-r.top,0,v.clientHeight);
+ const projection=boardProjection(s,view,rotation,tilt);
+ const panel=frame.closest('.minimap-panel');
+ if(panel&&!panel.dataset.dragging)panel.hidden=coversMap(projection,v,cellSize,dockHeight());
  if(view==='angled'){
-  const projection=boardProjection(s,view,rotation,tilt);
   const points=[[left,top],[right,top],[right,bottom],[left,bottom]].map(([x,y])=>{
    const p=projection.inverse((v.scrollLeft-v.clientWidth/2+x)*80/cellSize,(v.scrollTop-v.clientHeight/2+y)*80/cellSize);
    return {x:p.x*SCALE/80,y:p.y*SCALE/80};
@@ -67,12 +70,12 @@ export function installMinimap({getState,getCellSize,getView=()=> 'flat',getRota
  const host=document.getElementById('minimap'),v=document.getElementById('map-viewport');
  let active=null,suppressUntil=0;
  const navigate=event=>onNavigate(minimapPoint({x:event.clientX,y:event.clientY},host.getBoundingClientRect(),mapOf(getState())));
- const finish=event=>{if(active===null||(event?.pointerId!==undefined&&event.pointerId!==active))return;const id=active;active=null;suppressUntil=performance.now()+800;if(host.hasPointerCapture(id))host.releasePointerCapture(id);onEnd();};
+ const finish=event=>{if(active===null||(event?.pointerId!==undefined&&event.pointerId!==active))return;const id=active;active=null;delete host.parentNode.dataset.dragging;suppressUntil=performance.now()+800;if(host.hasPointerCapture(id))host.releasePointerCapture(id);onEnd();};
  document.addEventListener('pointerdown',()=>{suppressUntil=0;},true);
  document.addEventListener('click',event=>{if(active!==null||performance.now()<suppressUntil){event.preventDefault();event.stopImmediatePropagation();suppressUntil=0;}},true);
  host.addEventListener('pointerdown',event=>{
   if(!event.isPrimary||event.button!==0||active!==null)return;
-  event.preventDefault();event.stopPropagation();active=event.pointerId;host.setPointerCapture(active);host.focus({preventScroll:true});onStart();navigate(event);
+  event.preventDefault();event.stopPropagation();active=event.pointerId;host.parentNode.dataset.dragging="true";host.setPointerCapture(active);host.focus({preventScroll:true});onStart();navigate(event);
  });
  host.addEventListener('pointermove',event=>{if(event.pointerId!==active)return;if(event.pointerType==='mouse'&&!(event.buttons&1)){finish(event);return;}event.preventDefault();event.stopPropagation();navigate(event);});
  host.addEventListener('pointerup',event=>{if(event.pointerId!==active)return;event.preventDefault();event.stopPropagation();navigate(event);finish();});

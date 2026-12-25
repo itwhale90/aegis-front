@@ -1,3 +1,4 @@
+import {overviewFrame} from './camera/overview.mjs';
 import {regulusAssets} from './mechs/regulus.mjs';
 import {trialMotion} from './effects/trial-flight.mjs';
 import {collapseTowers} from './terrain/battle-terrain.mjs';
@@ -90,16 +91,22 @@ s.layout='dock';
 const d=s.draft;
 const canOrbitMap=()=>mapOf(s).orbit;
 const relayCellSize=()=>mapOf(s).tiles?(innerWidth<640?52:62):innerWidth<640?64:72;
-const clampZoom=size=>Math.max(depthField?24:36,Math.min(112,size));
+const fitFrame=p=>{
+ const dock=document.querySelector('.bottom').getBoundingClientRect();
+ const header=document.querySelector('.game-header').getBoundingClientRect();
+ return overviewFrame(p,innerWidth,innerHeight,innerHeight-dock.top,innerWidth-dock.right,header.bottom+6);
+};
+const clampZoom=size=>Math.max(Math.min(depthField?24:36,fitFrame(boardProjection(s,ui.view,ui.rotation,ui.tilt)).zoom),Math.min(112,size));
 const savedCellSize=d?.camera?.cellSize;
 const previousRelayScale=s.mapId==='elevation'&&!d?.camera?.relayScale;
-const cellSize=lancerField?(innerWidth<640?72:94):depthField?(innerWidth<640?40:54):Number.isFinite(savedCellSize)?clampZoom(savedCellSize+(previousRelayScale?8:0)):canOrbitMap()?relayCellSize():innerWidth<640?48:56;
+const cellSize=lancerField?(innerWidth<640?72:94):depthField?(innerWidth<640?40:54):Number.isFinite(savedCellSize)?Math.max(1,Math.min(112,savedCellSize+(previousRelayScale?8:0))):canOrbitMap()?relayCellSize():innerWidth<640?48:56;
 const validPoint=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<mapOf(s).width&&p.y<mapOf(s).height;
 const ui={groundAim:d?.groundAim===true&&['beam','salvo'].includes(d.dockWeapon),dockWeapon:['attack','salvo','beam'].includes(d?.dockWeapon)?d.dockWeapon:null,dir:DIRS[d?.dir]?d.dir:s.units[s.selected]?.facing||'E',target:validPoint(d?.target)?d.target:null,aimLocked:!!d?.aimLocked,
  hover:null,busy:false,inspect:null,focus:{x:s.units[s.selected]?.x??2,y:s.units[s.selected]?.y??4},message:'',hiddenUnit:null,displayState:null,attackFacing:null,hitHealth:{},
  menu:validPoint(d?.menu?.cell)&&['enemy','self','action'].includes(d.menu.kind)?d.menu:null,
  weaponHover:null,allEnemyRanges:d?.allEnemyRanges===true,selectionEpoch:0,cameraEpoch:0,replayEpoch:0,replaySelection:null,lastActionAt:-Infinity,view:d?.camera?.view??(canOrbitMap()?'angled':'flat'),rotation:canOrbitMap()?snapAngle(d?.camera?.rotation):0,
- cellSize,tilt:canOrbitMap()?clampTilt(d?.camera?.tilt):DEFAULT_TILT};
+ overview:!lancerField&&!depthField&&(d?.camera?.overview??true),
+ previous:d?.camera?.previous,cellSize,tilt:canOrbitMap()?clampTilt(d?.camera?.tilt):DEFAULT_TILT};
 if(!ui.menu&&ui.target&&s.mode==='attack')ui.menu={kind:'enemy',cell:ui.target,stage:'choices'};
 if(!ui.menu&&s.units[s.selected]&&s.mode!=='move')ui.menu={kind:'action',cell:ui.target||s.units[s.selected],stage:'aim'};
 // Fullscreen the outer document so portrait rotation stays intact.
@@ -138,7 +145,7 @@ const camera=createCamera({ui,state:()=>s,viewport:$('map-viewport'),clampZoom,d
  if(!keyboardMoving&&!camera.active)persist();
 }});
 function notice(text,aim=false){$('notice').dataset.aim=String(aim);$('notice').textContent=text;$('notice').style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').style.display='none',4000);}
-function persist(){if(loaded.retry||lancerField||depthField||protectedSave||orbiting||camera.active)return;const v=$('map-viewport');if(!save(battleSlot(storage,s.mapId!=='factory'),s,{groundAim:ui.groundAim,dockWeapon:ui.dockWeapon,dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,allEnemyRanges:ui.allEnemyRanges,camera:{space:'padded',view:ui.view,rotation:ui.rotation,tilt:ui.tilt,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
+function persist(){if(loaded.retry||lancerField||depthField||protectedSave||orbiting||camera.active)return;const v=$('map-viewport');if(!save(battleSlot(storage,s.mapId!=='factory'),s,{groundAim:ui.groundAim,dockWeapon:ui.dockWeapon,dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,allEnemyRanges:ui.allEnemyRanges,camera:{space:'padded',overview:ui.overview,previous:ui.previous,view:ui.view,rotation:ui.rotation,tilt:ui.tilt,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
 const depthControls=$('depth-scale-controls');
 if(depthField){
  const sliders={far:$('depth-far'),near:$('depth-near')};
@@ -172,6 +179,8 @@ function draw(){
   artRequested=true;
   regulusAssets().catch(error=>console.warn('레귤루스 원화 준비 실패',error));
  }
+ $('zoom-fit').textContent=ui.overview?(ui.previous?'확대 복귀':'기체 확대'):'전체 보기';
+ $('zoom-fit').setAttribute('aria-pressed',String(ui.overview));
  render(shown,ui);
  lancerView?.update(shown,ui);
 }
@@ -194,7 +203,7 @@ function select(id){
  // Selection and inspection remain available during effects, but never submit an action.
  if(u.team==='enemy'&&canControl(s,s.units[s.selected])){ui.inspect=id;draw();return;}
  if(s.pendingMove&&s.pendingMove.id!==id)discardTrial();
- ui.dockWeapon=null;ui.selectionEpoch++;s.selected=id;s.mode='move';clearTarget();ui.dir=u.facing||(u.team==='enemy'?'W':'E');ui.focus={x:u.x,y:u.y};persist();draw();focusIfOutside(id);
+ ui.dockWeapon=null;ui.selectionEpoch++;s.selected=id;s.mode='move';clearTarget();ui.dir=u.facing||(u.team==='enemy'?'W':'E');ui.focus={x:u.x,y:u.y};persist();draw();if(!ui.overview)focusIfOutside(id);
 }
 async function present(result,before){
  if(result.state===s)return false;
@@ -226,7 +235,7 @@ async function present(result,before){
    ui.hiddenUnit=null;ui.attackFacing=null;ui.displayState=frame.state;draw();
   }
  }finally{ui.hitHealth={};ui.hiddenUnit=null;ui.attackFacing=null;ui.displayState=null;ui.replaySelection=null;ui.busy=false;draw();
-  if(automatic&&ui.selectionEpoch===epoch&&ui.cameraEpoch===cameraEpoch)focusNext(s.selected);
+  if(automatic&&!ui.overview&&ui.selectionEpoch===epoch&&ui.cameraEpoch===cameraEpoch)focusNext(s.selected);
  }
  if(!s.outcome&&s.phase==='player'&&s.turn===before.turn&&readyUnits(before).length&&!readyUnits(s).length)offerTurnEnd(s);
  return true;
@@ -410,6 +419,16 @@ function askEndTurn(){
  if(remaining||s.pendingMove){$('turn-warning').textContent=`아직 행동 가능한 기체 ${remaining}기${s.pendingMove?' · 확정하지 않은 이동은 취소됩니다.':''}`;$('turn-dialog').showModal();}
  else endTurn();
 }
+function applyOverview(){
+ const v=$('map-viewport'),frame=fitFrame(boardProjection(s,ui.view,ui.rotation,ui.tilt));
+ ui.cellSize=frame.zoom;draw();
+ v.scrollLeft=frame.left;v.scrollTop=frame.top;
+ updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);
+}
+function exitOverview(){
+ ui.overview=false;ui.previous=null;
+ $('zoom-fit').textContent='전체 보기';$('zoom-fit').setAttribute('aria-pressed','false');
+}
 function centerRelay(){
  const v=$('map-viewport'),projection=boardProjection(s,ui.view,ui.rotation,ui.tilt),scale=ui.cellSize/80;
  const p=projection.point(s.units[s.selected]??s.objective);
@@ -427,9 +446,9 @@ function reset(factory=elevationInitial){
  }
  ui.rotation=0;ui.tilt=DEFAULT_TILT;$('game-menu').close();
  if(canOrbitMap()){ui.view='angled';ui.cellSize=relayCellSize();}
- protectedSave=false;clearTimeout(noticeTimer);$('notice').style.display='none';clearTarget();
+ ui.previous=null;ui.overview=!lancerField&&!depthField;protectedSave=false;clearTimeout(noticeTimer);$('notice').style.display='none';clearTarget();
  const u=s.units[s.selected];ui.dir=u.facing;ui.focus={x:u.x,y:u.y};draw();
- if(canOrbitMap())centerRelay();else focusIfOutside(s.selected);
+ if(ui.overview)applyOverview();else if(canOrbitMap())centerRelay();else focusIfOutside(s.selected);
  persist();
 }
 
@@ -442,6 +461,7 @@ function changeView(view){
  const next=boardProjection(s,view,ui.rotation,ui.tilt).ground(clamp(anchor.x,m.width*80),clamp(anchor.y,m.height*80));
  cancelAnimationFrame(hoverFrame);ui.cameraEpoch++;ui.view=view;ui.hover=null;ui.weaponHover=null;
  if(ui.menu)delete ui.menu.pointer;
+ if(ui.overview){applyOverview();persist();return;}
  draw();v.scrollLeft=next.x*ui.cellSize/80;v.scrollTop=next.y*ui.cellSize/80;
  updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);positionContext(s,ui);persist();
 }
@@ -469,6 +489,8 @@ function moveCamera(options){
  cancelAnimationFrame(hoverFrame);
  ui.cameraEpoch++;ui.hover=null;ui.weaponHover=null;
  if(ui.menu)delete ui.menu.pointer;
+ if(options.zoom!==undefined)exitOverview();
+ if(ui.overview)options.framing=fitFrame;
  camera.move(options);
 }
 function rotateBoard(turn){
@@ -484,7 +506,9 @@ document.addEventListener('click',async e=>{
   return;
  }
  if(toggle&&!e.target.closest('#field-options'))toggle.setAttribute('aria-expanded','false');
- if(e.target.closest('[data-regulus-info]')){
+ if(e.target.closest('#show-objective')){$('objective-dialog').showModal();return;}
+ if(e.target.id==='objective-dialog'){$('objective-dialog').close();return;}
+ if(e.target.closest('#squad .selected')){
   const u=s.units[s.selected];
   if(!u||ui.busy)return;
   const stats=CLASSES[u.type],hero=isRegulus(u),panel=$('regulus-info');
@@ -605,6 +629,8 @@ function cycle(delta){const units=readyUnits(s);if(!units.length)return;let inde
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]'))return;
  if(e.repeat&&['Enter','1','2'].includes(e.key))return;
+ if(['KeyW','KeyA','KeyS','KeyD'].includes(e.code)&&!e.ctrlKey&&!e.altKey&&!e.metaKey)exitOverview();
+ if(e.key==='Escape'&&$('field-toggle').getAttribute('aria-expanded')==='true'){$('field-toggle').setAttribute('aria-expanded','false');return;}
  if(e.key.toLowerCase()==='m'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();$('minimap').focus({preventScroll:true});$('minimap').scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});return;}
  if(e.key==='Escape'){e.preventDefault();cancel();}
  if(e.key==='1')arm('attack');
@@ -619,26 +645,44 @@ draw();
  const ratio=savedCellSize>0?ui.cellSize/savedCellSize:1;
  v.scrollLeft=(Number.isFinite(old?.left)?old.left*ratio:0)+(padded?0:v.clientWidth/2-Math.max(0,(v.clientWidth-m.width*ui.cellSize)/2));
  v.scrollTop=(Number.isFinite(old?.top)?old.top*ratio:0)+(padded?0:v.clientHeight/2);
- if(!old&&canOrbitMap())centerRelay();
+ if(ui.overview){
+  if(old&&old.overview===undefined)ui.previous={zoom:ui.cellSize,left:v.scrollLeft,top:v.scrollTop,view:ui.view,rotation:ui.rotation,tilt:ui.tilt};
+  applyOverview();
+ }else if(!old&&canOrbitMap())centerRelay();
 }
 if(loaded.warning)notice(loaded.warning);else{persist();if(loaded.note)notice(loaded.note);}
 updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);
-if(!d?.camera)requestAnimationFrame(()=>focusIfOutside(s.selected));
-window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(draw);});
+if(!ui.overview&&!d?.camera)requestAnimationFrame(()=>focusIfOutside(s.selected));
+window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{camera.settle();if(ui.overview)applyOverview();else draw();});});
 window.addEventListener('scroll',()=>{positionContext(s,ui);updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);},{passive:true,capture:true});
 $('map-viewport').addEventListener('scroll',()=>{if(ui.aimLocked)fitForecasts();positionContext(s,ui);updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);if(!keyboardMoving)persist();},{passive:true});
 function zoom(action){
  if(action!=='zoom-fit')return moveCamera({zoom:camera.zoom+(action==='zoom-in'?8:-8)});
- camera.settle();
- const v=$('map-viewport'),p=boardProjection(s,ui.view,ui.rotation,ui.tilt);
- moveCamera({fit:true,zoom:Math.floor(Math.min(v.clientWidth*80/p.width,v.clientHeight*80/p.height))});
+ if(ui.busy)return;
+ camera.settle();stopFocus();
+ const v=$('map-viewport'),{view,rotation,tilt}=ui;
+ if(!ui.overview){
+  ui.previous={zoom:ui.cellSize,left:v.scrollLeft,top:v.scrollTop,view,rotation,tilt};
+  ui.overview=true;
+  moveCamera({framing:fitFrame});return;
+ }
+ const previous=ui.previous;
+ const same=previous?.view===view&&previous.rotation===rotation&&previous.tilt===tilt;
+ const zoom=clampZoom(Number.isFinite(previous?.zoom)?previous.zoom:Math.max(relayCellSize(),ui.cellSize*1.32));
+ exitOverview();
+ moveCamera({framing:p=>{
+  const u=s.units[s.selected],point=p.point(u?.hp>0?u:s.objective);
+  return {zoom,left:same&&Number.isFinite(previous.left)?previous.left:point.x*zoom/80,
+   top:same&&Number.isFinite(previous.top)?previous.top:point.y*zoom/80};
+ }});
 }
 let dragTurn,twistTurn;
 function gestureZoom(factor,center,turn=0){
  if(ui.busy||orbiting)return;
  const target=document.elementFromPoint(center.x,center.y)||board;
  const anchor=orbitAnchorAt({target,clientX:center.x,clientY:center.y});
- moveCamera({zoom:camera.zoom*factor,turn,anchor});
+ if(turn&&factor===1)moveCamera({turn,anchor});
+ else moveCamera({zoom:camera.zoom*factor,turn,anchor});
 }
 installMapGestures({viewport:$('map-viewport'),canPan:event=>{const p=boardPoint(event);return !validPoint(p)||!at(ui.displayState||s,p.x,p.y);},
  onStart:()=>{twistTurn=turnAccumulator();cancelAnimationFrame(hoverFrame);ui.pointerHeld=true;ui.hover=null;draw();},
@@ -646,7 +690,7 @@ installMapGestures({viewport:$('map-viewport'),canPan:event=>{const p=boardPoint
   const step=ui.view==='angled'&&canOrbitMap()?twistTurn(turn):0;
   if(step||Math.abs(factor-1)>.00001)gestureZoom(factor,center,step);
  },
- onEnd:()=>{ui.pointerHeld=false;persist();},onZoom:gestureZoom});
+ onEnd:moved=>{ui.pointerHeld=false;if(moved&&ui.overview&&!camera.active&&!document.querySelector('.minimap-panel').hidden)exitOverview();persist();},onZoom:gestureZoom});
 installMapOrbit({viewport:$('map-viewport'),enabled:()=>!ui.busy&&ui.view==='angled'&&canOrbitMap(),anchorAt:orbitAnchorAt,
  onStart:()=>{dragTurn=turnAccumulator();orbiting=true;$('map-viewport').classList.add('map-dragging');},
  onOrbit:(delta,tiltDelta,anchor)=>{
@@ -661,8 +705,8 @@ installKeyboardCamera({viewport:$('map-viewport'),enabled:()=>!orbiting&&!ui.poi
   if(ui.menu)delete ui.menu.pointer;
   if(!ui.busy)draw();
  },onEnd:()=>{keyboardMoving=false;persist();}});
-installMinimap({getState:()=>s,getCellSize:()=>ui.cellSize,getView:()=>ui.view,getRotation:()=>ui.rotation,getTilt:()=>ui.tilt,onStart:()=>{ui.pointerHeld=true;cancelAnimationFrame(hoverFrame);ui.hover=null;draw();},onEnd:()=>{ui.pointerHeld=false;persist();},onNavigate:point=>{
- camera.settle();
+installMinimap({getState:()=>s,getCellSize:()=>ui.cellSize,getView:()=>ui.view,getRotation:()=>ui.rotation,getTilt:()=>ui.tilt,onStart:()=>{ui.pointerHeld=true;cancelAnimationFrame(hoverFrame);ui.hover=null;draw();},onEnd:()=>{ui.pointerHeld=false;updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);persist();},onNavigate:point=>{
+ camera.settle();exitOverview();
  ui.cameraEpoch++;cancelAnimationFrame(hoverFrame);if(ui.hover!==null){ui.hover=null;draw();}
  const v=$('map-viewport'),center=boardProjection(s,ui.view,ui.rotation,ui.tilt).ground(point.x*80,point.y*80);v.scrollLeft=center.x*ui.cellSize/80;v.scrollTop=center.y*ui.cellSize/80;
  const r=v.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)v.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});

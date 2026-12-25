@@ -1,5 +1,6 @@
 import {readyUnits} from '../battle/selection.mjs';
 import {trialLegs,projectFlight} from '../effects/trial-flight.mjs';
+import {renderFringe} from '../terrain/industrial-fringe.mjs';
 import {renderTerrain} from '../terrain/battle-terrain.mjs';
 import {rangeOutline} from './range-outline.mjs';
 import {CLASSES,DIRS,MAX_TURN,isRegulus,attackName} from '../battle/data.mjs';
@@ -10,6 +11,7 @@ import {icon,shieldArc,spriteGroundOffset,spriteOrientation} from '../mechs/spri
 import {animateFlightJets,hoverSprite} from '../effects/boost.mjs';
 import {renderContext} from '../ui/context-menu.mjs';
 import {threatPreview,announcedBeams} from './threats.mjs';
+import {dockHeight} from '../camera/overview.mjs';
 import {renderMinimap} from '../camera/minimap.mjs';
 import {stopBeamKick} from '../effects/beam-kick.mjs';
 import {boardProjection} from '../camera/board-projection.mjs';
@@ -53,7 +55,7 @@ export function render(s,ui){
  stopBeamKick(document.getElementById('board'));
  document.body.dataset.busy=String(ui.busy);
  const {width:W,height:H}=mapOf(s);
- document.querySelector('h1').textContent=mapOf(s).name?mapOf(s).name:s.scenario==='flank'?'돌파 훈련 · 방패의 뒤편':s.mapId==='depth'?'광역 기동 시험장':s.mapId==='wide'?'광역 중계 기지':s.mapId==='elevation'?'고가 중계소':'침묵의 중계 기지';
+ $('mission-name').textContent=mapOf(s).name?mapOf(s).name:s.scenario==='flank'?'돌파 훈련 · 방패의 뒤편':s.mapId==='depth'?'광역 기동 시험장':s.mapId==='wide'?'광역 중계 기지':s.mapId==='elevation'?'고가 중계소':'침묵의 중계 기지';
  const marks=!!mapOf(s).orbit,rotation=marks?ui.rotation:0;
  const projection=boardProjection(s,ui.view,rotation,ui.tilt);
  document.body.dataset.map=s.mapId;
@@ -75,6 +77,7 @@ export function render(s,ui){
  const {markup,scenery,u,risk,range,showEnemyRanges}=battleScene(s,ui,projection,board.getBoundingClientRect().width<650);
  $('enemy-ranges').setAttribute('aria-pressed',String(ui.allEnemyRanges));
  $('enemy-range-key').hidden=!showEnemyRanges;
+ renderFringe(board,s,projection,size,mapOf(s));
  renderTerrain(board,s,projection,rotation,ui.tilt,scenery?.fadedIds);
  updateBoard(board,markup);
  const motion=ui.draftMotion;
@@ -107,6 +110,8 @@ export function render(s,ui){
  board.style.setProperty('--label-scale',Math.max(1,projection.width/board.getBoundingClientRect().width));board.dataset.overview=String(size<34);
  if(focusPosition)board.querySelector(`[data-x="${focusPosition.x}"][data-y="${focusPosition.y}"]`)?.focus({preventScroll:true});
  $('turn').innerHTML=`${s.turn} / ${MAX_TURN}턴${s.outcome?'<small>작전 종료</small>':ui.busy?'<small>진행 중</small>':`<small>행동 가능 ${readyUnits(s).length} / ${alive(s).filter(v=>v.team==='ally').length}</small>`}`;
+ $('mission-time').textContent='현재 '+s.turn+'턴 / 제한 '+MAX_TURN+'턴';
+ $('show-objective').classList.toggle('urgent',!s.outcome&&MAX_TURN-s.turn<3);
  $('end-turn').disabled=ui.busy||!!s.outcome;
  const focused=document.activeElement?.id;
  const commands=command(s,ui,u);
@@ -115,17 +120,27 @@ export function render(s,ui){
  if($('command').innerHTML!==commands)$('command').innerHTML=commands;
  $('command').hidden=!commands;
  if(focused&&['execute','cancel'].includes(focused))$(focused)?.focus({preventScroll:true});
- $('squad').innerHTML=Object.values(s.units).filter(v=>v.team==='ally').map(v=>{
+ const squad=$('squad'),cards=Object.values(s.units).filter(v=>v.team==='ally').map(v=>{
   const mech=CLASSES[v.type],custom=s.mapId==='custom',hero=isRegulus(v);
   const title=hero||custom?esc(v.name):mech.name;
   const pilot=hero||custom||v.type==='tempest'?'':esc(v.name.split(' / ')[0])+' · ';
-  const label=s.mapId==='factory'&&v.type==='cannon'?'<span class="beam-prefix">빔 </span>포격기':title;
-  return `<button data-select="${v.id}" class="${v.id===s.selected?'selected':''}" ${v.hp<=0?'disabled':''}>
-   <b style="color:${mech.color}">${label}${v.acted?' ✓':''}</b>
-   <small>${pilot}${v.hp>0?healthLabel(v):'전투 불능'}</small>
+  const label=v.type==='cannon'&&!custom?'포격기':title;
+  const active=v.id===s.selected,details=pilot+(v.hp>0?healthLabel(v):'전투 불능');
+  const info=active?' · 기체 정보':'';
+  return `<button data-select="${v.id}" data-face="${hero?'regulus':v.type}" aria-pressed="${active}" class="${active?'selected':''}${v.acted?' spent':''}" title="${label} · ${details}${info}" aria-label="${label} · ${details}${v.acted?' · 행동 완료':''}${info}" ${v.hp<=0?'disabled':''}>
+   <span class="face" aria-hidden="true"></span><b>${label}</b>
    <svg class="squad-health" viewBox="-28 -13 56 18" aria-hidden="true">${healthMeter(v)}</svg>
   </button>`;
  }).join('');
+ if(squad.dataset.selection!==s.selected||squad._cards!==cards){
+  const changed=squad.dataset.selection!==s.selected;
+  const left=squad.scrollLeft;
+  squad.innerHTML=cards;squad._cards=cards;squad.dataset.selection=s.selected??'';
+  squad.scrollLeft=left;
+  const selected=squad.querySelector('.selected');
+  if(changed&&selected&&squad.scrollWidth>squad.clientWidth)
+   squad.scrollLeft=selected.offsetLeft+(selected.offsetWidth-squad.clientWidth)/2;
+ }
  $('latest').textContent=s.log[0];$('log').innerHTML=s.log.map(l=>`<li>${esc(l)}</li>`).join('');
  $('result').hidden=!s.outcome||ui.busy;
  if(s.outcome)$('result').innerHTML=`<h2>${s.outcome==='victory'?'작전 성공':'작전 실패'}</h2><p>${s.turn}턴 · 생존 ${alive(s).filter(v=>v.team==='ally').length}/${Object.values(s.units).filter(v=>v.team==='ally').length}기</p><button data-new class="primary">재도전</button>`;
@@ -138,7 +153,7 @@ export function fitForecasts(){
  const badges=$('board').querySelectorAll('.forecast-badge.hit-hp');
  if(!badges.length)return;
  const bottom=$('map-viewport').getBoundingClientRect().bottom;
- const buffer=matchMedia('(orientation:landscape) and (max-height:540px) and (max-width:1100px)').matches?60:13;
+ const buffer=dockHeight()+12;
  for(const badge of badges){
   const pos=badge.closest('[data-unit]').getScreenCTM();
   badge.classList.toggle('lift-forecast',pos.f>bottom-buffer);
@@ -156,10 +171,7 @@ function command(s,ui,u){
    :ground&&mode==='salvo'?'조준 '+mech.salvoRange+'칸':ground?'지면 조준':range+'칸';
   return '<button data-dock-weapon="'+mode+'" aria-pressed="'+active+'" data-ground="'+ground+'">'+(ground?'◎ ':'')+name+'<small>'+detail+'</small></button>';
  };
- const hero=isRegulus(u),title=hero?'레귤루스':mech.name;
- const card=`<button class="regulus-card${hero?'':' squad-card'}" data-regulus-info aria-label="${title} 기체 정보">
-  ${hero?'':portrait(u)}<span>${hero?'05　REGULUS':mech.label}</span><b>${title}</b></button>`;
- return `<div class="selection-strip"><div>${card}</div><div>
+ return `<div class="selection-strip"><div>
   ${weapon('attack',attackName(u))}
   ${u.type==='tempest'?weapon('salvo',mech.skill):''}
   ${u.type==='cannon'?weapon('beam','관통 빔'):''}

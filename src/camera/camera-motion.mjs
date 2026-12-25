@@ -31,12 +31,19 @@ export function createCamera({ui,state,viewport,clampZoom,draw,finish}){
   m.angle=lerp(m.from,m.to);
   ui.rotation=normalizeRotation(m.angle);
   ui.tilt=lerp(m.pitch,m.tilt);
-  ui.cellSize=lerp(m.size,m.zoom);
   const p=projection(),point=p.ground(m.anchor.x,m.anchor.y);
+  // At intermediate angles the map can be wider than either end of a turn.
+  const current=m.follow?.(p);
+  ui.cellSize=current?.zoom??lerp(m.size,m.zoom);
   draw();
   const scale=ui.cellSize/80;
-  viewport.scrollLeft=point.x*scale-m.x*(m.fit?1-ease:1);
-  viewport.scrollTop=(point.y-m.anchor.z*p.verticalScale)*scale-m.y*(m.fit?1-ease:1);
+  if(m.frame){
+   viewport.scrollLeft=current?.left??lerp(m.startLeft,m.frame.left);
+   viewport.scrollTop=current?.top??lerp(m.startTop,m.frame.top);
+  }else{
+   viewport.scrollLeft=point.x*scale-m.x*(m.fit?1-ease:1);
+   viewport.scrollTop=(point.y-m.anchor.z*p.verticalScale)*scale-m.y*(m.fit?1-ease:1);
+  }
   m.left=viewport.scrollLeft;m.top=viewport.scrollTop;
   if(progress===1)motion=null;
   else frame=requestAnimationFrame(tick);
@@ -47,15 +54,16 @@ export function createCamera({ui,state,viewport,clampZoom,draw,finish}){
   cancelAnimationFrame(frame);
   tick(Infinity);
  }
- function move({turn=0,pitch=0,anchor,zoom,fit=false,reset=false}){
+ function move({turn=0,pitch=0,anchor,zoom,fit=false,reset=false,framing=null}){
   const p=projection(),scale=ui.cellSize/80;
   const from=ui.rotation;
   // Retain queued steps even when crossing the 0° boundary.
   const remaining=motion?motion.to-motion.angle:0;
   const to=reset?Math.round(from/4)*4:stopAngle(Math.round((from+remaining+turn)*2));
   const tilt=reset?DEFAULT_TILT:clampTilt((motion?.tilt??ui.tilt)+pitch);
-  const size=clampZoom(zoom??motion?.zoom??ui.cellSize);
-  if(!fit&&from===to&&tilt===ui.tilt&&size===ui.cellSize){
+  const target=framing?.(boardProjection(state(),ui.view,to,tilt));
+  const size=target?.zoom??clampZoom(zoom??motion?.zoom??ui.cellSize);
+  if(!target&&!fit&&from===to&&tilt===ui.tilt&&size===ui.cellSize){
    cancelAnimationFrame(frame);motion=null;finish();return;
   }
   const left=viewport.scrollLeft,top=viewport.scrollTop;
@@ -74,7 +82,7 @@ export function createCamera({ui,state,viewport,clampZoom,draw,finish}){
   const x=anchor.screenX===undefined?at.x*scale-left:anchor.screenX-viewport.clientWidth/2;
   const y=anchor.screenY===undefined?(at.y-anchor.z*p.verticalScale)*scale-top:anchor.screenY-viewport.clientHeight/2;
   cancelAnimationFrame(frame);
-  motion={softStart:!motion&&from!==to,start:performance.now(),duration:from===to?155:240,from,to,angle:from,pitch:ui.tilt,tilt,size:ui.cellSize,zoom:size,anchor,left,top,x,y,fit};
+  motion={softStart:!motion&&from!==to,start:performance.now(),duration:from===to?155:240,from,to,angle:from,pitch:ui.tilt,tilt,size:ui.cellSize,zoom:size,anchor,left,top,x,y,fit,frame:target,follow:turn||pitch||reset?framing:null,startLeft:left,startTop:top};
   if(reduced.matches)settle();
   else frame=requestAnimationFrame(tick);
  }

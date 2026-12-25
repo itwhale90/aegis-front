@@ -1,31 +1,7 @@
 .game-shell{--bg:#111719;--panel:#20282b;--line:#39474b;--mint:#a9eadb;--gold:#e8c793;background:#111719}
-.game-shell [hidden]{display:none!important}
-.game-header{min-height:50px;padding:7px max(16px,calc((100vw - 1432px)/2));background:#181f22;border-color:#364247}
-.game-header .brand{gap:10px}.game-header .brand strong{font-size:13px;letter-spacing:.22em}
-.game-header .brand-mark{padding:3px 5px;border-color:#7db3a7;color:#b9eadd;font-size:12px;transform:none}
-.game-header button{padding:5px 9px}.game-header button span{margin-left:6px;color:#b5c5c6}
-.game-shell main{max-width:1464px;padding:12px 16px 16px}
-.game-shell .brief{gap:12px;margin-bottom:10px}.game-shell .brief h1{font-size:clamp(20px,3vw,28px);line-height:1.15;letter-spacing:-.025em}
-.game-shell .brief p{margin:4px 0 0;color:#bac7c3;font-size:12px}
-.game-shell #turn{text-align:right;color:#ecd5af;font-size:13px}.game-shell #turn small{color:#b6c5bf}
 .game-shell button{background:#243035;border-color:#44545a;border-radius:4px}.game-shell button:hover:not(:disabled){background:#34464a;border-color:#78908d}
-.game-shell button.primary{color:#162824;background:#a9eadb;border-color:#a9eadb}.game-shell button.primary:hover:not(:disabled){background:#c4f9ed}
-.game-shell .battle-shell{border-color:#445256;border-radius:6px;background:#1a2428}
-.game-shell .map-header{min-height:42px;border-color:#415054;background:#212a2e;align-items:center;gap:8px;letter-spacing:0}
 .range-tools{display:flex;gap:8px;align-items:center;min-width:0}.range-tools #enemy-range-key{font-size:11px;white-space:nowrap}
-.game-shell .map-tools{justify-content:flex-end}.game-shell .map-tools button{min-height:30px}
-.game-shell .battle-view{gap:0;grid-template-columns:minmax(0,1fr) 150px}
-.game-shell #map-viewport{height:clamp(390px,calc(100dvh - 225px),1020px)}
-.game-shell .minimap-panel{background:#1f292d;border-color:#415054;border-radius:0;padding:10px}
-.game-shell .bottom{margin-top:8px}
-.game-shell .squad{gap:6px}.game-shell .squad button{min-width:0;padding:7px 9px}.game-shell .squad button.selected{background:#2c4545;border-color:#87c8ba}
-.game-shell .squad b,.game-shell .squad small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.game-shell .squad small{color:#c7d0ca}.game-shell .squad-health{margin-top:2px}
 .game-shell .battle-log{width:100%;background:#1b2528;border-color:#3c4b50;padding:7px 9px;margin-bottom:8px}
-.game-shell .compact-command{display:block;min-height:0;margin-top:8px;padding:6px 9px;background:#253239;border-color:#49646a}
-.game-shell .compact-command .selection-strip{display:flex;flex-direction:row;align-items:center;margin:0;min-height:0;gap:6px}
-.game-shell .selection-strip [data-context-wait]{background:#a9eadb;color:#182724;border-color:#a9eadb}
-.game-shell #risk-status{padding:5px 9px;min-height:0;background:#232a2b;border-color:#415054}
 .game-shell #context-menu{border-color:#627c7c;background:#202d31;box-shadow:0 9px 24px #071010a0}
 .game-shell dialog{background:#212b2e;border-color:#53666a;padding:18px;color:#eef4ef}
 .dialog-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
@@ -38,30 +14,6 @@
 .test-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding-top:8px}
 .test-links a,.test-links button{color:#d8e5dd;text-align:left;padding:7px 8px;border:1px solid #44545a;border-radius:3px;background:#263237;text-decoration:none;font-size:12px}
 .test-links a:hover{background:#34464a}.game-shell .confirm{display:flex;gap:8px;flex-wrap:wrap}
-@media(max-width:760px){
- .game-shell{height:100dvh;overflow:hidden}
- .game-shell #app{display:flex;flex-direction:column;height:100%;overflow:hidden}
- .game-header{padding:4px 9px;min-height:40px;flex:none}
- .game-shell main{--squad-dock:50px;position:relative;display:flex;flex:1;flex-direction:column;min-height:0;width:100%;padding:5px 6px max(5px,env(safe-area-inset-bottom))}
- .game-shell .brief{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px}
- .game-shell .brief{flex:none;margin-bottom:5px}.game-shell .brief p{font-size:10px;margin-top:2px}
- .game-shell .brief #end-turn{padding:7px 9px;min-height:40px;white-space:nowrap}
- .game-shell .battle-shell{display:flex;flex:1;flex-direction:column;min-height:0}
- .game-shell .battle-view{position:relative;display:block;flex:1;min-height:0}
- .game-shell .map-header{flex:none;flex-wrap:wrap;min-height:0;padding:4px 5px;gap:4px}.game-shell .map-tools{margin-left:auto;justify-content:flex-start;gap:3px}
- .game-shell .map-tools button{min-height:30px;min-width:30px;padding:2px 5px}
- .game-shell[data-map] #map-viewport{height:100%;min-height:0}
- .game-shell .minimap-panel{position:absolute;top:7px;right:17px;z-index:2;display:block;width:86px;padding:3px;border:1px solid #9dbbb47d;border-radius:4px;background:#17272780}
- .game-shell .minimap-panel strong,.game-shell .minimap-legend{display:none}
- .game-shell #minimap{border:0;opacity:.82}.game-shell #minimap:active,.game-shell #minimap:focus-visible{opacity:1}
- .game-shell #command{position:absolute;right:13px;bottom:calc(var(--squad-dock) + 11px + env(safe-area-inset-bottom));z-index:4;margin:0;max-width:calc(100% - 26px);padding:5px 7px;box-shadow:0 4px 14px #10181999}
- .game-shell #command .selection-strip>div:first-child{display:none}.game-shell #command button{min-height:38px}
- .game-shell #risk-status{position:absolute;left:6px;bottom:6px;pointer-events:none;background:#202b2de8;border:1px solid #495655;border-radius:3px}
- .game-shell .bottom{flex:none;height:var(--squad-dock);margin-top:5px}
- .game-shell .squad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;height:100%}
- .game-shell .squad button{padding:3px 5px}.game-shell .squad b{font-size:10px}.game-shell .squad small{font-size:9px}
- .game-shell .squad-health{height:8px;margin-top:1px}
-}
 .depth-scale-controls{display:flex;align-items:center;gap:8px;margin:0;padding:5px 8px;min-width:0;border:0;border-bottom:1px solid #415054;background:#212a2e}
 .depth-scale-controls[hidden]{display:none}
 .depth-scale-controls label{display:grid;grid-template-columns:auto auto;align-items:center;gap:0 5px;flex:1;min-width:0;font-size:11px;white-space:nowrap}
@@ -70,28 +22,6 @@
 .depth-scale-controls button{padding:4px 7px;font-size:11px;white-space:nowrap}
 .codex-menu-link[hidden],.operation-list[hidden]{display:none}
 .codex-menu-link{display:block;padding:10px 12px;margin:10px 0;border:1px solid #395662;border-radius:6px;color:#aff3e8;text-decoration:none}.codex-menu-link:hover,.codex-menu-link:focus-visible{border-color:#75d9c7}
-
-.game-shell [data-dock-weapon][aria-pressed=true]{border-color:#f59b98;background:#543435;color:#ffe5e3}
-
-.game-shell .field-tools #command{padding:0;margin:14px 0 0;background:none;border:0;box-shadow:none}
-.game-shell .field-tools .selection-strip,.game-shell .field-tools .selection-strip>div:last-child{display:grid;grid-template-columns:1fr;gap:7px}
-.game-shell .field-tools #command [data-dock-weapon]{text-align:left;padding:10px 13px;font-size:16px;font-weight:700;background:#202f38;color:#fff;border:1px solid #68818c;border-right:5px solid #93d7ed;box-shadow:0 3px 8px #0005}
-.game-shell .field-tools #command [data-dock-weapon]:hover{background:#38505a}
-.game-shell .field-tools #command [aria-pressed=true]{background:#572e32;border-color:#ff9286}
-.game-shell .field-tools #command small{font-size:12px;color:#d5dfe3;font-weight:400}
-@media(max-width:760px){
- .game-shell .field-tools #command{right:10px;top:auto;bottom:9px;width:auto;margin:0}
- .game-shell .field-tools .selection-strip>div:last-child{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
- .game-shell .field-tools #command button{padding:6px;font-size:12px}
- .game-shell .field-tools #command [data-dock-weapon]{font-size:13px;padding:7px 6px}
- .game-shell .field-tools #command small{font-size:10px}
-}
-@media(max-width:760px) and (max-height:540px){
- .game-shell .field-tools #command{top:auto;bottom:4px;transform:none;width:auto}
- .game-shell .field-tools .selection-strip>div:last-child{display:flex;gap:3px}
- .game-shell .field-tools #command small{display:none}
-}
-
 .game-shell #map-viewport,.game-shell #board{touch-action:none;-webkit-touch-callout:none;user-select:none}
 
 .game-shell #board .unit-enemy .mech-sprite{filter:none}
@@ -105,7 +35,6 @@
 .game-shell :is(.hover-air,[data-fx-actor],.map-unit):has(.unit-enemy) .booster-glow :is(.idle-flame,.flight-flame path:not(:last-child)){fill:#ff6654}
 #lancer-toggle:not([hidden]){display:flex;gap:3px}
 #lancer-toggle button{padding:4px 6px;font-size:12px;white-space:nowrap}
-@media(max-width:540px){.game-header:has(#lancer-toggle:not([hidden])) strong{display:none}}
 .field-pixel .mech-sprite canvas{image-rendering:pixelated}
 #lancer-toggle button[aria-pressed=true]{background:#493c60;border-color:#c0a0f8;color:#f3eaff}
 .field-3d .unit-shape:has(canvas) foreignObject{overflow:visible;x:-55px;y:-55px;width:110px;height:110px}
@@ -115,18 +44,10 @@
 body:not(.field-3d) .mech-sprite canvas{display:none}
 
 .field-3d .map-unit:has(.flight-model) :is(.hp-meter,.hp-label){translate:0 -11px}
-.game-shell #squad:has([data-select="a5"]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 .field-3d .map-unit:has([data-mech=tempest] canvas) .hp-meter{translate:0 -21px}
 #board .map-unit:has([data-mech=tempest]) .forecast-badge{transform:translateY(-12px)}
 .game-shell .field-tools #command [data-ground=true]{border-color:#ffcb70;background:#503820}
 #board .hit-hp rect{y:calc(-9px * var(--label-scale));height:calc(18px * var(--label-scale));stroke:#f1bb67}
-#board .hit-hp text{y:calc(4px * var(--label-scale));font-size:calc(12px * var(--label-scale));font-weight:bold}
-#board .hit-hp{pointer-events:none}
-
-.game-shell[data-map="custom"] #squad{display:flex;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap}
-.game-shell[data-map="custom"] #squad button{flex:1 0 70px}
-.game-shell[data-map="custom"] h1{max-width:45vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
 #board-wrap{position:relative}
 #terrain-c2{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
 #board[data-terrain=c2]{position:relative;background:transparent}
@@ -141,37 +62,6 @@ body:not(.field-3d) .mech-sprite canvas{display:none}
  #board .molten-current{animation:molten-flow 2.4s steps(24) infinite}
  #board .molten-sparks{animation:molten-rise 1.5s steps(15) infinite}
 }
-
-#field-toggle{display:none}
-@media (orientation:landscape) and (max-height:540px) and (max-width:1100px){
- .game-shell{--left:max(8px,env(safe-area-inset-left));--right:max(8px,env(safe-area-inset-right));--bottom:max(8px,env(safe-area-inset-bottom));overflow:hidden;height:100dvh}
- .game-shell :is(#app,main,.battle-shell,.battle-view){display:block;position:relative;width:100%;height:100%;padding:0;margin:0;border:0;border-radius:0}
- .game-shell[data-map] #map-viewport{height:100%;min-height:0;scrollbar-width:none;scrollbar-gutter:auto}
- .game-shell .game-header,.game-shell .brief,.game-shell .bottom,.game-shell .map-header{position:absolute;z-index:6;display:flex;gap:5px;margin:0;align-items:center}
- .game-shell .game-header,.game-shell .brief{top:7px;left:var(--left);padding:0;background:none;border:none;min-height:0}
- .game-shell .brand,.game-shell .brief>div:first-child,.game-shell .minimap-panel strong,.game-shell .minimap-legend,.game-shell #command small,.game-shell #command .selection-strip>div:first-child,.game-shell .squad small{display:none}
- .game-shell .game-header{width:auto;right:auto;justify-content:start}
- .game-shell #field-toggle{display:block}
- .game-shell .game-header button,.game-shell .brief #end-turn{min-height:38px;padding:5px 10px;font-size:13px}
- .game-shell .brief{top:auto;bottom:var(--bottom);flex-direction:row-reverse;background:#121e24df;border-radius:5px;padding-right:8px}
- .game-shell .map-header{display:none;top:50px;left:var(--left);max-width:calc(100% - var(--left) - var(--right));flex-wrap:wrap;padding:5px;border-radius:5px;z-index:8}
- .game-shell:has(#field-toggle[aria-expanded=true]) .map-header{display:flex}
- .game-shell .map-tools{gap:3px;flex-wrap:wrap}
- .game-shell .map-header button{min-height:36px;padding:4px 7px}
- .game-shell .minimap-panel{position:absolute;top:7px;right:var(--right);width:clamp(80px,12vw,110px);display:block;padding:2px;background:#11232ab5;border:1px solid #98bbb980;border-radius:4px;z-index:3}
- .game-shell #minimap{border:none;opacity:.82}
- .game-shell .bottom{bottom:var(--bottom);left:calc(var(--left) + 158px);height:38px;max-width:calc(100% - 458px - var(--left) - var(--right))}
- .game-shell #app #squad{display:flex;gap:3px;overflow:auto;scrollbar-width:none;height:100%}
- .game-shell #app #squad button{flex:0 0 62px;padding:3px;font-size:11px}
- .game-shell #squad b{font-size:11px}
- .game-shell .field-tools #command{position:absolute;bottom:var(--bottom);right:var(--right);width:auto;margin:0;z-index:5;max-width:calc(100% - 151px - var(--left) - var(--right))}
- .game-shell .field-tools .selection-strip>div:last-child{display:flex;flex-wrap:wrap;justify-content:end;gap:4px}
- .game-shell .field-tools #command :is(button,[data-dock-weapon]){padding:6px;font-size:12px;min-height:38px}
- .game-shell #risk-status{position:absolute;bottom:54px;left:var(--left);pointer-events:none}
- .game-shell #game-menu{max-height:92dvh;overflow:auto}
- @media(max-width:680px){.game-shell .bottom{bottom:55px;left:var(--left);max-width:calc(100% - 320px - var(--left) - var(--right))}}
-}
-
 #battle-screen{display:block;position:fixed;inset:0;border:0;width:100%;height:100dvh;background:#1a2428}
 @media (orientation:portrait){
  #battle-screen{width:100dvh;height:100vw;transform-origin:top left;transform:translateX(100vw) rotate(90deg)}
@@ -187,13 +77,6 @@ body:not(.field-3d) .mech-sprite canvas{display:none}
 .field-3d #board[data-view=flat] .map-unit:has([data-mech=regulus] canvas) .hp-meter{translate:0 -8px}
 .field-3d .unit-shape:has([data-mech=regulus] canvas) foreignObject{x:-100px;y:-100px;width:200px;height:200px}
 .field-3d .mech-sprite[data-mech=regulus] canvas{width:200px;height:200px}
-.game-shell[data-map=factory] #squad:has([data-select=a6]){grid-template-columns:repeat(6,minmax(0,1fr))}
-.game-shell[data-map=factory] #squad [data-select=a6]{position:relative;overflow:hidden;padding-left:clamp(44px,5vw,72px)}
-.game-shell[data-map=factory] #squad [data-select=a6]::before{content:"";position:absolute;inset:0 auto 0 0;width:clamp(40px,4.6vw,64px);background:var(--regulus-face) center / cover no-repeat,linear-gradient(120deg,#813443,#32262b);clip-path:polygon(0 0,100% 0,86% 100%,0 100%)}
-.game-shell #command .regulus-card{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;width:100%;height:clamp(50px,calc(100dvh - 644px),180px);padding:8px;color:#fff;border:1px solid #92644a;background:linear-gradient(transparent 53%,#130f18fa 97%),var(--regulus-card) center 24% / 118% auto no-repeat,repeating-linear-gradient(125deg,#0000 0 8px,#ffdc9410 9px 10px),linear-gradient(135deg,#7a2634,#271926)}
-.game-shell #command .regulus-card:hover{border-color:#ffcb70}
-.regulus-card span,#regulus-info small{font:bold 10px monospace;letter-spacing:.12em;color:#ffd082}
-.regulus-card b{margin-top:3px}
 #regulus-info{background:#151e23;border:1px solid #956749;color:white;padding:0;width:min(600px,92vw);border-radius:8px}
 #regulus-info::backdrop{background:#080d14c9}
 #regulus-info article{display:grid;grid-template-columns:56% 44%;align-items:center;position:relative;background:linear-gradient(120deg,#592231,transparent 60%)}
@@ -203,67 +86,18 @@ body:not(.field-3d) .mech-sprite canvas{display:none}
 #regulus-info a{display:inline-block;color:#a9eadb;margin-top:30px;font-size:14px}
 #regulus-stats{font-size:13px}
 #close-regulus{position:absolute;top:9px;right:9px;width:38px;height:38px;font-size:19px}
-@media(min-width:761px) and (min-height:541px){
- .game-shell[data-map=factory] #map-viewport{height:clamp(340px,calc(100dvh - 279px),1020px)}
-}
-@media(max-width:760px),(max-height:540px) and (max-width:1100px){
- .game-shell[data-map=factory] #app #squad [data-select=a6]{padding:3px}
- .game-shell[data-map=factory] #squad [data-select=a6]::before{display:none}
- .game-shell[data-map=factory] #app #squad button{flex:1 0 46px}
- .game-shell[data-map=factory] #app #squad [data-select=a6]{flex-basis:55px}
- .game-shell[data-map=factory] #command .selection-strip:has(.regulus-card){display:flex;gap:4px}
- .game-shell[data-map=factory] #command .selection-strip:has(.regulus-card)>div:first-child{display:block}
- .game-shell #command .regulus-card{width:38px;height:38px;background:var(--regulus-face) center / cover no-repeat,#532330}
- .regulus-card :is(span,b){display:none}
-}
-
-@media (min-width:761px) and (min-height:541px) and (max-height:700px){
- .game-shell[data-map=factory] .minimap-panel{padding:4px}
- .game-shell[data-map=factory] #minimap{width:94px;margin:auto}
- .game-shell[data-map=factory] .minimap-legend,.game-shell[data-map=factory] .minimap-panel strong{display:none}
- .game-shell #command .regulus-card{height:54px;background:var(--regulus-face) right center / 48% auto no-repeat,#472532}
- .game-shell #command .regulus-card span{display:none}
- .game-shell #command [data-dock-weapon]{padding:6px 9px}
-}
-@media (orientation:landscape) and (max-height:540px) and (max-width:1100px){
- .game-shell[data-map=factory] #squad .squad-health{height:13px;margin:0;width:100%}
- .game-shell[data-map=factory] .beam-prefix{display:none}
- .game-shell[data-map=factory] #squad b{margin:0;line-height:15px;text-align:center;font-size:10px}
- .game-shell[data-map=factory] #app #squad button{min-height:0}
- .game-shell[data-map=factory] .bottom{max-width:calc(100% - 424px - var(--left) - var(--right))}
- @media(max-width:740px){.game-shell[data-map=factory] .bottom{bottom:54px;left:var(--left);max-width:calc(100% - var(--left) - var(--right))}}
-}
-
-/* Field command cards share the same slots across the factory squad. */
 .game-shell #board .unit-spent .mech-sprite{filter:grayscale(.7) brightness(.8)}
 .shield-barrier{opacity:.82}
 @media(prefers-reduced-motion:no-preference){
  .shield-barrier{animation:guard-shimmer 1.9s ease-in-out infinite alternate}
  @keyframes guard-shimmer{from{opacity:.48}to{opacity:.94}}
 }
-.game-shell #command .squad-card{position:relative;isolation:isolate;overflow:hidden;background:repeating-linear-gradient(125deg,transparent 0 10px,#90d5ff09 11px 12px),linear-gradient(145deg,#345269,#142537);border-color:#526d81}
 .unit-portrait{pointer-events:none;width:100%;height:100%;image-rendering:pixelated}
-.game-shell #command .squad-card svg{position:absolute;inset:0;z-index:-1}
-.squad-card :is(span,b){text-shadow:0 1px 3px #000,0 0 5px #080f16}
 #regulus-info.standard-info article{background:linear-gradient(135deg,#314c60,transparent 66%)}
 #regulus-info.standard-info .regulus-main{background:none}
 #regulus-info.standard-info p{padding-right:20px;line-height:1.6}
 .game-shell #command [data-context-mode=shield]{text-align:left;background:#173749;color:#acf0ff;border-color:#46839f}
 .game-shell #command [data-context-mode=shield] small{display:block;font-size:11px;margin-top:3px}
-@media(min-width:761px) and (min-height:541px){
- .game-shell[data-map=factory] #command .regulus-card{height:clamp(50px,calc(100dvh - 708px),165px)}
- .game-shell[data-map=factory] #command .selection-strip>div:last-child{grid-template-columns:1fr 1fr}
- .game-shell[data-map=factory] #command :is([data-dock-weapon],[data-context-mode=shield],[data-context-wait]:last-child){grid-column:span 2}
- .game-shell[data-map=factory] #command :is([data-context-wait],#undo-move){padding:5px 3px}
- .game-shell[data-map=factory] #command .squad-card svg{inset:0 0 0 auto;width:76%}
-}
-@media(max-width:760px),(max-height:540px) and (max-width:1100px){
- .game-shell #command [data-context-mode=shield] small{display:none}
- .game-shell[data-map=factory] #command .selection-strip{gap:3px;align-items:end}
- .game-shell[data-map=factory] #app #command .selection-strip button{padding:4px;font-size:11px;white-space:nowrap}
- .game-shell[data-map=factory] #command .squad-card svg{width:100%;height:100%}
-}
-
 .game-shell #command [data-context-wait]:hover{background:#c7fff0;color:#142823}
 .game-shell #turn-dialog{width:min(382px,92vw);padding:20px}
 .game-shell #turn-dialog h2{font-size:20px;margin:0}
@@ -271,12 +105,148 @@ body:not(.field-3d) .mech-sprite canvas{display:none}
 .game-shell #turn-dialog p{line-height:1.55}
 #board .map-unit .forecast-badge.hit-hp.lift-forecast{transform:translateY(calc(-34px * var(--label-scale,1)))}
 .field-3d .map-unit:has(.flight-model) .guard-badge{translate:0 -11px}
-@media(min-width:761px) and (min-height:541px) and (max-height:765px){
- .game-shell[data-map=factory] #command .squad-card svg{width:47%}
+
+/* The board owns the viewport. Only the actual controls intercept pointers. */
+body.game-shell{
+ --edge:max(14px,env(safe-area-inset-left),env(safe-area-inset-right));
+ --floor:max(14px,env(safe-area-inset-bottom));
+ --top:max(14px,env(safe-area-inset-top));
+ --rail:190px;--dock:60px;--face:50px;--gap:6px;
+ --glass:linear-gradient(155deg,#20323bf5,#0d171ff5);
+ --rim:1px solid #6179839c;--shade:0 3px 12px #050b124d,inset 0 1px #ffffff09;
+ overflow:hidden;margin:0;background:#15232b;color:#f1f6fa;
+}
+.game-shell :is(#app,main,.battle-shell,.battle-view,.field-tools){
+ display:contents;
+}
+.game-shell #map-viewport{
+ position:fixed;inset:0;width:100%;height:100%;min-height:0;overflow:scroll;
+ scrollbar-width:none;scrollbar-gutter:auto;background:#1a2830;
+}
+.game-shell #map-viewport::-webkit-scrollbar{display:none}
+.game-shell #app :is(.game-header,.brief,.bottom,.map-header,#command,.minimap-panel,#risk-status,#show-objective,#depth-scale-controls){
+ position:fixed;z-index:6;min-height:0;margin:0;transform:none;max-height:none;
+}
+.game-shell #app :is(.game-header,.brief,.bottom,.map-header,.command){
+ display:flex;align-items:center;gap:var(--gap);width:auto;max-width:none;border:0;background:none;padding:0;box-shadow:none;
+}
+.game-shell #app .game-header{top:var(--top);left:var(--edge);right:auto;justify-content:start}
+.game-shell #app :is(.game-header button,.map-tools button,#show-objective,#command button,#squad button,#end-turn){
+ background:var(--glass);border:var(--rim);border-radius:5px;box-shadow:var(--shade);min-height:38px;
+ font-weight:650;font-size:13px;white-space:nowrap;letter-spacing:-.02em;color:#e7f2f5;padding:6px 12px;
+}
+.game-shell #app button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+.game-shell #app #fullscreen{padding:0;width:38px;height:38px}
+.game-shell #app #show-objective{right:var(--edge);top:var(--top);color:#ffda84}
+.game-shell #app #show-objective.urgent{color:#ffe0cd;border-color:#ff805b;background:#61291e}
+#objective-dialog{width:min(360px,90vw);max-height:90dvh}
+#objective-dialog button{float:right;width:34px;padding:3px;font-size:18px}
+#mission-name{font-size:20px;margin:6px 0 20px}
+#objective-dialog h3{font-size:12px;color:#8de6de;margin:12px 0 3px}
+#objective-dialog p{font-size:14px;margin:0}
+#mission-time{margin-top:16px;padding-top:12px;border-top:1px solid #48616a;color:#ffda84}
+.game-shell #app #field-options{left:var(--edge);top:calc(var(--top) + 45px);z-index:9;display:none}
+.game-shell #app:has(#field-toggle[aria-expanded=true]) #field-options{display:flex}
+.game-shell .map-tools{display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100vw - var(--edge)*2);background:#101d25ed;padding:5px;border-radius:6px}
+.game-shell #app :is(.map-tools,.game-header) button:is([aria-pressed=true],[aria-expanded=true]){border-color:#84d2da;color:#b7f8f8;background:#204152}
+.game-shell #app #enemy-ranges[aria-pressed=true]{border-color:#ff9087;background:#532f37;color:#ffc6be}
+.game-shell #enemy-range-key{position:absolute;top:46px;left:0;font-size:11px;padding:5px 8px;border-radius:4px;background:#121f28ef}
+.game-shell #app #depth-scale-controls{top:calc(var(--top) + 54px);right:calc(var(--edge) + 168px);width:min(52vw,440px)}
+.game-shell #app .minimap-panel{display:block;top:calc(var(--top) + 46px);right:var(--edge);padding:3px;width:clamp(100px,12vw,162px);border:var(--rim);border-radius:5px;background:#111f27a6;box-shadow:var(--shade)}
+.game-shell #minimap{width:100%;max-height:26dvh;opacity:.84;border:none;outline:none;touch-action:none;display:block}
+.game-shell #minimap:hover,.game-shell #minimap:focus-visible{opacity:1;outline:1px solid #79cdc9}
+.game-shell #app .brief{left:var(--edge);bottom:var(--floor);flex-direction:row-reverse;height:var(--dock);background:var(--glass);border:var(--rim);border-radius:6px;padding:6px;box-shadow:var(--shade)}
+.game-shell #turn{color:#f9dc98;text-align:center;font-weight:750;font-size:14px;line-height:1.5;min-width:76px;font-variant-numeric:tabular-nums}
+.game-shell #turn small{display:block;font-weight:500;color:#cee1e7;font-size:11px;white-space:nowrap}
+.game-shell #app .brief #end-turn{background:#9be5d7;color:#12282b;border-color:#bdece2;height:100%}
+.game-shell #app .bottom{bottom:var(--floor);left:var(--rail);right:var(--rail);height:var(--dock);justify-content:center;pointer-events:none}
+.game-shell #app #squad{position:relative;display:flex;width:max-content;max-width:100%;height:100%;gap:var(--gap);overflow:auto hidden;scrollbar-width:none;pointer-events:auto}
+.game-shell #app #squad button{
+ flex:1 1 126px;min-width:76px;max-width:130px;position:relative;display:grid;grid-template-rows:1fr 1fr;align-items:center;
+ padding:6px 6px 4px calc(var(--face) + 4px);height:100%;overflow:hidden;text-align:left;
+}
+.game-shell #app #squad button.selected{background:linear-gradient(135deg,#625134,#312a20);border-color:#ffcf6e;box-shadow:inset 0 -3px #ffcb65}
+.game-shell #squad b{font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#e0edf2}
+.game-shell #squad .selected b{color:#ffda85}
+.game-shell #squad button.spent .face{filter:grayscale(.85) brightness(.65)}
+.game-shell #squad .spent::after{content:'✓';position:absolute;left:3px;bottom:3px;background:#112428dd;border-radius:50%;color:#b7efe7;width:16px;text-align:center}
+.game-shell #squad .squad-health{width:100%;max-width:64px;height:18px;margin:0;align-self:end}
+.face{
+ position:absolute;inset:0 auto 0 0;width:var(--face);background:var(--art) var(--pos) / var(--width,310%) auto no-repeat,linear-gradient(120deg,#1d343e,#58758a);
+ clip-path:polygon(0 0,100% 0,88% 100%,0 100%);image-rendering:pixelated;
+}
+[data-face=regulus]{--art:var(--regulus-face);--width:124%;--pos:48% 37%}
+[data-face=line]{--art:url(../../assets/roster/line.png);--pos:60% 19%}
+[data-face=shield]{--art:url(../../assets/roster/shield.png);--pos:61% 19%}
+[data-face=scout]{--art:url(../../assets/roster/scout.png);--pos:57% 17%}
+[data-face=cannon]{--art:url(../../assets/roster/cannon.png);--pos:64% 42%}
+[data-face=tempest]{--art:url(../../assets/roster/tempest.png);--pos:61% 20%;--width:285%}
+.game-shell #app #command{right:var(--edge);bottom:var(--floor);top:auto;left:auto;width:158px}
+.game-shell #command .selection-strip{width:100%;margin:0;display:block}
+.game-shell #command .selection-strip>div{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+.game-shell #app #command button{min-width:0;padding:7px 5px;font-size:13px}
+.game-shell #app #command :is([data-dock-weapon],[data-context-mode]){grid-column:span 2;text-align:left;padding:11px 13px;font-size:15px;border-right:4px solid #81bddb}
+.game-shell #app #command [aria-pressed=true]{border-color:#e18c80;background:linear-gradient(105deg,#522730f5,#733d3cef)}
+.game-shell #app #command [data-ground=true]{border-color:#ffd179;background:#513821f5}
+.game-shell #command small{display:block;color:#d2e0e8;font-weight:400;font-size:11px;margin-top:3px}
+.game-shell #app #command [data-context-wait]{background:#193b40f5;color:#b1fcf0;border-color:#6eafa9}
+.game-shell #command [data-context-wait]:last-child{grid-column:span 2}
+.game-shell #app #risk-status{bottom:calc(var(--floor) + var(--dock) + 9px);left:var(--edge);background:#172328ed;padding:5px 8px;border:var(--rim);pointer-events:none;border-radius:4px}
+.game-shell #notice{bottom:calc(var(--floor) + var(--dock) + 8px);pointer-events:none}
+.game-shell #app #result:not([hidden]){position:fixed;z-index:15;inset:50% auto auto 50%;transform:translate(-50%,-50%);background:#101c25f5;border:var(--rim);padding:24px;border-radius:8px;width:min(360px,90vw);box-shadow:var(--shade)}
+@media(hover:hover){
+ .game-shell #app :is(.game-header,.map-tools,.brief,.bottom,#command) button:hover:not(:disabled){filter:brightness(1.23);border-color:#bdd5df}
+}
+@media(max-width:1100px){
+ body.game-shell{--face:40px;--gap:4px;--dock:54px;--rail:165px;--edge:10px}
+ .game-shell #app #command{width:142px}
+ .game-shell #app #squad button{flex-basis:105px;min-width:74px;padding-right:3px}
+ .game-shell #squad b{font-size:11px}
+ .game-shell #app .brief #end-turn{padding:4px 7px}
+}
+@media(max-width:930px),(max-height:560px){
+ body.game-shell{--floor:max(7px,env(safe-area-inset-bottom));--edge:max(7px,env(safe-area-inset-left),env(safe-area-inset-right));--top:max(7px,env(safe-area-inset-top));--rail:calc(var(--edge) + 142px);--gap:4px;--dock:48px;--face:36px}
+ .game-shell #app :is(.game-header button,#show-objective,#command button,#end-turn){padding:4px 8px;font-size:12px}
+ .game-shell #app .brief{padding:4px;gap:3px}
+ .game-shell #app .brief #end-turn{padding:4px 7px;font-size:12px}
+ .game-shell #turn{font-size:12px;min-width:63px}
+ .game-shell #turn small{font-size:10px}
+ .game-shell #app .minimap-panel{width:88px;top:calc(var(--top) + 42px)}
+ .game-shell #app #squad button{min-width:51px;flex:0 1 76px;display:flex;align-items:center;flex-direction:column;justify-content:end;padding:0 2px 2px}
+ .game-shell #app #squad .face{width:100%;height:29px;clip-path:none;--width:114px}
+ .game-shell #app #squad [data-face=cannon] .face{--pos:72% 47%}
+ .game-shell #app #squad [data-face=tempest] .face{--pos:64% 26%}
+ .game-shell #app #squad [data-face=scout] .face{--pos:69% 24%}
+ .game-shell #app #squad :is([data-face=line],[data-face=shield]) .face{--pos:65% 28%}
+ .game-shell #app #squad [data-face=regulus] .face{--width:65px;--pos:48% 75%}
+ .game-shell #app #squad b{position:relative;font-size:10px;text-align:center;width:100%;background:linear-gradient(transparent,#0b151cf2 30%);padding-top:4px;text-shadow:0 1px 2px #000}
+ .game-shell #app #squad .squad-health{position:relative;align-self:center;height:10px;background:#0b151cf2;width:100%}
+ .game-shell #app #command{width:134px}
+ .game-shell #app #command :is([data-dock-weapon],[data-context-mode]){padding:5px 8px;font-size:12px;min-height:38px}
+ .game-shell #app #command small{display:none}
+ .game-shell #app #command button{font-size:12px;padding:4px 3px}
+ #lancer-toggle:not([hidden]){position:absolute;top:46px;left:0}
+}
+@media(max-width:630px){
+ body.game-shell{--rail:calc(var(--edge) + 128px);--gap:3px}
+ .game-shell #app #command{width:116px}
+ .game-shell #app .brief #end-turn,.game-shell #app .game-header button{padding:4px}
+ .game-shell #app .brief{gap:0;padding:3px}
+ .game-shell #turn{min-width:58px}
+ .game-shell #app #squad button{min-width:46px}
 }
 
-.game-shell #notice[data-aim=true]{pointer-events:none;bottom:96px}
-@media(min-width:761px) and (min-height:541px){
- .game-shell .battle-shell{position:relative}
- .game-shell #risk-status{position:absolute;left:8px;bottom:8px;z-index:3;pointer-events:none;background:#182429eb;border-radius:4px}
+.game-shell #map-stage{overflow:clip}
+#industrial-belt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+#industrial-belt canvas{width:100%;height:100%;image-rendering:pixelated}
+#industrial-belt i{display:block;position:absolute;transform:translate(-32%,-92%) skewX(-18deg);aspect-ratio:1/1.45;opacity:.56;background:
+ radial-gradient(ellipse at 34% 89%,#99acaf80,transparent 17%),
+ radial-gradient(ellipse at 40% 72%,#93a7ab78,transparent 27%),
+ radial-gradient(ellipse at 49% 51%,#93a7ab5e,transparent 40%),
+ radial-gradient(ellipse at 62% 35%,#85969e45,transparent 46%)}
+@media(prefers-reduced-motion:no-preference){
+ #industrial-belt i{animation:smoke-drift 7s ease-in-out alternate infinite;transform-origin:30% 100%}
+ @keyframes smoke-drift{to{opacity:.85;transform:translate(-32%,-98%) skewX(-27deg) scaleY(1.17)}}
 }
+.game-shell #app button#show-objective span{color:#ffc96f}
+.game-shell #app #zoom-fit[aria-pressed=true]{background:var(--glass);color:#e7f2f5;border:var(--rim)}

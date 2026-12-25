@@ -36,5 +36,5 @@ export function boardProjection(state,view,rotation=0,tilt=DEFAULT_TILT){
   const dx=vector(1,0),dy=vector(0,1);
   return iso?`matrix(${dx.x},${dx.y},${dy.x},${dy.y},${p.x},${p.y-lift(x,y)})`:`translate(${p.x},${p.y})`;
  };
- return {iso,width,height,viewBox:`0 0 ${width} ${height}`,ground,inverse,lift,point,tile,vector,verticalScale};
+ return {iso,width,height,corners:corners.map(({x,y})=>({x:x+ox,y:y+oy})),viewBox:`0 0 ${width} ${height}`,ground,inverse,lift,point,tile,vector,verticalScale};
 }

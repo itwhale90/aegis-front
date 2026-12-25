@@ -18,11 +18,15 @@
 <body class="game-shell">
 <div id="app">
  <header class="game-header">
-  <div class="brand"><span class="brand-mark" aria-hidden="true">A/F</span><strong>AEGIS FRONT</strong></div>
   <div hidden id="lancer-toggle" role="group" aria-label="랜서 표현"><button data-look="sprite">2D</button><button data-look="normal">3D</button><button data-look="pixel">픽셀</button><button data-look="bold">굵은 선</button><button data-look="detail">개선</button></div>
   <a hidden id="edit-return" style="color:#7ce4d4" href="map-editor.html">← 편집</a>
-  <button id="open-game-menu" aria-haspopup="dialog">메뉴 <span aria-hidden="true">≡</span></button>
- <button id="field-toggle" aria-controls="field-options" aria-expanded="false">전장</button>
+  <button id="open-game-menu" aria-haspopup="dialog"><span aria-hidden="true">☰</span> 메뉴</button>
+  <div class="range-tools">
+   <button id="enemy-ranges" aria-pressed="false">적 범위</button>
+   <span id="enemy-range-key" hidden><span class="enemy-move-key">┄ 이동</span> <span class="enemy-attack-key">━ 공격</span></span>
+  </div>
+  <button id="zoom-fit" aria-pressed="false">전체 보기</button>
+  <button id="field-toggle" aria-controls="field-options" aria-expanded="false">시점 ▾</button>
   <button id="fullscreen" hidden aria-label="전체화면" title="전체화면" aria-pressed="false">
    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
     <path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/>
@@ -30,18 +34,21 @@
    </svg>
   </button>
  </header>
+ <button id="show-objective" aria-haspopup="dialog"><span aria-hidden="true">◆</span> 작전 목표</button>
+ <dialog id="objective-dialog" aria-labelledby="mission-name">
+  <form method="dialog"><button aria-label="닫기">×</button></form>
+  <h1 id="mission-name"></h1>
+  <h3>승리 조건</h3><p>중계소 점령 또는 적 전멸</p>
+  <h3>패배 조건</h3><p>아군 전멸 또는 제한 턴 초과</p>
+  <div id="mission-time"></div>
+ </dialog>
  <main>
   <section class="brief" aria-label="작전과 턴">
-   <div><h1>폐쇄된 군수 산업단지</h1><p>◆ 중계소 점령 또는 적 전멸</p></div>
    <div id="turn"></div>
    <button id="end-turn" class="primary">턴 종료</button>
   </section>
   <section class="battle-shell" aria-label="전술 전장">
    <div class="map-header" id="field-options">
-    <div class="range-tools">
-     <button id="enemy-ranges" aria-pressed="false">전체 적 범위</button>
-     <span id="enemy-range-key" hidden><span class="enemy-move-key">┄ 이동</span> <span class="enemy-attack-key">━ 공격</span></span>
-    </div>
     <div class="map-tools" aria-label="카메라">
      <button data-board-view="flat" aria-pressed="true">평면</button>
      <button data-board-view="angled" aria-pressed="false">사선</button>
@@ -49,7 +56,6 @@
      <button data-board-turn="1" aria-label="오른쪽 한 단계 회전" title="오른쪽 한 단계 회전" hidden>↷</button>
      <button id="reset-board-angle" title="기본 사선 각도" hidden>기본 각도</button>
      <button id="zoom-out" aria-label="전장 축소">−</button>
-     <button id="zoom-fit">전체</button>
      <button id="zoom-in" aria-label="전장 확대">+</button>
     </div>
    </div>
@@ -61,9 +67,7 @@
    <div class="battle-view">
     <div id="map-viewport" tabindex="-1"><div id="map-stage"><div id="board-wrap"><svg id="board" role="group" aria-label="전술 전장"></svg><div id="fx" aria-hidden="true"></div></div></div></div>
     <div class="field-tools"><aside class="minimap-panel" aria-label="전장 개요">
-     <strong>미니맵</strong>
      <svg id="minimap" role="button" tabindex="0" aria-label="미니맵. 클릭하거나 방향키로 시점 이동"></svg>
-     <div class="minimap-legend"><span class="mini-ally-key">● 아군</span><span class="mini-enemy-key">▲ 적</span><span class="mini-objective-key">◆ 목표</span><span>□ 시야</span></div>
     </aside>
     <section id="command" class="command" aria-label="무장 및 이동" hidden></section></div>
    </div>
