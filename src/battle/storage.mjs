@@ -1,3 +1,4 @@
+import {validMech,hasAbility} from './roster.mjs';
 import {CLASSES,DIRS,SAVE_VERSION} from './data.mjs';
 import {BUILDING_HP,deployRegulus,factoryBattle as initial,terrain,MAPS} from '../maps/stages.mjs';
 import {faceToward,spriteSide} from './rules.mjs';
@@ -26,11 +27,11 @@ function validFormat(s,legacy){
   !s.destroyedTanks.every(k=>map.terrain.tank.some(p=>p.join(',')===k))))return false;
  const factory=map===MAPS.factory,hero=s?.units?.[regulusSpawn.id];
  if(factory&&(!deployment.every(([id])=>s.units?.[id])||
-  hero&&(hero.mech!==regulusSpawn.mech||hero.type!=='scout'||hero.team!=='ally')))return false;
+  hero&&(hero.mech!==regulusSpawn.mech||hero.type!==regulusSpawn.type||hero.team!=='ally')))return false;
  const extraTempest=['elevation','wide'].includes(s?.mapId)&&s.units?.a5?.type==='tempest';
  const expected=factory&&!hero?deployment.length:(map.unitCount??9)+Number(extraTempest);
  if(!(s?.version===version&&s.phase==='player'&&Number.isInteger(s.turn)&&s.turn>0&&s.units&&Object.keys(s.units).length===expected))return false;
- if(!Object.entries(s.units).every(([id,u])=>u&&id===u.id&&CLASSES[u.type]&&['ally','enemy'].includes(u.team)&&Number.isInteger(u.hp)&&u.hp>=0&&u.hp<=maxHp(u.type,version)&&(version<7||Number.isInteger(u.shieldHp)&&u.shieldHp>=0&&u.shieldHp<=(u.hp>0?(CLASSES[u.type].shieldHp??0):0))&&point(u,map)&&shield(u.shield)&&(version===1||DIRS[u.facing]&&typeof u.charged==='boolean'&&(!u.travel||u.travel==='jump'&&u.type==='scout'&&u.moved))&&(version<3||typeof u.guarding==='boolean')))return false;
+ if(!Object.entries(s.units).every(([id,u])=>validMech(u)&&id===u.id&&CLASSES[u.type]&&['ally','enemy'].includes(u.team)&&Number.isInteger(u.hp)&&u.hp>=0&&u.hp<=maxHp(u.type,version)&&(version<7||Number.isInteger(u.shieldHp)&&u.shieldHp>=0&&u.shieldHp<=(u.hp>0?(CLASSES[u.type].shieldHp??0):0))&&point(u,map)&&shield(u.shield)&&(version===1||DIRS[u.facing]&&typeof u.charged==='boolean'&&(!u.travel||u.travel==='jump'&&u.type==='scout'&&u.moved))&&(version<3||typeof u.guarding==='boolean')))return false;
  if(!Array.isArray(s.log)||!s.log.every(l=>typeof l==='string')||s.objective?.x!==map.objective.x||s.objective?.y!==map.objective.y)return false;
  if(s.selected!==null&&!s.units[s.selected])return false;
  if(![null,'victory','defeat'].includes(s.outcome))return false;
@@ -39,7 +40,7 @@ function validFormat(s,legacy){
  if(s.fireOrders!==undefined&&(!s.fireOrders||typeof s.fireOrders!=='object'||Array.isArray(s.fireOrders)||
   !Object.entries(s.fireOrders).every(([id,o])=>s.units[id]?.team==='enemy'&&o&&
    (s.units[id].type==='cannon'?Object.hasOwn(DIRS,o.dir):s.units[id].type==='tempest'&&point(o.center,map)))))return false;
- if(Object.values(s.units).some(u=>u.withdraw&&(u.type!=='scout'||u.mech==='05-regulus'||u.acted||s.pendingMove?.id===u.id)))return false;
+ if(Object.values(s.units).some(u=>u.withdraw&&(u.type!=='scout'||!hasAbility(u,'skirmish')||u.acted||s.pendingMove?.id===u.id)))return false;
  if(s.pendingMove){
   const p=s.pendingMove,u=s.units[p.id];
   if(!u||u.team!=='ally'||u.hp<=0||u.acted||!u.moved||!point(p.origin,map)||!shield(p.origin.shield)||terrain(p.origin.x,p.origin.y,version<4?{mapId:'legacy'}:s)==='wreck')return false;

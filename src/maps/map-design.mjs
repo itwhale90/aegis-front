@@ -1,6 +1,7 @@
 import {factoryMap,buildMap,legend} from './factory-map.mjs';
 import {factoryBase,MAPS} from './stages.mjs';
 import {CLASSES,chassis} from '../battle/data.mjs';
+import {validMech,mechOf} from '../battle/roster.mjs';
 import {blocked} from './industrial.mjs';
 
 export const DRAFT='aegis-front:editor:v1', LIBRARY='aegis-front:maps:v1';
@@ -28,7 +29,7 @@ export function checkDesign(d){
  !grid(d.tiles,t=>kinds.includes(t))||!grid(d.heights,n=>Number.isInteger(n)&&n>=0&&n<=4))throw Error('맵 이름 또는 지형 데이터가 올바르지 않습니다.');
  if(!d.positions||typeof d.positions!=='object'||Array.isArray(d.positions))throw Error('기체 목록을 확인하세요.');
  for(const [id,p] of Object.entries(d.positions)){
-  if(!/^[ae][1-9][0-9]*$/.test(id)||p?.team!==(id[0]==='a'?'ally':'enemy')||!Object.hasOwn(CLASSES,p.type))throw Error('기체 종류와 진영을 확인하세요.');
+  if(!/^[ae][1-9][0-9]*$/.test(id)||p?.team!==(id[0]==='a'?'ally':'enemy')||!Object.hasOwn(CLASSES,p.type)||!validMech(p))throw Error('기체 종류와 진영을 확인하세요.');
  }
  const used=new Set();
  for(const p of [d.objective,...Object.values(d.positions)]){
@@ -68,9 +69,9 @@ export function testBattle(data){
  const s=factoryBase(),base=Object.values(s.units);
  MAPS.custom=buildMap(structuredClone(d));
  s.mapId='custom';s.objective={x:d.objective.x,y:d.objective.y};
- s.units=Object.fromEntries(Object.entries(d.positions).map(([id,{x,y,team,type}])=>{
+ s.units=Object.fromEntries(Object.entries(d.positions).map(([id,{x,y,team,type,mech}])=>{
   const model=base.find(u=>u.type===chassis(type)&&u.team==='ally'),side=team==='ally'?'E':'W';
-  return [id,{...model,type,hp:CLASSES[type].hp,id,x,y,team,facing:side,spriteSide:side,name:(team==='enemy'?'적 ':'')+CLASSES[type].name+' '+id.slice(1)}];
+  return [id,{...model,...(mech?{mech}:{}),type,hp:CLASSES[type].hp,id,x,y,team,facing:side,spriteSide:side,name:(team==='enemy'?'적 ':'')+(mech?mechOf({mech}).name:CLASSES[type].name)+' '+id.slice(1)}];
  }));
  s.selected=Object.values(s.units).find(u=>u.team==='ally').id;
  s.log=['편집 맵 테스트 · '+d.name];

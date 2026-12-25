@@ -29,7 +29,8 @@ test('상대 경로로 연결된 모듈이 존재하고 실전 코드는 비교 
   if(!file.endsWith('.mjs'))continue;
   for(const [,url] of read(file).matchAll(/(?:from\s*|import\s*\(?\s*)['"](\.\.?\/[^'"]+\.(?:mjs|js))['"]/g)){
    const target=posix.join(posix.dirname(file),url);
-   assert.ok(files.has(target),file+' → '+target);
+   const production=file.includes('/06-production/')&&target.startsWith('scripts/');
+   assert.ok(production?readdirSync(posix.join(root,'scripts')).includes(target.slice(8)):files.has(target),file+' → '+target);
    if(file.startsWith('src/'))assert.ok(!target.startsWith('tools/'),file+' → '+target);
   }
  }

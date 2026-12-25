@@ -1,7 +1,8 @@
 import {createMechRenderer,paintNames} from './mech-renderer.mjs';
 import {tempestRenderer,seconds} from './tempest-model.mjs';
-import {loadRegulus,playStrike} from './regulus.mjs';
-import {DIRS,isRegulus,chassis} from '../battle/data.mjs';
+import {loadField,playStrike} from './package-field.mjs';
+import {packaged} from '../battle/roster.mjs';
+import {DIRS,chassis} from '../battle/data.mjs';
 import {dockBeamDirection} from '../battle/planning.mjs';
 import {idleFrames,idleYaw} from './idle-frames.mjs';
 import {flightSegment} from '../effects/trial-flight.mjs';
@@ -33,12 +34,14 @@ export const available=!!renderer;
 button.hidden=!previewMode;
 let look=renderer?'detail':'sprite';
 let enabled=!!renderer;
-let heroRig,loading;
+const rigs=new Map(),loading=new Set();
 export function canStrike(unit){
- return enabled&&heroRig&&isRegulus(unit)&&action?.event.id===unit.id;
+ const model=packaged(unit);
+ return enabled&&model?.strike&&rigs.has(model.id)&&action?.event.id===unit.id;
 }
 export async function playLance(unit,target,impact,release){
- const motion=unit.moved?'rush':'thrust';
+ const model=packaged(unit),heroRig=rigs.get(model.id);
+ const motion=unit.moved&&model.movingStrike||model.strike;
  await playStrike(heroRig.clips[motion],phase=>{
   action.strike={motion,target,phase};
   paint();
@@ -47,7 +50,7 @@ export async function playLance(unit,target,impact,release){
 let action=null,frame=0,shown,ui;
 const viewport=document.getElementById('map-viewport');
 const idle=idleFrames((canvas,spec,yaw)=>{
- if(spec.hero){heroRig.draw(canvas,yaw,spec.pitch,'hover',0);return;}
+ if(spec.modelId)return rigs.get(spec.modelId).draw(canvas,yaw,spec.pitch,'hover',0,null,spec.team);
  return render(canvas,{...spec,yaw,clip:0,t:0,aiming:false});
 },()=>enabled&&ui&&!ui.busy&&!ui.cameraMoving&&!ui.pointerHeld&&!action&&
  (!ui.draftMotion||performance.now()>=ui.draftMotion.started+ui.draftMotion.duration));
@@ -101,7 +104,8 @@ function drawUnit(sprite,unit,projection,clip,t,reaction){
   dx=event.to.x-event.from.x;
   dy=event.to.y-event.from.y;
  }
- if(isRegulus(unit)&&clip===1&&ui.draftMotion?.id===unit.id){
+ const hero=packaged(unit),heroRig=hero&&rigs.get(hero.id);
+ if(hero&&clip===1&&ui.draftMotion?.id===unit.id){
   const leg=flightSegment(ui.draftMotion,t);
   dx=leg.dx;dy=leg.dy;t=leg.t;
  }
@@ -109,17 +113,20 @@ function drawUnit(sprite,unit,projection,clip,t,reaction){
  const pitch=projection.iso?ui.tilt*Math.PI/180:.28;
  let yaw=projection.iso?Math.atan2(-v.x,v.y/Math.sin(pitch)):aiming?Math.atan2(-dx,dy):(dx<0?1:-1)*1.23;
  const strike=event&&action.strike;
- if(isRegulus(unit)&&!heroRig){
-  loading??=loadRegulus(renderer).then(rig=>{heroRig=rig;paint()}).catch(error=>console.warn('레귤루스 3D 준비 실패',error));
+ if(hero&&!heroRig){
+  if(!loading.has(hero.id)){
+   loading.add(hero.id);
+   loadField(hero,renderer).then(rig=>{rigs.set(hero.id,rig);paint()})
+    .catch(error=>console.warn(hero.name+' 3D 준비 실패',error));
+  }
   return;
  }
  const resting=!event&&!reaction&&!clip&&!aiming;
- const hero=isRegulus(unit);
  if(resting&&projection.iso&&ui.cameraTurning)yaw=idleYaw(yaw);
  const signature=[reaction?.motion,unit.mech,strike?.motion,strike?.phase,paintLevel,unit.type,look,projection.iso,yaw,pitch,clip,t,unit.team,aiming].join('/');
  let canvas=sprite.querySelector('canvas');
- const spec=resting&&{variant:[hero?'regulus':unit.type,unit.team,look,paintLevel,pitch].join('/'),
-  type:unit.type,team:unit.team,look,paint:paintLevel,pitch,hero};
+ const spec=resting&&{variant:[hero?.id??unit.type,unit.team,look,paintLevel,pitch].join('/'),
+  type:unit.type,team:unit.team,look,paint:paintLevel,pitch,modelId:hero?.id};
  if(resting&&projection.iso&&!ui.cameraMoving&&!ui.busy&&!ui.pointerHeld&&look==='detail')idle.warm(spec);
  if(canvas?.dataset.pose===signature)return;
  if(!canvas){
@@ -137,16 +144,16 @@ function drawUnit(sprite,unit,projection,clip,t,reaction){
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   ctx.clearRect(0,0,canvas.width,canvas.height);
   ctx.drawImage(source,0,0);
-  if(hero){canvas.dataset.motion='hover';canvas.style.transform='';return;}
+  if(hero){canvas.dataset.motion='hover';canvas.style.transform='';}
   point=entry.point;
  }else if(hero){
-  const motion=reaction?.motion??strike?.motion??(clip===1?'boost':'hover');
+  const firing=event&&aiming&&clip>=2&&(hero.actions?.[event.kind]??hero.strike);
+  const motion=reaction?.motion??strike?.motion??(clip===1?'boost':firing||'hover');
   canvas.dataset.motion=motion;
-  heroRig.draw(canvas,yaw,pitch,motion,reaction?.phase??strike?.phase??Math.max(0,t),strike?.target);
-  return;
+  point=heroRig.draw(canvas,yaw,pitch,motion,reaction?.phase??strike?.phase??Math.max(0,t),strike?.target,unit.team);
  }
  else point=render(canvas,{type:unit.type,team:unit.team,paint:paintLevel,look,yaw,pitch,clip,t,aiming,reaction});
- if(clip===1)return;
+ if(clip===1||!point){mounts.delete(unit.id);return;}
  const pos=mounts.get(unit.id)??{};
  pos.x=point.x*55;
  pos.y=-point.y*55;
@@ -166,7 +173,7 @@ function paint(){
  culled=false;
  let active=false;
  for(const actor of Object.values(shown.units)){
-  const unit=chassis(actor.type)===actor.type?actor:{...actor,type:chassis(actor.type)};
+  const unit=packaged(actor)||chassis(actor.type)===actor.type?actor:{...actor,type:chassis(actor.type)};
   if((!squad&&unit.type!=='cannon')||unit.hp<=0)continue;
   const current=action?.event.id===unit.id?action:null;
   const motion=ui.draftMotion?.id===unit.id?ui.draftMotion:null;
@@ -202,7 +209,7 @@ function paint(){
     culled=true;continue;
    }
   }
-  const selector=moving?'#fx .mech-sprite[data-mech='+(isRegulus(unit)?'regulus':unit.type)+']':'#board [data-unit="'+unit.id+'"] .mech-sprite';
+  const selector=moving?'#fx .mech-sprite[data-mech='+JSON.stringify(packaged(unit)?.id??unit.type)+']':'#board [data-unit="'+unit.id+'"] .mech-sprite';
   for(const sprite of document.querySelectorAll(selector))drawUnit(sprite,unit,projection,clip,t,reaction);
  }
  if(active)frame=requestAnimationFrame(paint);

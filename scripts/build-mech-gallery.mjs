@@ -2,10 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-import {readPackages} from './mech-packages.mjs';
+import {readPackages,rosterSource} from './mech-packages.mjs';
 
 export const packages=readPackages();
 const root=fileURLToPath(new URL('../',import.meta.url));
+
 const assetRoot='assets/special-mechs';
 const names=[
  ['warden-arc','워든 아크','균형 사격형'],['aegis','아이기스','대형 방패'],['strider','스트라이더','쌍검 기동형'],['lancer','랜서','빔 포격형'],
@@ -42,10 +43,11 @@ for(const item of files(`${assetRoot}/concepts`).filter(f=>f.isFile()&&f.name.en
 }
 for(const {mech} of packages){
  const {id,name,role,images}=mech,e=entry(id);
- if(e.variants.length)throw Error('Duplicate gallery concept: '+id);
+ // Keep the draft concept accessible when a gallery entry graduates to a package.
+ for(const image of e.variants)image.kind='legacy';
  const original=images.find(image=>image.id==='original');
  add(e,'mechs/'+id+'/'+original.file,'concept',original.label+' · 투명 PNG');
- e.variants[0].transparent=true;
+ e.variants.at(-1).transparent=true;
  Object.assign(e,{name,role,detailPage:'mech-viewer.html?id='+id});
 }
 for(const mech of files(`${assetRoot}/game-ready`).filter(f=>f.isDirectory())){
@@ -66,6 +68,7 @@ for(const e of entries){
  e.variants.sort((a,b)=>({base:0,concept:1,legacy:2,lineup:3}[a.kind]-{base:0,concept:1,legacy:2,lineup:3}[b.kind]));
  e.category=e.variants.some(v=>v.kind==='base')?'base':e.variants.some(v=>v.kind==='concept')?'concept':e.variants[0].kind;
 }
+fs.writeFileSync(path.join(root,'src/mechs/packages.generated.mjs'),rosterSource(packages));
 const output={entries,imageCount:covered.size};
 fs.writeFileSync(path.join(root,assetRoot,'gallery.json'),JSON.stringify(output,null,2)+'\n');
 console.log(`${entries.length} entries / ${covered.size} original images indexed.`);

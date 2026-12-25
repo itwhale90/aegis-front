@@ -1,3 +1,4 @@
+import {fieldFrame} from '../../../src/mechs/humanoid.mjs';
 import {Vector3} from '../../../assets/three/three.module.min.js';
 import {GLTFLoader} from '../../../assets/three/GLTFLoader.js';
 import {prepareRig,clips} from './view.mjs';
@@ -8,12 +9,12 @@ import {finishEffects} from './finish.mjs';
 const ease=x=>{const u=Math.max(0,Math.min(1,x));return u*u*(3-2*u)};
 export async function createFieldRig(url,sharedRenderer){
  const {scene:root}=await new GLTFLoader().loadAsync(url);
- const size=200,span=364;
+ const {size,span,centerY,lines}=fieldFrame;
  const {camera,renderer,scene,ink,contacts,at,path,project}=prepareRig(root,size,sharedRenderer);
  Object.assign(camera,{left:-span/2,right:span/2,top:span/2,bottom:-span/2});
  camera.updateProjectionMatrix();
- const center=new Vector3(0,58,0);
- return {clips,draw(canvas,yaw,pitch,motion,t,target){
+ const center=new Vector3(0,centerY,0);
+ return {clips,draw(canvas,yaw,pitch,motion,t,target,team,showEffects=true){
   if(canvas.width!==size||canvas.height!==size)canvas.width=canvas.height=size;
   const state=sampleRegulus(root,motion,t,false,15);
   // Travel is already projected along the board path. Preserve the short lunge only.
@@ -25,9 +26,9 @@ export async function createFieldRig(url,sharedRenderer){
   camera.lookAt(center);
   camera.updateMatrixWorld(true);
   const ctx=canvas.getContext('2d');
-  ink(renderer,scene,camera,ctx,size,{outer:1,inner:1});
-  effects(ctx,motion,t,state,project,at,root,size/span,tip,path);
-  finishEffects(ctx,t,state,project,at,root,size/span,tip);
+  ink(renderer,scene,camera,ctx,size,lines);
+  if(showEffects)effects(ctx,motion,t,state,project,at,root,size/span,tip,path);
+  if(showEffects)finishEffects(ctx,t,state,project,at,root,size/span,tip);
   canvas.style.transform='';
   if(tip&&target){
    // Match the blade to the actual projected target even across a height step.

@@ -1,9 +1,10 @@
+import {shaftAxis,weaponLength} from './setup.mjs';
 import {impactMarks} from './impact.mjs';
 import {Vector3} from '../../../assets/three/three.module.min.js';
 
 import {loadPixelSheet} from '../../../src/effects/pixel-fx.mjs';
 const [impact,hit,explosion]=await Promise.all(['hit-spark','blunt-hit','collapse'].map(loadPixelSheet));
-const axis=new Vector3(.78,-.34,.70).normalize();
+const axis=shaftAxis();
 const mix=(a,b,t)=>a.map((x,i)=>Math.round(x+(b[i]-x)*t));
 const polar=([x,y],a,d)=>[Math.round(x+Math.cos(a)*d),Math.round(y+Math.sin(a)*d)];
 // Screen-space marks originate at 3D sockets. No frame history or random draws.
@@ -58,7 +59,7 @@ export function effects(g,id,t,state,project,point,root,scale,contact,path){
  if(state.attack)return impactMarks(g,state,root,point,project,scale,contact,impact,path);
  if(aim>0){
   const lance=root.getObjectByName('lance');
-  const tip=project(lance.localToWorld(axis.clone().multiplyScalar(92)));
+  const tip=project(lance.localToWorld(axis.clone().multiplyScalar(weaponLength)));
   const tail=project(lance.localToWorld(axis.clone().multiplyScalar(68)));
   if(stab>.48){
    g.globalAlpha=stab;

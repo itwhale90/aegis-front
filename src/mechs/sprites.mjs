@@ -1,4 +1,5 @@
-import {isRegulus,chassis} from '../battle/data.mjs';
+import {packaged,artPath} from '../battle/roster.mjs';
+import {chassis} from '../battle/data.mjs';
 import {restingSpriteSide,spriteSide} from '../battle/rules.mjs';
 
 const atlasSize=1254;
@@ -81,7 +82,8 @@ export function spriteOrientation(unit,units,target,forcedDirection){
 export function icon(unit,units,target,forcedDirection,pose='idle'){
  const direction=spriteOrientation(unit,units,target,forcedDirection);
  const state=unit.team==='enemy'?'unit-enemy':unit.acted?'unit-spent':'';
- if(isRegulus(unit))return `<g class="unit-shape ${state}"><foreignObject x="-32" y="-32" width="64" height="64" aria-hidden="true"><div xmlns="http://www.w3.org/1999/xhtml" class="mech-sprite" data-mech="regulus" data-pose="${pose}" data-sprite-facing="${direction==='W'?'left':'right'}"></div></foreignObject></g>`;
+ const model=packaged(unit);
+ if(model)return `<g class="unit-shape ${state}"><foreignObject x="-32" y="-32" width="64" height="64" aria-hidden="true"><div xmlns="http://www.w3.org/1999/xhtml" class="mech-sprite" data-package="" data-mech="${model.id}" style="--package-original:url('${artPath(model,model.original)}')" data-pose="${pose}" data-sprite-facing="${direction==='W'?'left':'right'}"></div></foreignObject></g>`;
  if(chassis(unit.type)!==unit.type)unit={...unit,type:chassis(unit.type)};
  const walking=pose==='walk'&&unit.type!=='tempest';
  const spec=baseSprites[unit.type];

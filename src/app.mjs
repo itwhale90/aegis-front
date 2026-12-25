@@ -1,11 +1,11 @@
 import {overviewFrame} from './camera/overview.mjs';
-import {regulusAssets} from './mechs/regulus.mjs';
+import {packaged} from './battle/roster.mjs';
 import {trialMotion} from './effects/trial-flight.mjs';
 import {collapseTowers} from './terrain/battle-terrain.mjs';
 import {buildingAt} from './maps/industrial.mjs';
 import {createCamera,snapAngle,turnAccumulator} from './camera/camera-motion.mjs';
 import {paintLights} from './render/team-lights.mjs';
-import {DIRS,CLASSES,chassis,isRegulus,attackName} from './battle/data.mjs';
+import {DIRS,CLASSES,chassis,attackName} from './battle/data.mjs';
 import {factoryBattle,terrain,wideBattle as wideInitial,flankDrill,relayBattle as elevationInitial,squadInitial,depthInitial,mapOf} from './maps/stages.mjs';
 import {boardProjection,clampTilt,DEFAULT_TILT} from './camera/board-projection.mjs';
 import {missilePlan,at,alive,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTrial,trialOptions} from './battle/rules.mjs';
@@ -193,17 +193,12 @@ if(depthField){
   draw();
  });
 }
-let artRequested=false;
 function draw(){
  if(depthField){
   depthControls.hidden=ui.view!=='angled';
   depthControls.disabled=ui.busy;
  }
  const shown=ui.displayState?{...ui.displayState,selected:ui.selectionEpoch===ui.replayEpoch?ui.replaySelection:s.selected,mode:s.mode,layout:s.layout}:s;
- if(!artRequested&&Object.values(shown.units).some(isRegulus)){
-  artRequested=true;
-  regulusAssets().catch(error=>console.warn('레귤루스 원화 준비 실패',error));
- }
  $('zoom-fit').textContent=ui.overview?(ui.previous?'확대 복귀':'기체 확대'):'전체 보기';
  $('zoom-fit').setAttribute('aria-pressed',String(ui.overview));
  render(shown,ui);
@@ -253,7 +248,7 @@ async function present(result,before,speed=1){
     const direction=attack?(dx?spriteSide(attacker,dx):restingSpriteSide(attacker,Object.values(frame.before.units))):null;
     ui.attackFacing=direction?{id:event.id,direction}:null;
     lancerView?.begin(event,frame.before,speed);
-    ui.animLabel=event.kind==='melee'&&isRegulus(attacker)?attackName(attacker):LABELS[event.kind];ui.hiddenUnit=['move','jump'].includes(event.kind)?event.id:null;draw();
+    ui.animLabel=event.kind==='melee'&&packaged(attacker)?attackName(attacker):LABELS[event.kind];ui.hiddenUnit=['move','jump'].includes(event.kind)?event.id:null;draw();
     await playEffect(event,frame.before,{speed,settings:battleImpact(),recoil:combatStyle.value!=='simple',lancerView,onCollapse:collapseTowers,projection:boardProjection(frame.before,ui.view,ui.rotation,ui.tilt),onHealth:(id,after)=>{ui.hitHealth[id]=after;}});
    }
    lancerView?.end();

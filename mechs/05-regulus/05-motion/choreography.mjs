@@ -1,10 +1,11 @@
+import {shaftAxis} from './setup.mjs';
 import {Quaternion,Vector3} from '../../../assets/three/three.module.min.js';
 import {setRegulusPose} from './pose.mjs';
 
 const clamp=t=>Math.min(1,Math.max(0,t));
 const ease=t=>clamp(t)**2*(3-2*clamp(t));
 const xAxis=new Vector3(1,0,0), yAxis=new Vector3(0,1,0);
-const axis=new Vector3(.78,-.34,.70).normalize();
+const axis=shaftAxis();
 
 // Anchor the hand in world space at rest. Swing around the outside of the
 // thigh in yaw, avoiding a shortest-arc flip when the lance points aft.

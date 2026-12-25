@@ -7,7 +7,8 @@ import {trialLegs,projectFlight} from '../effects/trial-flight.mjs';
 import {renderFringe} from '../terrain/industrial-fringe.mjs';
 import {renderTerrain} from '../terrain/battle-terrain.mjs';
 import {rangeOutline} from './range-outline.mjs';
-import {CLASSES,chassis,DIRS,MAX_TURN,isRegulus,attackName} from '../battle/data.mjs';
+import {packaged,artPath} from '../battle/roster.mjs';
+import {CLASSES,chassis,DIRS,MAX_TURN,attackName} from '../battle/data.mjs';
 import {intactBuildings,terrain,mapOf,elevationAt,key} from '../maps/stages.mjs';
 import {executeTrial,alive,trialOptions,shot,canControl,beamDamage,healthAfterDamage,healthLabel,totalHealth} from '../battle/rules.mjs';
 import {canFireAt,preview,rangePreview,weaponRange,shieldForecast,enemyRanges} from '../battle/planning.mjs';
@@ -130,14 +131,14 @@ export function render(s,ui){
  $('command').hidden=!commands;
  if(focused&&['execute','cancel'].includes(focused))$(focused)?.focus({preventScroll:true});
  const squad=$('squad'),cards=Object.values(s.units).filter(v=>v.team==='ally').map(v=>{
-  const mech=CLASSES[v.type],custom=s.mapId==='custom',hero=isRegulus(v);
+  const mech=CLASSES[v.type],custom=s.mapId==='custom',hero=packaged(v);
   const title=hero||custom?esc(v.name):mech.name;
   const pilot=hero||custom||v.type==='tempest'?'':esc(v.name.split(' / ')[0])+' · ';
   const label=hasTraits(s)?mechOf(v).name+(custom?' '+v.id.slice(1):''):title;
   const active=v.id===s.selected,details=pilot+(v.hp>0?healthLabel(v):'전투 불능');
   const estimate=scene.forecastLoss?.get(v.id);
   const info=(active?' · 기체 정보':'')+(estimate?' · 예상 피해 '+estimate.loss+(estimate.defeat?' 격파 위험':''):'');
-  return `<div class="squad-slot"><button data-select="${v.id}" data-face="${hero?'regulus':chassis(v.type)}" aria-pressed="${active}" class="${active?'selected':''}${v.acted?' spent':''}" title="${label} · ${details}${info}" aria-label="${label} · ${details}${v.acted?' · 행동 완료':''}${info}" ${v.hp<=0?'disabled':''}>
+  return `<div class="squad-slot"><button data-select="${v.id}" data-face="${hero?'package':chassis(v.type)}" ${hero?`style="--package-face:url('${artPath(hero,hero.face)}')"`:''} aria-pressed="${active}" class="${active?'selected':''}${v.acted?' spent':''}" title="${label} · ${details}${info}" aria-label="${label} · ${details}${v.acted?' · 행동 완료':''}${info}" ${v.hp<=0?'disabled':''}>
    <span class="face" aria-hidden="true"></span><b>${label}</b>
    ${estimate?'<span class="squad-risk'+(estimate.defeat?' lethal':'')+'">'+(estimate.defeat?'격파 위험':'−'+estimate.loss)+'</span>':''}
    <svg class="squad-health" viewBox="-28 -13 56 18" aria-hidden="true">${healthMeter(v,estimate?.loss)}</svg>
@@ -538,7 +539,7 @@ export function battleScene(s,ui,projection,short,combined=true){
   const c=CLASSES[v.type],selected=v.id===s.selected,healthUnit={...v,...ui.hitHealth?.[v.id]};
   let hit=p.salvo?.hits.find(h=>h.id===v.id)||beam?.hits.find(h=>h.id===v.id)||(p.hit?.id===v.id?p.hit:collision?.targetId===v.id?{damage:collision.damage}:null);
   const targetable=!!hit;
-  const label=isRegulus(v)?'레귤루스':size<34?{tempest:'템',shield:'방',scout:'기',line:'전',cannon:'관',sniper:'저'}[v.type]:short?{tempest:'템페',shield:'방패',scout:'기동',line:'전열',cannon:'관통',sniper:'저격'}[v.type]:c.name;
+  const label=packaged(v)?mechOf(v).name:size<34?{tempest:'템',shield:'방',scout:'기',line:'전',cannon:'관',sniper:'저'}[v.type]:short?{tempest:'템페',shield:'방패',scout:'기동',line:'전열',cannon:'관통',sniper:'저격'}[v.type]:c.name;
   if(s.pendingMove?.id===v.id){
    const burn=fireCost(s,s.pendingMove.path);
    if(burn)hit={damage:(hit?.damage??0)+burn};

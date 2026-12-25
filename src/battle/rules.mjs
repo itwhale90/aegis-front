@@ -1,6 +1,7 @@
 import {buildingAt,solid,blocked,fireCost,walkRange,forcedStep,fuelBlast} from '../maps/industrial.mjs';
+import {hasAbility} from './roster.mjs';
 import {attackBonus,guard,hasTraits} from './traits.mjs';
-import {MAX_TURN,DIRS,CLASSES,isRegulus} from './data.mjs';
+import {MAX_TURN,DIRS,CLASSES} from './data.mjs';
 import {BUILDING_HP,terrain,key,mapOf,elevationAt} from '../maps/stages.mjs';
 export const alive=s=>Object.values(s.units).filter(u=>u.hp>0);
 export const at=(s,x,y)=>alive(s).find(u=>u.x===x&&u.y===y);
@@ -85,7 +86,7 @@ export function traceBeam(s,id,dir,{heightAt=(x,y)=>elevationAt(s,x,y)}={}){
   const target=at(s,x,y);if(!target)continue;
   const hostile=target.team!==u.team;
   if(hostile)enemies++;
-  const chain=hostile&&enemies>=2&&hasTraits(s)&&u.charged&&!u.moved;
+  const chain=hasAbility(u,'chain')&&hostile&&enemies>=2&&hasTraits(s)&&u.charged&&!u.moved;
   const damage=beamDamage(u)+Number(chain);
   const blocked=blocksBeam(target);
   hits.push({id:target.id,damage:target.guarding?Math.ceil(damage/2):damage,blocked});
@@ -145,7 +146,7 @@ export function missilePlan(s,id,center){
  const {x,y}=center;
  const cells=[[0,0],...Object.values(DIRS)].map(([dx,dy])=>({x:x+dx,y:y+dy})).filter(p=>inside(p.x,p.y,s));
  const hits=[];
- const clustered=hasTraits(s)&&alive(s).filter(v=>v.team!==u.team&&distance(v,center)<=1).length>=2;
+ const clustered=hasAbility(u,'cluster')&&hasTraits(s)&&alive(s).filter(v=>v.team!==u.team&&distance(v,center)<=1).length>=2;
  for(const p of cells){
   const t=at(s,p.x,p.y);
   if(!t||t.team===u.team)continue;
@@ -247,7 +248,7 @@ export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
   if(burn)message+=' · 화재 −'+burn;
   delete u.withdraw;
   u.acted=true;delete next.pendingMove;
-  if(cmd.type==='attack'&&cmd.target!=null&&u.type==='scout'&&!isRegulus(u)&&hasTraits(next)){
+  if(cmd.type==='attack'&&cmd.target!=null&&u.type==='scout'&&hasAbility(u,'skirmish')&&hasTraits(next)){
    u.withdraw=true;u.acted=false;
    if(!reachable(next,u.id).length||outcome(next)){delete u.withdraw;u.acted=true;}
   }

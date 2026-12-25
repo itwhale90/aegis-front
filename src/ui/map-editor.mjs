@@ -4,11 +4,11 @@ import {factorySurface} from '../terrain/factory-surface.mjs';
 
 import {baseSpriteSource,spriteSheetSize} from '../mechs/sprites.mjs';
 import {classTraits,mechOf} from '../battle/traits.mjs';
-import {CLASSES} from '../battle/data.mjs';
+import {roster as models,artPath} from '../battle/roster.mjs';
 
 const $=s=>document.querySelector(s),board=$('#board');
 const say=text=>$('output').textContent=text;
-let tool='move',team='ally',type='line';
+let tool='move',team='ally',model=mechOf({type:'line'});
 let d=template(),mode='ground',brush='road',level=1,pick=null,drag=null;
 const past=[],future=[];
 try{const raw=sessionStorage.getItem(DRAFT);if(raw)d=readDesign(JSON.parse(raw));}catch{say('편집본을 읽지 못했습니다. 기본 맵을 엽니다.');}
@@ -41,10 +41,11 @@ function renderCell(b){
  let art=icon(t),label='';
  if(h)art+='<rect width="80" height="80" fill="#85dafa" opacity="'+h*.085+'"/>';
  if(u){
-  const {url,frame}=baseSpriteSource(u.type),size=spriteSheetSize(u.type);
+  const mech=mechOf(u),{url,frame}=baseSpriteSource(u.type),size=spriteSheetSize(u.type);
   const rim=u.team==='ally'?'<circle cx="40" cy="40" r="35"/>':'<path d="M40 2L78 40L40 78L2 40Z"/>';
-  art+='<g fill="#101b29" stroke="'+colors[u.team]+'" stroke-width="6">'+rim+'</g><svg x="10" y="10" width="60" height="60" viewBox="'+frame.join(' ')+'"><image href="'+url+'" width="'+size.width+'" height="'+size.height+'"/></svg>';
-  label=(u.team==='ally'?'아군 ':'적군 ')+CLASSES[u.type].name;
+  art+='<g fill="#101b29" stroke="'+colors[u.team]+'" stroke-width="6">'+rim+'</g>';
+  art+=mech.original?'<image href="'+artPath(mech,mech.original)+'" x="5" y="5" width="70" height="70"/>':'<svg x="10" y="10" width="60" height="60" viewBox="'+frame.join(' ')+'"><image href="'+url+'" width="'+size.width+'" height="'+size.height+'"/></svg>';
+  label=(u.team==='ally'?'아군 ':'적군 ')+mech.name;
  }else if(id){art+='<path d="M40 6L74 40L40 74L6 40Z" fill="#503723" stroke="#ffdc70" stroke-width="8"/><circle cx="40" cy="40" r="12" fill="#ffdc70"/>';label='중계기';}
  if(mode==='height'||h&&!u)art+='<text x="4" y="31" stroke="#14252d" stroke-width="7" paint-order="stroke" fill="white" font-size="32">'+h/2+'</text>';
  b.classList.toggle('picked',!!pick&&pick===id);
@@ -92,9 +93,9 @@ function tools(){
   for(const [key,text] of [['move','이동'],['add','추가·교체'],['delete','삭제']])choice(roster,text,tool===key,()=>tool=key);
   if(tool==='add'){
    for(const [side,text] of [['ally','● 아군'],['enemy','◆ 적군']])choice(roster,text,team===side,()=>team=side);
-   for(const key of Object.keys(CLASSES)){
-    const n=Object.values(d.positions).filter(p=>p.team===team&&p.type===key).length;
-    choice($('#tools'),mechOf({type:key}).name+' · '+classTraits[key].name+' '+n,type===key,()=>type=key);
+   for(const entry of models){
+    const n=Object.values(d.positions).filter(p=>p.team===team&&mechOf(p)===entry).length;
+    choice($('#tools'),entry.name+' · '+classTraits[entry.type].name+' '+n,model===entry,()=>model=entry);
    }
   }else if(tool==='move')choice($('#tools'),pick?'선택 취소':'◇ 중계기',!!pick,()=>{});
   if(tool==='move')$('#tools button').onclick=()=>{pick=pick?null:'goal';render();};
@@ -138,13 +139,13 @@ function place(b){
    const prefix=team==='ally'?'a':'e';
    let i=1;while(d.positions[prefix+i])i++;
    const next=id?.startsWith(prefix)?id:prefix+i;
-   d.positions[next]={...b.point,team,type};
+   d.positions[next]={...b.point,team,type:model.type,mech:model.id};
   }
   try{checkDesign(d);}catch(e){d=before;say(e.message);return;}
-  record(before);render();say(tool==='delete'?'기체 삭제 완료':CLASSES[type].name+' 배치 완료');return;
+  record(before);render();say(tool==='delete'?'기체 삭제 완료':model.name+' 배치 완료');return;
  }
- if(!pick||pick===id){pick=pick?null:id;render();say(pick&&d.positions[pick]?CLASSES[d.positions[pick].type].name:'');return;}
- const before=structuredClone(d),pos=k=>k==='goal'?d.objective:d.positions[k],old={...pos(pick)};
+ if(!pick||pick===id){pick=pick?null:id;render();say(pick&&d.positions[pick]?mechOf(d.positions[pick]).name:'');return;}
+ const before=structuredClone(d),pos=k=>k==='goal'?d.objective:d.positions[k],old={x:pos(pick).x,y:pos(pick).y};
  Object.assign(pos(pick),b.point);if(id)Object.assign(pos(id),old);
  try{checkDesign(d);}catch(e){d=before;say(e.message);return;}
  pick=null;record(before);render();say('배치 변경 완료');

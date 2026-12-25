@@ -100,7 +100,8 @@ export function deployRegulus(s){
  }
  const slot=candidates.sort((a,b)=>a.d-b.d)[0];
  if(!slot)return false;
- const hero={...initial().units.a2,...regulusSpawn,x:slot.x,y:slot.y};
+ const model=Object.values(initial().units).find(u=>u.team==='ally'&&u.type===regulusSpawn.type);
+ const hero={...model,...regulusSpawn,x:slot.x,y:slot.y};
  s.units={[id]:hero,...s.units};
  return true;
 }

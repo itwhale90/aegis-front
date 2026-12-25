@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>8방향 검수 · AEGIS FRONT</title>
+<style>
+*{box-sizing:border-box} body{margin:auto;max-width:1250px;padding:3vw;background:#080e18;color:#e2eaf7;font:14px system-ui}
+header,section,nav,label,figcaption{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,figcaption{justify-content:space-between}h1{font-size:clamp(20px,2vw,30px);margin:6px 0}
+small,output,a{color:#82ede1;font:13px monospace}a{text-decoration:none}
+section{background:#111e31;padding:12px;margin:16px 0;border:1px solid #314760;border-radius:9px}
+button,select{font:inherit;background:#192940;color:inherit;border:1px solid #3b5470;border-radius:5px;padding:9px}
+button:hover{border-color:#7ccac4}input{accent-color:#69d8cf}
+input[type=range]{flex:auto;min-width:95px}main{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+figure{position:relative;overflow:hidden;margin:0;border:1px solid #35465b;border-radius:9px;background:radial-gradient(ellipse at 50% 60%,#263d51,#0d1826)}
+figcaption{padding:10px 13px;background:#142234;color:#b2c5de;font:13px monospace}
+.stage{position:relative;display:grid;place-items:center;aspect-ratio:1.14;overflow:hidden}
+.stage:before{content:"";position:absolute;width:55%;height:30%;border:1px solid #66819866;border-radius:50%;top:62%;background:#060d1c42}
+canvas{position:absolute;width:96%;image-rendering:pixelated}
+.compact canvas{width:min(140px,80%)}.compact .stage:before{width:58px;height:20px;top:calc(50% + 19px)}
+@media(max-width:760px){main{grid-template-columns:1fr 1fr;gap:7px}section{gap:7px}figcaption{padding:7px}nav{gap:9px}label{gap:4px}}
+@media(max-width:500px){.compact .stage{aspect-ratio:1.39}figcaption{font-size:11px;padding:5px 8px}button,select{font-size:13px;padding:7px}}
+</style>
+<header><div><small>AEGIS FRONT　/　08 VIEWS</small><h1>전장 모션 검수</h1></div><nav><a id="plan" target="_blank">완성 도면 ↗</a><a id="back">기체 상세 →</a></nav></header>
+<section>
+<select aria-label="동작"></select><button id="play">재생</button><button id="peak">기준 자세</button>
+<input type="range" min="0" max="1000" value="0" aria-label="동작 진행"><output>0%</output>
+<label><input type="checkbox" id="fx">효과</label><label><input type="checkbox" id="compact">전장 축소</label>
+</section>
+<main></main><p role="status">모델을 불러오는 중…</p>
+<script type="module" src="./tools/mech-viewer/check.mjs"></script>
+</html>

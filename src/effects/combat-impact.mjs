@@ -1,3 +1,4 @@
+import {artPath} from '../battle/roster.mjs';
 // World effects use SVG units. Labels and the impulse stay legible in overview.
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi));
 export const defaults={enhanced:true,cutin:true,zoom:100,wave:100,hold:100,recoil:100,size:100};
@@ -69,7 +70,7 @@ export function impactLayer(svg,worldRoot,settings,speed=1){
    'data-lance-trail':'',stroke:color,'stroke-width':5*metrics.size,'stroke-linecap':'round',pathLength:1,'stroke-dasharray':1});
   track(streak,[{strokeDashoffset:1,opacity:0},{strokeDashoffset:0,opacity:.95,offset:.46},{strokeDashoffset:-1,opacity:0}],180,'lance-trail');
  }
- function cutin(point){
+ function cutin(point,model){
   if(!settings.enhanced||!settings.cutin||!stage)return;
   const host=stage.closest('.battle-view')||stage;
   const ribbon=document.createElement('div');
@@ -77,7 +78,8 @@ export function impactLayer(svg,worldRoot,settings,speed=1){
   const p=new DOMPoint(point.x,point.y).matrixTransform(svg.getScreenCTM());
   const rect=(world.id==='board-wrap'?stage.parentElement:host).getBoundingClientRect();
   ribbon.dataset.side=p.x>rect.left+rect.width/2?'left':'right';
-  ribbon.textContent='REGULUS';
+  ribbon.textContent=model?.nameEn??'REGULUS';
+  if(model)ribbon.style.setProperty('--package-face','url("'+artPath(model,model.face)+'")');
   host.append(ribbon);nodes.push(ribbon);
   const off=ribbon.dataset.side==='left'?'-100%':'100%';
   track(ribbon,[{opacity:0,transform:'translateX('+off+')'},{opacity:1,transform:'none',offset:.24},

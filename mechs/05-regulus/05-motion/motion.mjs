@@ -1,16 +1,14 @@
+import {shaftAxis} from './setup.mjs';
 import {choreograph} from './choreography.mjs';
 import {strike} from './strike.mjs';
 import {Vector3} from '../../../assets/three/three.module.min.js';
 import {setRegulusPose} from './pose.mjs';
 
-export const clips={
- hover:{label:'부유',duration:2.4,peak:.25},
- boost:{label:'가속 · 감속',duration:2.2,peak:.41},
+import {clipSet} from '../../../src/mechs/humanoid.mjs';
+export const clips=clipSet({
  thrust:{label:'창 찌르기',duration:1.6,peak:.44},
- rush:{label:'돌진 공격',duration:2,peak:.5},
- hit:{label:'피격 · 반동',duration:1.5,peak:.28},
- down:{label:'격파',duration:2.4,peak:.56}
-};
+ rush:{label:'돌진 공격',duration:2,peak:.5}
+});
 const smooth=(x,a,b)=>{
  const t=Math.min(1,Math.max(0,(x-a)/(b-a)));
  return t*t*(3-2*t);
@@ -107,7 +105,7 @@ export function sampleRegulus(root,id,t,legacy=false,version=12){
  body.updateMatrixWorld(true);
  const weapon=b.lance;
  if(aim||drive){
-  const axis=new Vector3(.78,-.34,.70).normalize();
+  const axis=shaftAxis();
   const local=axis.clone().applyQuaternion(weapon.quaternion);
   const goal=new Vector3(.035+.23*drive,.035-.075*kick-.26*drive,1).normalize().transformDirection(b.gripL.matrixWorld.clone().invert());
   const delta=weapon.quaternion.clone().setFromUnitVectors(local,goal);

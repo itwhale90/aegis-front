@@ -15,6 +15,9 @@
 
 ## 기체 제작 자료
 
+[신규 제작 순서와 명령어](mechs/README.md) · [R15 완성 도면](mechs/05-regulus/02-blueprint/final.svg) · [전장 8방향 검수](http://127.0.0.1:4179/mech-check.html?id=05-regulus)
+
+
 [기체별 폴더와 등록 방법](mechs/README.md) · [05 레귤루스](mechs/05-regulus/README.md) · [정면·측면 설계도](mechs/05-regulus/02-blueprint/blueprint.svg) · [설계도와 R15 비교](http://127.0.0.1:4179/mech-viewer.html?id=05-regulus#plan) · [이전 시안](tmp/README.md)
 
 ## 실행과 검증

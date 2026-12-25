@@ -74,15 +74,15 @@ body:not(.field-3d) .mech-sprite canvas{display:none}
 #fullscreen[aria-pressed=true] path:first-child{display:none}
 
 /* Regulus – the canvas has room for the extended lance. Its center stays on the hull. */
-.field-3d .hover-air:has([data-mech=regulus] canvas) .booster-glow{display:none}
-.mech-sprite[data-mech=regulus]{background:var(--regulus-original) center / 118% auto no-repeat}
-.field-3d #board[data-view=flat] .map-unit:has([data-mech=regulus] canvas) .hp-meter{translate:0 -8px}
-.field-3d .unit-shape:has([data-mech=regulus] canvas) foreignObject{x:-100px;y:-100px;width:200px;height:200px}
-.field-3d .mech-sprite[data-mech=regulus] canvas{width:200px;height:200px}
+.field-3d .hover-air:has([data-package] canvas) .booster-glow{display:none}
+.mech-sprite[data-package]{background:var(--package-original) center / 118% auto no-repeat}
+.field-3d #board[data-view=flat] .map-unit:has([data-package] canvas) .hp-meter{translate:0 -8px}
+.field-3d .unit-shape:has([data-package] canvas) foreignObject{x:-100px;y:-100px;width:200px;height:200px}
+.field-3d .mech-sprite[data-package] canvas{width:200px;height:200px}
 #regulus-info{background:#151e23;border:1px solid #956749;color:white;padding:0;width:min(600px,92vw);border-radius:8px}
 #regulus-info::backdrop{background:#080d14c9}
 #regulus-info article{display:grid;grid-template-columns:56% 44%;align-items:center;position:relative;background:linear-gradient(120deg,#592231,transparent 60%)}
-#regulus-info .regulus-main{height:min(355px,82dvh);background:var(--regulus-main) center / contain no-repeat}
+#regulus-info .regulus-main{height:min(355px,82dvh);background:var(--package-main) center / contain no-repeat}
 #regulus-info h2{font-size:26px;margin:5px 0}
 #regulus-info p{font-size:13px;color:#b7c5ca;margin:0 0 24px}
 #regulus-info a:not([hidden]){display:inline-block;color:#a9eadb;margin-top:30px;font-size:14px}
@@ -178,7 +178,7 @@ body.game-shell{
  position:absolute;inset:0 auto 0 0;width:var(--face);background:var(--art) var(--pos) / var(--width,310%) auto no-repeat,linear-gradient(120deg,#1d343e,#58758a);
  clip-path:polygon(0 0,100% 0,88% 100%,0 100%);image-rendering:pixelated;
 }
-[data-face=regulus]{--art:var(--regulus-face);--width:124%;--pos:48% 37%}
+[data-face=package]{--art:var(--package-face);--width:124%;--pos:48% 37%}
 [data-face=line]{--art:url(../../assets/roster/line.png);--pos:60% 19%}
 [data-face=shield]{--art:url(../../assets/roster/shield.png);--pos:61% 19%}
 [data-face=scout]{--art:url(../../assets/roster/scout.png);--pos:57% 17%}
@@ -226,7 +226,7 @@ body.game-shell{
  .game-shell #app #squad [data-face=tempest] .face{--pos:64% 26%}
  .game-shell #app #squad [data-face=scout] .face{--pos:69% 24%}
  .game-shell #app #squad :is([data-face=line],[data-face=shield]) .face{--pos:65% 28%}
- .game-shell #app #squad [data-face=regulus] .face{--width:65px;--pos:48% 75%}
+ .game-shell #app #squad [data-face=package] .face{--width:65px;--pos:48% 75%}
  .game-shell #app #squad b{position:relative;font-size:10px;text-align:center;width:100%;background:linear-gradient(transparent,#0b151cf2 30%);padding-top:4px;text-shadow:0 1px 2px #000}
  .game-shell #app #squad .squad-health{position:relative;align-self:center;height:10px;background:#0b151cf2;width:100%}
  .game-shell #app #command{width:134px}
@@ -269,7 +269,7 @@ body.game-shell{
 .impact-shade{position:absolute;inset:0;pointer-events:none;z-index:4}
 .lance-cutin{
  position:fixed;top:24%;z-index:5;pointer-events:none;width:clamp(152px,29vw,360px);height:clamp(68px,14dvh,132px);
- background:var(--regulus-face) 50% 69% / 100% auto no-repeat,linear-gradient(115deg,#221523,#8d202e);
+ background:var(--package-face) 50% 69% / 100% auto no-repeat,linear-gradient(115deg,#221523,#8d202e);
  border-block:3px solid #ffcf62;image-rendering:pixelated;
  font:bold italic clamp(12px,1.45vw,21px) monospace;letter-spacing:.11em;color:#fff4cf;text-shadow:1px 2px 2px #1b0b17;
  display:flex;align-items:end;padding:4px 14px;

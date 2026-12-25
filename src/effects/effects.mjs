@@ -5,7 +5,8 @@ import {icon,attackMount,spriteGroundOffset} from '../mechs/sprites.mjs';
 import {flightTime,flightEasing} from './flight-motion.mjs';
 import {boosterPlume,hoverShadow,groundShadow} from './boost.mjs';
 import {defaults,impactLayer,beamDelay} from './combat-impact.mjs';
-import {DIRS,isRegulus} from '../battle/data.mjs';
+import {hasAbility,packaged} from '../battle/roster.mjs';
+import {DIRS} from '../battle/data.mjs';
 import {mapOf} from '../maps/stages.mjs';
 import {pixelEffect as playPixels} from './pixel-fx.mjs';
 import {pathSpriteSides} from '../battle/rules.mjs';
@@ -79,7 +80,7 @@ export async function playEffect(event,before,{
  const surface=el('svg',{viewBox:viewBox||projection?.viewBox||`0 0 ${map.width*80} ${map.height*80}`,'aria-hidden':'true'}),svg=el('g',{'class':'effect-world'});
  surface.append(svg);host.append(surface);let cancelKick=()=>{};
  const fx=impactLayer(svg,worldRoot,settings,speed),{metrics}=fx;
- const enhanced=settings.enhanced,attacker=before.units[event.id],hero=isRegulus(attacker);
+ const enhanced=settings.enhanced,attacker=before.units[event.id],hero=hasAbility(attacker,'charge');
  const rush=hero&&attacker.moved&&event.kind==='melee';
  const response=feedback?createHitFeedback({speed,before,actors,svg,kind:event.kind,onHealth,
   metrics:enhanced?metrics:null,react:enhanced?lancerView?.react:null,positionOf:unit=>{
@@ -249,7 +250,7 @@ export async function playEffect(event,before,{
     const target=new DOMPoint(contact.x,contact.y).matrixTransform(transform);
     const victim=before.units[event.targetId];
     if(!enhanced)audio.play('swing');
-    if(rush&&victim&&hitResponse(victim,event.damage).type==='defeat')fx.cutin(contact);
+    if(rush&&victim&&hitResponse(victim,event.damage).type==='defeat')fx.cutin(contact,packaged(attacker));
     await lancerView.playLance(unit,target,()=>impact(event.to,event.damage,Math.atan2(dy,dx)*180/Math.PI,'hit-spark',false,contact),()=>{
      if(!enhanced)return;
      audio.play('swing');
@@ -261,7 +262,7 @@ export async function playEffect(event,before,{
    }else if(event.kind==='melee'||event.kind==='bash'){
     const bashing=event.kind==='bash';
     const windup=bashing?6:9;
-    if(rush&&before.units[event.targetId]&&hitResponse(before.units[event.targetId],event.damage).type==='defeat')fx.cutin(end);
+    if(rush&&before.units[event.targetId]&&hitResponse(before.units[event.targetId],event.damage).type==='defeat')fx.cutin(end,packaged(attacker));
     if(actor)await animate(actor,[{transform:vector(0)},{transform:vector(-windup)}],bashing?110:78);
     audio.play(bashing?'ram':'swing');
     const contactStart=mountedPoint();

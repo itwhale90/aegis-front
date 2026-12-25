@@ -9,6 +9,8 @@ async function load(){
  const mech=await response.json();
  if(mech.id!==id)throw Error('Mismatched mech id');
  document.title=mech.name+' · 일러스트와 '+mech.version+' | AEGIS FRONT';
+ $('check').hidden=!mech.battle;
+ $('check').href='./mech-check.html?id='+id;
  $('number').textContent=id.split('-')[0];
  $('name').textContent=mech.name;
  $('english').textContent=mech.nameEn;
@@ -107,7 +109,7 @@ function init(mech,modelURL,{clips,defaultLines,createView}){
   const image=images.get(b.dataset.image);
   $('art').style.setProperty('--zoom',image.detail?.scale??1);
   $('art').style.setProperty('--origin',image.detail?.origin??'center');
-  $('art').dataset.format=image.id==='plan'?'plan':image.frame;
+  $('art').dataset.format=image.file.endsWith('.svg')?'plan':image.frame;
   $('title').textContent=image.title??image.label;
   $('picture').alt=mech.name+' '+$('title').textContent;
   $('art-file').textContent=image.file.endsWith('.svg')?'SVG ↓':'투명 PNG ↓';

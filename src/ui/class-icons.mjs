@@ -1,5 +1,6 @@
 import {classTraits,mechOf,hasTraits} from '../battle/traits.mjs';
-import {CLASSES,isRegulus} from '../battle/data.mjs';
+import {packaged,artPath} from '../battle/roster.mjs';
+import {CLASSES} from '../battle/data.mjs';
 
 // 20-unit silhouettes reused in the squad, on the field and in the detail panel.
 const paths={
@@ -22,10 +23,11 @@ export function fieldBadge(u,y,size){
 }
 
 export function showTraits(panel,s,u,portrait){
- const role=classTraits[u.type],mech=mechOf(u),stats=CLASSES[u.type],hero=isRegulus(u);
+ const role=classTraits[u.type],mech=mechOf(u),stats=CLASSES[u.type],hero=packaged(u);
+ panel.style.setProperty('--package-main',hero?'url("'+artPath(hero,hero.main)+'")':'none');
  panel.classList.toggle('standard-info',!hero);
  panel.querySelector('.regulus-main').innerHTML=hero?'':portrait(u);
- panel.querySelector('small').innerHTML=classIcon(u)+role.name+'　/　'+(hero?'REGULUS':stats.label);
+ panel.querySelector('small').innerHTML=classIcon(u)+role.name+'　/　'+(hero?hero.nameEn:stats.label);
  panel.querySelector('#regulus-title').textContent=(u.team==='enemy'?'적 ':'')+mech.name;
  const traits=panel.querySelector('.unit-traits');
  traits.replaceChildren();
@@ -39,8 +41,8 @@ export function showTraits(panel,s,u,portrait){
   row('고유',mech.trait,mech.effect);
  }else row('훈련',role.name,stats.description);
  const link=panel.querySelector('a');
- link.hidden=u.type==='sniper'||u.type==='tempest';
- link.href=hero?'./mech-viewer.html?id=05-regulus':'./mech-codex.html';
+ link.hidden=!hero&&(u.type==='sniper'||u.type==='tempest');
+ link.href=hero?'./mech-viewer.html?id='+hero.id:'./mech-codex.html';
  const range=u.type==='cannon'?'소총 '+stats.shotRange+' · 빔 '+stats.range:u.type==='tempest'?'소총 '+stats.range+' · 미사일 '+stats.salvoRange:'사거리 '+stats.range;
  panel.querySelector('#regulus-stats').textContent='HP '+u.hp+'/'+stats.hp+'　이동 '+Math.max(1,stats.move-(u.slow||0))+'　'+range;
  panel.showModal();

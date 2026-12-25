@@ -34,7 +34,7 @@ $('original').onclick=()=>save(false);
 const viewBox='0 0 260 154';
 const projection={point:({x})=>({x:94+(x-4)*76,y:87})};
 function scene(scope,rig,render){
- const actor=(id,type,x,color)=>'<g data-unit="'+id+'" transform="translate('+x+' 87)"><ellipse cy="34" rx="23" ry="7" fill="#101a25" stroke="'+color+'"/><g class="unit-shape"><foreignObject><div xmlns="http://www.w3.org/1999/xhtml" class="mech-sprite" data-mech="'+type+'"><canvas></canvas></div></foreignObject></g></g>';
+ const actor=(id,type,x,color)=>'<g data-unit="'+id+'" transform="translate('+x+' 87)"><ellipse cy="34" rx="23" ry="7" fill="#101a25" stroke="'+color+'"/><g class="unit-shape"><foreignObject><div xmlns="http://www.w3.org/1999/xhtml" class="mech-sprite" data-mech="'+type+'" '+(type==='regulus'?'data-package=""':'')+'><canvas></canvas></div></foreignObject></g></g>';
  scope.innerHTML='<div class="impact-stage"><svg viewBox="'+viewBox+'">'+
   '<rect x="-100" y="38" width="460" height="102" fill="#394950"/><path stroke="#7b8583" stroke-width="2" d="M-100 44H360M-100 133H360"/><path d="M-100 96H360" stroke="#b1a36e" stroke-dasharray="19 14"/>'+
   actor('a6','regulus',94,'#77d5ff')+actor('e4','line',170,'#ff826b')+'</svg><div class="overlay"></div></div>';

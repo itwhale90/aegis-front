@@ -1,3 +1,4 @@
+import {mechOf} from './roster.mjs';
 export const MAX_TURN=10;
 export const SAVE_VERSION=7;
 export const DIRS={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
@@ -13,4 +14,4 @@ export const CLASSES={
 // A weapon variant can reuse one chassis across the atlas, flight and 3D renderers.
 export const chassis=type=>CLASSES[type]?.chassis??type;
 export const isRegulus=u=>u?.mech==='05-regulus';
-export const attackName=u=>isRegulus(u)?(u.moved?'돌진 공격':'창 찌르기'):CLASSES[u.type].attackName??(u.type==='line'?'5연사':'기본 사격');
+export const attackName=u=>(u.moved?mechOf(u)?.movingAttack:null)??mechOf(u)?.attack??CLASSES[u.type].attackName??(u.type==='line'?'5연사':'기본 사격');

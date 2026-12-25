@@ -1,18 +1,41 @@
-# 기체 자료 찾기
+# 기체 제작실
 
-[전체 기체 도감](http://127.0.0.1:4179/mech-gallery.html)에서 기체를 고른다. 제작 자료는 이 폴더에서 도감 번호로 찾는다.
+[기체 도감](http://127.0.0.1:4179/mech-gallery.html) · [R15 완성 도면과 3D](http://127.0.0.1:4179/mech-viewer.html?id=05-regulus#final) · [8방향 검수](http://127.0.0.1:4179/mech-check.html?id=05-regulus) · [레귤루스 제작 기록](05-regulus/README.md)
 
-| 기체 | 제작 자료 | 바로 보기 |
-| --- | --- | --- |
-| 05 레귤루스 | [폴더 안내](05-regulus/README.md) · [기존 원화](05-regulus/01-reference/original.png) · [설계도](05-regulus/02-blueprint/blueprint.svg) | [R1 설계도와 R15 모션 비교](http://127.0.0.1:4179/mech-viewer.html?id=05-regulus#plan) |
+[제작 체크리스트](<../기획문서/09_신규 메카 제작과 전장 검수 체크리스트.md>)에서 원화의 특징과 병종을 먼저 정한다. 도감의 기존 번호를 유지하고 새 기체는 사용하지 않는 번호를 쓴다. 아래 NN-slug, 이름, 병종ID는 실제 값으로 바꾼다. 명령은 프로젝트 루트에서 실행한다.
 
-기존 2D 시안은 [도감 자료](../assets/special-mechs/), 공용 배경은 [배경 폴더](../art/backdrops/), 이전 시안은 [보관함](../tmp/README.md)에서 찾는다.
+## 1. 작업 폴더와 첫 뼈대
 
-## 새 3D 기체 등록
+```sh
+npm run mech:new -- NN-slug 이름 병종ID
+npm run mech:build -- NN-slug
+```
 
-1. 도감 번호와 영문 이름으로 폴더를 만든다. [레귤루스 기체 정보](05-regulus/mech.json)를 참고해 폴더명과 id를 맞춘다. 기존 도감 시안을 옮겼다면 concepts 폴더에 동일한 ID를 중복 등록하지 않는다.
-2. 원화와 도면, 일러스트, 모델을 각 폴더에 둔다. 이미지 경로는 해당 기체 폴더 기준이다. original은 도감용 투명 PNG다. plan은 설계도이며 title에 도면의 버전을 표시한다.
-3. images의 첫 항목은 기본 그림이고 frames의 첫 항목은 전신이다. 이미지의 frame은 선택할 구도다. 무장 확대 구도에는 inspect를, 확대할 그림에는 detail로 배율과 중심을 지정한다.
-4. 05-motion에 기체별 렌더링 모듈을 둔다. [레귤루스 예제](05-regulus/05-motion/view.mjs)처럼 clips, defaultLines, createView(canvas, modelURL)를 내보낸다. 첫 동작은 대기다. 자세와 무장 기준점은 기체별로 만들고 화면과 조작은 [공용 뷰어](../tools/mech-viewer/viewer.mjs)에서 관리한다.
-5. 프로젝트 루트에서 `node scripts/build-mech-gallery.mjs`로 목록을 갱신하고 `npm test`로 확인한다. `node scripts/build-vercel.mjs`는 로컬 배포본을 만들며 기체 폴더에서 등록한 그림과 모델, 설정, 모션 모듈만 복사한다.
-6. `mech-viewer.html?id=번호-이름`에서 모션을 확인한다. 주소 뒤에 `#plan`을 붙이면 설계도를 바로 연다. 도감 등록으로 전투 편성이 바뀌지는 않는다.
+- 병종은 line, shield, scout, cannon, tempest, sniper 중 하나다. tmp/NN-slug에 6개 하위 폴더와 설정, 모션, Blender 시작 파일이 생긴다. 같은 ID는 덮어쓰지 않는다. 초안은 도감과 배포 대상에서 빠진다.
+- Blender 4.5를 사용한다. BLENDER 환경 변수에 실행 파일을 지정하거나 test-output에 있는 로컬 Blender, PATH의 blender 순으로 찾는다. Node 24에서 확인했다.
+- 01-reference/original.png에 투명 원화를 둔다. 02-blueprint/body.json의 anchors는 생성 시점의 R15 중립 좌표 사본이다. ratios에서 어깨 너비, 몸통, 팔, 다리, 골반, 머리, 등 장비의 간격을 조절한다. 좌우가 다르면 anchors를 직접 수정한다. 모델 전체에 배율을 곱하지 않는다.
+- mech:build는 DRAFT 상태의 02-blueprint/skeleton.json, 06-production/blockout.glb, 04-model/model.glb와 완성 도면을 다시 쓴다. 편집용 원본은 별도 파일에 둔다. 수동 장갑 작업은 06-production/build.py에서 시작한다. 기본 도형은 관절과 무장 길이를 확인하는 용도다.
+- http://127.0.0.1:4179/mech-check.html?draft=NN-slug 에서 장식 전에 동작과 실루엣부터 본다. 로컬 서버는 npm start로 연다. 공용 재질명과 명암은 [픽셀 렌더러](../src/mechs/pixel-ink.mjs)를 기준으로 한다.
+
+## 2. 공용으로 유지할 것과 직접 만들 것
+
+| 기준 | 원본 |
+|---|---|
+| 관절·기준점 28개와 체형 변환, 부유 자세, 공통 클립 시간, 전장 카메라 | [humanoid.mjs](../src/mechs/humanoid.mjs) |
+| 장갑, 얼굴, 등 장비, 무기 메시 | 기체의 06-production |
+| 병종·고유 판정 키, 무기 축과 길이, 손과 추진구, 이름·프레임·그림 | 기체의 mech.json |
+| 전용 공격 자세와 타격 시각 | 05-motion/motion.mjs의 sample과 clips |
+| 도감·전장 카메라 연결 | 05-motion/view.mjs와 field.mjs |
+| 정면·좌우·후면·상면과 실제 관절 위치 | GLB에서 뽑은 02-blueprint/final.svg와 final.json |
+
++Y는 위, +Z는 전방이다. R15의 L과 R은 정면 화면 왼쪽과 오른쪽이다. 무장 로컬 원점은 손의 grip이며 rig.tip은 로컬 방향 벡터, length는 실제 끝까지 거리다. 05-motion은 매번 절대 시간으로 자세를 복원한다. 효과를 꺼도 준비·명중·회복이 보여야 한다. 기본 예시는 한 손 무장을 사용한다. 양손·다족·독립 포탑은 추가 장착점과 정렬 검사가 필요하다.
+
+## 3. 등록과 검수
+
+1. 병종별 기본 특성이 예시로 들어간다. battle.type, ability, trait, effect, attack과 공격 클립을 실제 기체에 맞춰 검수한다. 새 고유 효과는 [판정 키](../src/battle/abilities.mjs)와 규칙, 미리보기·실제 피해 검사를 함께 작성한다. 이동 후 다른 공격이면 movingAttack, movingStrike를 둔다. 사격·포격 클립을 구분하려면 actions에 shot, salvo, beam 등의 이벤트 키와 클립 이름을 연결한다. role은 도감 설명이다.
+2. 03-illustration에 투명 main.png, card.png, portrait.png를 넣는다. 배경은 [공용 배경](../art/backdrops/)에서 선택한다. 기존 컨셉과 같은 ID를 쓰면 갤러리는 패키지 원화를 먼저 보여주고 이전 그림을 보존한다.
+3. 최종 GLB를 확인한 뒤 버전을 확정한다. 초안에서 `npm run mech:plan -- NN-slug --draft`로 완성 도면과 실제 좌표를 갱신한다. final.json의 changes에 기록된 관절 차이를 검토하고 기존 파일이 없는 mechs/NN-slug로 완성 폴더를 옮긴다. 등록된 모델을 갱신할 때는 --draft를 뺀다. 도면은 효과를 제외한 중립 형상이며 그림마다 맞춤 배율을 쓰므로 수치는 U로 비교한다.
+4. `npm run mechs`로 도감과 전장 목록을 한 번에 갱신한다. assets/special-mechs/gallery.json과 src/mechs/packages.generated.mjs는 직접 편집하지 않는다. 병종, 기체 ID, 전장 개체 ID를 각각 type, mech, id로 유지한다. 기존 저장의 mech 생략은 병종 기본 기체다.
+5. `npm run mech:check`와 `npm test`를 실행한다. 도면 재현, 장착점, 클립, 편집맵 왕복과 피해를 확인한다. `npm run mech:smoke`는 test-output에 검수용 뼈대를 생성해 Blender 경로부터 GLB 모션까지 확인한다.
+6. 전용 Playwright의 index.mjs 경로를 PLAYWRIGHT_PATH에, 브라우저 설치 폴더를 PLAYWRIGHT_BROWSERS_PATH에 지정한다. 실행 중인 로컬 서버에 `node tests/browser-mech-pipeline.mjs`로 검수 화면과 에디터, 실제 전투를 확인한다. CHECK_DRAFT에 smoke 결과의 test ID를 넣으면 임시 모델도 확인한다. 실기기 결과는 분리해서 기록한다.
+7. `node scripts/build-vercel.mjs`는 로컬 배포본을 만든다. 업로드와 배포는 별도 요청 때 진행한다.

@@ -1,10 +1,11 @@
+import {shaftAxis,weaponLength} from './setup.mjs';
 import {Vector3,Quaternion} from '../../../assets/three/three.module.min.js';
 import {setRegulusPose} from './pose.mjs';
 
-const axis=new Vector3(.78,-.34,.70).normalize();
+const axis=shaftAxis();
 const ease=x=>x*x*(3-2*x);
 const unit=x=>Math.max(0,Math.min(1,x));
-export const bladePoint=(root,d=92)=>root.getObjectByName('lance').localToWorld(axis.clone().multiplyScalar(d));
+export const bladePoint=(root,d=weaponLength)=>root.getObjectByName('lance').localToWorld(axis.clone().multiplyScalar(d));
 
 // Seconds relative to contact. Preserve the same hit frame at every playback rate.
 export function strike(root,b,rush,seconds){

@@ -1,3 +1,4 @@
+import {mechOf} from '../battle/roster.mjs';
 import {structures} from './tile-links.mjs';
 // Coordinates start at the north-west corner. Heights are half-levels.
 export const legend={'.':'floor','=':'road',r:'rubble',c:'cover',s:'stairs',h:'high','#':'wreck',f:'fire',X:'furnace',T:'tank',D:'depot',R:'relay',S:'silo',G:'grate',P:'pad'};
@@ -21,7 +22,8 @@ const heights=[
  '0000122222210000',
  '0000122222210000'
 ];
-export const regulusSpawn={id:'a6',mech:'05-regulus',name:'레귤루스',x:4,y:7};
+const lead=mechOf({mech:'05-regulus'});
+export const regulusSpawn={id:'a6',mech:lead.id,type:lead.type,name:lead.name,x:4,y:7};
 export const deployment=[
  ['a1',4,6],['a2',3,3],['a3',3,5],['a4',2,6],['a5',3,8],
  ['e1',11,6],['e2',12,5],['e3',8,8],['e4',5,7],['e5',9,2],
