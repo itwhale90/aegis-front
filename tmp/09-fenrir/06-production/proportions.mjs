@@ -1,0 +1,12 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {assessRatios} from '../../../scripts/mech-proportions.mjs';
+import {loadGLB} from '../../../scripts/final-plan.mjs';
+import {sample} from '../05-motion/motion.mjs';
+const dir=new URL('../',import.meta.url);
+const plan=JSON.parse(readFileSync(new URL('02-blueprint/targets.json',dir)));
+const {scene}=await loadGLB(new URL('04-model/model.glb',dir));
+sample(scene,'hover',0);
+const report=assessRatios(scene,plan);
+console.table(report);
+if(process.argv.includes('--save'))writeFileSync(new URL('02-blueprint/ratios.json',dir),JSON.stringify(report,null,2)+'\n');
+if(report.some(r=>!r.pass))process.exitCode=1;

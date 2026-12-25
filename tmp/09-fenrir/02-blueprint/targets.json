@@ -1,0 +1,12 @@
+{
+ "yaw":32,"tilt":13,
+ "sections":{"full":["*"],"head":["neck"],"shoulders":["mantleL","mantleR"],"booster":["boosterL"],"claw":["clawL"]},
+ "tests":[
+  ["투구 폭 / 어깨 폭","head",0,"shoulders",0,35,41],
+  ["투구 높이 / 전고","head",1,"full",1,22,27],
+  ["어깨 폭 / 전고","shoulders",0,"full",1,59,67],
+  ["등 부스터 폭 / 전고","booster",0,"full",1,34,43],
+  ["등 부스터 높이 / 전고","booster",1,"full",1,21,29],
+  ["전체 폭 / 전고","full",0,"full",1,94,106]
+ ]
+}
