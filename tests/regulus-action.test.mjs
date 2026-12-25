@@ -22,7 +22,7 @@ const elbowAngle=()=>{
  return 180-elbow.clone().sub(at('shoulderL')).angleTo(elbow.clone().sub(at('wristL')))*180/Math.PI;
 };
 
-for(const v of [13,14]){
+for(const v of [13,14,15]){
  test('R'+v+' · 가속은 창을 뒤로 빼고 감속은 양쪽 분사구를 앞으로 돌린다',()=>{
   pose(v,'boost',.41);
   assert.ok(bladePoint(rig).z<at('gripL').z-65);
@@ -67,7 +67,7 @@ for(const v of [13,14]){
     assert.ok(start.distanceTo(at('lance'))<1e-5);
     const right=dir.clone().cross(new Vector3(0,1,0)).normalize(),up=dir.clone().cross(right);
     for(let j=0;j<=8;j++){
-     const a=j*Math.PI/4,d=j===8?0:1.5;
+     const a=j*Math.PI/4,d=j===8?0:(v===15?1.74:1.5);
      const from=start.clone().addScaledVector(right,d*Math.cos(a)).addScaledVector(up,d*Math.sin(a));
      const hits=new Raycaster(from,dir,5,92).intersectObjects(objects,false);
      assert.equal(hits.length,0,id+' '+i+' '+hits[0]?.object.name);

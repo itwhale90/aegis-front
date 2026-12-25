@@ -15,28 +15,37 @@
   </header>
   <div class="compare">
    <aside aria-label="일러스트 선택">
-    <button data-frame="full" aria-pressed="true"><img src="art/regulus/key-art.png" alt="">메인 일러스트</button>
-    <button data-frame="card" aria-pressed="false"><img src="art/regulus/card.png" alt="">기체 카드</button>
-    <button data-frame="face" aria-pressed="false"><img src="art/regulus/portrait.png" alt="">얼굴</button>
-    <button data-frame="full" aria-pressed="false"><img src="assets/special-mechs/concepts/05-regulus.png" alt="">기존 원화</button>
+    <button data-frame="full" aria-pressed="true"><img src="art/regulus/cutouts/key-art.png" alt="">메인 일러스트</button>
+    <button data-frame="card" aria-pressed="false"><img src="art/regulus/cutouts/card.png" alt="">기체 카드</button>
+    <button data-frame="face" aria-pressed="false"><img src="art/regulus/cutouts/portrait.png" alt="">얼굴</button>
+    <button data-frame="full" data-original aria-pressed="false"><img src="assets/special-mechs/concepts/05-regulus.png" alt="">기존 원화</button>
    </aside>
    <section>
-    <div class="label"><h2><em>2D</em> <span id="title">메인 일러스트</span></h2><a id="png" href="art/regulus/key-art.png" download>PNG ↓</a></div>
-    <a class="stage" id="art" href="art/regulus/key-art.png" target="_blank" rel="noopener" title="새 탭에서 원본 보기">
-     <img id="picture" src="art/regulus/key-art.png" alt="레귤루스 메인 일러스트">
+    <div class="label"><h2><em>2D</em> <span id="title">메인 일러스트</span></h2><a id="png" href="art/regulus/cutouts/key-art.png" download>투명 PNG ↓</a></div>
+    <a class="stage" id="art" href="art/regulus/cutouts/key-art.png" target="_blank" rel="noopener" title="새 탭에서 원본 보기">
+     <span class="plate"><img id="picture" src="art/regulus/cutouts/key-art.png" alt="레귤루스 메인 일러스트"></span>
     </a>
    </section>
    <section class="model">
-    <div class="label"><h2><em>3D</em> R15</h2><button id="reset">기본 시점</button></div>
+    <div class="label"><h2><em>3D</em> <a id="model-file" download href="art/regulus/regulus-r15.glb" title="새 창을 든 R15 모델 저장">R15 ↓</a></h2>
+     <select id="weapon" aria-label="창 비교"><option value="new">새 창</option><option value="old">기존 창</option></select>
+     <button id="reset">기본 시점</button></div>
     <div class="stage">
-     <canvas id="rig" width="320" height="320" aria-label="레귤루스 R15 기체 회전"></canvas>
+     <div class="plate"><canvas id="rig" width="320" height="320" aria-label="레귤루스 R15 기체 회전"></canvas></div>
      <p role="status" id="loading">R15 불러오는 중…</p>
     </div>
    </section>
   </div>
+  <div id="scenes" role="group" aria-label="공용 배경">
+   <button value="hangar" aria-pressed="true">격납고</button>
+   <button value="city">야간 도시</button>
+   <button value="orbit">우주</button>
+   <button value="front">전장</button>
+   <button value="none">배경 없음</button>
+  </div>
   <fieldset disabled>
    <div id="frames" role="group" aria-label="3D 구도">
-    <button value="full" aria-pressed="true">전신</button><button value="card">상반신</button><button value="face">얼굴</button>
+    <button value="full" aria-pressed="true">전신</button><button value="card">상반신</button><button value="face">얼굴</button><button value="lance">창 확대</button>
    </div>
    <label>회전 <input id="yaw" type="range" min="-180" max="180" value="35"><output for="yaw" id="angle">35°</output></label>
    <div id="actions">

@@ -159,6 +159,11 @@ def lance():
     def blade(name,tone,sections):
         rings(mount,name,tone,[[point(t,hi),point(t,(hi+lo)/2,w),point(t,lo),
                                  point(t,(hi+lo)/2,-w)] for t,lo,hi,w in sections],.09,'Lance')
+    if weapon_only:
+        script=root/'scripts/regulus-lance.py'
+        exec(compile(script.read_text(encoding='utf-8'),str(script),'exec'),globals())
+        detailed_lance(mount,point,shaft)
+        return
     shaft('Shaft','Steel',-17,37,1.42,1.52)
     shaft('Pommel','Trim',-19,-15.8,2.66,2.4)
     shaft('Socket','Graphite',-15.9,-12.88,2.41,1.64)

@@ -1,5 +1,5 @@
 import * as T from '../assets/three/three.module.min.js';
-import {GLTFLoader} from '../assets/three/GLTFLoader.js';
+import {loadRegulus} from './regulus-lance.mjs';
 import {inkPass} from './regulus-ink.mjs';
 import {clips,sampleRegulus} from './regulus-motion.mjs';
 import {contactPoints,trainingDrone,sweepPath} from './regulus-target.mjs';
@@ -17,7 +17,7 @@ const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,550);
 const buffer=document.createElement('canvas'),size=panels[0].canvas.width;
 buffer.width=buffer.height=size;
 const ctx=buffer.getContext('2d');
-let renderer,root,ink,training,jets;
+let renderer,root,ink,training,jets,chooseLance;
 const samples=new Map();
 const at=name=>root.getObjectByName(name).getWorldPosition(new T.Vector3());
 function paths(v){
@@ -34,6 +34,7 @@ const poseSets={
 
 function draw({canvas,select},a){
  const v=Number(select.value),{contacts,path}=paths(v);
+ chooseLance(v===15);
  const state=sampleRegulus(root,id,t,false,v);
  const contact=contacts[id],duel=target&&!!contact;
  const visibility=T.MathUtils.clamp((Math.abs(Math.sin(a))-.22)/.25,0,1);
@@ -117,7 +118,7 @@ function bind(panel,index){
  versions.forEach((label,i)=>select.add(new Option(label,i+12)));
  select.value=index?15:12;
  select.onchange=()=>{
-  const v=Math.min(14,Number(select.value));
+  const v=Number(select.value);
   link.href='art/regulus/regulus-r'+v+'.glb';
   link.title='R'+v+' 관절 모션 6종';
   queue();
@@ -149,7 +150,7 @@ function capture(){
 async function init(){
  renderer=new T.WebGLRenderer({alpha:true,antialias:false});
  renderer.setSize(size,size,false);
- root=(await new GLTFLoader().loadAsync('art/regulus/regulus-r10.glb')).scene;
+ ({root,chooseLance}=await loadRegulus());
  scene.add(root);
  const meshes=[];jets=[];
  root.traverse(o=>{
@@ -172,7 +173,7 @@ async function init(){
  $('fx').onclick=()=>{press($('fx'),fx=!fx);queue()};
  $('capture').onclick=capture;
  document.addEventListener('visibilitychange',()=>{last=0});
- $('note').textContent='R15는 R14의 관절 동작을 공유합니다. 픽셀 효과는 웹에서만 재생됩니다.';
+ $('note').textContent='R15 GLB는 새 창과 R14 관절 동작을 포함합니다. 픽셀 효과는 웹에서만 재생됩니다.';
  selectAction('rush');
 }
 init().catch(e=>{$('note').textContent='모션을 불러오지 못했습니다. '+e.message;console.error(e)});

@@ -27,7 +27,7 @@ export function paint({o,gray}){
  if(o.userData.targetTone)return o.userData.targetTone;
  const name=o.name;
  if(name.startsWith('Lance_'))return {Shaft:'joint',Pommel:'gold',Collar:'gold',Grip:'mask',
-  Guard:'ivory',Socket:'mask',Edge:'ivory',Light:'amber',Head:'crimson'}[name.slice(6).replace(/\d+$/,'')];
+  Guard:'ivory',Socket:'mask',Edge:'ivory',Light:'amber',Core:'core',Head:'crimson'}[name.slice(6).replace(/\d+$/,'')];
  if(name.startsWith('Jet_'))return name.includes('Flare')?'core':'amber';
  if(/Thumb|NozzleRing|Hub/.test(name))return 'joint';
  if(/ReactorBezel/.test(name))return 'crimson';

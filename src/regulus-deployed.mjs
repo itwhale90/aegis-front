@@ -1,5 +1,5 @@
 import * as T from '../assets/three/three.module.min.js';
-import {GLTFLoader} from '../assets/three/GLTFLoader.js';
+import {loadRegulus} from './regulus-lance.mjs';
 import {inkPass} from './regulus-ink.mjs';
 import {effects} from './regulus-effects.mjs';
 import {finishEffects} from './regulus-finish.mjs';
@@ -8,7 +8,7 @@ import {sortieRig,pixelScale} from './regulus-sortie.mjs';
 const size=240;
 export const rigOffset=29;
 export async function deployed(cell){
- const root=(await new GLTFLoader().loadAsync('art/regulus/regulus-r10.glb')).scene;
+ const {root}=await loadRegulus();
  const renderer=new T.WebGLRenderer({alpha:true,antialias:false});
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,700);
  const key=new T.DirectionalLight(),rim=new T.DirectionalLight();

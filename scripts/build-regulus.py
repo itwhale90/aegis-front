@@ -181,8 +181,13 @@ for s in (-1,1):
     shell(jet,'SideFin','Plate',(48,s*17,-7,6,6),(43,s*21,-9,9,7),(33,s*30,-18,.7,.8),group='Pack')
 
 variant='r1'
+weapon_only='--lance' in sys.argv
+if weapon_only and '--face' not in sys.argv:
+    raise ValueError('Use --face r10 --lance')
 if '--face' in sys.argv:
     variant=sys.argv[sys.argv.index('--face')+1]
+    if weapon_only and variant!='r10':
+        raise ValueError('Detailed lance uses the r10 rig')
     if variant not in ('r2','r3','r4','r5','r6','r8','r9','r10'):
         raise ValueError('Expected r2 through r6, r8, r9 or r10 (r7 uses r6 geometry)')
     script=root/'scripts/regulus-face.py'
@@ -234,5 +239,18 @@ print('PASS: 49 pose pairs')
 for joint_node in nodes.values():
     joint_node.rotation_euler=(0,0,0)
 bpy.context.view_layer.update()
-bpy.ops.wm.save_as_mainfile(filepath=str(art/f'regulus-{variant}.blend'),compress=True)
-bpy.ops.export_scene.gltf(filepath=str(art/f'regulus-{variant}.glb'),export_format='GLB',export_apply=True,export_yup=True)
+if weapon_only:
+    # The motion exporter needs one assembled source, before detaching the grip.
+    temp=root/'test-output'
+    temp.mkdir(exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=str(temp/'regulus-equipped.glb'),export_format='GLB',export_apply=True,export_yup=True)
+    # Export at the grip origin so all existing poses remain interchangeable.
+    variant='lance'
+    mount=bpy.data.objects['lance']
+    mount.parent=None
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in [mount,*mount.children]:
+        obj.select_set(True)
+else:
+    bpy.ops.wm.save_as_mainfile(filepath=str(art/f'regulus-{variant}.blend'),compress=True)
+bpy.ops.export_scene.gltf(filepath=str(art/f'regulus-{variant}.glb'),export_format='GLB',export_apply=True,export_yup=True,use_selection=weapon_only)

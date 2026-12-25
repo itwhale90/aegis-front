@@ -2,14 +2,16 @@
 // retessellating the armour. Each channel is sampled from the live rig.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {Color,PropertyBinding} from '../assets/three/three.module.min.js';
-import {loadModel} from './regulus-visibility.mjs';
+import {GLTFLoader} from '../assets/three/GLTFLoader.js';
 import {enamel,paint} from '../src/regulus-ink.mjs';
 import {clips,sampleRegulus} from '../src/regulus-motion.mjs';
 
 const version=Number(process.argv[2]??12);
-if(![12,13,14].includes(version))throw Error('Expected 12, 13 or 14');
+if(![12,13,14,15].includes(version))throw Error('Expected 12, 13, 14 or 15');
 const path=id=>new URL('../art/regulus/regulus-'+id+'.glb',import.meta.url);
-const file=readFileSync(path('r10')),root=await loadModel('r10');
+const file=readFileSync(version===15?new URL('../test-output/regulus-equipped.glb',import.meta.url):path('r10'));
+const {scene:root}=await new GLTFLoader().parseAsync(Uint8Array.from(file).buffer,'');
+root.updateMatrixWorld(true);
 const end=20+file.readUInt32LE(12),json=JSON.parse(file.toString('utf8',20,end));
 const chunks=[file.subarray(end+8)];
 let offset=chunks[0].length;
