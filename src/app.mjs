@@ -39,6 +39,14 @@ for(const type of Object.keys(CLASSES)){
 }
 preloadPixelFx();
 let storage;try{storage=window.localStorage;}catch{storage={getItem:()=>null,setItem:()=>{throw Error();}};}
+const enemySpeed=$('enemy-speed'),speedKey='aegis-front:enemy-speed:v1';
+try{
+ const saved=storage.getItem(speedKey);
+ if([...enemySpeed.options].some(o=>o.value===saved))enemySpeed.value=saved;
+}catch{/* use normal speed */}
+enemySpeed.addEventListener('change',()=>{
+ try{storage.setItem(speedKey,enemySpeed.value);}catch{/* session only */}
+});
 const tiltSetting=$('allow-orbit-tilt');
 const orbitTiltKey='aegis-front:orbit-tilt:v1';
 try{tiltSetting.checked=storage.getItem(orbitTiltKey)==='true';}catch{/* default to locked pitch */}
@@ -206,7 +214,7 @@ function select(id){
  if(s.pendingMove&&s.pendingMove.id!==id)discardTrial();
  ui.dockWeapon=null;ui.selectionEpoch++;s.selected=id;s.mode='move';clearTarget();ui.dir=u.facing||(u.team==='enemy'?'W':'E');ui.focus={x:u.x,y:u.y};persist();draw();if(!ui.overview)focusIfOutside(id);
 }
-async function present(result,before){
+async function present(result,before,speed=1){
  if(result.state===s)return false;
  camera.settle();
  ui.draftMotion=null;ui.dockWeapon=null;
@@ -228,9 +236,9 @@ async function present(result,before){
     const dx=event.kind==='beam'?DIRS[event.dir][0]:attack?event.to.x-event.from.x:0;
     const direction=attack?(dx?spriteSide(attacker,dx):restingSpriteSide(attacker,Object.values(frame.before.units))):null;
     ui.attackFacing=direction?{id:event.id,direction}:null;
-    lancerView?.begin(event,frame.before);
+    lancerView?.begin(event,frame.before,speed);
     ui.animLabel=event.kind==='melee'&&isRegulus(attacker)?attackName(attacker):LABELS[event.kind];ui.hiddenUnit=['move','jump'].includes(event.kind)?event.id:null;draw();
-    await playEffect(event,frame.before,{settings:readImpact(),lancerView,onCollapse:collapseTowers,projection:boardProjection(frame.before,ui.view,ui.rotation,ui.tilt),onHealth:(id,after)=>{ui.hitHealth[id]=after;}});
+    await playEffect(event,frame.before,{speed,settings:readImpact(),lancerView,onCollapse:collapseTowers,projection:boardProjection(frame.before,ui.view,ui.rotation,ui.tilt),onHealth:(id,after)=>{ui.hitHealth[id]=after;}});
    }
    lancerView?.end();
    ui.hiddenUnit=null;ui.attackFacing=null;ui.displayState=frame.state;draw();
@@ -399,7 +407,7 @@ async function commit({confirmedFriendly=false,repeat=false}={}){
 async function endTurn(){
  if(ui.busy||s.outcome)return;clearTarget();s.mode='move';
  if(s.pendingMove)discardTrial();
- const before=s;await present(enemyTurn(s),before);
+ const before=s;await present(enemyTurn(s),before,Number(enemySpeed.value)||1);
 }
 function offerTurnEnd(finished){
  if(s!==finished||ui.busy||s.outcome||readyUnits(s).length)return;
@@ -679,7 +687,7 @@ updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);
 if(!ui.overview&&!d?.camera)requestAnimationFrame(()=>focusIfOutside(s.selected));
 window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{camera.settle();if(ui.overview)applyOverview();else draw();});});
 window.addEventListener('scroll',()=>{positionContext(s,ui);updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);},{passive:true,capture:true});
-$('map-viewport').addEventListener('scroll',()=>{if(ui.aimLocked)fitForecasts();positionContext(s,ui);updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);if(!keyboardMoving)persist();},{passive:true});
+$('map-viewport').addEventListener('scroll',()=>{lancerView?.refreshVisible();if(ui.aimLocked)fitForecasts();positionContext(s,ui);updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);if(!keyboardMoving)persist();},{passive:true});
 function zoom(action){
  if(action!=='zoom-fit')return moveCamera({zoom:camera.zoom+(action==='zoom-in'?8:-8)});
  if(ui.busy)return;

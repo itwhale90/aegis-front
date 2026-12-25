@@ -3,6 +3,7 @@ import {tempestRenderer,seconds} from './tempest-model.mjs';
 import {loadRegulus,playStrike} from './regulus.mjs';
 import {DIRS,isRegulus} from '../battle/data.mjs';
 import {dockBeamDirection} from '../battle/planning.mjs';
+import {idleFrames,idleYaw} from './idle-frames.mjs';
 import {flightSegment} from '../effects/trial-flight.mjs';
 import {boardProjection} from '../camera/board-projection.mjs';
 
@@ -41,9 +42,19 @@ export async function playLance(unit,target,impact,release){
  await playStrike(heroRig.clips[motion],phase=>{
   action.strike={motion,target,phase};
   paint();
- },impact,release);
+ },impact,release,action.speed);
 }
 let action=null,frame=0,shown,ui;
+const viewport=document.getElementById('map-viewport');
+const idle=idleFrames((canvas,spec,yaw)=>{
+ if(spec.hero){heroRig.draw(canvas,yaw,spec.pitch,'hover',0);return;}
+ return render(canvas,{...spec,yaw,clip:0,t:0,aiming:false});
+},()=>enabled&&ui&&!ui.busy&&!ui.cameraMoving&&!ui.pointerHeld&&!action&&
+ (!ui.draftMotion||performance.now()>=ui.draftMotion.started+ui.draftMotion.duration));
+let culled=false;
+export function refreshVisible(){
+ if(culled&&enabled&&!ui?.cameraMoving)paint();
+}
 const mounts=new Map();
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 export function setStyle(value){
@@ -51,15 +62,16 @@ export function setStyle(value){
  look=renderer?value:'sprite';
  enabled=look!=='sprite';
 }
-export function begin(event,state){
+export function begin(event,state,speed=1){
  if(state.units[event.id]&&(squad||state.units[event.id].type==='cannon')){
-  action={event,start:performance.now(),fire:null};
+  action={event,speed,start:performance.now(),fire:null};
  }
 }
 const reactions=new Map();
 export function react(id,{type,duration,hold}){
  if(!enabled||reduced.matches)return;
- reactions.set(id,{motion:type==='defeat'?'down':'hit',start:performance.now()+hold,ms:duration-hold});
+ const speed=action?.speed??1;
+ reactions.set(id,{motion:type==='defeat'?'down':'hit',start:performance.now()+hold/speed,ms:(duration-hold)/speed});
  paint();
 }
 export function end(){action=null;reactions.clear();}
@@ -95,29 +107,45 @@ function drawUnit(sprite,unit,projection,clip,t,reaction){
  }
  const v=projection.vector(dx,dy);
  const pitch=projection.iso?ui.tilt*Math.PI/180:.28;
- const yaw=projection.iso?Math.atan2(-v.x,v.y/Math.sin(pitch)):aiming?Math.atan2(-dx,dy):(dx<0?1:-1)*1.23;
+ let yaw=projection.iso?Math.atan2(-v.x,v.y/Math.sin(pitch)):aiming?Math.atan2(-dx,dy):(dx<0?1:-1)*1.23;
  const strike=event&&action.strike;
  if(isRegulus(unit)&&!heroRig){
   loading??=loadRegulus(renderer).then(rig=>{heroRig=rig;paint()}).catch(error=>console.warn('레귤루스 3D 준비 실패',error));
   return;
  }
+ const resting=!event&&!reaction&&!clip&&!aiming;
+ const hero=isRegulus(unit);
+ if(resting&&projection.iso&&ui.cameraTurning)yaw=idleYaw(yaw);
  const signature=[reaction?.motion,unit.mech,strike?.motion,strike?.phase,paintLevel,unit.type,look,projection.iso,yaw,pitch,clip,t,unit.team,aiming].join('/');
  let canvas=sprite.querySelector('canvas');
+ const spec=resting&&{variant:[hero?'regulus':unit.type,unit.team,look,paintLevel,pitch].join('/'),
+  type:unit.type,team:unit.team,look,paint:paintLevel,pitch,hero};
+ if(resting&&projection.iso&&!ui.cameraMoving&&!ui.busy&&!ui.pointerHeld&&look==='detail')idle.warm(spec);
  if(canvas?.dataset.pose===signature)return;
  if(!canvas){
   canvas=document.createElement('canvas');
-
   sprite.append(canvas);
  }
  canvas.dataset.pose=signature;
  canvas.classList.toggle('flight-model',detail&&projection.iso);
- if(isRegulus(unit)){
+ let point;
+ if(resting){
+  const entry=idle.get(spec,yaw),source=entry.canvas;
+  if(canvas.width!==source.width||canvas.height!==source.height){
+   canvas.width=source.width;canvas.height=source.height;
+  }
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(source,0,0);
+  if(hero){canvas.dataset.motion='hover';canvas.style.transform='';return;}
+  point=entry.point;
+ }else if(hero){
   const motion=reaction?.motion??strike?.motion??(clip===1?'boost':'hover');
   canvas.dataset.motion=motion;
   heroRig.draw(canvas,yaw,pitch,motion,reaction?.phase??strike?.phase??Math.max(0,t),strike?.target);
   return;
  }
- const point=render(canvas,{type:unit.type,team:unit.team,paint:paintLevel,look,yaw,pitch,clip,t,aiming,reaction});
+ else point=render(canvas,{type:unit.type,team:unit.team,paint:paintLevel,look,yaw,pitch,clip,t,aiming,reaction});
  if(clip===1)return;
  const pos=mounts.get(unit.id)??{};
  pos.x=point.x*55;
@@ -130,6 +158,12 @@ function paint(){
  if(!enabled)return;
  const now=performance.now();
  const projection=boardProjection(shown,ui.view,ui.rotation,ui.tilt);
+ // The stage padding places the viewport centre at (scrollLeft, scrollTop).
+ // Leave a full sprite of overscan so panning never reveals a stale pose.
+ const scale=ui.cellSize/80,margin=128*scale+20;
+ const left=viewport.scrollLeft,top=viewport.scrollTop;
+ const halfW=viewport.clientWidth/2+margin,halfH=viewport.clientHeight/2+margin;
+ culled=false;
  let active=false;
  for(const unit of Object.values(shown.units)){
   if((!squad&&unit.type!=='cannon')||unit.hp<=0)continue;
@@ -139,18 +173,18 @@ function paint(){
   let clip=0,t=0;
   if(!reduced.matches){
    if(current?.event.kind==='salvo'){
-    clip=3;t=Math.min(1,(now-current.start)/(seconds[3]*1000));active||=t<1;
+    clip=3;t=Math.min(1,(now-current.start)*current.speed/(seconds[3]*1000));active||=t<1;
    }else if(moving||motion&&now<motion.started+motion.duration){
     clip=1;
     t=moving ? .5 : (now-motion.started)/motion.duration;
     active=true;
    }else if(current?.fire!=null){
     clip=unit.type==='tempest'?2:3;
-    t=Math.min(1,.22+(now-current.fire)/840);
+    t=Math.min(1,.22+(now-current.fire)*current.speed/840);
     active||=t<1;
    }else if(current?.event.kind==='beam'){
     clip=2;
-    t=Math.min(.4,(now-current.start)/660);
+    t=Math.min(.4,(now-current.start)*current.speed/660);
     active=true;
    }
   }
@@ -160,6 +194,12 @@ function paint(){
    t=Math.min(1,Math.max(0,(now-response.start)/response.ms));
    reaction={motion:response.motion,phase:t};
    if(t<1)active=true;
+  }
+  if(!current&&!clip&&!reaction&&unit.id!==shown.selected){
+   const at=projection.point(unit);
+   if(Math.abs(at.x*scale-left)>halfW||Math.abs(at.y*scale-top)>halfH){
+    culled=true;continue;
+   }
   }
   const selector=moving?'#fx .mech-sprite[data-mech='+(isRegulus(unit)?'regulus':unit.type)+']':'#board [data-unit="'+unit.id+'"] .mech-sprite';
   for(const sprite of document.querySelectorAll(selector))drawUnit(sprite,unit,projection,clip,t,reaction);

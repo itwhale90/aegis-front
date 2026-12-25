@@ -16,13 +16,13 @@ export async function loadRegulus(renderer){
 
 // The combat engine has already resolved the turn. Always paint the contact pose
 // once, even if a slow frame skips over the exact impact phase.
-export async function playStrike(clip,draw,impact,release){
- const start=performance.now(),duration=clip.duration*1000*.53;
+export async function playStrike(clip,draw,impact,release,speed=1){
+ const start=performance.now(),duration=clip.duration*1000*.53/speed;
  let hit,released=false;
  for(;;){
   const now=await new Promise(requestAnimationFrame);
   const t=Math.min(1,(now-start)/duration);
-  if(!released&&t>=clip.peak-95/duration){released=true;release?.();}
+  if(!released&&t>=clip.peak-95/(duration*speed)){released=true;release?.();}
   if(!hit&&t>=clip.peak){
    draw(clip.peak);
    hit=Promise.resolve(impact());

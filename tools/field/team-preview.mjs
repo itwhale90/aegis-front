@@ -61,11 +61,11 @@ function draw(){
  ui.cellSize=80*scale;
  const center=p.point(state.units.a1);
  const box=[center.x-w/(2*scale),center.y-40-h/(2*scale),w/scale,h/scale];
- const {markup}=battleScene(state,ui,p,true,false);
+ const scene=battleScene(state,ui,p,true,false);
  boards.forEach((board,i)=>{
   board.setAttribute('viewBox',box.join(' '));
   board.dataset.view='angled';
-  updateBoard(board,i===3?battleScene(state,ui,p,true).markup:markup);
+  updateBoard(board,i===3?battleScene(state,ui,p,true):scene);
   decorate(board,i);
  });
  document.querySelector('output').value=Math.round(ui.rotation*90)%360+'° · '+Math.round(zoom*100)+'%';

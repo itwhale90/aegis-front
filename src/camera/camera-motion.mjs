@@ -35,6 +35,8 @@ export function createCamera({ui,state,viewport,clampZoom,draw,finish}){
   // At intermediate angles the map can be wider than either end of a turn.
   const current=m.follow?.(p);
   ui.cellSize=current?.zoom??lerp(m.size,m.zoom);
+  ui.cameraMoving=progress<1;
+  ui.cameraTurning=ui.cameraMoving&&m.from!==m.to;
   draw();
   const scale=ui.cellSize/80;
   if(m.frame){
@@ -64,7 +66,9 @@ export function createCamera({ui,state,viewport,clampZoom,draw,finish}){
   const target=framing?.(boardProjection(state(),ui.view,to,tilt));
   const size=target?.zoom??clampZoom(zoom??motion?.zoom??ui.cellSize);
   if(!target&&!fit&&from===to&&tilt===ui.tilt&&size===ui.cellSize){
-   cancelAnimationFrame(frame);motion=null;finish();return;
+   cancelAnimationFrame(frame);motion=null;
+   if(ui.cameraMoving){ui.cameraMoving=false;ui.cameraTurning=false;draw();}
+   finish();return;
   }
   const left=viewport.scrollLeft,top=viewport.scrollTop;
   if(fit)anchor={...p.inverse(p.width/2,p.height/2),z:0};

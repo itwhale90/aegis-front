@@ -7,7 +7,7 @@ import {boosterPlume,hoverShadow,groundShadow} from './boost.mjs';
 import {defaults,impactLayer,beamDelay} from './combat-impact.mjs';
 import {DIRS,isRegulus} from '../battle/data.mjs';
 import {mapOf} from '../maps/stages.mjs';
-import {pixelEffect} from './pixel-fx.mjs';
+import {pixelEffect as playPixels} from './pixel-fx.mjs';
 import {pathSpriteSides} from '../battle/rules.mjs';
 import {createHitFeedback,hitResponse} from './hit-feedback.mjs';
 import {audio} from './audio.mjs';
@@ -15,8 +15,8 @@ import {startBeamKick} from './beam-kick.mjs';
 const NS='http://www.w3.org/2000/svg';
 const xy=p=>({x:p.x*80+40,y:p.y*80+37});
 const el=(tag,attrs={})=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
-const animate=async(node,frames,duration,easing='ease-out',delay=0)=>{try{await node.animate(frames,{duration,delay,fill:'both',easing}).finished;}catch{/* tab close or explicit cancellation only affects presentation */}};
-async function guardWave(svg,point,side,deploy=false){
+const animateBase=async(node,frames,duration,easing='ease-out',delay=0)=>{try{await node.animate(frames,{duration,delay,fill:'both',easing}).finished;}catch{/* tab close or explicit cancellation only affects presentation */}};
+async function guardWave(svg,point,side,deploy,animate){
  const mount=el('g',{transform:'translate('+point.x+' '+point.y+')','data-guard-wave':deploy?'deploy':'hit'});
  const panel=el('g');
  panel.innerHTML='<path d="M0 -37L32 -18V18L0 37L-32 18V-18Z" fill="#39b6ff" fill-opacity=".21" stroke="#abfaff" stroke-width="2"/><path d="M-25 -15L0 -29L25 -15M-25 15L0 29L25 15" stroke="#4bbaff" stroke-width="3" fill="none"/>';
@@ -30,7 +30,7 @@ async function guardWave(svg,point,side,deploy=false){
 }
 export const LABELS={salvo:'미사일 일제사격',move:'이동 경로 재생',jump:'도약 → 착지',melee:'접근 → 베기 → 명중',bash:'방패 밀치기',shot:'발사 → 명중',beam:'주포 충전 → 관통 / 차단',shield:'방어',wait:'대기'};
 
-function pushTarget(actors,event,hold,xy,animations){
+function pushTarget(actors,event,hold,xy,animations,speed){
  const unit=actors.querySelector(`[data-unit="${event.targetId}"]`);
  if(!unit)return;
  const target=unit.querySelector(':scope > .unit-motion')??unit;
@@ -42,14 +42,17 @@ function pushTarget(actors,event,hold,xy,animations){
   {translate:'0px 0px',offset:0},
   {translate:'0px 0px',offset,easing:'cubic-bezier(.18,.77,.32,1)'},
   {translate:(to.x-from.x)+'px '+(to.y-from.y)+'px'}
- ],{id:'bash-push',duration:235,fill:'forwards'});
+ ],{id:'bash-push',duration:235/speed,fill:'forwards'});
  animations.push(push);
  return push.finished.catch(()=>{});
 }
 
 export async function playEffect(event,before,{
- settings=defaults,lancerView=null,host=document.getElementById('fx'),actors=document,viewBox,projection,allowMotion=false,feedback=true,onCollapse=()=>{},onHealth=()=>{},recoil=true,worldRoot=actors===document?document.getElementById('board'):null
+ speed=1,settings=defaults,lancerView=null,host=document.getElementById('fx'),actors=document,viewBox,projection,allowMotion=false,feedback=true,onCollapse=()=>{},onHealth=()=>{},recoil=true,worldRoot=actors===document?document.getElementById('board'):null
 }={}){
+ // Keep motion offsets, particle timings and hit stops on one presentation clock.
+ const animate=(node,frames,duration,easing,delay=0)=>animateBase(node,frames,duration/speed,easing,delay/speed);
+ const pixelEffect=(layer,name,point,options={})=>playPixels(layer,name,point,{...options,duration:(options.duration??300)/speed});
  const positionOf=projection?.point??xy;
  const lift=type=>projection?.iso?spriteGroundOffset(type):0;
  host.replaceChildren();host.dataset.kind=event.kind;
@@ -61,29 +64,29 @@ export async function playEffect(event,before,{
  if(!allowMotion&&matchMedia('(prefers-reduced-motion: reduce)').matches){
   if(event.kind==='salvo'){
    audio.play('shot');
-   audio.schedule(()=>event.hits.forEach(h=>soundImpact(h.id,h.damage)),60);
+   audio.schedule(()=>event.hits.forEach(h=>soundImpact(h.id,h.damage)),60/speed);
   }
   if(['shot','melee','bash','beam'].includes(event.kind)){
    audio.play({shot:'shot',melee:'swing',bash:'ram',beam:'beam'}[event.kind]);
    audio.schedule(()=>{
     if(event.kind==='beam'){for(const h of event.hits)soundImpact(h.id,h.damage,h.blocked);if(event.stop&&event.stop.kind!=='shield')audio.impact('blocked',{blocked:true});}
     else{soundImpact(event.targetId,event.damage);if(event.collision?.targetId)soundImpact(event.collision.targetId,event.collision.damage);}
-   },60);
+   },60/speed);
   }
   delete host.dataset.kind;return;
  }
  const map=mapOf(before);
  const surface=el('svg',{viewBox:viewBox||projection?.viewBox||`0 0 ${map.width*80} ${map.height*80}`,'aria-hidden':'true'}),svg=el('g',{'class':'effect-world'});
  surface.append(svg);host.append(surface);let cancelKick=()=>{};
- const fx=impactLayer(svg,worldRoot,settings),{metrics}=fx;
+ const fx=impactLayer(svg,worldRoot,settings,speed),{metrics}=fx;
  const enhanced=settings.enhanced,attacker=before.units[event.id],hero=isRegulus(attacker);
  const rush=hero&&attacker.moved&&event.kind==='melee';
- const response=feedback?createHitFeedback({before,actors,svg,kind:event.kind,onHealth,
+ const response=feedback?createHitFeedback({speed,before,actors,svg,kind:event.kind,onHealth,
   metrics:enhanced?metrics:null,react:enhanced?lancerView?.react:null,positionOf:unit=>{
   const p=positionOf(unit);return {x:p.x,y:p.y+lift(unit.type)};
  }}):null;
  const from=event.from&&positionOf(event.from),to=event.to&&positionOf(event.to);
- const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms/speed));
  const impact=async(position,damage,angle,name='hit-spark',blocked=false,contact,caption)=>{
   const point=positionOf(position),target=Object.values(before.units).find(unit=>unit.x===position.x&&unit.y===position.y&&unit.hp>0);
   const hit=target&&soundImpact(target.id,damage,blocked);
@@ -99,7 +102,7 @@ export async function playEffect(event,before,{
    await pause(84);
    await pixelEffect(svg,'heavy-landing',{x:center.x,y:center.y+9},{scale:metrics.size*.73,duration:258,fade:true});
   })():null;
-  const wave=target&&(blocked||target.guarding)?guardWave(svg,center,Math.cos(angle*Math.PI/180)>0?-1:1):null;
+  const wave=target&&(blocked||target.guarding)?guardWave(svg,center,Math.cos(angle*Math.PI/180)>0?-1:1,false,animate):null;
   const spark=blocked?pixelEffect(svg,'hit-spark',contact||center,{angle,scale:.55,duration:190}):null;
   const effect=pixelEffect(svg,clip,contact||(shielded||enhanced?center:point),{
    angle:shielded?0:angle,stretch:shielded&&Math.cos(angle*Math.PI/180)>0?-1:1,
@@ -129,7 +132,7 @@ export async function playEffect(event,before,{
   };
   while(rounds.some(r=>!r.done)){
    await new Promise(requestAnimationFrame);
-   const age=performance.now()-initial;
+   const age=(performance.now()-initial)*speed;
    for(const [i,r] of rounds.entries()){
     const t=(age-r.time)/r.flight;
     if(t<0||r.done)continue;
@@ -282,7 +285,7 @@ export async function playEffect(event,before,{
     })();
     await Promise.all([
      cut,bump,impact(event.to,event.damage-(collision?.damage||0),angle,bashing?'blunt-hit':'hit-spark',false,contact),
-     event.pushTo&&pushTarget(actors,event,feedback?hitResponse(before.units[event.targetId],event.damage,{kind:event.kind}).hold:0,positionOf,animations),
+     event.pushTo&&pushTarget(actors,event,feedback?hitResponse(before.units[event.targetId],event.damage,{kind:event.kind}).hold:0,positionOf,animations,speed),
      actor&&animate(actor,[{transform:vector(reach)},{transform:vector(reach),offset:.2},{transform:vector(0)}],320)
     ]);
    }else{
@@ -323,7 +326,7 @@ export async function playEffect(event,before,{
      if(last){
       host.dataset.stage='fire';
       lancerView?.fire(event.id);
-      if(recoil&&(!enhanced||settings.zoom))cancelKick=startBeamKick(worldRoot,svg,event,before,projection);
+      if(recoil&&(!enhanced||settings.zoom))cancelKick=startBeamKick(worldRoot,svg,event,before,projection,speed);
       audio.play('beam');
       const [stepX,stepY]=DIRS[event.dir];
       const shift=projection?.iso?projection.ground(stepX,stepY):null;
@@ -382,16 +385,16 @@ export async function playEffect(event,before,{
   const center=matrix?{x:matrix.e,y:matrix.f}:{x:p.x,y:p.y+lift(unit.type)};
   const contact=matrix?new DOMPoint(mount.x,mount.y).matrixTransform(matrix):{x:center.x+mount.x,y:center.y+mount.y};
   const side=contact.x<center.x?-1:1;
-  const brace=actor?.animate([{transform:'translate(0)'},{transform:'translate('+side*4+'px,2px)',offset:.28},{transform:'translate(0)'}],{duration:340,easing:'ease-out'});
+  const brace=actor?.animate([{transform:'translate(0)'},{transform:'translate('+side*4+'px,2px)',offset:.28},{transform:'translate(0)'}],{duration:340/speed,easing:'ease-out'});
   await Promise.all([
-   brace?.finished.catch(()=>{}),guardWave(svg,center,side,true),
+   brace?.finished.catch(()=>{}),guardWave(svg,center,side,true,animate),
    pixelEffect(svg,'shield-block',contact,{angle:0,stretch:side,scale:.74,duration:310})
   ]);
  }
  const ruins=event.structures?.filter(h=>!h.after);
  if(ruins?.length){
   host.dataset.stage='collapse';
-  await Promise.all([onCollapse(ruins),...ruins.map(h=>pixelEffect(svg,'collapse',positionOf(h),{duration:510,scale:.58,fade:true}))]);
+  await Promise.all([onCollapse(ruins,speed),...ruins.map(h=>pixelEffect(svg,'collapse',positionOf(h),{duration:510,scale:.58,fade:true}))]);
  }
  }finally{fx.dispose();for(const a of animations)a.cancel();cancelKick();response?.dispose();host.replaceChildren();delete host.dataset.kind;delete host.dataset.stage;}
 }

@@ -246,33 +246,48 @@ export function undoMove(s,id){
  return {state:n,events:[{kind:'move',id,from,to:{x:u.x,y:u.y},path:p.path.toReversed()}]};
 }
 
-export function repositionPath(s,u,to,{visual=false}={}){
- const allowed=visual?null:new Set(moveOptions(s,u.id).flatMap(p=>p.path.map(v=>key(v.x,v.y))));
+function repositionRoutes(s,u,options,to){
+ const allowed=options&&new Set(options.flatMap(p=>p.path.map(v=>key(v.x,v.y))));
  const walkable=(x,y)=>allowed?allowed.has(key(x,y)):inside(x,y,s)&&!blocked(terrain(x,y,s))&&at(s,x,y)?.team!=='enemy';
- const seen=new Set([key(u.x,u.y)]);
  const queue=[{x:u.x,y:u.y,path:[{x:u.x,y:u.y}]}];
+ const routes=new Map([[key(u.x,u.y),queue[0].path]]);
  for(let i=0;i<queue.length;i++){
-  const p=queue[i];if(p.x===to.x&&p.y===to.y)return p.path;
+  const p=queue[i];if(to&&p.x===to.x&&p.y===to.y)break;
   for(const [dx,dy] of Object.values(DIRS)){
-   const x=p.x+dx,y=p.y+dy,k=key(x,y);if(seen.has(k)||!walkable(x,y)||!canStep(s,p,x,y))continue;
-   seen.add(k);queue.push({x,y,path:[...p.path,{x,y}]});
+   const x=p.x+dx,y=p.y+dy,k=key(x,y);if(routes.has(k)||!walkable(x,y)||!canStep(s,p,x,y))continue;
+   const path=[...p.path,{x,y}];
+   routes.set(k,path);queue.push({x,y,path});
   }
  }
- return visual||mapOf(s).heights?[]:[{x:u.x,y:u.y},to];
+ return target=>routes.get(key(target.x,target.y))??(!options||mapOf(s).heights?[]:[{x:u.x,y:u.y},target]);
+}
+export function repositionPath(s,u,to,{visual=false}={}){
+ return repositionRoutes(s,u,visual?null:moveOptions(s,u.id),to)(to);
+}
+
+// Build the origin budget and the current-position route tree once per query.
+// A route may be empty on a one-way drop even if the origin can reach the tile.
+function walkPlans(s,id){
+ const options=moveOptions(s,id);
+ const pathTo=s.pendingMove?.id===id?repositionRoutes(s,s.units[id],options):p=>p.path;
+ return options.map(p=>({...p,route:p.path,path:pathTo(p)}));
 }
 export function movePath(s,id,to){
- const option=moveOptions(s,id).find(p=>p.x===to.x&&p.y===to.y);
+ const options=moveOptions(s,id),option=options.find(p=>p.x===to.x&&p.y===to.y);
  if(!option)return [];
- return s.pendingMove?.id===id?repositionPath(s,s.units[id],to):option.path;
+ return s.pendingMove?.id===id?repositionRoutes(s,s.units[id],options,to)(to):option.path;
 }
 
 // Legal move + optional jump plans, deduplicated by destination and shortest travel.
 export function travelPlans(s,id,{jumpOnly=false}={}){
+ return planTravel(s,id,jumpOnly,walkPlans(s,id));
+}
+function planTravel(s,id,jumpOnly,walks){
  const u=s.units[id];if(!u||u.hp<=0||u.acted)return [];
  const plans=new Map();
  const add=p=>{const k=key(p.x,p.y),old=plans.get(k);if(!old||p.d<old.d||p.d===old.d&&p.steps.length<old.steps.length)plans.set(k,p);};
  const starts=[{x:u.x,y:u.y,d:0,path:[{x:u.x,y:u.y}]}];
- for(const p of moveOptions(s,id))if(p.x!==u.x||p.y!==u.y)starts.push({...p,route:p.path,path:movePath(s,id,p)});
+ for(const p of walks)if(p.x!==u.x||p.y!==u.y)starts.push(p);
  for(const p of starts){
   if(!p.path.length)continue;
   const steps=p.path.length>1?[{type:'move',x:p.x,y:p.y}]:[];
@@ -298,11 +313,12 @@ let travelCache={state:null};
 export function trialOptions(s,id){
  if(travelCache.state===s&&travelCache.id===id)return travelCache.options;
  const base=rewindTrial(s,id).state,u=base.units[id];
- const walk=moveOptions(base,id).map(p=>{
-  const path=movePath(base,id,p),rewind=base===s&&s.pendingMove?.id===id&&!path.length;
-  return {...p,path:path.length?path:p.path,moveType:'move',steps:path.length>1||rewind?[{type:'move',x:p.x,y:p.y,...(rewind?{rewind:true}:{})}]:[]};
+ const walks=walkPlans(base,id);
+ const walk=walks.map(({path,route,...p})=>{
+  const rewind=base===s&&s.pendingMove?.id===id&&!path.length;
+  return {...p,path:path.length?path:route,moveType:'move',steps:path.length>1||rewind?[{type:'move',x:p.x,y:p.y,...(rewind?{rewind:true}:{})}]:[]};
  }).filter(p=>p.steps.length||base!==s&&p.x===u.x&&p.y===u.y);
- const jump=u?.type==='scout'?travelPlans(base,id,{jumpOnly:true}):[];
+ const jump=u?.type==='scout'?planTravel(base,id,true,walks):[];
  const options={walk,jump};travelCache={state:s,id,options};return options;
 }
 

@@ -20,12 +20,12 @@ function shape(parent,tag,attrs){
  parent.append(node);return node;
 }
 
-export function impactLayer(svg,worldRoot,settings){
+export function impactLayer(svg,worldRoot,settings,speed=1){
  const world=worldRoot?.closest('#board-wrap,.impact-stage'),stage=world?.parentElement;
  const metrics=impactMetrics(svg.getScreenCTM()?.a,settings);
  const effects=[],nodes=[];
  const track=(node,frames,duration,id)=>{
-  effects.push(node.animate(frames,{duration,id,easing:'ease-out',fill:'forwards'}));
+  effects.push(node.animate(frames,{duration:duration/speed,id,easing:'ease-out',fill:'forwards'}));
  };
  let kicked=false;
  function kick(point,angle,finish){

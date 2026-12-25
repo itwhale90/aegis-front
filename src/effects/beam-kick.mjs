@@ -11,7 +11,7 @@ export function beamKickPlan(event,before,{reducedMotion=false,scale=1,projectio
  return {duration:80,frames:[[0,0],[.2,1],[.55,-.23],[1,0]].map(([offset,amount])=>({offset,x:dx/length*size*amount||0,y:dy/length*size*amount||0}))};
 }
 export function stopBeamKick(root){if(root)active.get(root)?.();}
-export function startBeamKick(root,effectWorld,event,before,projection){
+export function startBeamKick(root,effectWorld,event,before,projection,speed=1){
  if(!root)return ()=>{};
  stopBeamKick(root);
  const doc=root.ownerDocument,win=doc.defaultView,media=win.matchMedia('(prefers-reduced-motion: reduce)');
@@ -29,7 +29,7 @@ export function startBeamKick(root,effectWorld,event,before,projection){
  for(const [nodes,sign] of [[[world,effectWorld].filter(Boolean),1],[[...world.querySelectorAll('.world-fixed')],-1]]){
   for(const node of nodes){
    const frames=plan.frames.map(({x,y,offset})=>({transform:`translate(${x*sign}px,${y*sign}px)`,offset}));
-   const animation=node.animate(frames,{duration:plan.duration,easing:'linear'});if(origin!==null)animation.startTime=origin;animations.push(animation);
+   const animation=node.animate(frames,{duration:plan.duration/speed,easing:'linear'});if(origin!==null)animation.startTime=origin;animations.push(animation);
   }
  }
  media.addEventListener('change',onMotion);doc.addEventListener('visibilitychange',onVisibility);win.addEventListener('blur',cancel);

@@ -63,7 +63,8 @@ export function renderMinimap(s,ui){
   return `<g data-mini-unit="${u.id}" data-team="${u.team}">${u.id===s.selected?`<circle class="mini-selected" cx="${x}" cy="${y}" r="4.6" fill="none" stroke="#f2ffff" stroke-width="1"/>`:''}${marker}</g>`;
  }).join('');
  const frame=ui.view==='angled'?'polygon':'rect';
- host.innerHTML=`<rect width="100%" height="100%" fill="#0b1720"/><g pointer-events="none">${terrain}${objective}${units}<${frame} id="minimap-view" fill="#ffffff0b" stroke="#f4fbff" stroke-width="1.4" vector-effect="non-scaling-stroke"/></g>`;
+ const markup=`<rect width="100%" height="100%" fill="#0b1720"/><g pointer-events="none">${terrain}${objective}${units}<${frame} id="minimap-view" fill="#ffffff0b" stroke="#f4fbff" stroke-width="1.4" vector-effect="non-scaling-stroke"/></g>`;
+ if(host._markup!==markup){host.innerHTML=markup;host._markup=markup;}
  updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);
 }
 export function installMinimap({getState,getCellSize,getView=()=> 'flat',getRotation=()=>0,getTilt=()=>undefined,onNavigate,onStart=()=>{},onEnd=()=>{}}){

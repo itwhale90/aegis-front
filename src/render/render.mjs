@@ -74,12 +74,13 @@ export function render(s,ui){
  const focusPosition=focusCell?{x:focusCell.dataset.x,y:focusCell.dataset.y}:null;
  document.body.classList.remove('side');
  const board=$('board');
- const {markup,scenery,u,risk,range,showEnemyRanges}=battleScene(s,ui,projection,board.getBoundingClientRect().width<650);
+ const scene=battleScene(s,ui,projection,width<650);
+ const {scenery,u,risk,range,showEnemyRanges}=scene;
  $('enemy-ranges').setAttribute('aria-pressed',String(ui.allEnemyRanges));
  $('enemy-range-key').hidden=!showEnemyRanges;
  renderFringe(board,s,projection,size,mapOf(s));
  renderTerrain(board,s,projection,rotation,ui.tilt,scenery?.fadedIds);
- updateBoard(board,markup);
+ updateBoard(board,scene);
  const motion=ui.draftMotion;
  if(motion&&motion.id===s.selected&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   const elapsed=performance.now()-motion.started;
@@ -108,9 +109,9 @@ export function render(s,ui){
  board.dataset.rangeOwner=range.owner||'';board.dataset.rangeWeapon=range.mode||'';
  const riskStatus=$('risk-status');riskStatus.hidden=!risk||!(ui.allEnemyRanges||risk.possibleCount||risk.beamCount||risk.blockedCount);
  riskStatus.textContent=risk?[risk.possibleCount?`공격 가능 적 ${risk.possibleCount}기`:null,risk.beamCount?`고정 빔 ${risk.beamCount}기`:null,risk.blockedCount?`차단 ${risk.blockedCount}`:null].filter(Boolean).join(' · ')||'적 공격 범위 밖':'';
- board.style.setProperty('--label-scale',Math.max(1,projection.width/board.getBoundingClientRect().width));board.dataset.overview=String(size<34);
+ board.style.setProperty('--label-scale',Math.max(1,80/size));board.dataset.overview=String(size<34);
  if(focusPosition)board.querySelector(`[data-x="${focusPosition.x}"][data-y="${focusPosition.y}"]`)?.focus({preventScroll:true});
- $('turn').innerHTML=`${s.turn} / ${MAX_TURN}턴${s.outcome?'<small>작전 종료</small>':ui.busy?'<small>진행 중</small>':`<small>행동 가능 ${readyUnits(s).length} / ${alive(s).filter(v=>v.team==='ally').length}</small>`}`;
+ content($('turn'),`${s.turn} / ${MAX_TURN}턴${s.outcome?'<small>작전 종료</small>':ui.busy?'<small>진행 중</small>':`<small>행동 가능 ${readyUnits(s).length} / ${alive(s).filter(v=>v.team==='ally').length}</small>`}`);
  $('mission-time').textContent='현재 '+s.turn+'턴 / 제한 '+MAX_TURN+'턴';
  $('show-objective').classList.toggle('urgent',!s.outcome&&MAX_TURN-s.turn<3);
  $('end-turn').disabled=ui.busy||!!s.outcome;
@@ -118,7 +119,7 @@ export function render(s,ui){
  const commands=command(s,ui,u);
  // A forecast at the lower edge would otherwise lose its HP text below the map.
  if(ui.aimLocked)fitForecasts();
- if($('command').innerHTML!==commands)$('command').innerHTML=commands;
+ content($('command'),commands);
  $('command').hidden=!commands;
  if(focused&&['execute','cancel'].includes(focused))$(focused)?.focus({preventScroll:true});
  const squad=$('squad'),cards=Object.values(s.units).filter(v=>v.team==='ally').map(v=>{
@@ -142,7 +143,7 @@ export function render(s,ui){
   if(changed&&selected&&squad.scrollWidth>squad.clientWidth)
    squad.scrollLeft=selected.offsetLeft+(selected.offsetWidth-squad.clientWidth)/2;
  }
- $('latest').textContent=s.log[0];$('log').innerHTML=s.log.map(l=>`<li>${esc(l)}</li>`).join('');
+ $('latest').textContent=s.log[0];content($('log'),s.log.map(l=>`<li>${esc(l)}</li>`).join(''));
  $('result').hidden=!s.outcome||ui.busy;
  if(s.outcome)$('result').innerHTML=`<h2>${s.outcome==='victory'?'작전 성공':'작전 실패'}</h2><p>${s.turn}턴 · 생존 ${alive(s).filter(v=>v.team==='ally').length}/${Object.values(s.units).filter(v=>v.team==='ally').length}기</p><button data-new class="primary">재도전</button>`;
  $('command').classList.add('compact-command');
@@ -206,29 +207,73 @@ function syncUnit(node,next){
  children.forEach((child,i)=>syncUnit(node.children[i],child));
 }
 
-export function updateBoard(board,markup){
- const world=board.querySelector('.board-world');
- if(!world){board.innerHTML=markup;return;}
- const staging=document.createElementNS(board.namespaceURI,'svg');
- staging.innerHTML=markup;
- board.querySelector('defs').replaceWith(staging.firstElementChild);
- const current=new Map([...world.querySelectorAll('.map-unit')].map(node=>[node.dataset.unit,node]));
- for(const child of [...world.children]){
-  if(!child.matches('.map-unit'))child.remove();
+function content(node,html){
+ if(node._source===html)return;
+ node.innerHTML=html;
+ node._source=html;
+}
+
+function insert(parent,node,cursor){
+ if(node===cursor)return;
+ if(node.isConnected&&parent.moveBefore)parent.moveBefore(node,cursor);
+ else parent.insertBefore(node,cursor);
+}
+
+// Keep cells, unit canvases and ambient animation clocks alive. Only the
+// projected matrix and exposed wall faces change on most orbit frames.
+export function updateBoard(board,scene){
+ const {cells,defs,ground,buildings,guides,units,rear}=scene;
+ let cache=board._layers;
+ if(!cache||cache.world.parentNode!==board){
+  board.innerHTML='<defs></defs><g class="board-world"><g class="tiles"></g><g></g><g class="relay-buildings" pointer-events="none"></g><g class="world-fixed tactical-guides" pointer-events="none"></g><g class="world-fixed rear-unit-markers" pointer-events="none" aria-hidden="true"></g></g>';
+  const world=board.lastElementChild;
+  const [tiles,base,art,guide,markers]=world.children;
+  cache=board._layers={world,tiles,base,art,guide,markers,cells:new Map(),units:new Map(),staging:board.ownerDocument.createElementNS(board.namespaceURI,'svg')};
  }
- let cursor=world.firstElementChild;
- for(const child of [...staging.lastElementChild.children]){
-  const unit=current.get(child.dataset.unit);
-  if(!unit){world.insertBefore(child,cursor);continue;}
-  current.delete(child.dataset.unit);
-  syncUnit(unit,child);
-  if(unit!==cursor){
-   if(world.moveBefore)world.moveBefore(unit,cursor);
-   else world.insertBefore(unit,cursor);
+ const {world,tiles,base,art,guide,markers,staging}=cache;
+ content(board.firstElementChild,defs);
+ content(base,ground);content(art,buildings);content(guide,guides);content(markers,rear);
+ let cursor=tiles.firstElementChild;
+ const live=new Map();
+ for(const cell of cells){
+  const id=key(cell.x,cell.y);
+  let node=cache.cells.get(id);
+  if(!node||node._local!==cell.local){
+   staging.innerHTML=tileMarkup(cell);
+   node=staging.firstElementChild;
+   node._local=cell.local;
+  }else{
+   if(node._matrix!==cell.matrix)node.children[1].setAttribute('transform',cell.matrix);
+   if(node._walls!==cell.rims)node.firstElementChild.innerHTML=cell.rims;
   }
-  cursor=unit.nextElementSibling;
+  node._matrix=cell.matrix;node._walls=cell.rims;
+  live.set(id,node);
+  insert(tiles,node,cursor);
+  cursor=node.nextElementSibling;
  }
- for(const stale of current.values())stale.remove();
+ while(cursor){const stale=cursor;cursor=cursor.nextElementSibling;stale.remove();}
+ cache.cells=live;
+ cursor=guide.nextElementSibling;
+ const next=new Map();
+ for(const {id,html} of units){
+  let node=cache.units.get(id);
+  if(!node||node._source!==html||scene.busy){
+   staging.innerHTML=html;
+   if(node)syncUnit(node,staging.firstElementChild);
+   else node=staging.firstElementChild;
+   // HP and hit flashes may be changed directly while effects play.
+   node._source=scene.busy?null:html;
+  }
+  insert(world,node,cursor);
+  cursor=node.nextElementSibling;
+  next.set(id,node);
+ }
+ while(cursor!==markers){const stale=cursor;cursor=cursor.nextElementSibling;stale.remove();}
+ cache.units=next;
+}
+
+function tileMarkup({start,rims,matrix,end}){
+ return start+'<g class="legacy-walls">'+rims+'</g><g transform="'+matrix+'">'+end;
 }
 
 function teamRing(team,iso,mask){
@@ -348,7 +393,8 @@ export function battleScene(s,ui,projection,short,combined=true){
   }).join(''):'';
   const level=elevationAt(s,x,y);
   const surface=mapOf(s).tiles?factorySurface(x,y,t,mapOf(s)):marks?relaySurface(x,y,t,s.mapId):null;
-  const tile=`<g class="cell" role="button" tabindex="${same(ui.focus,{x,y})?0:-1}" aria-label="${x+1}열 ${y+1}행 ${surface?.name?surface.name:t==='wreck'?'잔해':t==='cover'?'엄폐':''}${level?` 높이 ${level/2}칸`:''}" data-x="${x}" data-y="${y}"><g class="legacy-walls">${rims}</g><g transform="${projection.tile(x,y)}">
+  const start=`<g class="cell" role="button" tabindex="${same(ui.focus,{x,y})?0:-1}" aria-label="${x+1}열 ${y+1}행 ${surface?.name?surface.name:t==='wreck'?'잔해':t==='cover'?'엄폐':''}${level?` 높이 ${level/2}칸`:''}" data-x="${x}" data-y="${y}">`;
+  const end=`
    <rect class="tile-surface" data-surface="${surface?.kind??'grid'}" x="${marks?0:1}" y="${marks?0:1}" width="${marks?80.1:78}" height="${marks?80.1:78}" rx="${marks?0:3}" fill="${surface?.fill??(t==='wreck'?'#24303b':(x+y)%2?'#17232c':'#1a2831')}" stroke="${marks?'none':'#2c3b45'}"/>
    <g class="${t==='fire'?'burn-mark':t==='furnace'?'hazard':'legacy-detail'}">${surface?.detail??''}</g>
    ${(ui.aimLocked&&p.salvo?.cells.some(c=>c.x===x&&c.y===y))||hitCells.has(cellKey)?'<rect class="impact-zone" x="2" y="2" width="76" height="76" fill="#ff892d" fill-opacity="'+(hitCells.has(cellKey) ? .52 : .24)+'" stroke="#ffc178" stroke-width="2" pointer-events="none"/>':''}
@@ -358,7 +404,7 @@ export function battleScene(s,ui,projection,short,combined=true){
    ${selected&&!marks?'<rect x="5" y="5" width="70" height="70" rx="4" fill="none" stroke="#ffd27a" stroke-width="3"/>':''}
    ${projection.iso||marks?'':`<text x="6" y="13" fill="#607582" font-size="9">${String.fromCharCode(65+x)}${y+1}</text>`}</g>${projection.iso&&level&&!marks?`<text x="${projection.point({x,y}).x+16}" y="${projection.point({x,y}).y+4}" fill="#e0ece8" font-size="12">${['0','½','1','1½','2'][level]}</text>`:''}</g>`;
   if(t==='fire')fires.push({x,y,id:'fire-'+x+'-'+y,effect:true});
-  cells.push({x,y,tile});
+  cells.push({x,y,start,end,local:start+end,rims,matrix:projection.tile(x,y)});
  }
  const fixed=risk?.beams||announcedBeams(s);
  const moving=!ui.weaponHover&&['move','jump'].includes(s.mode);
@@ -483,7 +529,7 @@ export function battleScene(s,ui,projection,short,combined=true){
   // Only projection owns this anchor. Temporary flight and impact offsets
   // belong to its child, even when the same SVG survives a camera change.
   const anchor=projection.point(v);
-  return `<g class="map-unit ${ui.hiddenUnit===v.id?'anim-hidden':''}" data-unit="${v.id}" data-occluded="${covered}" data-rear-obscured="${obscured}" pointer-events="none" style="transform:translate(${anchor.x}px,${anchor.y}px)!important;translate:none!important">
+  return {id:v.id,html:`<g class="map-unit ${ui.hiddenUnit===v.id?'anim-hidden':''}" data-unit="${v.id}" data-occluded="${covered}" data-rear-obscured="${obscured}" pointer-events="none" style="transform:translate(${anchor.x}px,${anchor.y}px)!important;translate:none!important">
    <g class="unit-motion">
    <g class="world-fixed">
    ${combined?teamRing(v.team,projection.iso,ringMask):marks?`<ellipse ${ringMask}class="team-ring" data-team="${v.team}" rx="24" ry="${projection.iso?9:12}" cy="${projection.iso?0:26}" fill="none" stroke="${v.team==='enemy'?'#ffad94':'#a7edff'}" ${v.team==='enemy'?'stroke-dasharray="5 3"':''} stroke-width="2" vector-effect="non-scaling-stroke"/>`:projection.iso?`<polygon class="unit-footprint" points="${footprint}" fill="#10222c60" stroke="${selected?'#8ff7dc':v.team==='enemy'?'#e68d89':'#759e9a'}" stroke-width="${selected?2:1.2}"/>`:selected?'<rect x="-36" y="-33" width="72" height="72" rx="7" fill="#6dddc312" stroke="#8ff7dc" stroke-width="2"/>':range.owner===v.id?'<rect x="-34" y="-31" width="68" height="68" rx="5" fill="none" stroke="#edb9bb" stroke-dasharray="4 4" stroke-width="2"/>':''}
@@ -499,8 +545,8 @@ export function battleScene(s,ui,projection,short,combined=true){
    <text aria-hidden="true" class="hp-label" x="32" y="${meterY+4}">${healthUnit.hp}</text></g>
    ${hit?`<g class="forecast-badge hit-hp"><rect x="-${badgeWidth/2}" width="${badgeWidth}" rx="3"/><text class="forecast-label ${v.team==='ally'&&damage?'friendly-warning':''}" x="0" text-anchor="middle">${damageLabel(v,hit)}</text></g>`:''}
    ${protectedIds.has(v.id)?'<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label" x="0" text-anchor="middle" fill="#97ffe2">◆ 보호</text></g>':''}
-   </g>${projection.iso&&s.pendingMove?.id!==v.id?`<rect data-board-unit="${v.id}" data-board-x="${v.x}" data-board-y="${v.y}" x="-14" y="-25" width="28" height="36" fill="transparent" pointer-events="all" style="cursor:pointer"/>`:''}</g></g>`;
- }).join('');
+   </g>${projection.iso&&s.pendingMove?.id!==v.id?`<rect data-board-unit="${v.id}" data-board-x="${v.x}" data-board-y="${v.y}" x="-14" y="-25" width="28" height="36" fill="transparent" pointer-events="all" style="cursor:pointer"/>`:''}</g></g>`};
+ });
  if(beam?.stop)guides+=`<g transform="translate(${point(beam.stop)})"><circle class="beam-stop" r="${projection.iso?22:34}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>${beam.stop.kind==='elevation'?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">▲ 단차 차단</text>':beam.stop.kind==='wreck'&&!beam.structures?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">잔해 차단</text>':beam.stop.kind==='shield'?'<text text-anchor="middle" y="22" fill="#ffd27a" font-size="12">◆ 방패 차단</text>':''}</g>`;
  if(projection.iso)cells.sort((a,b)=>depth(a)-depth(b));
  if(!ui.busy)for(const h of p.structures??[]){
@@ -508,6 +554,9 @@ export function battleScene(s,ui,projection,short,combined=true){
   guides+=`<g transform="translate(${point(h)})">${groundMark('target-brackets','#ffb557')}</g>`;
   guides+='<g data-structure-preview="'+h.x+','+h.y+'" transform="translate('+pos.x+' '+(pos.y-(projection.iso?29:0))+')"><rect x="-34" y="-11" width="68" height="22" rx="4" fill="#26180e" stroke="#ffb557"/><text text-anchor="middle" y="4" fill="#ffda92" font-size="12" font-weight="bold">'+label+'</text></g>';
  }
- const markup=`<defs>${scenery?.masks??''}<marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#a2ffe0"/></marker><pattern id="hp-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f3a09b"/><path d="M0,6 L6,0" stroke="#702d43" stroke-width="2"/></pattern><pattern id="shield-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#8fc9ff"/><path d="M0,6 L6,0" stroke="#264c78" stroke-width="2"/></pattern></defs><g class="board-world">${cells.map(cell=>cell.tile).join('')}${fires.map(f=>groundFire(f,projection,scenery)).join('')}${borders}<g class="relay-buildings" pointer-events="none">${scenery?.art??''}</g><g class="world-fixed tactical-guides" pointer-events="none">${lines}${guides}</g>${units}<g class="world-fixed rear-unit-markers" pointer-events="none" aria-hidden="true">${rearMarkers}</g></g>`;
- return {markup,scenery,u,risk,range,showEnemyRanges};
+ const defs=`${scenery?.masks??''}<marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#a2ffe0"/></marker><pattern id="hp-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#f3a09b"/><path d="M0,6 L6,0" stroke="#702d43" stroke-width="2"/></pattern><pattern id="shield-loss" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#8fc9ff"/><path d="M0,6 L6,0" stroke="#264c78" stroke-width="2"/></pattern>`;
+ const ground=`${fires.map(f=>groundFire(f,projection,scenery)).join('')}${borders}`;
+ return {cells,defs,ground,buildings:scenery?.art??"",guides:lines+guides,units,rear:rearMarkers,busy:ui.busy,scenery,u,risk,range,showEnemyRanges,
+  get markup(){return `<defs>${defs}</defs><g class="board-world">${cells.map(tileMarkup).join('')}${ground}<g class="relay-buildings" pointer-events="none">${scenery?.art??''}</g><g class="world-fixed tactical-guides" pointer-events="none">${lines}${guides}</g>${units.map(unit=>unit.html).join('')}<g class="world-fixed rear-unit-markers" pointer-events="none" aria-hidden="true">${rearMarkers}</g></g>`;
+ }};
 }
