@@ -6,7 +6,7 @@ import {GLTFLoader} from '../assets/three/GLTFLoader.js';
 import {sampleRegulus,clips} from '../src/regulus-motion.mjs';
 import {paint} from '../src/regulus-ink.mjs';
 import {bladePoint} from '../src/regulus-strike.mjs';
-import {contactPoints,dummyPose} from '../src/regulus-target.mjs';
+import {contactPoints,dummyPose,trainingDrone} from '../src/regulus-target.mjs';
 import {loadModel} from '../scripts/regulus-visibility.mjs';
 
 const rig=await loadModel('r15');
@@ -117,4 +117,20 @@ test('R15 · 내보낸 부스터의 발광 색을 다시 불러온다',()=>{
  rig.traverse(o=>{if(o.name.startsWith('Pack_Vane')&&o.material.name==='amber')vanes.push(o)});
  assert.ok(vanes.length>0);
  for(const o of vanes)assert.equal(paint({o,gray:o.material}),'amber');
+});
+test('R15 도감 · 돌진 명중 순간 창끝이 훈련 표적에 닿고 정지 후 표적이 밀린다',()=>{
+ const target=trainingDrone([]),contact=contactPoints(rig,15).rush;
+ const {peak,duration}=clips.rush;
+ const attack=pose('rush',peak).attack;
+ const tip=bladePoint(rig);
+ const distance=state=>{
+  target.place(contact,state);
+  target.drone.updateMatrixWorld(true);
+  const origin=tip.clone();origin.z-=5;
+  const ray=new Raycaster(origin,new Vector3(0,0,1));
+  return ray.intersectObject(target.drone,true)[0].distance-5;
+ };
+ assert.ok(Math.abs(distance(attack))<.001);
+ assert.ok(Math.abs(distance(pose('rush',peak+attack.hold*.9/duration).attack))<.001);
+ assert.ok(distance(pose('rush',peak+(attack.hold+.12)/duration).attack)>10);
 });

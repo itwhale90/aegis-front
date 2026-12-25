@@ -81,11 +81,12 @@
         {
           "file": "assets/special-mechs/concepts/05-regulus.png",
           "kind": "concept",
-          "label": "디자인 시안",
+          "label": "기존 원화 · 투명 PNG",
           "width": 1254,
           "height": 1254,
           "metadata": null,
-          "bytes": 1484039
+          "bytes": 961568,
+          "transparent": true
         }
       ],
       "category": "concept"

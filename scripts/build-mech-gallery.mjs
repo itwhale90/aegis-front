@@ -34,7 +34,9 @@ function add(e,file,kind,label,metadata=null){
  e.variants.push({file,kind,label,width:bytes.readUInt32BE(16),height:bytes.readUInt32BE(20),metadata,bytes:bytes.length});
 }
 for(const item of files(`${assetRoot}/concepts`).filter(f=>f.isFile()&&f.name.endsWith('.png'))){
- const id=item.name.slice(0,-4);add(entry(id),`${assetRoot}/concepts/${item.name}`,'concept','디자인 시안');
+ const id=item.name.slice(0,-4),e=entry(id);
+ add(e,`${assetRoot}/concepts/${item.name}`,'concept',id==='05-regulus'?'기존 원화 · 투명 PNG':'디자인 시안');
+ if(id==='05-regulus')e.variants[0].transparent=true;
 }
 for(const mech of files(`${assetRoot}/game-ready`).filter(f=>f.isDirectory())){
  const e=entry(mech.name),dir=`${assetRoot}/game-ready/${mech.name}`;

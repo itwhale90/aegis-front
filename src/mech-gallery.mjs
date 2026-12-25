@@ -8,7 +8,7 @@ let data,category='all',opener;
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
 function showVariant(entry,variant){
  const image=document.querySelector('#detail-image');image.src=variant.file;image.alt=`${entry.name} · ${variant.label}`;
- image.parentElement.classList.toggle('transparent',['base','legacy'].includes(variant.kind));
+ image.parentElement.classList.toggle('transparent',variant.transparent||['base','legacy'].includes(variant.kind));
  document.querySelector('#detail-note').textContent=`${variant.label} · ${variant.width} × ${variant.height} · ${(variant.bytes/1024/1024).toFixed(2)} MB${variant.kind==='legacy'?' · 이전 방식의 제작 자료입니다. 현재 단일 이미지 공격에는 별도 자세를 사용하지 않습니다.':''}`;
  for(const id of ['original','download'])document.querySelector('#'+id).href=variant.file;
  const metadata=document.querySelector('#metadata');metadata.hidden=!variant.metadata;if(variant.metadata)metadata.href=variant.metadata;else metadata.removeAttribute('href');
@@ -36,7 +36,7 @@ function card(entry){
  if(entry.number)title.append(node('small',String(entry.number).padStart(2,'0')));
  title.append(document.createTextNode(entry.name));header.append(title,node('p',entry.role));
  const primary=entry.variants[0],art=node('button',null,'art-button');art.type='button';art.setAttribute('aria-label',`${entry.name} 이미지 크게 보기`);
- art.classList.toggle('transparent',['base','legacy'].includes(primary.kind));
+ art.classList.toggle('transparent',primary.transparent||['base','legacy'].includes(primary.kind));
  const img=node('img');img.src=primary.file;img.alt=`${entry.name} · ${primary.label}`;img.loading='lazy';img.decoding='async';
  img.addEventListener('error',()=>{img.hidden=true;art.append(node('span','이미지를 불러오지 못했습니다. 상세 보기에서 원본 경로를 확인해 주세요.','broken'));},{once:true});
  art.append(img);art.addEventListener('click',()=>open(entry,art));

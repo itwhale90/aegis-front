@@ -29,7 +29,6 @@ em{border-right:1px solid #434559;padding-right:12px}
 #model-file{font:inherit;color:inherit;white-space:nowrap}
 .stage{position:relative;display:grid;place-items:center;min-height:0;overflow:hidden;container-type:size}
 .plate{position:relative;display:block;width:min(100cqw,100cqh);aspect-ratio:1;background:var(--background);overflow:hidden}
-#art[data-format=original] .plate{background:none}
 #art[data-format=card] .plate{aspect-ratio:4/5;width:min(100cqw,80cqh)}
 #art[data-format=card] img{mask-image:linear-gradient(#000 77%,transparent 88%)}
 #art.detail img{transform:scale(1.8);transform-origin:99% 80%}
