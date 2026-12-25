@@ -13,7 +13,13 @@ test('R15 · 창 교체 시 양면 발광부와 손잡이, 실제 날 끝과 명
  const original=mount.children.slice();
  const swap=attachLance(root,weapon);
  const parts=mount.children.filter(o=>o.visible);
- const exported=(await loadModel('r15')).getObjectByName('lance').children;
+ const savedHand=(await loadModel('r15')).getObjectByName('gripL');
+ const exported=savedHand.getObjectByName('lance').children;
+ const glove=grip.children.filter(o=>o.isMesh);
+ for(const part of glove){
+  assert.ok(part.quaternion.angleTo(savedHand.getObjectByName(part.name).quaternion)<1e-5);
+ }
+ const finger=grip.getObjectByName('Armor_Digit');
  const geometry=pieces=>pieces.map(o=>[o.name,o.geometry.attributes.position.array]).sort(([a],[b])=>a.localeCompare(b));
  assert.deepEqual(geometry(exported),geometry(parts));
  const tone=o=>paint({o,gray:o.material});
@@ -36,13 +42,16 @@ test('R15 · 창 교체 시 양면 발광부와 손잡이, 실제 날 끝과 명
   const ray=new Raycaster(origin,normal.clone().multiplyScalar(-sign));
   assert.ok(['core','amber'].includes(tone(ray.intersectObjects(parts,false)[0].object)));
  }
- for(const id of ['hover','boost','thrust','rush']){
+ for(const id of ['hover','boost','thrust','rush','hit','down']){
   for(let i=0;i<=60;i++){
    sampleRegulus(root,id,i/60,false,15);
    const hit=bladePoint(root);
+   const across=new Vector3(1,0,0).transformDirection(finger.matrixWorld);
+   assert.ok(across.angleTo(hit.clone().sub(bladePoint(root,0)))<1e-5,id+' '+i);
    assert.ok(mount.localToWorld(tip.clone()).distanceTo(hit)<.1);
    assert.ok(grip.getWorldPosition(new Vector3()).distanceTo(bladePoint(root,0))<.001);
    swap(false);
+   assert.ok(glove.every(o=>o.quaternion.w===1));
    assert.deepEqual(mount.children.filter(o=>o.visible),original);
    assert.ok(hit.distanceTo(bladePoint(root))<.001);
    swap(true);
