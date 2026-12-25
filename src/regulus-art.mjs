@@ -1,5 +1,5 @@
 import * as T from '../assets/three/three.module.min.js';
-import {loadRegulus} from './regulus-lance.mjs';
+import {GLTFLoader} from '../assets/three/GLTFLoader.js';
 import {bladePoint} from './regulus-strike.mjs';
 import {inkPass,defaultLines} from './regulus-ink.mjs';
 import {clips,sampleRegulus} from './regulus-motion.mjs';
@@ -39,14 +39,6 @@ for(const b of scenes){
  };
 }
 scenes[0].click();
-$('weapon').onchange=()=>{
- const revised=$('weapon').value==='new';
- const file=$('model-file');
- file.href='art/regulus/regulus-r'+(revised?15:14)+'.glb';
- file.title=revised?'새 창을 든 R15 모델 저장':'기존 창을 든 R14 모델 저장';
- file.textContent=revised?'R15 ↓':'R14 ↓';
- queue();
-};
 
 function frameView(name){
  if(name==='lance'&&frame!=='lance'){
@@ -121,7 +113,7 @@ canvas.onpointermove=e=>{
  queue();
 };
 canvas.onlostpointercapture=()=>{drag=null};
-for(const id of ['hover','boost','thrust','rush']){
+for(const id of Object.keys(clips)){
  $('motion').add(new Option(clips[id].label,id));
 }
 $('motion').onchange=e=>{
@@ -131,10 +123,10 @@ $('motion').onchange=e=>{
  play(!reduced);
 };
 
-// Keep the same R15 pose sampler, palette and effect passes as the dual motion study.
+// Display the downloadable rig. Sample poses by phase to keep live effects in sync.
 async function createView(){
- const [{root,chooseLance},{effects},{finishEffects}]=await Promise.all([
-  loadRegulus(),
+ const [{scene:root},{effects},{finishEffects}]=await Promise.all([
+  new GLTFLoader().loadAsync($('model-file').href),
   import('./regulus-effects.mjs'),import('./regulus-finish.mjs')
  ]);
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,600);
@@ -146,20 +138,22 @@ async function createView(){
  const meshes=[];
  root.traverse(o=>{if(o.isMesh)meshes.push({o,gray:o.material})});
  const ink=inkPass(meshes,key,rim,true);
- const contacts=contactPoints(root,14),path=sweepPath(root,14);
+ const contacts=contactPoints(root,15),path=sweepPath(root,15);
  const at=name=>root.getObjectByName(name).getWorldPosition(new T.Vector3());
  const project=v=>{
   const p=v.clone().project(camera);
   return [Math.round((1+p.x)*size/2),Math.round((1-p.y)*size/2)];
  };
  // Use a fixed gate for attacks. Close-ups instead follow the neck through the motion.
- const gates={hover:[151,59,5],boost:[222,62,14],thrust:[272,62,44],rush:[326,66,60]};
+ const gates={hover:[151,59,5],boost:[222,62,14],thrust:[272,62,44],rush:[326,66,60],
+  hit:[172,58,-4],down:[190,49,-4]};
  const hull=meshes.filter(({o})=>!o.name.startsWith('Lance_'));
  const mount=root.getObjectByName('lance');
  const side=new T.Vector3(-.70,0,.78).normalize();
  return angle=>{
-  const state=sampleRegulus(root,motion,phase,false,15);
-  chooseLance($('weapon').value==='new');
+  // Defeat shrinks the entire rig. Inspect intact parts without changing playback.
+  const inspectIntact=frame!=='full'&&motion==='down';
+  const state=sampleRegulus(root,inspectIntact?'hover':motion,inspectIntact?0:phase,false,15);
   const inspect=frame==='lance';
   for(const {o} of hull)o.visible=!inspect;
   let [span,y,z]=gates[motion];

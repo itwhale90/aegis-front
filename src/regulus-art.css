@@ -34,7 +34,6 @@ em{border-right:1px solid #434559;padding-right:12px}
 #art[data-format=card] img{mask-image:linear-gradient(#000 77%,transparent 88%)}
 #art.detail img{transform:scale(1.8);transform-origin:99% 80%}
 #art.detail[data-format=card] img{transform:scale(1.56);transform-origin:99% 92%}
-#weapon{margin-left:auto;color:var(--gold);min-height:30px;padding:0 5px}
 .style-row,#lines,#scenes{display:flex;align-items:center;justify-content:center;gap:6px}
 .style-row{gap:clamp(14px,3vw,50px)}
 #lines{flex:1;max-width:680px;gap:18px;font-size:13px}
@@ -87,8 +86,7 @@ output{min-width:4ch;text-align:right}
  aside{grid-area:3/1/4/-1;grid-template-rows:1fr;grid-template-columns:repeat(4,1fr);gap:5px}
  section{display:contents}
  .label{height:36px;border-radius:5px;padding:0 6px;gap:2px}
- .label a,.label button,h2,em,#weapon{font-size:11px;min-height:0}
- #weapon{padding:0;height:30px}
+ .label a,.label button,h2,em{font-size:11px;min-height:0}
  #lines{gap:7px}
  #lines label:nth-child(2){flex:1.2}
  #lines button{padding:0 6px;min-height:34px}
@@ -113,7 +111,6 @@ output{min-width:4ch;text-align:right}
  #lines button{min-height:28px}
  #scenes button{padding:1px 8px;gap:6px;min-height:30px}
  #scenes button:before{width:28px;height:22px}
- #weapon{min-height:26px}
  aside{gap:4px}
  aside button{padding:2px;gap:0;font-size:10px}
  .label{height:30px;padding:0 10px}

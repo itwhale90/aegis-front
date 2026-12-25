@@ -240,11 +240,12 @@ for joint_node in nodes.values():
     joint_node.rotation_euler=(0,0,0)
 bpy.context.view_layer.update()
 if weapon_only:
-    # The motion exporter needs one assembled source, before detaching the grip.
+    # The R15 exporter consumes the assembled rig. Keep the standalone lance with intermediates.
     temp=root/'test-output'
     temp.mkdir(exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=str(temp/'regulus-equipped.glb'),export_format='GLB',export_apply=True,export_yup=True)
     # Export at the grip origin so all existing poses remain interchangeable.
+    art=temp
     variant='lance'
     mount=bpy.data.objects['lance']
     mount.parent=None

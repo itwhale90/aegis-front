@@ -7,5 +7,7 @@ for (const name of await readdir('.')) {
   }
 }
 
-await cp('art/regulus', 'dist/art/regulus', { recursive: true });
+await cp('art/backdrops', 'dist/art/backdrops', { recursive: true });
+await cp('art/regulus/cutouts', 'dist/art/regulus/cutouts', { recursive: true });
+await cp('art/regulus/regulus-r15.glb', 'dist/art/regulus/regulus-r15.glb');
 await cp('art/warden', 'dist/art/warden', { recursive: true });

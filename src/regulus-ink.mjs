@@ -26,6 +26,8 @@ const seamOrder={steel:2,ion:5,mask:4,joint:3,crimson:2,ivory:1,gold:1,amber:5,c
 const lit=name=>name==='ion'||name==='amber'||name==='core'||name==='lens';
 export function paint({o,gray}){
  if(o.userData.targetTone)return o.userData.targetTone;
+ // Exported GLBs already carry the resolved palette, including the amber booster vanes.
+ if(Object.hasOwn(enamel,gray.name))return gray.name;
  const name=o.name;
  if(name.startsWith('Lance_'))return {Shaft:'joint',Pommel:'gold',Collar:'gold',Grip:'mask',
   Guard:'ivory',Socket:'mask',Edge:'ivory',Light:'amber',Core:'core',Head:'crimson'}[name.slice(6).replace(/\d+$/,'')];

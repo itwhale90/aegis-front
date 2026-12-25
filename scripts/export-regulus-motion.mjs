@@ -7,7 +7,7 @@ import {enamel,paint} from '../src/regulus-ink.mjs';
 import {clips,sampleRegulus} from '../src/regulus-motion.mjs';
 import {fitLanceGrip,setLanceRest} from '../src/regulus-pose.mjs';
 
-const version=Number(process.argv[2]??12);
+const version=Number(process.argv[2]??15);
 if(![12,13,14,15].includes(version))throw Error('Expected 12, 13, 14 or 15');
 const path=id=>new URL('../art/regulus/regulus-'+id+'.glb',import.meta.url);
 const file=readFileSync(version===15?new URL('../test-output/regulus-equipped.glb',import.meta.url):path('r10'));

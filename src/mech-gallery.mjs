@@ -21,10 +21,8 @@ function open(entry,button){
  for(const v of entry.variants){const b=node('button',v.label);b.type='button';b.dataset.file=v.file;b.addEventListener('click',()=>showVariant(entry,v));variants.append(b);}
  if(entry.number===11)variants.append(tempestLink());
  if(entry.number===5){
-  const art=node('a','일러스트 · R15 ↗','tempest-link');
+  const art=node('a','일러스트 · R15 모션 ↗','tempest-link');
   art.href='regulus-art.html';variants.append(art);
-  const link=node('a','설정화 비교 ↗','tempest-link');
-  link.href='regulus-sheet.html';variants.append(link);
  }
  showVariant(entry,entry.variants[0]);viewer.showModal();void motion.load(entry);
 }
