@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>레귤루스 · 일러스트와 R15 | AEGIS FRONT</title>
+ <link rel="stylesheet" href="src/regulus-art.css">
+ <script type="module" src="src/regulus-art.mjs"></script>
+</head>
+<body>
+ <main>
+  <header>
+   <div class="identity"><b>05</b><h1>레귤루스 <small>REGULUS</small></h1></div>
+   <nav><a href="mech-gallery.html?q=레귤루스">기체 도감</a><a href="regulus-action.html">모션 비교</a><a href="regulus-field.html">전장 시안 ↗</a></nav>
+  </header>
+  <div class="compare">
+   <aside aria-label="일러스트 선택">
+    <button data-frame="full" aria-pressed="true"><img src="art/regulus/key-art.png" alt="">메인 일러스트</button>
+    <button data-frame="card" aria-pressed="false"><img src="art/regulus/card.png" alt="">기체 카드</button>
+    <button data-frame="face" aria-pressed="false"><img src="art/regulus/portrait.png" alt="">얼굴</button>
+    <button data-frame="full" aria-pressed="false"><img src="assets/special-mechs/concepts/05-regulus.png" alt="">기존 원화</button>
+   </aside>
+   <section>
+    <div class="label"><h2><em>2D</em> <span id="title">메인 일러스트</span></h2><a id="png" href="art/regulus/key-art.png" download>PNG ↓</a></div>
+    <a class="stage" id="art" href="art/regulus/key-art.png" target="_blank" rel="noopener" title="새 탭에서 원본 보기">
+     <img id="picture" src="art/regulus/key-art.png" alt="레귤루스 메인 일러스트">
+    </a>
+   </section>
+   <section class="model">
+    <div class="label"><h2><em>3D</em> R15</h2><button id="reset">기본 시점</button></div>
+    <div class="stage">
+     <canvas id="rig" width="320" height="320" aria-label="레귤루스 R15 기체 회전"></canvas>
+     <p role="status" id="loading">R15 불러오는 중…</p>
+    </div>
+   </section>
+  </div>
+  <fieldset disabled>
+   <div id="frames" role="group" aria-label="3D 구도">
+    <button value="full" aria-pressed="true">전신</button><button value="card">상반신</button><button value="face">얼굴</button>
+   </div>
+   <label>회전 <input id="yaw" type="range" min="-180" max="180" value="35"><output for="yaw" id="angle">35°</output></label>
+   <div id="actions">
+    <button id="play">일시 정지</button>
+    <select id="motion" aria-label="동작"></select>
+    <input type="range" min="0" max="1000" value="0" aria-label="재생 위치" id="seek">
+   </div>
+  </fieldset>
+ </main>
+</body>
+</html>
