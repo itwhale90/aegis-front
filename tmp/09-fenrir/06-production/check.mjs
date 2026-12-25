@@ -73,6 +73,29 @@ for(const side of ['L','R']){
 console.log('61 hand poses per side · three separate blades');
 const f08=await loadGLB(new URL('04-model/f08.glb',here));
 const size=(root,name)=>box(root.getObjectByName(name)).getSize(new Vector3());
+const f21=await loadGLB(new URL('04-model/f21.glb',here));
+function shellSize(root,side){
+ const bounds=new Box3();
+ for(const o of root.getObjectByName('booster'+side).children){
+  if(o.isMesh&&!/^(Dock|Gimbal)/.test(o.name)) bounds.union(box(o));
+ }
+ return bounds.getSize(new Vector3());
+}
+for(const side of ['L','R']){
+ const before=shellSize(f21.scene,side),after=shellSize(scene,side);
+ console.log('Pod shell '+side+' (U)',before.toArray(),after.toArray());
+ assert.ok(after.x/before.x>.80&&after.x/before.x<.87&&Math.abs(after.z-before.z)<.01);
+ const stripes=scene.getObjectByName('mantle'+side).children.filter(o=>o.name.startsWith('Rank'));
+ assert.equal(stripes.length,3);
+ for(const stripe of stripes){
+  const p=box(stripe).getCenter(new Vector3());
+  assert.ok(Math.abs(p.x)>36&&Math.abs(p.z)<8,'outer shoulder '+side);
+ }
+ for(const [joint,parts] of [['hip',['KneeBorder','KneeStripe']],['knee',['GreaveFacet','ShinPlate']]]){
+  const meshes=scene.getObjectByName(joint+side).children;
+  for(const prefix of parts) assert.ok(meshes.some(o=>o.isMesh&&o.name.startsWith(prefix)),prefix+side);
+ }
+}
 for(const name of ['Helmet','Muzzle']){
  assert.ok(width(scene,name)<=width(f08.scene,name)+.01,name+' body excluding horns');
 }
@@ -154,6 +177,9 @@ function contact(model,tracks){
  model.updateMatrixWorld(true);
  return tip(model);
 }
+const delta21=contact(f21.scene,f21.animations).distanceTo(contact(baked,animations));
+console.log('Strike drift from F21',delta21);
+assert.ok(delta21<.002);
 const f15=await loadGLB(new URL('04-model/f15.glb',here));
 const change=contact(f15.scene,f15.animations).distanceTo(contact(baked,animations));
 console.log('Strike drift from F15',change);

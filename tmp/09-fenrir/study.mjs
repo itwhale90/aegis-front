@@ -6,6 +6,7 @@ import {parents,fieldFrame} from '../../src/mechs/humanoid.mjs';
 import {sample,clips} from './05-motion/motion.mjs';
 import {palette} from './05-motion/palette.mjs';
 
+import {palette as f21} from './05-motion/f21-palette.mjs';
 import {palette as f15} from './05-motion/f15-palette.mjs';
 import {palette as legacy} from './05-motion/f08-palette.mjs';
 import {palette as initial} from './05-motion/f01-palette.mjs';
@@ -23,7 +24,7 @@ const wrap=a=>((a+180)%360+360)%360-180;
 const detail=$('#detail'),baseline=$('#baseline');
 const focus={
  // Same orthographic scale for both versions, independent of pose.
- waist:[2.6,.54,.45],kneeL:[2.6,.40,.72],neck:[3.3,.58,.34],gripL:[2.35,.28,.52],gripR:[2.35,.78,.56],boosterL:[2.12,.31,.24]
+ waist:[2.6,.54,.45],kneeL:[2.6,.40,.72],neck:[3.3,.58,.34],gripL:[2.35,.28,.52],gripR:[2.35,.78,.56],mantleL:[3.15,.382,.373],boosterL:[2.12,.31,.24]
 };
 
 async function model(url,i){
@@ -40,7 +41,7 @@ async function model(url,i){
   if(o.isMesh)meshes.push({o,gray:o.material});
   if(!o.isMesh||o.name.startsWith('Jet_'))bind.push([o,o.position.clone(),o.quaternion.clone(),o.scale.clone()]);
  });
- const ink=inkPass(meshes,{position:new T.Vector3(-3,6,4)},{position:new T.Vector3(2,4,-4)},true,i===0?undefined:i===3?initial:i===2?palette:i===6?f15:legacy);
+ const ink=inkPass(meshes,{position:new T.Vector3(-3,6,4)},{position:new T.Vector3(2,4,-4)},true,i===0?undefined:i===3?initial:i===2?palette:i===6?f15:i===7?f21:legacy);
  const pivots=Object.fromEntries(names.map(k=>[k,root.getObjectByName(k)]));
  function point(k){return pivots[k].getWorldPosition(new T.Vector3())}
  function draw(renderer,t){
@@ -72,7 +73,7 @@ async function model(url,i){
   camera.clearViewOffset();
   if(detail.value){
    const [zoom]=focus[detail.value];
-   const node=pivots[detail.value];
+   const node=pivots[detail.value]??root.getObjectByName(detail.value)??pivots.shoulderL;
    const bounds=new T.Box3().setFromObject(node,true);
    const target=detail.value==='waist'?point('waist').lerp(point('neck'),.67)
     :bounds.isEmpty()?point(detail.value):bounds.getCenter(new T.Vector3());
@@ -109,7 +110,7 @@ async function start(){
  const base='../../mechs/'+study.source+'/';
  const source=await fetch(base+'mech.json').then(r=>r.json());
  const renderer=new T.WebGLRenderer({alpha:true});
- const models=await Promise.all([base+source.model,'04-model/frame.glb',glb,'04-model/f01.glb','04-model/f07.glb','04-model/f08.glb','04-model/f15.glb'].map(model));
+ const models=await Promise.all([base+source.model,'04-model/frame.glb',glb,'04-model/f01.glb','04-model/f07.glb','04-model/f08.glb','04-model/f15.glb','04-model/f21.glb'].map(model));
  const pos=models[2].point;
  const count=names.filter(k=>models.every(m=>pos(k).distanceTo(m.point(k))<.001)).length;
  $('#match').textContent=count+' / '+names.length;

@@ -151,13 +151,20 @@ for side,s in (("L",-1),("R",1)):
     cap="mantle"+side
     origins[cap]=origins[sh]
     bones[cap]=pivot(cap,bones["waist"],origins[sh]-origins["waist"])
-    plate(cap,"Shoulder","ivory",(28,78,-2,17,17),(29,83,-2,25,25),(25,89,-3,16,16))
-    plate(cap,"BehindRidge","steel",(27,76,-12,16,6),(27,82,-12,18,7),(24,88,-10,14,5))
-    plate(cap,"ShoulderEdge","joint",(27,76,-1,12,12),(27,79,-2,18,16))
-    plate(cap,"Pauldron","steel",(39.6,78,-5,5,11),(39.6,82,-5,8,15),(31,87,-5,7,13))
-    plate(cap,"PauldronEdge","ivory",(42.7,78,-6,3,9),(42.7,82,-6,4,11),(33,87,-6,3,11))
-    for x in (26,29.6,33.2):
-        plate(cap,"Rank","ion",(x-2,83.4,10.5,2.05,1.65),(x-.3,87.7,7.6,2.05,1.65))
+    # F22. Flared outer pauldron. Each stripe shares the lateral plate plane.
+    plate(cap,"ShoulderEdge","joint",(27,75,-1,12,12),(29,80,-2,20,18),(27,86,-2,14,15))
+    plate(cap,"Shoulder","ivory",(27,77,-2,14,14),(27,83,-2,15,19),(25,89,-2,14,15))
+    def side_plate(name,tone,shape,inside,outside,bevel):
+        def plane(x):
+            return lambda z,y:s*(x-.62*(y-77))
+        facet(cap,name,tone,shape,[plane(inside),plane(outside)],"x",bevel)
+    shell_edge=[(-13,78),(-10,86),(-6,89),(6,89),(11.5,85),(11,76),
+                (7.5,75.4),(4,78),(-6,78),(-9,76),(-13,76)]
+    side_plate("Pauldron","ivory",shell_edge,30.4,43.5,.96)
+    side_plate("BehindRidge","steel",[(-14,77),(-15,81),(-11,87),(-9,87),(-11,78)],38,43,.25)
+    for z0 in (-5.8,-1.5,2.8):
+        side_plate("Rank","ion",[(z0,81.4),(z0+2.1,81.4),
+                   (z0+3.2,86.2),(z0+1.1,86.2)],43.1,43.82,.08)
     # F17. Keep the elbow link exposed between the shoulder and the large glove.
     plate(el,"ArmLink","joint",(28,70,-6,7,7),(29,67,-5,7.1,7.2),(32,54,-4,7.4,7.5))
     plate(el,"CuffArmor","steel",(29.5,68,-4,6,8),(31,63,-3,6.5,8))
@@ -211,20 +218,27 @@ for side,s in (("L",-1),("R",1)):
     plate(hip,"Haunch","steel",(12,44,2,12,14),(11,52,1,14,15),(10,57,0,11,14))
     plate(hip,"HipCap","ivory",(14,43,6,10,10),(12,49,6,14,15),(10,54,5,10,11))
     plate(hip,"Cuisses","joint",(12,30,-1,11,13),(12,44,1,16,19),(11,48,1,13,17))
-    plate(hip,"KneeShell","steel",(12,27,2,9,7),(12,40,9,12,10),(12,44,7,8,7))
-    plate(hip,"KneeBorder","mask",(12,28,6,7,3),(12,40,13,8,3))
-    plate(hip,"KneeStripe","ion",(12,29,8.6,4,1.5),(12,39,14.4,4.9,1.5))
-    plate(kn,"Greave","joint",(13,8,1,7,8),(12,16,3,11,12),(12,23,1,13,14),(11,27,0,11,11))
-    plate(kn,"ShinPlate","ivory",(14,9,4,7,7),(13,16,4,15,15),(11,22,3,15,13),(9,25,2,8,7))
+    # Upper knee and illuminated inset follow the thigh. Lower guard pivots with the shin.
+    plate(hip,"KneeShell","steel",(12,26,3,11,10),(12,36,8,15,11),(12,41,8,14,11),(12,45,5,10,9))
+    plate(hip,"KneeBorder","mask",(12,25,7.5,7,5),(12,28,9,9,5),(12,37,13,9,4),(12,39,12.5,7,4))
+    plate(hip,"KneeStripe","ion",(12,27.5,11.5,4.2,1.4),(12,36.8,15.2,5.1,1.4))
+    plate(kn,"Greave","joint",(13,8,1,7,8),(12,16,1,10,11),(12,23,0,11,12),(11,26,0,10,10))
+    # A planar shin sweeps under the recessed knee lamp. Leave a dark ankle break.
+    shell(kn,"ShinPlate","ivory",(s*13,9,6,7.5,7),(s*12,22,5,11.5,12),
+          (s*12,26,3,14,12),(s*12,29,2,12,9),chamfer=.24)
+    plate(kn,"AnkleSeal","mask",(13,7.4,3,10,12),(13,9,4,11,13))
     def shin_side(joint,name,x0,x1):
         for layer,tone,points in profiles["shin"]["layers"]:
             if layer==name:
                 facet(joint,layer+"Facet",tone,points,[s*x0,s*x1],"x",.7)
-    shin_side(kn,"Greave",14,18)
-    plate(kn,"ShinRidge","ivory",(14,11,7,5,4),(12,18,10,9,6),(10,24,7,8,6))
+    shin_side(kn,"Greave",13,20)
+    shin_side(kn,"Bevel",13,20.1)
+    shin_side(kn,"Inlay",14,18)
     shin_side(kn,"Heel",13,18)
+    shin_side(an,"Spur",15,19)
+    wing(an,"BootRim","joint",(13,6,7,9.5,6),(13,6,10,9.5,6),(13,5,12,9,4))
     shin_side(an,"Toe",12,16)
-    plate(an,"Sole","steel",(14,-4,14,4,5),(14,0,10,7,10),(13,6,7,9,14),(13,10,2,8,9))
+    plate(an,"Sole","steel",(14,-4,14,4,5),(14,0,10,7,10),(13,6,7,8,13),(13,10,2,8,9))
     wing(hip,"Hamstring","steel",(13,40,-9,10,13),(12,39,-11,7,9))
     wing(hip,"Mark","ion",(13,41,-10,6,1.4),(13,41,-11.5,5,1.1))
     wing("waist","RearVent","ion",(6,76,-14,7,1.6),(6,76,-14.5,5,1.5))
@@ -268,6 +282,18 @@ for side,s in (("L",-1),("R",1)):
     # F19. Broad white saddle joins the lateral panels across the top.
     wing(pack,"Saddle","ivory",(28,111.3,-50,21.6,1.4),(28,110.1,-44,22.8,4.7),
          (28,109.1,-36,22.9,5.2),(28,108.3,-31,22,4.3))
+    # Taper the complete shell in pod space, keeping the outlet axis and mount fixed.
+    for obj in bones[pack].children:
+        if obj.type!="MESH" or obj.name.startswith("Gimbal"):
+            continue
+        for vertex in obj.data.vertices:
+            pos=vertex.co+origins[pack]
+            longitudinal=-pos.y
+            nose=max(0,min(1,(longitudinal+23)/29))
+            tail=max(0,min(1,(-longitudinal-36)/14))
+            pos.x=s*28+(pos.x-s*28)*(.83-.19*nose-.12*tail)
+            pos.z=99+(pos.z-99)*(.90-.08*nose)
+            vertex.co=pos-origins[pack]
     wing(pack,"Dock","joint",(21,97,-14,8,10),(19,90,-9,8,9))
 # Shrink the complete shell once, keeping the neck pivot in the R15 frame.
 for o in bones["neck"].children:

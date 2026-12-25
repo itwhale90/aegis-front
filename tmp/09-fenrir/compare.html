@@ -2,7 +2,7 @@
 <html lang="ko">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>09 펜리르 · F21 조형 기록</title>
+<title>09 펜리르 · F22 조형 기록</title>
 <link rel="stylesheet" href="study.css">
 <header>
  <div class="identity"><b>09</b><div><small>AEGIS FRONT　/　MODEL ARCHIVE</small><h1>펜리르 <span>FENRIR</span></h1></div></div>
@@ -11,9 +11,9 @@
 <main>
  <section class="top">
   <div class="switch"><button id="evolution" aria-pressed="true">변경 전후</button><button id="group" aria-pressed="false">공용 뼈대</button><button id="pair" aria-pressed="false">펜리르와 원화</button></div>
-  <select id="baseline" aria-label="비교 기준"><option value="6">이전 F15</option><option value="5">F08</option><option value="4">F07</option><option value="3">초기 F01</option></select>
+  <select id="baseline" aria-label="비교 기준"><option value="7">이전 F21</option><option value="6">F15</option><option value="5">F08</option><option value="4">F07</option><option value="3">초기 F01</option></select>
   <select id="detail" aria-label="부위 확대">
-   <option value="">전신</option><option value="neck">얼굴</option><option value="waist">가슴</option><option value="kneeL">정강이</option><option value="gripL">왼쪽 손</option><option value="gripR">오른쪽 손</option><option value="boosterL">등 부스터</option>
+   <option value="">전신</option><option value="neck">얼굴</option><option value="waist">가슴</option><option value="kneeL">무릎·정강이</option><option value="gripL">왼쪽 손</option><option value="gripR">오른쪽 손</option><option value="mantleL">어깨 장갑</option><option value="boosterL">등 부스터</option>
   </select>
   <button id="bones" aria-pressed="false">관절</button><button id="fx" aria-pressed="true">분사</button>
   <button id="spin" aria-pressed="false">자동 회전</button>
@@ -22,11 +22,12 @@
  <section class="cards evolution">
   <article><h2><i>A</i> 레귤루스 <small>R15</small></h2><div class="stage"><canvas></canvas></div><footer>비율 기준<a href="../../mech-viewer.html?id=05-regulus#final">기체 상세 ↗</a></footer></article>
   <article><h2><i>B</i> 공용 본체 <small>FRAME</small></h2><div class="stage"><canvas></canvas></div><footer>전용 장비 제거<a href="04-model/frame.glb" download>GLB ↓</a></footer></article>
-  <article class="fen"><h2><i>C</i> 펜리르 <small>F21</small></h2><div class="stage"><canvas></canvas></div><footer id="active-pose"><span>부유</span><a href="06-production/fenrir.blend" download>Blender ↓</a><a href="04-model/model.glb" download>GLB ↓</a></footer></article>
+  <article class="fen"><h2><i>C</i> 펜리르 <small>F22</small></h2><div class="stage"><canvas></canvas></div><footer id="active-pose"><span>부유</span><a href="06-production/fenrir.blend" download>Blender ↓</a><a href="04-model/model.glb" download>GLB ↓</a></footer></article>
   <article class="before" hidden><h2><i>01</i> 초기 조형 <small>F01</small></h2><div class="stage"><canvas></canvas></div><footer>기준 자세<a href="04-model/f01.glb" download>GLB ↓</a></footer></article>
   <article class="before" hidden><h2><i>07</i> 초기 완성 <small>F07</small></h2><div class="stage"><canvas></canvas></div><footer>동작 동기화<a href="04-model/f07.glb" download>GLB ↓</a></footer></article>
   <article class="before" hidden><h2><i>08</i> 이전 조형 <small>F08</small></h2><div class="stage"><canvas></canvas></div><footer>동작 동기화<a href="04-model/f08.glb" download>GLB ↓</a></footer></article>
-  <article class="before"><h2><i>15</i> 이전 조형 <small>F15</small></h2><div class="stage"><canvas></canvas></div><footer>동작 동기화<a href="04-model/f15.glb" download>GLB ↓</a></footer></article>
+  <article class="before" hidden><h2><i>15</i> 이전 조형 <small>F15</small></h2><div class="stage"><canvas></canvas></div><footer>동작 동기화<a href="04-model/f15.glb" download>GLB ↓</a></footer></article>
+  <article class="before"><h2><i>21</i> 이전 조형 <small>F21</small></h2><div class="stage"><canvas></canvas></div><footer>동작 동기화<a href="04-model/f21.glb" download>GLB ↓</a></footer></article>
   <article class="ref"><h2><i>R</i> 펜리르 원화 <small>2D</small></h2><div class="stage"><img alt="09 펜리르 도감 원화"></div><footer>고정 시점<a target="_blank">원본 보기 ↗</a></footer></article>
  </section>
  <section class="transport bar">
@@ -47,7 +48,7 @@
   <div>무릎 높이 · U <strong id="knee"></strong></div>
   <div>추진구 높이 · U <strong id="nozzle"></strong></div>
  </section>
- <details><summary>제작 이력　 F01 — F21</summary>
+ <details><summary>제작 이력　 F01 — F22</summary>
   <ol>
    <li><b>01</b>R15 기준점 28개로 기본 외장과 클로 조립</li>
    <li><b>02</b>어깨 장갑 회전 분리 · 투구 외장 7% 축소</li>
@@ -70,6 +71,7 @@
    <li><b>19</b>좌우 흰 장갑을 가로지르는 부스터 윗판</li>
    <li><b>20</b>가슴과 정강이 장갑 · 부유 자세</li>
    <li><b>21</b>손과 추진구 간격 · 8방향 및 산업단지 검수</li>
+   <li><b>22</b>등 부스터의 폭과 끝선 · 측면 세 줄 문양과 어깨 장갑 · 무릎 발광창과 정강이 덮개</li>
   </ol>
  </details>
 </main>
