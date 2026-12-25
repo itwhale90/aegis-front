@@ -8,3 +8,6 @@ export const CLASSES={
  line:{name:'전열기',label:'WARDEN',hp:6,move:4,range:4,damage:2,color:'#91baff',description:'5연사 · 총 피해 2 · 사거리 4'},
  cannon:{name:'빔 포격기',label:'LANCER',hp:4,move:2,range:9,damage:3,weakDamage:2,shotRange:2,shotDamage:1,color:'#dcabff',skill:'관통 빔',description:'기동 빔 2 · 준비 빔 3 · 직선 사거리 9'}
 };
+
+export const isRegulus=u=>u?.mech==='05-regulus';
+export const attackName=u=>isRegulus(u)?(u.moved?'돌진 공격':'창 찌르기'):CLASSES[u.type].attackName??(u.type==='line'?'5연사':'기본 사격');

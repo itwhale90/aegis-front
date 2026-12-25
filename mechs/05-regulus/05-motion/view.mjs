@@ -15,21 +15,7 @@ export async function createView(canvas,modelURL){
   new GLTFLoader().loadAsync(modelURL),
   import('./effects.mjs'),import('./finish.mjs')
  ]);
- const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,600);
- const renderer=new T.WebGLRenderer({alpha:true,antialias:false});
- renderer.setSize(size,size,false);
- scene.add(root);
- const key=new T.DirectionalLight(),rim=new T.DirectionalLight();
- key.position.set(-3,6,4);rim.position.set(2,4,-4);
- const meshes=[];
- root.traverse(o=>{if(o.isMesh)meshes.push({o,gray:o.material})});
- const ink=inkPass(meshes,key,rim,true);
- const contacts=contactPoints(root,15),path=sweepPath(root,15);
- const at=name=>root.getObjectByName(name).getWorldPosition(new T.Vector3());
- const project=v=>{
-  const p=v.clone().project(camera);
-  return [Math.round((1+p.x)*size/2),Math.round((1-p.y)*size/2)];
- };
+ const {camera,renderer,scene,meshes,ink,contacts,at,path,project}=prepareRig(root,size);
  // Use a fixed gate for attacks. Close-ups instead follow the neck through the motion.
  const gates={hover:[151,59,5],boost:[222,62,14],thrust:[272,62,44],rush:[326,66,60],
   hit:[172,58,-4],down:[190,49,-4]};
@@ -70,4 +56,24 @@ export async function createView(canvas,modelURL){
    finishEffects(g,phase,state,project,at,root,size/span,contacts[motion]);
   }
  };
+}
+
+// Shared by the artwork viewer and the live tactical camera.
+export function prepareRig(root,size,sharedRenderer){
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,600);
+ const renderer=sharedRenderer??new T.WebGLRenderer({alpha:true,antialias:false});
+ if(!sharedRenderer)renderer.setSize(size,size,false);
+ scene.add(root);
+ const key=new T.DirectionalLight(),rim=new T.DirectionalLight();
+ key.position.set(-3,6,4);rim.position.set(2,4,-4);
+ const meshes=[];
+ root.traverse(o=>{if(o.isMesh)meshes.push({o,gray:o.material})});
+ const ink=inkPass(meshes,key,rim,true);
+ const contacts=contactPoints(root,15),path=sweepPath(root,15);
+ const at=name=>root.getObjectByName(name).getWorldPosition(new T.Vector3());
+ const project=v=>{
+  const p=v.clone().project(camera);
+  return [Math.round((1+p.x)*size/2),Math.round((1-p.y)*size/2)];
+ };
+ return {camera,renderer,scene,meshes,ink,contacts,at,path,project};
 }

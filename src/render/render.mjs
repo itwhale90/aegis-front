@@ -1,7 +1,7 @@
 import {projectFlight} from '../effects/trial-flight.mjs';
 import {renderTerrain} from '../terrain/battle-terrain.mjs';
 import {rangeOutline} from './range-outline.mjs';
-import {CLASSES,DIRS,MAX_TURN} from '../battle/data.mjs';
+import {CLASSES,DIRS,MAX_TURN,isRegulus,attackName} from '../battle/data.mjs';
 import {intactBuildings,terrain,mapOf,elevationAt,key} from '../maps/stages.mjs';
 import {alive,trialOptions,shot,canControl,beamDamage,healthAfterDamage,healthLabel,totalHealth} from '../battle/rules.mjs';
 import {canFireAt,preview,rangePreview,weaponRange,shieldForecast,enemyRanges} from '../battle/planning.mjs';
@@ -112,7 +112,17 @@ export function render(s,ui){
  if($('command').innerHTML!==commands)$('command').innerHTML=commands;
  $('command').hidden=!commands;
  if(focused&&['execute','cancel'].includes(focused))$(focused)?.focus({preventScroll:true});
- $('squad').innerHTML=Object.values(s.units).filter(v=>v.team==='ally').map(v=>`<button data-select="${v.id}" class="${v.id===s.selected?'selected':''}" ${v.hp<=0?'disabled':''}><b style="color:${CLASSES[v.type].color}">${s.mapId==='custom'?v.name:CLASSES[v.type].name} ${v.acted?'✓':''}</b><small>${v.type==='tempest'||s.mapId==='custom'?'':esc(v.name.split(' / ')[0])+' · '}${v.hp>0?healthLabel(v):'전투 불능'}</small><svg class="squad-health" viewBox="-28 -13 56 18" aria-hidden="true">${healthMeter(v)}</svg></button>`).join('');
+ $('squad').innerHTML=Object.values(s.units).filter(v=>v.team==='ally').map(v=>{
+  const mech=CLASSES[v.type],custom=s.mapId==='custom',hero=isRegulus(v);
+  const title=hero||custom?esc(v.name):mech.name;
+  const pilot=hero||custom||v.type==='tempest'?'':esc(v.name.split(' / ')[0])+' · ';
+  const label=s.mapId==='factory'&&v.type==='cannon'?'<span class="beam-prefix">빔 </span>포격기':title;
+  return `<button data-select="${v.id}" class="${v.id===s.selected?'selected':''}" ${v.hp<=0?'disabled':''}>
+   <b style="color:${mech.color}">${label}${v.acted?' ✓':''}</b>
+   <small>${pilot}${v.hp>0?healthLabel(v):'전투 불능'}</small>
+   <svg class="squad-health" viewBox="-28 -13 56 18" aria-hidden="true">${healthMeter(v)}</svg>
+  </button>`;
+ }).join('');
  $('latest').textContent=s.log[0];$('log').innerHTML=s.log.map(l=>`<li>${esc(l)}</li>`).join('');
  $('result').hidden=!s.outcome||ui.busy;
  if(s.outcome)$('result').innerHTML=`<h2>${s.outcome==='victory'?'작전 성공':'작전 실패'}</h2><p>${s.turn}턴 · 생존 ${alive(s).filter(v=>v.team==='ally').length}/${Object.values(s.units).filter(v=>v.team==='ally').length}기</p><button data-new class="primary">재도전</button>`;
@@ -132,8 +142,8 @@ function command(s,ui,u){
    :ground&&mode==='salvo'?'조준 '+mech.salvoRange+'칸':ground?'지면 조준':range+'칸';
   return '<button data-dock-weapon="'+mode+'" aria-pressed="'+active+'" data-ground="'+ground+'">'+(ground?'◎ ':'')+name+'<small>'+detail+'</small></button>';
  };
- return `<div class="selection-strip"><div><b>${mech.name}</b></div><div>
-  ${weapon('attack',mech.attackName??(u.type==='line'?'5연사':'기본 사격'))}
+ return `<div class="selection-strip"><div>${isRegulus(u)?'<button class="regulus-card" data-regulus-info aria-label="레귤루스 기체 정보"><span>05　REGULUS</span><b>레귤루스</b></button>':'<b>'+mech.name+'</b>'}</div><div>
+  ${weapon('attack',attackName(u))}
   ${u.type==='tempest'?weapon('salvo',mech.skill):''}
   ${u.type==='cannon'?weapon('beam','관통 빔'):''}
   ${pending&&u.type==='shield'?'<button data-context-mode="shield">방어</button>':''}
@@ -417,7 +427,7 @@ export function battleScene(s,ui,projection,short,combined=true){
   const c=CLASSES[v.type],selected=v.id===s.selected,healthUnit={...v,...ui.hitHealth?.[v.id]};
   let hit=p.salvo?.hits.find(h=>h.id===v.id)||beam?.hits.find(h=>h.id===v.id)||(p.hit?.id===v.id?p.hit:collision?.targetId===v.id?{damage:collision.damage}:null);
   const targetable=!!hit;
-  const label=size<34?{tempest:'템',shield:'방',scout:'기',line:'전',cannon:'포'}[v.type]:short?{tempest:'템페',shield:'방패',scout:'기동',line:'전열',cannon:'포격'}[v.type]:c.name;
+  const label=isRegulus(v)?'레귤루스':size<34?{tempest:'템',shield:'방',scout:'기',line:'전',cannon:'포'}[v.type]:short?{tempest:'템페',shield:'방패',scout:'기동',line:'전열',cannon:'포격'}[v.type]:c.name;
   if(s.pendingMove?.id===v.id){
    const burn=fireCost(s,s.pendingMove.path);
    if(burn)hit={damage:(hit?.damage??0)+burn};

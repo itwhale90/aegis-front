@@ -94,7 +94,7 @@ function render(canvas,{type,team='ally',look='detail',yaw,pitch,clip=0,t=0,aimi
  const point=model.muzzle.getWorldPosition(new T.Vector3()).project(camera);
  return point;
 }
-return {render,available:!!renderer};
+return {render,renderer,available:!!renderer};
 }
 
 // Keep the coverage mask immutable so the outline grows by exactly one pixel.

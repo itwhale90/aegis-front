@@ -7,6 +7,7 @@
 | 01-reference | [기존 원화 · 투명 PNG](01-reference/original.png) |
 | 02-blueprint | [R1 정면·측면 설계도](02-blueprint/blueprint.svg) · [중립 자세와 무장](02-blueprint/turnaround.png) · [상면](02-blueprint/top.png) · [기준 치수](02-blueprint/dimensions.json) · [관절 좌표](02-blueprint/joints.json) |
 | 03-illustration | [메인](03-illustration/main.png) · [세로 카드](03-illustration/card.png) · [얼굴](03-illustration/portrait.png) |
+| 전장 | [산업단지 배치](../../src/maps/factory-map.mjs) · [전장용 R15 카메라와 창끝 정렬](05-motion/field.mjs) · [에셋 연결과 명중 타이밍](../../src/mechs/regulus.mjs) |
 | 04-model | [R15 GLB와 여섯 동작](04-model/regulus.glb) |
 | 05-motion | [자세와 재생 시간](05-motion/motion.mjs) · [카메라와 표시](05-motion/view.mjs) · [명암과 외곽선](05-motion/ink.mjs) |
 | 06-production | [도면 생성](06-production/generate-plan.mjs) · [Blender 조형](06-production/build-regulus.py) · [모션 내보내기](06-production/export-regulus-motion.mjs) |

@@ -1,7 +1,9 @@
 import {createMechRenderer,paintNames} from './mech-renderer.mjs';
 import {tempestRenderer,seconds} from './tempest-model.mjs';
-import {DIRS} from '../battle/data.mjs';
+import {loadRegulus,playStrike} from './regulus.mjs';
+import {DIRS,isRegulus} from '../battle/data.mjs';
 import {dockBeamDirection} from '../battle/planning.mjs';
+import {flightSegment} from '../effects/trial-flight.mjs';
 import {boardProjection} from '../camera/board-projection.mjs';
 
 const button=document.getElementById('lancer-toggle');
@@ -25,11 +27,22 @@ if(field==='squad'){
  button.setAttribute('aria-label','편대 표현');
  button.querySelector('[data-look=detail]').textContent='픽셀 3D';
 }
-const {render,available:renderer}=createMechRenderer(squad,squad?tempestRenderer():null);
-export const available=renderer;
+const {render,renderer}=createMechRenderer(squad,squad?tempestRenderer():null);
+export const available=!!renderer;
 button.hidden=!previewMode;
 let look=renderer?'detail':'sprite';
 let enabled=!!renderer;
+let heroRig,loading;
+export function canStrike(unit){
+ return enabled&&heroRig&&isRegulus(unit)&&action?.event.id===unit.id;
+}
+export async function playLance(unit,target,impact){
+ const motion=unit.moved?'rush':'thrust';
+ await playStrike(heroRig.clips[motion],phase=>{
+  action.strike={motion,target,phase};
+  paint();
+ },impact);
+}
 let action=null,frame=0,shown,ui;
 const mounts=new Map();
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -70,10 +83,19 @@ function drawUnit(sprite,unit,projection,clip,t){
   dx=event.to.x-event.from.x;
   dy=event.to.y-event.from.y;
  }
+ if(isRegulus(unit)&&clip===1&&ui.draftMotion?.id===unit.id){
+  const leg=flightSegment(ui.draftMotion,t);
+  dx=leg.dx;dy=leg.dy;t=leg.t;
+ }
  const v=projection.vector(dx,dy);
  const pitch=projection.iso?ui.tilt*Math.PI/180:.28;
  const yaw=projection.iso?Math.atan2(-v.x,v.y/Math.sin(pitch)):aiming?Math.atan2(-dx,dy):(dx<0?1:-1)*1.23;
- const signature=[paintLevel,unit.type,look,projection.iso,yaw,pitch,clip,t,unit.team,aiming].join('/');
+ const strike=event&&action.strike;
+ if(isRegulus(unit)&&!heroRig){
+  loading??=loadRegulus(renderer).then(rig=>{heroRig=rig;paint()}).catch(error=>console.warn('레귤루스 3D 준비 실패',error));
+  return;
+ }
+ const signature=[unit.mech,strike?.motion,strike?.phase,paintLevel,unit.type,look,projection.iso,yaw,pitch,clip,t,unit.team,aiming].join('/');
  let canvas=sprite.querySelector('canvas');
  if(canvas?.dataset.pose===signature)return;
  if(!canvas){
@@ -83,6 +105,12 @@ function drawUnit(sprite,unit,projection,clip,t){
  }
  canvas.dataset.pose=signature;
  canvas.classList.toggle('flight-model',detail&&projection.iso);
+ if(isRegulus(unit)){
+  const motion=strike?.motion??(clip===1?'boost':'hover');
+  canvas.dataset.motion=motion;
+  heroRig.draw(canvas,yaw,pitch,motion,strike?.phase??Math.max(0,t),strike?.target);
+  return;
+ }
  const point=render(canvas,{type:unit.type,team:unit.team,paint:paintLevel,look,yaw,pitch,clip,t,aiming});
  if(clip===1)return;
  const pos=mounts.get(unit.id)??{};
@@ -120,7 +148,7 @@ function paint(){
     active=true;
    }
   }
-  const selector=moving?'#fx .mech-sprite[data-mech='+unit.type+']':'#board [data-unit="'+unit.id+'"] .mech-sprite';
+  const selector=moving?'#fx .mech-sprite[data-mech='+(isRegulus(unit)?'regulus':unit.type)+']':'#board [data-unit="'+unit.id+'"] .mech-sprite';
   for(const sprite of document.querySelectorAll(selector))drawUnit(sprite,unit,projection,clip,t);
  }
  if(active)frame=requestAnimationFrame(paint);

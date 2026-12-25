@@ -183,7 +183,13 @@ export async function playEffect(event,before,{
   };
   let thrust,beamCarrier,beamFrame;
   try{
-   if(event.kind==='melee'||event.kind==='bash'){
+   if(event.kind==='melee'&&actor&&lancerView?.canStrike?.(unit)){
+    const contact={x:end.x,y:end.y+lift(before.units[event.targetId]?.type??unit.type)};
+    const transform=actor.getScreenCTM().inverse().multiply(svg.getScreenCTM());
+    const target=new DOMPoint(contact.x,contact.y).matrixTransform(transform);
+    audio.play('swing');
+    await lancerView.playLance(unit,target,()=>impact(event.to,event.damage,Math.atan2(dy,dx)*180/Math.PI,'hit-spark',false,contact));
+   }else if(event.kind==='melee'||event.kind==='bash'){
     const bashing=event.kind==='bash';
     const windup=bashing?6:9;
     if(actor)await animate(actor,[{transform:vector(0)},{transform:vector(-windup)}],bashing?110:78);

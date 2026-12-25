@@ -1,7 +1,7 @@
 import {CLASSES,SAVE_VERSION} from '../battle/data.mjs';
 
 export const TERRAIN={wreck:[[5,0],[5,1],[5,3],[5,5],[5,7],[5,8],[8,6]],cover:[[3,2],[3,6],[7,2],[8,4],[9,6]]};
-import {factoryMap,deployment} from './factory-map.mjs';
+import {factoryMap,deployment,regulusSpawn} from './factory-map.mjs';
 export const MAPS={
  factory:factoryMap,
  legacy:{width:12,height:9,objective:{x:10,y:4},terrain:TERRAIN},
@@ -81,10 +81,32 @@ export function flankDrill(){
  s.log=['돌파 훈련 · 빔 사선의 방패를 우회해 지원 사격과 이동·도약으로 포격기를 노리세요.'];return s;
 }
 
-export function factoryBattle(){
+export function factoryBase(){
  const s=wideBattle();
  s.mapId='factory';s.objective={...factoryMap.objective};s.destroyedTanks=[];
  s.units=Object.fromEntries(deployment.map(([id,x,y,source=id])=>[id,{...s.units[source],id,x,y}]));
  s.log=['산업단지 진입 · 중앙 도로의 포격과 남쪽 용광로에 주의하세요.'];
+ return s;
+}
+
+export function deployRegulus(s){
+ const {id,x,y}=regulusSpawn;
+ if(s.mapId!=='factory'||s.units[id]||s.outcome)return false;
+ const blocked=new Set([...Object.values(s.units).filter(u=>u.hp>0),s.objective,...(s.pendingMove?.path??[])].map(p=>key(p.x,p.y)));
+ const candidates=[];
+ for(let j=0;j<factoryMap.height;j++)for(let i=0;i<factoryMap.width/2;i++){
+  if(!blocked.has(key(i,j))&&['floor','road','grate'].includes(terrain(i,j,s)))
+   candidates.push({x:i,y:j,d:Math.abs(i-x)+Math.abs(j-y)});
+ }
+ const slot=candidates.sort((a,b)=>a.d-b.d)[0];
+ if(!slot)return false;
+ const hero={...initial().units.a2,...regulusSpawn,x:slot.x,y:slot.y};
+ s.units={[id]:hero,...s.units};
+ return true;
+}
+export function factoryBattle(){
+ const s=factoryBase();
+ deployRegulus(s);
+ s.selected=regulusSpawn.id;
  return s;
 }

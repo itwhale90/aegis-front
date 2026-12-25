@@ -1,5 +1,5 @@
 import {factoryMap,buildMap,legend} from './factory-map.mjs';
-import {factoryBattle,MAPS} from './stages.mjs';
+import {factoryBase,MAPS} from './stages.mjs';
 import {CLASSES} from '../battle/data.mjs';
 import {blocked} from './industrial.mjs';
 
@@ -7,7 +7,7 @@ export const DRAFT='aegis-front:editor:v1', LIBRARY='aegis-front:maps:v1';
 export const kinds=Object.values(legend);
 export function template(){
  const {name,tiles,heights,objective}=factoryMap;
- const positions=Object.fromEntries(Object.values(factoryBattle().units).map(({id,x,y,type,team})=>[id,{x,y,type,team}]));
+ const positions=Object.fromEntries(Object.values(factoryBase().units).map(({id,x,y,type,team})=>[id,{x,y,type,team}]));
  return structuredClone({version:2,name,tiles,heights,objective,positions});
 }
 
@@ -65,7 +65,7 @@ export function checkTeams(d){
 }
 export function testBattle(data){
  const d=readDesign(data);checkTeams(d);
- const s=factoryBattle(),base=Object.values(s.units);
+ const s=factoryBase(),base=Object.values(s.units);
  MAPS.custom=buildMap(structuredClone(d));
  s.mapId='custom';s.objective={x:d.objective.x,y:d.objective.y};
  s.units=Object.fromEntries(Object.entries(d.positions).map(([id,{x,y,team,type}])=>{

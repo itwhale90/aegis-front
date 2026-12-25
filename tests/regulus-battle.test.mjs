@@ -1,0 +1,98 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {factoryBattle,factoryBase,relayBattle,terrain} from '../src/maps/stages.mjs';
+import {template} from '../src/maps/map-design.mjs';
+import {isRegulus,attackName} from '../src/battle/data.mjs';
+import {apply,executeTrial,shot,undoMove,trialOptions} from '../src/battle/rules.mjs';
+import {enemyTurn} from '../src/battle/ai.mjs';
+import {automaticSelection} from '../src/battle/selection.mjs';
+import {flightSegment} from '../src/effects/trial-flight.mjs';
+import {FACTORY_BACKUP,SAVE_KEY,valid,load,save} from '../src/battle/storage.mjs';
+
+const memory=()=>({getItem(k){return this[k]},setItem(k,v){this[k]=v}});
+test('산업단지에서 레귤루스가 먼저 출격하고 스트라이더와 독립적으로 공격한다',()=>{
+ const s=factoryBattle(),hero=s.units.a6;
+ assert.equal(s.selected,hero.id);
+ assert.ok(isRegulus(hero)&&valid(s));
+ assert.equal(Object.values(s.units).filter(u=>u.team==='ally').length,6);
+ assert.equal(attackName(hero),'창 찌르기');
+ assert.equal(attackName(s.units.a2),'황색 빔 검');
+ const cmd={type:'attack',id:hero.id,target:'e4'};
+ const hp=s.units.e4.hp-shot(s,hero.id,cmd.target).damage;
+ const {state,events}=apply(s,cmd);
+ assert.equal(events[0].kind,'melee');
+ assert.equal(state.units.e4.hp,hp);
+ assert.equal(state.units.e4.hp,2);
+ assert.equal(automaticSelection(s,state),'a1');
+ assert.deepEqual(state.units.a2,s.units.a2);
+ assert.equal(apply(state,cmd).state,state);
+});
+test('도약 후 돌진을 예고하며 복원·이동 취소·공격 모두 같은 위치를 사용한다',()=>{
+ const s=factoryBattle(),store=memory();
+ const jump=trialOptions(s,'a6').jump.find(p=>p.x===5&&p.y===6);
+ const trial=executeTrial(s,'a6',jump.steps).state;
+ assert.ok(trial.pendingMove.jump);
+ save(store,trial);
+ const restored=load(store).state;
+ assert.equal(attackName(restored.units.a6),'돌진 공격');
+ assert.deepEqual(undoMove(restored,'a6').state.units.a6,s.units.a6);
+ const hit=apply(restored,{type:'attack',id:'a6',target:'e4'});
+ assert.equal(hit.state.units.e4.hp,2);
+ assert.deepEqual(hit.events[0].from,{x:5,y:6});
+ assert.ok(hit.state.units.a6.acted&&!hit.state.pendingMove);
+});
+test('구 저장의 선택과 이동 경로를 보존하고 합류·백업은 한 번만 처리한다',()=>{
+ const store=memory(),s=factoryBase();
+ s.turn=4;s.selected='a1';
+ const trial=apply(s,{type:'move',id:'a1',x:4,y:7}).state;
+ assert.ok(trial.pendingMove);
+ save(store,trial,{camera:{rotation:2}});
+ const raw=store[SAVE_KEY];
+ const {state}=load(store);
+ assert.equal(store[FACTORY_BACKUP],raw);
+ assert.equal(state.selected,'a1');
+ assert.equal(state.draft.camera.rotation,2);
+ assert.deepEqual(state.pendingMove,trial.pendingMove);
+ assert.ok(valid(state)&&valid(undoMove(state,'a1').state));
+ const hero=state.units.a6;
+ assert.ok(['floor','road','grate'].includes(terrain(hero.x,hero.y,state)));
+ assert.ok(!trial.pendingMove.path.some(p=>p.x===hero.x&&p.y===hero.y));
+ hero.hp=0;save(store,state);
+ const after=load(store).state;
+ assert.equal(after.units.a6.hp,0);
+ assert.equal(Object.values(after.units).filter(isRegulus).length,1);
+ assert.equal(store[FACTORY_BACKUP],raw);
+});
+test('백업 실패와 완료된 작전은 기존 편성을 유지하며 다른 전장과 에디터에 합류하지 않는다',()=>{
+ const store=memory(),s=factoryBase();
+ save(store,{...s,outcome:'defeat'});
+ assert.ok(!load(store).state.units.a6);
+ save(store,relayBattle());
+ assert.ok(!load(store).state.units.a6&&!template().positions.a6);
+ save(store,s);
+ store.setItem=()=>{throw Error('full')};
+ const result=load(store);
+ assert.ok(result.warning&&!result.state.units.a6);
+ assert.deepEqual(JSON.parse(store[SAVE_KEY]),s);
+ const invalid=factoryBattle();delete invalid.units.a5;
+ assert.ok(!valid(invalid));
+});
+test('이동 도중 회전하고 도약을 시작할 때 가속 자세를 다시 재생한다',()=>{
+ const a={x:1,y:1},b={x:2,y:1},c={x:2,y:2},d={x:5,y:2};
+ const motion={duration:1000,legs:[{ms:500,path:[a,b,c]},{jump:true,ms:500,path:[c,d]}]};
+ assert.deepEqual(flightSegment(motion,.125),{dx:1,dy:0,t:.25});
+ assert.deepEqual(flightSegment(motion,.375),{dx:0,dy:1,t:.75});
+ assert.deepEqual(flightSegment(motion,.625),{dx:3,dy:0,t:.25});
+});
+
+test('첫 턴에 워든이 적 기동기를 마무리하면 레귤루스가 다음 턴에 다시 행동할 수 있다',()=>{
+ const first=apply(factoryBattle(),{id:'a6',type:'attack',target:'e4'}).state;
+ const solo=enemyTurn(first).state;
+ const combo=apply(first,{id:'a3',type:'attack',target:'e4'}).state;
+ const next=enemyTurn(combo).state;
+ assert.equal(solo.units.a6.hp,0);
+ assert.equal(combo.units.e4.hp,0);
+ assert.equal(next.units.a6.hp,3);
+ assert.ok(valid(next)&&!next.units.a6.acted);
+ assert.equal(automaticSelection(combo,next),'a6');
+});

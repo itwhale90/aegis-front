@@ -180,3 +180,56 @@ body:not(.field-3d) .mech-sprite canvas{display:none}
 .game-shell #fullscreen{display:grid;place-items:center;width:40px;height:40px;padding:0}
 #fullscreen[aria-pressed=false] path:last-child,
 #fullscreen[aria-pressed=true] path:first-child{display:none}
+
+/* Regulus – the canvas has room for the extended lance. Its center stays on the hull. */
+.field-3d .hover-air:has([data-mech=regulus] canvas) .booster-glow{display:none}
+.mech-sprite[data-mech=regulus]{background:var(--regulus-original) center / 118% auto no-repeat}
+.field-3d #board[data-view=flat] .map-unit:has([data-mech=regulus] canvas) .hp-meter{translate:0 -8px}
+.field-3d .unit-shape:has([data-mech=regulus] canvas) foreignObject{x:-100px;y:-100px;width:200px;height:200px}
+.field-3d .mech-sprite[data-mech=regulus] canvas{width:200px;height:200px}
+.game-shell[data-map=factory] #squad:has([data-select=a6]){grid-template-columns:repeat(6,minmax(0,1fr))}
+.game-shell[data-map=factory] #squad [data-select=a6]{position:relative;overflow:hidden;padding-left:clamp(44px,5vw,72px)}
+.game-shell[data-map=factory] #squad [data-select=a6]::before{content:"";position:absolute;inset:0 auto 0 0;width:clamp(40px,4.6vw,64px);background:var(--regulus-face) center / cover no-repeat,linear-gradient(120deg,#813443,#32262b);clip-path:polygon(0 0,100% 0,86% 100%,0 100%)}
+.game-shell #command .regulus-card{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;width:100%;height:clamp(50px,calc(100dvh - 644px),180px);padding:8px;color:#fff;border:1px solid #92644a;background:linear-gradient(transparent 53%,#130f18fa 97%),var(--regulus-card) center 24% / 118% auto no-repeat,repeating-linear-gradient(125deg,#0000 0 8px,#ffdc9410 9px 10px),linear-gradient(135deg,#7a2634,#271926)}
+.game-shell #command .regulus-card:hover{border-color:#ffcb70}
+.regulus-card span,#regulus-info small{font:bold 10px monospace;letter-spacing:.12em;color:#ffd082}
+.regulus-card b{margin-top:3px}
+#regulus-info{background:#151e23;border:1px solid #956749;color:white;padding:0;width:min(600px,92vw);border-radius:8px}
+#regulus-info::backdrop{background:#080d14c9}
+#regulus-info article{display:grid;grid-template-columns:56% 44%;align-items:center;position:relative;background:linear-gradient(120deg,#592231,transparent 60%)}
+#regulus-info .regulus-main{height:min(355px,82dvh);background:var(--regulus-main) center / contain no-repeat}
+#regulus-info h2{font-size:26px;margin:5px 0}
+#regulus-info p{font-size:13px;color:#b7c5ca;margin:0 0 24px}
+#regulus-info a{display:inline-block;color:#a9eadb;margin-top:30px;font-size:14px}
+#regulus-stats{font-size:13px}
+#close-regulus{position:absolute;top:9px;right:9px;width:38px;height:38px;font-size:19px}
+@media(min-width:761px) and (min-height:541px){
+ .game-shell[data-map=factory] #map-viewport{height:clamp(340px,calc(100dvh - 279px),1020px)}
+}
+@media(max-width:760px),(max-height:540px) and (max-width:1100px){
+ .game-shell[data-map=factory] #app #squad [data-select=a6]{padding:3px}
+ .game-shell[data-map=factory] #squad [data-select=a6]::before{display:none}
+ .game-shell[data-map=factory] #app #squad button{flex:1 0 46px}
+ .game-shell[data-map=factory] #app #squad [data-select=a6]{flex-basis:55px}
+ .game-shell[data-map=factory] #command .selection-strip:has(.regulus-card){display:flex;gap:4px}
+ .game-shell[data-map=factory] #command .selection-strip:has(.regulus-card)>div:first-child{display:block}
+ .game-shell #command .regulus-card{width:38px;height:38px;background:var(--regulus-face) center / cover no-repeat,#532330}
+ .regulus-card :is(span,b){display:none}
+}
+
+@media (min-width:761px) and (min-height:541px) and (max-height:700px){
+ .game-shell[data-map=factory] .minimap-panel{padding:4px}
+ .game-shell[data-map=factory] #minimap{width:94px;margin:auto}
+ .game-shell[data-map=factory] .minimap-legend,.game-shell[data-map=factory] .minimap-panel strong{display:none}
+ .game-shell #command .regulus-card{height:54px;background:var(--regulus-face) right center / 48% auto no-repeat,#472532}
+ .game-shell #command .regulus-card span{display:none}
+ .game-shell #command [data-dock-weapon]{padding:6px 9px}
+}
+@media (orientation:landscape) and (max-height:540px) and (max-width:1100px){
+ .game-shell[data-map=factory] #squad .squad-health{height:13px;margin:0;width:100%}
+ .game-shell[data-map=factory] .beam-prefix{display:none}
+ .game-shell[data-map=factory] #squad b{margin:0;line-height:15px;text-align:center;font-size:10px}
+ .game-shell[data-map=factory] #app #squad button{min-height:0}
+ .game-shell[data-map=factory] .bottom{max-width:calc(100% - 424px - var(--left) - var(--right))}
+ @media(max-width:740px){.game-shell[data-map=factory] .bottom{bottom:54px;left:var(--left);max-width:calc(100% - var(--left) - var(--right))}}
+}

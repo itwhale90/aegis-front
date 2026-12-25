@@ -1,6 +1,8 @@
 import {CLASSES,DIRS,SAVE_VERSION} from './data.mjs';
-import {BUILDING_HP,factoryBattle as initial,terrain,MAPS} from '../maps/stages.mjs';
+import {BUILDING_HP,deployRegulus,factoryBattle as initial,terrain,MAPS} from '../maps/stages.mjs';
 import {faceToward,spriteSide} from './rules.mjs';
+import {deployment,regulusSpawn} from '../maps/factory-map.mjs';
+export const FACTORY_BACKUP='aegis-front:backup:factory-before-regulus:v1';
 export const SAVE_KEY='aegis-front:v1';
 export const BACKUP_KEY='aegis-front:backup:rules-v1';
 const PREVIOUS_HP={shield:34,scout:20,line:28,cannon:16};
@@ -22,7 +24,12 @@ function validFormat(s,legacy){
   !Object.entries(s.buildingHp).every(([k,h])=>Number.isInteger(h)&&h>=0&&h<=BUILDING_HP&&map.terrain.wreck.some(p=>p.join(',')===k))))return false;
  if(map.tiles&&(!Array.isArray(s.destroyedTanks)||new Set(s.destroyedTanks).size!==s.destroyedTanks.length||
   !s.destroyedTanks.every(k=>map.terrain.tank.some(p=>p.join(',')===k))))return false;
- if(!(s?.version===version&&s.phase==='player'&&Number.isInteger(s.turn)&&s.turn>0&&s.units&&Object.keys(s.units).length===(map.unitCount??9)+(['elevation','wide'].includes(s.mapId)&&s.units.a5?.type==='tempest'?1:0)))return false;
+ const factory=map===MAPS.factory,hero=s?.units?.[regulusSpawn.id];
+ if(factory&&(!deployment.every(([id])=>s.units?.[id])||
+  hero&&(hero.mech!==regulusSpawn.mech||hero.type!=='scout'||hero.team!=='ally')))return false;
+ const extraTempest=['elevation','wide'].includes(s?.mapId)&&s.units?.a5?.type==='tempest';
+ const expected=factory&&!hero?deployment.length:(map.unitCount??9)+Number(extraTempest);
+ if(!(s?.version===version&&s.phase==='player'&&Number.isInteger(s.turn)&&s.turn>0&&s.units&&Object.keys(s.units).length===expected))return false;
  if(!Object.entries(s.units).every(([id,u])=>u&&id===u.id&&CLASSES[u.type]&&['ally','enemy'].includes(u.team)&&Number.isInteger(u.hp)&&u.hp>=0&&u.hp<=maxHp(u.type,version)&&(version<7||Number.isInteger(u.shieldHp)&&u.shieldHp>=0&&u.shieldHp<=(u.hp>0?(CLASSES[u.type].shieldHp??0):0))&&point(u,map)&&shield(u.shield)&&(version===1||DIRS[u.facing]&&typeof u.charged==='boolean'&&(!u.travel||u.travel==='jump'&&u.type==='scout'&&u.moved))&&(version<3||typeof u.guarding==='boolean')))return false;
  if(!Array.isArray(s.log)||!s.log.every(l=>typeof l==='string')||s.objective?.x!==map.objective.x||s.objective?.y!==map.objective.y)return false;
  if(s.selected!==null&&!s.units[s.selected])return false;
@@ -64,6 +71,14 @@ export function load(storage){try{
   s=migrated;note='이전 전투 백업 완료 · 기존 전장과 진행 유지 · 체력을 새 기준으로 환산';
  }
  if(!valid(s))return {state:initial(),warning:'저장 형식이 맞지 않습니다. 기존 저장은 덮어쓰지 않습니다.'};
+ if(s.mapId==='factory'&&!s.outcome&&!s.units[regulusSpawn.id]){
+  try{if(!storage.getItem(FACTORY_BACKUP))storage.setItem(FACTORY_BACKUP,raw);}
+  catch{return {state:s,warning:'산업단지 백업 실패 · 원본 보호를 위해 합류와 자동 저장을 보류했습니다.'};}
+  if(deployRegulus(s)){
+   if(s.turn===1&&s.revision===0&&!s.pendingMove&&!s.draft?.target&&!s.draft?.menu&&!s.draft?.dockWeapon&&s.selected==='a1'&&s.mode==='move')s.selected=regulusSpawn.id;
+   note='레귤루스 합류 · 기존 전투 백업 완료';
+  }
+ }
  if(s.pendingMove&&!s.pendingMove.origin.spriteSide){
   const {id,origin}=s.pendingMove;origin.spriteSide=spriteSide({...origin,team:s.units[id].team});
  }

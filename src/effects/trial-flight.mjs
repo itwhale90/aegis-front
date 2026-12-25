@@ -46,6 +46,18 @@ export function trialMotion(s,id,result,delta){
  return {id,...delta,legs,duration:legs.reduce((n,l)=>n+l.ms,0),started:performance.now()};
 }
 
+// Aim along the current segment and restart the booster cycle at takeoff.
+const travelProgress=t=>flightPose(t,.24,.30).distance;
+export function flightSegment(motion,phase){
+ let elapsed=Math.max(0,phase)*motion.duration;
+ for(const leg of motion.legs){
+  if(elapsed>leg.ms&&leg!==motion.legs.at(-1)){elapsed-=leg.ms;continue}
+  const {path}=leg,t=Math.min(1,elapsed/leg.ms),n=path.length-1;
+  const i=leg.jump?0:Math.min(n-1,Math.floor(travelProgress(t)*n));
+  return {dx:path[i+1].x-path[i].x,dy:path[i+1].y-path[i].y,t};
+ }
+}
+
 export function projectFlight(motion,projection){
  const frames=[];
  let elapsed=0;
@@ -54,7 +66,7 @@ export function projectFlight(motion,projection){
   if(!elapsed){points[0].x+=motion.dx;points[0].y+=motion.dy}
   const n=points.length-1;
   const samples=jump?jumpSamples(distance(path[0],path[n])):Array.from({length:8*n+1},(_,i)=>{
-   const t=i/(8*n);return {t,distance:flightPose(t,.24,.30).distance,lift:0};
+   const t=i/(8*n);return {t,distance:travelProgress(t),lift:0};
   });
   for(const {t,distance:d,lift} of samples){
    if(!t&&elapsed)continue;
