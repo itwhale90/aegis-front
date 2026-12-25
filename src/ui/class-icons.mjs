@@ -1,6 +1,6 @@
 import {classTraits,mechOf,hasTraits} from '../battle/traits.mjs';
 import {packaged,artPath} from '../battle/roster.mjs';
-import {CLASSES} from '../battle/data.mjs';
+import {CLASSES,weaponFor} from '../battle/data.mjs';
 
 // 20-unit silhouettes reused in the squad, on the field and in the detail panel.
 const paths={
@@ -42,8 +42,8 @@ export function showTraits(panel,s,u,portrait){
  }else row('훈련',role.name,stats.description);
  const link=panel.querySelector('a');
  link.hidden=!hero&&(u.type==='sniper'||u.type==='tempest');
- link.href=hero?'./mech-viewer.html?id='+hero.id:'./mech-codex.html';
- const range=u.type==='cannon'?'소총 '+stats.shotRange+' · 빔 '+stats.range:u.type==='tempest'?'소총 '+stats.range+' · 미사일 '+stats.salvoRange:'사거리 '+stats.range;
+ link.href=hero?.trial?artPath(hero,'compare.html'):hero?'./mech-viewer.html?id='+hero.id:'./mech-codex.html';
+ const range=u.type==='cannon'?'소총 '+stats.shotRange+' · 빔 '+stats.range:u.type==='tempest'?'소총 '+stats.range+' · 미사일 '+stats.salvoRange:'사거리 '+weaponFor(u).range;
  panel.querySelector('#regulus-stats').textContent='HP '+u.hp+'/'+stats.hp+'　이동 '+Math.max(1,stats.move-(u.slow||0))+'　'+range;
  panel.showModal();
 }

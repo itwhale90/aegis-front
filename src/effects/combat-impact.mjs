@@ -64,6 +64,16 @@ export function impactLayer(svg,worldRoot,settings,speed=1){
    track(shard,[{transform:fly(3),opacity:1},{transform:fly(20+i%4*5),opacity:0}],155+i%3*35,'armor-spark');
   }
  }
+ function claw(point,angle){
+  if(!settings.enhanced)return;
+  const g=shape(svg,'g',{'data-claw-trail':'',transform:'translate('+point.x+' '+point.y+') rotate('+angle+') scale('+Math.min(1.4,metrics.size)+')'});
+  nodes.push(g);
+  for(const offset of [-6,0,6]){
+   const swipe=shape(g,'path',{d:'M-12 -23 Q16 -6 9 21',transform:'translate('+offset+' '+(-offset*.4)+')',
+    fill:'none',stroke:offset?'#6adeff':'#edffff','stroke-width':offset?2:3,pathLength:1,'stroke-dasharray':1});
+   track(swipe,[{strokeDashoffset:1,opacity:.8},{strokeDashoffset:0,opacity:1,offset:.43},{strokeDashoffset:-1,opacity:0}],225,'claw-sweep');
+  }
+ }
  function slash(from,to,color){
   if(!settings.enhanced)return;
   const streak=shape(svg,'path',{d:'M'+from.x+' '+from.y+'L'+to.x+' '+to.y,
@@ -135,7 +145,7 @@ export function impactLayer(svg,worldRoot,settings,speed=1){
   const strength=(kind==='lance'?.095:.055)*settings.zoom/100;
   track(world,[0,1,0].map((k,i)=>({offset:[0,.44,1][i],transformOrigin:origin,scale:String(1+strength*k)})),ms,'skill-focus');
  }
- return {metrics,burst,slash,cutin,technique,dispose(){effects.forEach(a=>a.cancel());nodes.forEach(n=>n.remove());}};
+ return {metrics,burst,slash,claw,cutin,technique,dispose(){effects.forEach(a=>a.cancel());nodes.forEach(n=>n.remove());}};
 }
 
 const key='aegis-front:impact:v1';

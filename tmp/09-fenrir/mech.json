@@ -49,6 +49,31 @@
     "modelRevision": "F07",
     "original": "assets/special-mechs/concepts/09-fenrir.png",
     "source": "05-regulus",
-    "revision": "R15"
+    "revision": "R15",
+    "field": {
+      "ability": "precision",
+      "trait": "고정 타격",
+      "effect": "이동하지 않고 클로로 적을 공격하면 피해 +1.",
+      "attack": "클로 베기",
+      "strike": "rend",
+      "weapon": {
+        "range": 1,
+        "attackKind": "melee"
+      },
+      "spawn": {
+        "x": 5,
+        "y": 6
+      },
+      "target": {
+        "id": "e4",
+        "x": 8,
+        "y": 6
+      },
+      "trail": "claw",
+      "destination": {
+        "x": 7,
+        "y": 6
+      }
+    }
   }
 }

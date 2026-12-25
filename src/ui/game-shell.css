@@ -312,3 +312,6 @@ body.game-shell{
  #regulus-info h2{font-size:21px;margin:3px 0}
  #regulus-info .unit-traits section{padding:6px 0}
 }
+.game-shell.field-trial #app #trial-demo{color:#b2f4ff;border-color:#54b4d2;background:#11354a}
+@media(max-width:610px){.game-shell.field-trial #trial-demo{position:absolute;left:0;top:calc(100% + 6px)}}
+.game-shell.field-trial #app #squad [data-select=trial] .face{--width:325%;--pos:57% 31%}

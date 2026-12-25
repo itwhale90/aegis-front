@@ -81,6 +81,7 @@ export async function playEffect(event,before,{
  surface.append(svg);host.append(surface);let cancelKick=()=>{};
  const fx=impactLayer(svg,worldRoot,settings,speed),{metrics}=fx;
  const enhanced=settings.enhanced,attacker=before.units[event.id],hero=hasAbility(attacker,'charge');
+ const claw=event.kind==='melee'&&packaged(attacker)?.trail==='claw';
  const rush=hero&&attacker.moved&&event.kind==='melee';
  const response=feedback?createHitFeedback({speed,before,actors,svg,kind:event.kind,onHealth,
   metrics:enhanced?metrics:null,react:enhanced?lancerView?.react:null,positionOf:unit=>{
@@ -96,9 +97,10 @@ export async function playEffect(event,before,{
   const reaction=target&&response?.hit(target.id,damage,angle,{blocked});
   const center=target?{x:point.x,y:point.y+lift(target.type)}:point;
   const defeated=hit?.type==='defeat';
-  const tint=shielded?'#82eaff':hero?'#ffbc38':event.kind==='beam'?'#dbb6ff':'#ff9455';
+  const tint=shielded?'#82eaff':claw?'#80ecff':hero?'#ffbc38':event.kind==='beam'?'#dbb6ff':'#ff9455';
   if(!caption){
    if(event.kind==='bash')fx.technique('bash',contact||center,angle);
+   if(claw&&contact)fx.claw(contact,angle);
    if(event.kind==='melee'&&rush)fx.technique('lance',contact||center,angle);
    if(event.kind==='melee'&&!hero&&attacker.travel==='jump')fx.technique('leap',contact||center,angle);
    if(event.kind==='shot'&&event.slow)fx.technique('suppress',center,angle);
@@ -226,6 +228,8 @@ export async function playEffect(event,before,{
   const heading=distance?{x:dx/distance,y:dy/distance}:{x:1,y:0};
   const side=dx?dx<0?'W':'E':actors.querySelector(`[data-unit="${event.id}"] .mech-sprite`)?.dataset.spriteFacing==='left'?'W':'E';
   const actor=actors.querySelector(`[data-unit="${event.id}"] .unit-shape`);
+  const badge=claw&&event.targetId?actors.querySelector('[data-unit="'+event.targetId+'"] .field-class'):null;
+  badge?.setAttribute('visibility','hidden');
   const priorAnimations=new Set(actor?.getAnimations()??[]);
   const hover=actor?.closest('.hover-air');
   const floating=hover?.getAnimations().filter(a=>a.playState==='running')??[];
@@ -245,7 +249,8 @@ export async function playEffect(event,before,{
   let thrust,beamCarrier,beamFrame;
   try{
    if(event.kind==='melee'&&actor&&lancerView?.canStrike?.(unit)){
-    const contact={x:end.x,y:end.y+lift(before.units[event.targetId]?.type??unit.type)};
+    const reach=claw?Math.min(12,distance*.22):0;
+    const contact={x:end.x-heading.x*reach,y:end.y-heading.y*reach+lift(before.units[event.targetId]?.type??unit.type)};
     const transform=actor.getScreenCTM().inverse().multiply(svg.getScreenCTM());
     const target=new DOMPoint(contact.x,contact.y).matrixTransform(transform);
     const victim=before.units[event.targetId];
@@ -275,7 +280,8 @@ export async function playEffect(event,before,{
      actor.prepend(thrust);
      await animate(actor,[{transform:vector(-windup)},{transform:vector(reach)}],bashing?100:80,'cubic-bezier(.5,0,.8,.45)');
     }
-    thrust?.remove();
+    badge?.removeAttribute('visibility');
+   thrust?.remove();
     const angle=Math.atan2(dy,dx)*180/Math.PI;
     const contact=mountedPoint();
     if(rush)fx.slash(contactStart,targetBody,'#ffd265');

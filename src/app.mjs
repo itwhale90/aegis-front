@@ -69,6 +69,8 @@ try{tiltSetting.checked=storage.getItem(orbitTiltKey)==='true';}catch{/* default
 tiltSetting.addEventListener('change',()=>{
  try{storage.setItem(orbitTiltKey,String(tiltSetting.checked));}catch{/* keep the current session setting */}
 });
+const params=new URLSearchParams(location.search);
+const trial=params.get('field')==='trial';
 const squadField=['squad','paint'].includes(new URLSearchParams(location.search).get('field'));
 const lancerField=squadField||new URLSearchParams(location.search).get('field')==='lancer';
 const lancerView=await import('./mechs/lancer-field.mjs').catch(error=>{
@@ -76,7 +78,7 @@ const lancerView=await import('./mechs/lancer-field.mjs').catch(error=>{
  return null;
 });
 const mechSetting=$('pixel-mechs');
-if(!lancerField&&lancerView?.available){
+if(!trial&&!lancerField&&lancerView?.available){
  const key='aegis-front:pixel-mechs:v1';
  $('mech-setting').hidden=false;
  mechSetting.checked=true;
@@ -99,16 +101,23 @@ const depthField=new URLSearchParams(location.search).get('field')==='depth';
 $('depth-field-link').hidden=depthField;
 $('return-to-operation').hidden=!(depthField||lancerField);
 $('operation-list').hidden=depthField||lancerField;
-const loaded=lancerField?{state:lancerInitial()}:depthField?{state:depthInitial()}:(()=>{
+const loaded=trial?await (await import('./battle/field-trial.mjs')).openTrial(params.get('draft')):lancerField?{state:lancerInitial()}:depthField?{state:depthInitial()}:(()=>{
  try{return openBattle(storage,new URLSearchParams(location.search).get('field'));}
  catch{location.replace('map-editor.html');throw Error('테스트할 편집본이 없습니다.');}
 })();
 if(loaded.retry){
- $('edit-return').hidden=false;$('operation-list').hidden=true;$('flank-drill').hidden=true;
+ if(trial){
+  $('edit-return').textContent='← 조형';
+  $('edit-return').href='tmp/'+loaded.trial+'/compare.html';
+  $('edit-return').className='codex-menu-link';
+  $('return-to-operation').before($('edit-return'));
+ }
+ $('edit-return').hidden=false;
+ $('operation-list').hidden=true;$('flank-drill').hidden=true;
  $('return-to-operation').hidden=false;
 }
 function showResume(state){
- try{$('resume-other').hidden=state.mapId!=='factory'||!battleSlot(storage,true).getItem(SAVE_KEY);}catch{}
+ try{$('resume-other').hidden=trial||state.mapId!=='factory'||!battleSlot(storage,true).getItem(SAVE_KEY);}catch{}
 }
 showResume(loaded.state);
 let s=prepareOrders(loaded.state),protectedSave=!!loaded.warning;
@@ -124,13 +133,14 @@ const fitFrame=p=>{
 const clampZoom=size=>Math.max(Math.min(depthField?24:36,fitFrame(boardProjection(s,ui.view,ui.rotation,ui.tilt)).zoom),Math.min(112,size));
 const savedCellSize=d?.camera?.cellSize;
 const previousRelayScale=s.mapId==='elevation'&&!d?.camera?.relayScale;
-const cellSize=lancerField?(innerWidth<640?72:94):depthField?(innerWidth<640?40:54):Number.isFinite(savedCellSize)?Math.max(1,Math.min(112,savedCellSize+(previousRelayScale?8:0))):canOrbitMap()?relayCellSize():innerWidth<640?48:56;
+const trialZoom=()=>Math.min(112,Math.max(55,Math.min(innerWidth/7.6,innerHeight/4.9)));
+const cellSize=trial?trialZoom():lancerField?(innerWidth<640?72:94):depthField?(innerWidth<640?40:54):Number.isFinite(savedCellSize)?Math.max(1,Math.min(112,savedCellSize+(previousRelayScale?8:0))):canOrbitMap()?relayCellSize():innerWidth<640?48:56;
 const validPoint=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<mapOf(s).width&&p.y<mapOf(s).height;
 const ui={groundAim:d?.groundAim===true&&['beam','salvo'].includes(d.dockWeapon),dockWeapon:['attack','salvo','beam'].includes(d?.dockWeapon)?d.dockWeapon:null,dir:DIRS[d?.dir]?d.dir:s.units[s.selected]?.facing||'E',target:validPoint(d?.target)?d.target:null,aimLocked:!!d?.aimLocked,
  hover:null,busy:false,inspect:null,focus:{x:s.units[s.selected]?.x??2,y:s.units[s.selected]?.y??4},message:'',hiddenUnit:null,displayState:null,attackFacing:null,hitHealth:{},
  menu:validPoint(d?.menu?.cell)&&['enemy','self','action'].includes(d.menu.kind)?d.menu:null,
  weaponHover:null,allEnemyRanges:d?.allEnemyRanges===true,selectionEpoch:0,cameraEpoch:0,replayEpoch:0,replaySelection:null,lastActionAt:-Infinity,view:d?.camera?.view??(canOrbitMap()?'angled':'flat'),rotation:canOrbitMap()?snapAngle(d?.camera?.rotation):0,
- overview:!lancerField&&!depthField&&(d?.camera?.overview??true),
+ overview:!trial&&!lancerField&&!depthField&&(d?.camera?.overview??true),
  previous:d?.camera?.previous,cellSize,tilt:canOrbitMap()?clampTilt(d?.camera?.tilt):DEFAULT_TILT};
 if(!ui.menu&&ui.target&&s.mode==='attack')ui.menu={kind:'enemy',cell:ui.target,stage:'choices'};
 if(!ui.menu&&s.units[s.selected]&&s.mode!=='move')ui.menu={kind:'action',cell:ui.target||s.units[s.selected],stage:'aim'};
@@ -467,10 +477,24 @@ function exitOverview(){
  $('zoom-fit').textContent='전체 보기';$('zoom-fit').setAttribute('aria-pressed','false');
 }
 function centerRelay(){
+ if(trial)return centerTrial();
  const v=$('map-viewport'),projection=boardProjection(s,ui.view,ui.rotation,ui.tilt),scale=ui.cellSize/80;
  const p=projection.point(s.units[s.selected]??s.objective);
  v.scrollLeft=scale*(projection.width*scale<=v.clientWidth?projection.width/2:p.x);
  v.scrollTop=scale*(projection.height*scale<=v.clientHeight?projection.height/2:p.y);
+}
+function centerTrial(){
+ const v=$('map-viewport'),p=boardProjection(s,ui.view,ui.rotation,ui.tilt);
+ const a=p.point(s.units.trial),b=p.point(s.units[loaded.target]);
+ const party=Object.values(s.units).filter(u=>u.team==='ally').map(u=>p.point(u)).concat(b);
+ const k=ui.cellSize/80;
+ // Centre the whole party when it fits, keep the combatants in frame when zoomed.
+ const center=(axis,limit)=>{
+  const values=party.map(q=>q[axis]),lo=Math.min(...values),hi=Math.max(...values);
+  return (hi-lo+96)*k<=limit?(lo+hi)/2:(a[axis]+b[axis])/2;
+ };
+ v.scrollLeft=center('x',v.clientWidth)*k;
+ v.scrollTop=(center('y',v.clientHeight-120)-24)*k;
 }
 function reset(factory=elevationInitial){
  if(ui.busy||!confirm('현재 전투를 끝내고 새 전투를 시작할까요?'))return;
@@ -482,8 +506,8 @@ function reset(factory=elevationInitial){
   showResume(s);
  }
  ui.rotation=0;ui.tilt=DEFAULT_TILT;$('game-menu').close();
- if(canOrbitMap()){ui.view='angled';ui.cellSize=relayCellSize();}
- ui.previous=null;ui.overview=!lancerField&&!depthField;protectedSave=false;clearTimeout(noticeTimer);$('notice').style.display='none';clearTarget();
+ if(canOrbitMap()){ui.view='angled';ui.cellSize=trial?trialZoom():relayCellSize();}
+ ui.previous=null;ui.overview=!trial&&!lancerField&&!depthField;protectedSave=false;clearTimeout(noticeTimer);$('notice').style.display='none';clearTarget();
  const u=s.units[s.selected];ui.dir=u.facing;ui.focus={x:u.x,y:u.y};draw();
  if(ui.overview)applyOverview();else if(canOrbitMap())centerRelay();else focusIfOutside(s.selected);
  persist();
@@ -699,6 +723,43 @@ draw();
   if(old&&old.overview===undefined)ui.previous={zoom:ui.cellSize,left:v.scrollLeft,top:v.scrollTop,view:ui.view,rotation:ui.rotation,tilt:ui.tilt};
   applyOverview();
  }else if(!old&&canOrbitMap())centerRelay();
+}
+if(trial){
+ const demo=document.createElement('button');
+ demo.id='trial-demo';
+ demo.textContent='이동 · '+attackName(s.units.trial);
+ demo.title='편대를 다시 배치하고 이동과 공격을 시연합니다';
+ $('field-toggle').after(demo);
+ document.body.classList.add('field-trial');
+ demo.addEventListener('click',async()=>{
+  if(ui.busy||demo.disabled)return;
+  camera.settle();
+  if(s.revision&&Number(demo.dataset.replay)!==s.revision&&!confirm('시연 배치로 돌아갈까요?'))return;
+  s=prepareOrders(loaded.retry());s.layout='dock';
+  clearTarget();ui.draftMotion=null;ui.dockWeapon=null;ui.focus={...s.units.trial};
+  ui.dir=s.units.trial.facing;
+  if(!ui.overview)centerTrial();
+  draw();
+  if(demo.dataset.replay){
+   delete demo.dataset.replay;demo.textContent='이동 · '+attackName(s.units.trial);return;
+  }
+  demo.disabled=true;
+  try{
+   const enemy=s.units[loaded.target];
+   const path=trialOptions(s,'trial').walk.find(p=>p.x===loaded.destination.x&&p.y===loaded.destination.y);
+   if(!path)return;
+   moveTo(path);
+   const moving=s;
+   await new Promise(resolve=>setTimeout(resolve,Math.max(0,ui.arrivalAt-performance.now())));
+   if(s!==moving||s.selected!=='trial'||ui.busy||ui.menu||ui.aimLocked||ui.dockWeapon||document.querySelector('dialog[open]'))return;
+   await aimAt(enemy.x,enemy.y,enemy);
+   const aimed=s,lock=ui.target;
+   await new Promise(resolve=>setTimeout(resolve,370));
+   if(s!==aimed||s.selected!=='trial'||!ui.aimLocked||ui.target!==lock||ui.busy||document.querySelector('dialog[open]'))return;
+   await aimAt(enemy.x,enemy.y,enemy);
+   if(s.units.trial.acted){demo.dataset.replay=String(s.revision);demo.textContent='다시 배치';}
+  }finally{demo.disabled=false;}
+ });
 }
 if(loaded.warning)notice(loaded.warning);else{persist();if(loaded.note)notice(loaded.note);}
 updateMinimapView(s,ui.cellSize,ui.view,ui.rotation,ui.tilt);

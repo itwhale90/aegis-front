@@ -16,4 +16,11 @@ export const mechOf=u=>u&&index.get(u.mech??u.type);
 export const validMech=u=>!!u&&mechOf(u)?.type===u.type&&!!u.type;
 export const hasAbility=(u,key)=>mechOf(u)?.ability===key;
 export function packaged(u){const model=mechOf(u);return model?.model?model:null;}
-export const artPath=(m,file)=>new URL('../../mechs/'+m.id+'/'+file,import.meta.url).href;
+export const packageBase=m=>new URL('../../'+(m.trial?'tmp':'mechs')+'/'+m.id+'/',import.meta.url);
+export const artPath=(m,file)=>new URL(file,packageBase(m)).href;
+
+// A trial is local to this match. Keep drafts out of the editor and saved rosters.
+export function registerTrial(model){
+ if(!model.trial||!/^\d{2,}-[a-z0-9-]+$/.test(model.id)||roster.some(m=>m.id===model.id))throw Error('Invalid trial ID');
+ index.set(model.id,model);
+}

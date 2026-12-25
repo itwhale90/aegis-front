@@ -58,6 +58,7 @@ export function weaponDetail(s,u,mode){
  if(mode==='salvo')return '중심 3~4 · 주변 2';
  if(hasAbility(u,'charge'))return u.moved?'직진 시 4~5':'피해 3 · 직진 강화';
  if(u.type==='sniper')return '4칸부터 +1 · 7칸';
+ if(u.type==='line'&&mechOf(u)?.weapon?.attackKind==='melee')return '근접 '+(c.damage+Number(hasAbility(u,'precision')&&!u.moved))+' · 적 이동 −1';
  if(u.type==='line')return u.moved?'피해 2 · 이동 −1':'피해 3 · 이동 −1';
  if(u.type==='scout')return u.travel==='jump'?'손상 적 4 · 이탈':'피해 3 · 공격 후 이탈';
  if(u.type==='shield')return '피해 2 · 밀기';

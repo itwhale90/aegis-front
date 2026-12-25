@@ -1,5 +1,7 @@
+import {packageBase} from '../battle/roster.mjs';
+
 export async function loadField(model,renderer){
- const base=new URL('../../mechs/'+model.id+'/',import.meta.url);
+ const base=packageBase(model);
  const {createFieldRig}=await import(new URL('05-motion/field.mjs',base).href);
  return createFieldRig(new URL(model.model,base).href,renderer);
 }

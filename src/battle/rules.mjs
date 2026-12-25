@@ -1,7 +1,7 @@
 import {buildingAt,solid,blocked,fireCost,walkRange,forcedStep,fuelBlast} from '../maps/industrial.mjs';
 import {hasAbility} from './roster.mjs';
 import {attackBonus,guard,hasTraits} from './traits.mjs';
-import {MAX_TURN,DIRS,CLASSES} from './data.mjs';
+import {MAX_TURN,DIRS,CLASSES,weaponFor} from './data.mjs';
 import {BUILDING_HP,terrain,key,mapOf,elevationAt} from '../maps/stages.mjs';
 export const alive=s=>Object.values(s.units).filter(u=>u.hp>0);
 export const at=(s,x,y)=>alive(s).find(u=>u.x===x&&u.y===y);
@@ -100,12 +100,13 @@ function lineClear(s,a,b,jump=false){
  for(let i=1;i<steps;i++){const x=Math.round(a.x+(b.x-a.x)*i/steps),y=Math.round(a.y+(b.y-a.y)*i/steps);const t=terrain(x,y,s);if(solid(t)&&(!jump||t!=='tank'))return false;}return true;
 }
 export function inShotRange(s,u,target){
- return distance(u,target)<=(CLASSES[u.type].shotRange??CLASSES[u.type].range)&&lineClear(s,u,target);
+ const spec=weaponFor(u);
+ return distance(u,target)<=(spec.shotRange??spec.range)&&lineClear(s,u,target);
 }
 // First check the requested line against terrain. Only direct fire can be
 // transferred, once per attack, to the first defender on the target's side.
 export function recipient(s,u,target){
- if(!hasTraits(s)||CLASSES[u.type].attackKind||(u.x!==target.x&&u.y!==target.y))return target;
+ if(!hasTraits(s)||weaponFor(u).attackKind||(u.x!==target.x&&u.y!==target.y))return target;
  const dx=Math.sign(target.x-u.x),dy=Math.sign(target.y-u.y);
  const length=distance(u,target);
  for(let i=1;i<length;i++){
@@ -119,7 +120,7 @@ export function shot(s,id,targetId){
  if(!u||u.withdraw||!aim||aim.hp<=0||u.team===aim.team||!inShotRange(s,u,aim))return null;
  const t=recipient(s,u,aim);
  const bonus=attackBonus(s,u,t);
- let damage=(CLASSES[u.type].shotDamage??CLASSES[u.type].damage)+bonus;if(!CLASSES[u.type].attackKind&&terrain(t.x,t.y,s)==='cover')damage-=1;if(t.guarding)damage=Math.ceil(damage/2);
+ let damage=(CLASSES[u.type].shotDamage??CLASSES[u.type].damage)+bonus;if(!weaponFor(u).attackKind&&terrain(t.x,t.y,s)==='cover')damage-=1;if(t.guarding)damage=Math.ceil(damage/2);
  damage=Math.max(1,damage);
  const hit={id:t.id,damage};
  if(bonus)hit.bonus=bonus;
@@ -225,7 +226,7 @@ export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
    if(!hit)return {state:s,events:[]};
    const to={x:hit.x,y:hit.y};
    faceToward(u,to);u.spriteSide=spriteSide(u,to.x-u.x);
-   events.push({kind:CLASSES[u.type].attackKind??'shot',id:u.id,from:{x:u.x,y:u.y},to,damage:hit.damage,structures:[hit]});
+   events.push({kind:weaponFor(u).attackKind??'shot',id:u.id,from:{x:u.x,y:u.y},to,damage:hit.damage,structures:[hit]});
    message=u.name+' 건물 공격';
   }else if(cmd.type==='attack'){
    const hit=shot(next,u.id,cmd.target);if(!hit)return {state:s,events:[]};
@@ -236,7 +237,7 @@ export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
    if(hit.pushTo)Object.assign(t,hit.pushTo);
    const collisionTarget=next.units[hit.collision?.targetId];
    if(collisionTarget)Object.assign(collisionTarget,healthAfterDamage(collisionTarget,hit.collision.damage));
-   events.push({kind:CLASSES[u.type].attackKind??'shot',id:u.id,targetId:t.id,from:{x:u.x,y:u.y},to,damage:hit.damage,...(hit.protectedId?{protectedId:hit.protectedId}:{}),...(hit.slow?{slow:hit.slow}:{}),...(hit.bonus?{bonus:hit.bonus}:{}),...(hit.pushTo?{pushTo:hit.pushTo}:{}),...(hit.collision?{collision:hit.collision}:{})});
+   events.push({kind:weaponFor(u).attackKind??'shot',id:u.id,targetId:t.id,from:{x:u.x,y:u.y},to,damage:hit.damage,...(hit.protectedId?{protectedId:hit.protectedId}:{}),...(hit.slow?{slow:hit.slow}:{}),...(hit.bonus?{bonus:hit.bonus}:{}),...(hit.pushTo?{pushTo:hit.pushTo}:{}),...(hit.collision?{collision:hit.collision}:{})});
    message=`${u.name} → ${t.name} −${hit.damage}${hit.pushTo?' · 1칸 밀침':''}${hit.collision?' · 충돌 포함':''}${collisionTarget?` / ${collisionTarget.name} −${hit.collision.damage}`:''}`;
    if(hit.protectedId)message+=' · '+next.units[hit.protectedId].name+' 보호';
    if(hit.slow&&t.hp>0)message+=' · 이동력 −1';
