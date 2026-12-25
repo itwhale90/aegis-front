@@ -5,6 +5,7 @@ export const clips=commonClips;
 export function sample(root,id,t){
  const state=sampleBody(root,id,t,clips[id].peak);
  root.getObjectByName('waist').rotation.x=.10;
+ root.getObjectByName('neck').rotation.x=-.10;
  // Leave the bind pivots untouched. Open the shoulders to clear the inner talons.
  for(const [side,sign] of [['L',-1],['R',1]]){
   const node=part=>root.getObjectByName(part+side);

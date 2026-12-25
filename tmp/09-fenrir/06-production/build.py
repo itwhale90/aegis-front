@@ -103,10 +103,13 @@ for side,s in (("L",-1),("R",1)):
     wing("waist","Rib","joint",(12,74,7,16,14),(11,74,14,12,11),(10,73,16.2,8,7))
     for y in (72,75):
         wing("waist","Slits","ion",(11,y,15.1,6,1.45),(11,y,16.5,5.7,1.5))
-    plate(sh,"Shoulder","ivory",(26,76,-2,19,19),(27,83,-2,24,22),(24,89,-3,16,15))
-    plate(sh,"ShoulderEdge","steel",(26,73,-1,14,16),(25,76,-2,18,19))
+    cap="mantle"+side
+    origins[cap]=origins[sh]
+    bones[cap]=pivot(cap,bones["waist"],origins[sh]-origins["waist"])
+    plate(cap,"Shoulder","ivory",(26,76,-2,19,19),(27,83,-2,24,22),(24,89,-3,16,15))
+    plate(cap,"ShoulderEdge","steel",(26,73,-1,14,16),(25,76,-2,18,19))
     for x in (23,26,29):
-        wing(sh,"Rank","ion",(x,82,8,1.6,4),(x,82,9.3,1.4,3.6))
+        wing(cap,"Rank","ion",(x,82,8,1.6,4),(x,82,9.3,1.4,3.6))
     plate(el,"Gauntlet","joint",(29,70,-6,11,11),(32,64,-4,17,18),(34,55,-3,18,17))
     plate(el,"Bracer","steel",(35,55,0,14,15),(34,64,0,16,14),(32,68,-1,11,10))
     plate(el,"BracerCap","ivory",(37,63,0,11,15),(36,66,1,12,14),(34,69,0,8,9))
@@ -153,4 +156,9 @@ for side,s in (("L",-1),("R",1)):
     wing(pack,"PodSide","ion",(38.5,99,-27,2,3),(38.6,98,-10,2,3))
     wing(pack,"Turbine","mask",(28,98,-40,14,14),(28,98,-33,17,17))
     wing(pack,"TurboLight","ion",(28,98,-40.4,8,8),(28,98,-39,10,10))
+# Shrink the complete shell once, keeping the neck pivot in the R15 frame.
+for o in bones["neck"].children:
+    if o.type=="MESH" and o.name!="Collar":
+        for v in o.data.vertices:
+            v.co*=.93
 export(base/"06-production/blockout.glb")
