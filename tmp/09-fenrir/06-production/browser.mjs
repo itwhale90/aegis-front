@@ -46,8 +46,11 @@ export async function check(browser){
   assert.equal(first[0],original[0]);
   assert.notEqual(first[1],original[1]);
   await $('#baseline').selectOption('4');await redraw();
+  const f07=await checkPixels(2);
+  assert.notEqual(f07[1],original[1]);
+  await $('#baseline').selectOption('5');await redraw();
   assert.deepEqual(await checkPixels(2),original);
-  for(const k of ['neck','gripL','gripR','boosterL']){
+  for(const k of ['neck','gripL','gripR','boosterL','waist','kneeL']){
    await $('#detail').selectOption(k);await redraw();
    const zoomed=await pixels('canvas:visible');
    assert.equal(zoomed.length,2);

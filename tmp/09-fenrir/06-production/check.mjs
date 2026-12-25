@@ -38,6 +38,16 @@ for(const side of ['L','R']){
  assert.ok(fingers[0].z>fingers[1].z+5&&fingers[1].z>fingers[2].z+5);
  assert.ok(pt(scene.getObjectByName('thumbTip'+side)).z>fingers[0].z);
 }
+const f08=await loadGLB(new URL('04-model/f08.glb',here));
+const size=(root,name)=>box(root.getObjectByName(name)).getSize(new Vector3());
+for(const name of ['Helmet','Muzzle']){
+ assert.ok(width(scene,name)<=width(f08.scene,name)+.01,name+' body excluding horns');
+}
+const podRatio=size(scene,'boosterL').z/size(f08.scene,'boosterL').z;
+const beltRatio=width(scene,'Belt')/width(f08.scene,'Belt');
+console.log('Pod length, belt width vs F08',podRatio,beltRatio);
+assert.ok(podRatio>1.09&&podRatio<1.16);
+assert.ok(beltRatio>=.84&&beltRatio<=.91);
 const gaps={};
 function clearance(pose){
  scene.updateMatrixWorld(true);
@@ -102,6 +112,18 @@ const rest=tip(scene);
 sample(scene,'rend',clips.rend.peak);
 const impact=tip(scene);
 console.log('strike',impact.toArray());
+// Compare the same normalized strike frame in both baked exports.
+function contact(model,tracks){
+ const animation=tracks.find(a=>a.name==='rend');
+ const playback=new AnimationMixer(model);
+ playback.clipAction(animation).play();
+ playback.setTime(clips.rend.peak*animation.duration);
+ model.updateMatrixWorld(true);
+ return tip(model);
+}
+const drift=contact(f08.scene,f08.animations).distanceTo(contact(baked,animations));
+console.log('Strike drift from F08',drift);
+assert.ok(drift<.002);
 assert.ok(impact.z-rest.z>35&&Math.abs(impact.x)<10&&impact.y>50&&impact.y<80);
 sample(scene,'rend',1);
 assert.ok(tip(scene).distanceTo(rest)<.001);

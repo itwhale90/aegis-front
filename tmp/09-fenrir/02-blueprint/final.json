@@ -179,24 +179,24 @@
   },
   "bounds": {
     "FRONT": {
-      "width": 112.3,
-      "height": 114
+      "width": 111.616,
+      "height": 116
     },
     "LEFT": {
-      "width": 76.5,
-      "height": 114
+      "width": 83.5,
+      "height": 116
     },
     "BACK": {
-      "width": 112.3,
-      "height": 114
+      "width": 111.616,
+      "height": 116
     },
     "RIGHT": {
-      "width": 76.5,
-      "height": 114
+      "width": 83.5,
+      "height": 116
     },
     "TOP": {
-      "width": 112.3,
-      "height": 76.5
+      "width": 111.616,
+      "height": 83.5
     }
   },
   "field": {

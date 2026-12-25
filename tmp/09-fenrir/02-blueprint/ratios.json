@@ -1,42 +1,42 @@
 [
   {
     "label": "투구 폭 / 어깨 폭",
-    "percent": 37.14,
+    "percent": 40.66,
     "min": 35,
     "max": 41,
     "pass": true
   },
   {
     "label": "투구 높이 / 전고",
-    "percent": 23.66,
+    "percent": 24.97,
     "min": 22,
     "max": 27,
     "pass": true
   },
   {
     "label": "어깨 폭 / 전고",
-    "percent": 62.88,
+    "percent": 60.09,
     "min": 59,
     "max": 67,
     "pass": true
   },
   {
     "label": "등 부스터 폭 / 전고",
-    "percent": 37.94,
+    "percent": 39.17,
     "min": 34,
     "max": 43,
     "pass": true
   },
   {
     "label": "등 부스터 높이 / 전고",
-    "percent": 28.07,
+    "percent": 26.18,
     "min": 21,
     "max": 29,
     "pass": true
   },
   {
     "label": "전체 폭 / 전고",
-    "percent": 96.92,
+    "percent": 96.48,
     "min": 94,
     "max": 106,
     "pass": true
