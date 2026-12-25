@@ -63,9 +63,9 @@ for side,s in (("L",-1),("R",1)):
     sh,el,wr,gr,hip,kn,an=[k+side for k in ["shoulder","elbow","wrist","grip","hip","knee","ankle"]]
     axle("waist","CollarAxle",s,18,79,-2,5,6)
     axle(sh,"Deltoid",s,24,79,-2,7,7,"steel")
-    shell(sh,"Bicep","joint",(24*s,81,-2,10,11),(28*s,70,-6,9,9))
-    axle(el,"ArmJoint",s,28,71,-6,4.6,5.4)
-    shell(el,"Forearm","steel",(28*s,70,-6,9,9),(30*s,65,-5,13,13),(32*s,57,-4,10,10))
+    shell(sh,"Bicep","joint",(24*s,81,-2,8,8),(28*s,70,-6,6.5,7))
+    axle(el,"ArmJoint",s,28,71,-6,3.75,3.9)
+    shell(el,"Forearm","steel",(28*s,70,-6,7,7),(30*s,65,-5,7.8,8),(32*s,57,-4,8,8))
     shell(wr,"Hand","joint",(32*s,57,-4,9,10),(32*s,51,-2,10,12),(32*s,48,-1,8,9))
     axle(hip,"Hip",s,9,56,0,6,6)
     shell(hip,"Femur","steel",(8*s,55,0,12,14),(10*s,46,0,14,15),(11*s,29,-2,9,11))
@@ -125,7 +125,7 @@ facet("neck","Diadem","ivory",profile("face","Diadem"),[
     lambda x,y:20.6-.34*abs(x)-max(y-95,0)*2.85],bevel=.18)
 # F12. Sweep the chest in towards a narrow sternum and keep the waist recessed.
 shell("waist","Breast","joint",(0,65,3,17,13),(0,70,4,25,17),(0,80,2,31,21),(0,84,1,26,17))
-z("waist","Pectoral","ivory",(0,78,11,19,8),(0,76,17,12,6),(0,75,19,7,5))
+z("waist","Pectoral","ivory",(0,78,11,14,5),(0,76,17,10,4),(0,75,19,6,3))
 shell("waist","Belt","steel",(0,58,1,14,12),(0,62,1,17,14),(0,65,1,15,14))
 shell("Hull","Guard","ivory",(0,49,9,5,5),(0,57,9,13,8),(0,61,8,10,5))
 for side,s in (("L",-1),("R",1)):
@@ -138,7 +138,7 @@ for side,s in (("L",-1),("R",1)):
     wing("neck","Temple","ivory",(9,91,8,5,5),(12,92,1,4,4),(15,94,-6,.3,.4))
     wing("neck","Jaw","steel",(8,88,3,6,8),(7,87,12,4.5,6),(3,84,17,3,2),(1,83,19,1.2,.5))
     wing("waist","Rib","joint",(12,74,6,13,14),(10,74,13,12,11),(9,73,17,8,7))
-    wing("waist","ChestV","ivory",(15,81,7,6,5),(11,80,14,6,5),(6,76,18,5,5))
+    wing("waist","ChestV","ivory",(15,81,7,5,4),(11,80,14,5,4),(5,76,18,4,3))
     wing("waist","BackLatch","steel",(9,76,-10,13,15),(7,77,-14,10,11))
     # Grille slopes out to each side, away from the breastplate.
     def rib_panel(name,tone,shape,depth):
@@ -151,58 +151,62 @@ for side,s in (("L",-1),("R",1)):
     cap="mantle"+side
     origins[cap]=origins[sh]
     bones[cap]=pivot(cap,bones["waist"],origins[sh]-origins["waist"])
-    plate(cap,"Shoulder","ivory",(28,75,-2,19,19),(29,81,-2,26,26),(25,89,-3,16,16))
+    plate(cap,"Shoulder","ivory",(28,78,-2,17,17),(29,83,-2,25,25),(25,89,-3,16,16))
     plate(cap,"BehindRidge","steel",(27,76,-12,16,6),(27,82,-12,18,7),(24,88,-10,14,5))
-    plate(cap,"ShoulderEdge","joint",(27,73,-1,13,14),(27,76,-2,19,17))
-    plate(cap,"Pauldron","steel",(39,75,-5,6,13),(39,81,-5,9,15),(31,87,-5,7,13))
-    plate(cap,"PauldronEdge","ivory",(42,75,-6,3,9),(42,81,-6,4,11),(33,87,-6,3,11))
+    plate(cap,"ShoulderEdge","joint",(27,76,-1,12,12),(27,79,-2,18,16))
+    plate(cap,"Pauldron","steel",(39.6,78,-5,5,11),(39.6,82,-5,8,15),(31,87,-5,7,13))
+    plate(cap,"PauldronEdge","ivory",(42.7,78,-6,3,9),(42.7,82,-6,4,11),(33,87,-6,3,11))
     for x in (26,29.6,33.2):
-        plate(cap,"Rank","ion",(x-2,81,11.15,2.1,.65),(x-.25,86.6,7,2.1,.65))
-    # F09. Taper at the elbow. Keep a band of shadow between cuff and palm.
-    plate(el,"Gauntlet","joint",(30,68,-6,10,11),(32,61,-4,14,14),(34,55,-3,15,14))
-    plate(el,"CuffArmor","steel",(32,65,-4,12,12),(34,59,-2,14,14),(35,55,-2,13,13))
+        plate(cap,"Rank","ion",(x-2,83.4,10.5,2.05,1.65),(x-.3,87.7,7.6,2.05,1.65))
+    # F17. Keep the elbow link exposed between the shoulder and the large glove.
+    plate(el,"ArmLink","joint",(28,70,-6,7,7),(29,67,-5,7.1,7.2),(32,54,-4,7.4,7.5))
+    plate(el,"CuffArmor","steel",(29.5,68,-4,6,8),(31,63,-3,6.5,8))
+    plate(wr,"Gauntlet","joint",(32,60,-4,9,9),(33,58,-3,12,12),(34,55,-3,15,14))
     plate(wr,"Cuff","mask",(34,51,-2,14,14),(34,56,-2,16,16))
-    plate(gr,"Palm","joint",(38,42,3,16,14),(37,47,2,21,18),(34,54,-1,15,15))
-    plate(gr,"PalmPad","mask",(32,44,5,10,12),(31,48,4,11,14),(32,52,0,9,10))
-    # Arched metacarpal shield across, rather than along, the fingers.
-    wing(gr,"BackPlate","steel",(47,45,-10,9,8),(46,48,-5,14,13),
-         (41,49,4,17,14),(36,48,11,13,10),(35,46,14,8,6))
-    plate(gr,"WristCowl","ivory",(42,49,2,14,15),(40,56,1,13,15),(36,60,-1,10,12))
-    plate(gr,"Socket","mask",(45,47,7.4,12,11),(45,54,7.4,12,12),(43,57,6.8,10,11))
-    plate(gr,"KnuckleLight","ion",(46,48,8.6,9,10),(46,53,8.5,9,11),(45,56,8,8.8,11))
-    wing(gr,"Brow","joint",(49,44,-10,9,6),(48,45,-5,12,7),(44,46,5,13,7),
-         (37,45,12,14,6),(34,44,15,8,5))
+    # F16. Palm normal faces inward. Fingers run in a shallow arc across Z.
+    plate(gr,"Palm","joint",(41,43,3,12,23),(39,48,3,17,26),(34,55,0,14,15))
+    plate(gr,"PalmPad","mask",(36,43,4,8,19),(34,48,4,9,21),(33,52,1,9,12))
+    wing(gr,"BackPlate","steel",(41,47,-10,10,9),(43,48,-5,11,12),
+         (43,48,7,11,12),(41,47,15,10,10))
+    # F18. Coplanar rim and inset on the dorsal face. The light clears the shell.
+    def dorsal(name,tone,outline,start,end,bevel=.35):
+        facet(gr,name,tone,outline,[lambda z,y:s*(start-.35*(y-49)),
+                                    lambda z,y:s*(end-.35*(y-49))],"x",bevel)
+    dorsal("WristCowl","ivory",[(-10,49),(-9,56),(-5,60),(6,60),(10,57),(10,51)],
+           39,51)
+    dorsal("Socket","mask",[(-5.1,47),(-5.1,56),(-4.2,58),(4.2,58),(5.1,56),(5.1,47)],46,52.2)
+    dorsal("KnuckleLight","ion",[(-3,49),(-3,56),(3,56),(3,49)],52,52.6,.09)
+    wing(gr,"Brow","steel",(42,42,-11,10,4),(47,44,-7,14,6),(48,45,2,15,6),(46,47,10,13,6),(42,44,16,10,6))
     def hinge(key,parent,center):
         origins[key]=point(center)
         bones[key]=pivot(key,bones[parent],origins[key]-origins[parent])
         return key
     claw=hinge("claw"+side,gr,frame["skeleton"]["joints"][gr])
-    # Knuckles sweep in depth. A distinct joint separates each finger
-    # from its blade. The outer digit is shorter and curls in first.
+    # The centre talon retains the calibrated contact point in a slash.
     digits=[
-        ((36,46,11),(36,39,14),(28,30.5,16),.93),
+        ((41,44,13.4),(42.5,35,14.2),(35.2,23.6,13.6),.91),
         ((42,43,4),(44,33,5),(36,20,2.8),1.05),
-        ((49,44,-5),(53,34,-6),(47,21,-2),.78)
+        ((41,44,-5.4),(42.6,35,-5.4),(36,24,-5.2),.86)
     ]
     for i,((x0,y0,z0),(x1,y1,z1),(x2,y2,z2),w) in enumerate(digits):
         finger=hinge("finger"+str(i)+side,claw,(s*x0,y0,z0))
-        axle(finger,"DigitRoot",s,x0,y0,z0,4*w,3.6*w)
-        plate(finger,"Knuckle","steel",(x0+.8,y0-3.5,z0,7.6*w,8.3*w),(x0,y0+1,z0,8.4*w,9*w),
-              (x0-2,y0+5,z0-1,7*w,7*w))
-        plate(finger,"TalonBase","ivory",(x0,y0-1,z0,5.2*w,6*w),
-              (x1,y0-4,z1,7.2*w,7.5*w),(x1,y1,z1,6.6*w,6.5*w))
+        axle(finger,"DigitRoot",s,x0,y0,z0,3.6*w,3.7*w)
+        plate(finger,"Knuckle","joint",(x0+.45,y0-2,z0,7*w,7*w),
+              (x0,y0+2,z0,8*w,8*w),(x0-1,y0+5,z0-1,7*w,7*w))
+        plate(finger,"TalonBase","ivory",(x0+.4,y0-1,z0,6.4*w,6*w),
+              (x1-.4,y0-5,z1,7.4*w,7*w),(x1,y1,z1,6.3*w,6.35*w))
         tip=hinge("tip"+str(i)+side,finger,(s*x1,y1,z1))
-        axle(tip,"Hinge",s,x1,y1,z1,2*w,2.05*w)
-        # Short heel and long cutting face. The index hooks toward the thumb.
-        plate(tip,"Talon","ivory",(x1,y1+.75,z1,6.45*w,6.4*w),
-              (x1-.75,y1-3,z1,6.1*w,5.9*w),
-              (x1+.55*(x2-x1),y1+.60*(y2-y1),z1+.55*(z2-z1),3.8*w,3.4*w),
+        axle(tip,"Hinge",s,x1,y1,z1,2.1*w,2.2*w)
+        plate(tip,"Talon","ivory",(x1,y1+.6,z1,6.2*w,6.3*w),
+              (x1-.95,y1-3.5,z1,5.75*w,5.5*w),
+              (x1+.49*(x2-x1),y1+.65*(y2-y1),z1+.5*(z2-z1),3.5*w,3.3*w),
               (x2,y2,z2,.12,.18))
-    thumb=hinge("thumb"+side,claw,(s*28,49,6))
-    wing(thumb,"ThumbRoot","joint",(30,49,3,10,9),(27,48,12,8,9),(26,47,15,7,7))
-    wing(thumb,"Thenar","steel",(27,48,12,8,8),(26,47,16,7,7),(26,45,18,6,6))
-    hook=hinge("thumbTip"+side,thumb,(s*26,46,17))
-    plate(hook,"Thumb","ivory",(26,48,16,5,6),(26,44,19,5.4,6),(26,40,20,4,5),(29,36,19,.12,.18))
+    thumb=hinge("thumb"+side,claw,(s*32,49,10))
+    wing(thumb,"ThumbRoot","joint",(33,48,7,10,10),(31,47,13,9,9),(30,46,16,7,7))
+    plate(thumb,"Thenar","steel",(28,43,17,7,7),(30,47,15,8,8),(32,50,13,7,7))
+    hook=hinge("thumbTip"+side,thumb,(s*28,44,17))
+    plate(hook,"Thumb","ivory",(28,45,17,6,6),(27.5,41,18,6,6),
+          (28.5,37,19,4.5,4.5),(31.5,33,19,.15,.18))
 
     plate(hip,"Haunch","steel",(12,44,2,12,14),(11,52,1,14,15),(10,57,0,11,14))
     plate(hip,"HipCap","ivory",(14,43,6,10,10),(12,49,6,14,15),(10,54,5,10,11))
@@ -210,13 +214,14 @@ for side,s in (("L",-1),("R",1)):
     plate(hip,"KneeShell","steel",(12,27,2,9,7),(12,40,9,12,10),(12,44,7,8,7))
     plate(hip,"KneeBorder","mask",(12,28,6,7,3),(12,40,13,8,3))
     plate(hip,"KneeStripe","ion",(12,29,8.6,4,1.5),(12,39,14.4,4.9,1.5))
-    plate(kn,"Greave","ivory",(13,8,1,8,9),(12,16,4,11,13),(12,23,1,13,14),(11,27,0,11,11))
+    plate(kn,"Greave","joint",(13,8,1,7,8),(12,16,3,11,12),(12,23,1,13,14),(11,27,0,11,11))
+    plate(kn,"ShinPlate","ivory",(14,9,4,7,7),(13,16,4,15,15),(11,22,3,15,13),(9,25,2,8,7))
     def shin_side(joint,name,x0,x1):
         for layer,tone,points in profiles["shin"]["layers"]:
             if layer==name:
                 facet(joint,layer+"Facet",tone,points,[s*x0,s*x1],"x",.7)
     shin_side(kn,"Greave",14,18)
-    plate(kn,"ShinRidge","ivory",(13,10,4,4,4),(12,19,10,9,6),(12,25,6,9,6))
+    plate(kn,"ShinRidge","ivory",(14,11,7,5,4),(12,18,10,9,6),(10,24,7,8,6))
     shin_side(kn,"Heel",13,18)
     shin_side(an,"Toe",12,16)
     plate(an,"Sole","steel",(14,-4,14,4,5),(14,0,10,7,10),(13,6,7,9,14),(13,10,2,8,9))
@@ -248,7 +253,7 @@ for side,s in (("L",-1),("R",1)):
     wing(pack,"Intake","mask",(28,105,-11,14,7),(28,96,5,13,8))
     wing(pack,"IntakeLight","ion",(28,105.5,-7,6.4,3.2),(28,99.3,4.25,6.4,3.2))
     wing(pack,"Snout","steel",(28,93,-5,16,5),(28,93,5,13,4),(28,94,6,11,3))
-    wing(pack,"PodHood","steel",(28,106,-45,13,5),(28,107,-36,17,8),
+    wing(pack,"PodHood","steel",(28,105,-45,13,5),(28,105,-36,17,7),
          (28,105,-23,17,8),(28,104,-11,17,7),(28,103,-8,15,5))
     wing(pack,"Turbine","mask",(28,99,-59,14,12),(28,99,-55,17,14),(28,99,-41,15,15))
     wing(pack,"TurboRim","steel",(28,99,-60,13,12),(28,99,-56,16,15))
@@ -260,6 +265,9 @@ for side,s in (("L",-1),("R",1)):
         if name=="Flash":
             # Mirror the white fairing about this pod's own X=±28 axis.
             facet(pack,"FlashInner",tone,points,[s*(56-outer),s*(56-inner)],"x",.55)
+    # F19. Broad white saddle joins the lateral panels across the top.
+    wing(pack,"Saddle","ivory",(28,111.3,-50,21.6,1.4),(28,110.1,-44,22.8,4.7),
+         (28,109.1,-36,22.9,5.2),(28,108.3,-31,22,4.3))
     wing(pack,"Dock","joint",(21,97,-14,8,10),(19,90,-9,8,9))
 # Shrink the complete shell once, keeping the neck pivot in the R15 frame.
 for o in bones["neck"].children:

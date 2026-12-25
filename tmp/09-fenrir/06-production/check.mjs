@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {Box3,Vector3,AnimationMixer,LoopOnce} from '../../../assets/three/three.module.min.js';
 import {loadGLB,measure} from '../../../scripts/final-plan.mjs';
 import {parents} from '../../../src/mechs/humanoid.mjs';
-import {sample,clips} from '../05-motion/motion.mjs';
+import {sample,clips,poseHand} from '../05-motion/motion.mjs';
 
 const here=new URL('../',import.meta.url);
 const json=file=>JSON.parse(readFileSync(new URL(file,here)));
@@ -34,10 +34,43 @@ for(const side of ['L','R']){
  assert.equal(panels.length,2);
  const offsets=panels.map(p=>p.getCenter(new Vector3()).x-axis);
  assert.ok(Math.abs(offsets[0]+offsets[1])<.01&&!panels[0].intersectsBox(panels[1]));
+ const bridge=box(pod.children.find(o=>o.name.startsWith('Saddle')));
+ assert.ok(panels.every(panel=>panel.intersectsBox(bridge)),side+' connected dorsal shell');
  const fingers=[0,1,2].map(i=>pt(scene.getObjectByName('finger'+i+side)));
  assert.ok(fingers[0].z>fingers[1].z+5&&fingers[1].z>fingers[2].z+5);
  assert.ok(pt(scene.getObjectByName('thumbTip'+side)).z>fingers[0].z);
 }
+// Sweep each detached hand in its own space. Only compare cutting surfaces.
+const probe=(await loadGLB(new URL(mech.model,here))).scene;
+for(const side of ['L','R']){
+ const hand=probe.getObjectByName('grip'+side);
+ hand.removeFromParent();
+ hand.position.set(0,0,0);
+ const find=n=>hand.getObjectByName(n+side);
+ const blades=i=>[find('finger'+i),find('tip'+i)].map(n=>box(n.children.find(o=>o.name.startsWith('Talon'))));
+ for(let j=0;j<=60;j++){
+  const curl=-.21+.57*j/60;
+  poseHand(hand,side,curl,Math.max(0,1-Math.abs(curl)/.18));
+  hand.updateMatrixWorld(true);
+  const rows=[0,1,2].map(blades);
+  for(const [i,row] of rows.entries()){
+   for(const other of rows.slice(i+1)){
+    assert.ok(row.every(a=>other.every(b=>!a.intersectsBox(b))),side+' neighbouring digits '+j);
+   }
+   const axis=pt(find('tip'+i)).sub(pt(find('finger'+i))).normalize();
+   const blade=find('tip'+i).children.find(o=>o.name.startsWith('Talon'));
+   const points=blade.geometry.attributes.position;
+   const bevel=new Vector3();
+   for(let k=0;k<points.count;k++){
+    const vertex=new Vector3().fromBufferAttribute(points,k);
+    if(vertex.lengthSq()>bevel.lengthSq())bevel.copy(vertex);
+   }
+   bevel.transformDirection(blade.matrixWorld);
+   assert.ok(axis.dot(bevel)>.36,side+' blade folds back at '+j);
+  }
+ }
+}
+console.log('61 hand poses per side · three separate blades');
 const f08=await loadGLB(new URL('04-model/f08.glb',here));
 const size=(root,name)=>box(root.getObjectByName(name)).getSize(new Vector3());
 for(const name of ['Helmet','Muzzle']){
@@ -121,6 +154,10 @@ function contact(model,tracks){
  model.updateMatrixWorld(true);
  return tip(model);
 }
+const f15=await loadGLB(new URL('04-model/f15.glb',here));
+const change=contact(f15.scene,f15.animations).distanceTo(contact(baked,animations));
+console.log('Strike drift from F15',change);
+assert.ok(change<.002);
 const drift=contact(f08.scene,f08.animations).distanceTo(contact(baked,animations));
 console.log('Strike drift from F08',drift);
 assert.ok(drift<.002);

@@ -49,6 +49,8 @@ export async function check(browser){
   const f07=await checkPixels(2);
   assert.notEqual(f07[1],original[1]);
   await $('#baseline').selectOption('5');await redraw();
+  assert.notEqual((await checkPixels(2))[1],original[1]);
+  await $('#baseline').selectOption('6');await redraw();
   assert.deepEqual(await checkPixels(2),original);
   for(const k of ['neck','gripL','gripR','boosterL','waist','kneeL']){
    await $('#detail').selectOption(k);await redraw();
@@ -105,6 +107,22 @@ export async function check(browser){
    assert.equal(await $('svg').count(),1);
    await $('svg').evaluate(svg=>{svg.setAttribute('width','790');svg.setAttribute('height','800')});
    await $('svg').screenshot({path:'test-output/fen-'+name+'-plan.png'});
+  }
+  await page.goto(url+'hand.html');
+  await page.waitForSelector('.hands canvas');
+  await page.waitForSelector('[role=status]',{state:'hidden'});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),400);
+  for(const side of ['L','R']){
+   await $('#side').selectOption(side);
+   const rendered=[];
+   for(const pose of [0,32,55,100]){
+    await $('[data-pose="'+pose+'"]').click();
+    rendered.push((await checkPixels(4))[1]);
+   }
+   assert.equal(new Set(rendered).size,4);
+   await input('#yaw',44);await input('#tilt',-37);await checkPixels(4);
+   await $('#reset').click();
+   assert.equal((await checkPixels(4))[1],rendered[3]);
   }
   await page.goto(root+'mech-check.html?draft=09-fenrir');
   await page.waitForSelector('figure canvas');

@@ -6,6 +6,7 @@ import {parents,fieldFrame} from '../../src/mechs/humanoid.mjs';
 import {sample,clips} from './05-motion/motion.mjs';
 import {palette} from './05-motion/palette.mjs';
 
+import {palette as f15} from './05-motion/f15-palette.mjs';
 import {palette as legacy} from './05-motion/f08-palette.mjs';
 import {palette as initial} from './05-motion/f01-palette.mjs';
 let clip='hover';
@@ -39,7 +40,7 @@ async function model(url,i){
   if(o.isMesh)meshes.push({o,gray:o.material});
   if(!o.isMesh||o.name.startsWith('Jet_'))bind.push([o,o.position.clone(),o.quaternion.clone(),o.scale.clone()]);
  });
- const ink=inkPass(meshes,{position:new T.Vector3(-3,6,4)},{position:new T.Vector3(2,4,-4)},true,i===0?undefined:i===3?initial:i===2?palette:legacy);
+ const ink=inkPass(meshes,{position:new T.Vector3(-3,6,4)},{position:new T.Vector3(2,4,-4)},true,i===0?undefined:i===3?initial:i===2?palette:i===6?f15:legacy);
  const pivots=Object.fromEntries(names.map(k=>[k,root.getObjectByName(k)]));
  function point(k){return pivots[k].getWorldPosition(new T.Vector3())}
  function draw(renderer,t){
@@ -79,7 +80,7 @@ async function model(url,i){
    const crop=size/zoom;
    camera.setViewOffset(size,size,((1+p.x)*size-crop)/2,((1-p.y)*size-crop)/2,crop,crop);
   }
-  ink(renderer,scene,camera,ctx,size,{outer:3,inner:i>=4?3:2});
+  ink(renderer,scene,camera,ctx,size,{outer:3,inner:(i===4||i===5)?3:2});
   if(!active('#bones'))return;
   const pts={};
   // Inactive crest and fin tips are reference markers, not moving pivots.
@@ -108,7 +109,7 @@ async function start(){
  const base='../../mechs/'+study.source+'/';
  const source=await fetch(base+'mech.json').then(r=>r.json());
  const renderer=new T.WebGLRenderer({alpha:true});
- const models=await Promise.all([base+source.model,'04-model/frame.glb',glb,'04-model/f01.glb','04-model/f07.glb','04-model/f08.glb'].map(model));
+ const models=await Promise.all([base+source.model,'04-model/frame.glb',glb,'04-model/f01.glb','04-model/f07.glb','04-model/f08.glb','04-model/f15.glb'].map(model));
  const pos=models[2].point;
  const count=names.filter(k=>models.every(m=>pos(k).distanceTo(m.point(k))<.001)).length;
  $('#match').textContent=count+' / '+names.length;

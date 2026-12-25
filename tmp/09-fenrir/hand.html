@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>펜리르 · 클로 구조</title>
+<link rel="stylesheet" href="study.css">
+<style>
+body{max-width:1550px}
+.hands{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.hands .stage{aspect-ratio:1}
+.hands canvas{width:100%;touch-action:none;cursor:grab}
+label{flex:1;min-width:170px}label input{min-width:64px}
+@media(max-width:930px){.hands{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){h2{padding:8px}h2 small{display:none}}
+</style>
+<header>
+ <div class="identity"><b>09</b><div><small>FENRIR　/　CLAW</small><h1>펜리르 · 손 구조</h1></div></div>
+ <nav><a href="compare.html">전체 조립 ↗</a></nav>
+</header>
+<main>
+ <section class="top">
+  <select aria-label="손 선택" id="side"><option value="L">왼쪽 손</option><option value="R">오른쪽 손</option></select>
+  <div class="switch"><button data-pose="0">펼치기</button><button data-pose="32">부유</button><button data-pose="55">타격</button><button data-pose="100">오므리기</button></div>
+  <label>굽힘<input id="curl" type="range" min="0" max="100" value="32"><output></output></label>
+ </section>
+ <div role="status">손 구조 불러오는 중</div>
+ <section class="hands"></section>
+ <section class="bar">
+  <button id="reset">기본 시점</button>
+  <label>회전<input id="yaw" type="range" min="-180" max="180" value="0"><output></output></label>
+  <label>기울기<input id="tilt" type="range" min="-90" max="90" value="0"><output></output></label>
+ </section>
+</main>
+<script type="module" src="hand.mjs"></script>
+</html>

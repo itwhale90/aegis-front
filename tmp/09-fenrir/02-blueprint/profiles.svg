@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1350" height="996" viewBox="0 0 1350 996" font-family="system-ui" fill="#edf6ff">
-<rect width="100%" height="100%" fill="#080c18"/><text x="38" y="58" font-size="29" font-weight="bold">09　펜리르　 /　 F15　외장 설계</text><text x="1310" y="56" text-anchor="end" fill="#7edaff" font-size="17">PROFILE　 /　 LOCAL UNITS</text>
+<rect width="100%" height="100%" fill="#080c18"/><text x="38" y="58" font-size="29" font-weight="bold">09　펜리르　 /　 F21　외장 설계</text><text x="1310" y="56" text-anchor="end" fill="#7edaff" font-size="17">PROFILE　 /　 LOCAL UNITS</text>
 <g transform="translate(34 96)">
  <rect width="630" height="422" rx="15" fill="#101c2e" stroke="#2d405c"/>
  <text x="26" y="44" font-weight="bold" font-size="23">01　등 부스터 · 측면</text>
@@ -80,7 +80,7 @@
 <g transform="translate(34 540)">
  <rect width="630" height="422" rx="15" fill="#101c2e" stroke="#2d405c"/>
  <text x="26" y="44" font-weight="bold" font-size="23">03　클로 · 중앙 손가락</text>
- <text x="600" y="44" text-anchor="end" font-size="16" fill="#92ceea">X / Y　 ·　28.7 × 35 U</text>
+ <text x="600" y="44" text-anchor="end" font-size="16" fill="#92ceea">X / Y　 ·　31 × 40 U</text>
 <path d="M40 70v310 M38 70h554" stroke="#182841"/>
 <path d="M60 70v310 M38 81h554" stroke="#182841"/>
 <path d="M80 70v310 M38 92h554" stroke="#182841"/>
@@ -109,17 +109,20 @@
 <path d="M540 70v310 M38 345h554" stroke="#182841"/>
 <path d="M560 70v310 M38 356h554" stroke="#182841"/>
 <path d="M580 70v310 M38 367h554" stroke="#182841"/>
-<polygon points="215.24571428571429,135.31428571428572 278.3314285714286,95.88571428571427 357.18857142857144,119.54285714285714 396.6171428571429,151.0857142857143 380.8457142857143,190.5142857142857 254.67428571428573,182.62857142857143" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#37324d"><title>Palm</title></polygon>
-<polygon points="254.67428571428573,135.31428571428572 286.21714285714285,95.88571428571427 341.4171428571429,88 428.16,143.2 420.2742857142857,182.62857142857143 309.87428571428575,174.74285714285713" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#766988"><title>BackPlate</title></polygon>
-<polygon points="305.93142857142857,143.2 361.1314285714286,143.2 382.4228571428572,174.74285714285713 387.1542857142857,210.22857142857143 324.06857142857143,210.22857142857143" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#766988"><title>Knuckle</title></polygon>
-<polygon points="327.7748571428572,190.5142857142857 370.83085714285716,190.5142857142857 394.88228571428573,214.17142857142858 392.3588571428572,261.48571428571427 337.7897142857143,261.48571428571427 335.26628571428574,214.17142857142858" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#e5dbe8"><title>Digit</title></polygon>
-<polygon points="338.3417142857143,255.57142857142858 391.80685714285715,255.57142857142858 384.39428571428573,285.14285714285717 346.1485714285715,322.99428571428575 301.98857142857145,364 314.6057142857143,322.99428571428575 333.92571428571426,285.14285714285717" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#e5dbe8"><title>Tip</title></polygon>
-<polygon points="203.41714285714286,143.2 242.84571428571428,143.2 238.90285714285716,206.28571428571428 246.78857142857143,237.82857142857142 207.36,206.28571428571428 201.84000000000003,174.74285714285713" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#e5dbe8"><title>Thumb</title></polygon>
-<path d="M201.84000000000003 371v18h226.32v-18 M68 364h-12v-276h12" fill="none" stroke="#74d6ed"/><text x="315" y="411" font-size="16" fill="#8de4f9" text-anchor="middle">28.7 U</text></g>
+<polygon points="221.85,122.5 325.35,122.5 366.75,170.8 363.3,205.3 280.5,205.3 249.45,170.8" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#37324d"><title>Palm</title></polygon>
+<polygon points="308.1,129.39999999999998 373.65,129.39999999999998 421.95,170.8 421.95,212.2 318.45,212.2" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#766988"><title>BackPlate</title></polygon>
+<polygon points="296.37,170.8 347.43,170.8 357.78000000000003,191.5 357.09000000000003,219.1 306.71999999999997,219.1" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#37324d"><title>Knuckle</title></polygon>
+<polygon points="308.376,212.2 354.74399999999997,212.2 366.68100000000004,239.8 365.439,274.3 319.76099999999997,274.3 312.999,239.8" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#e5dbe8"><title>Digit</title></polygon>
+<polygon points="320.106,270.15999999999997 365.094,270.15999999999997 356.883,298.45 328.248,332.605 287.4,364 302.856,332.605 315.207,298.45" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#e5dbe8"><title>Tip</title></polygon>
+<polygon points="211.5,191.5 252.9,191.5 249.45,219.1 251.175,246.7 256.35,274.3 220.125,246.7 208.05,219.1" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#e5dbe8"><title>Thumb</title></polygon>
+<polygon points="281.53499999999997,88 364.335,88 386.07,150.1 303.27,150.1" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#e5dbe8"><title>Cowl</title></polygon>
+<polygon points="379.86,108.69999999999999 379.86,101.8 404.7,170.8 384,170.8" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#151525"><title>Socket</title></polygon>
+<polygon points="380.895,115.6 385.03499999999997,115.6 401.94,163.9 397.8,163.9" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#69d7ff"><title>Light</title></polygon>
+<path d="M208.05 371v18h213.89999999999998v-18 M68 364h-12v-276h12" fill="none" stroke="#74d6ed"/><text x="315" y="411" font-size="16" fill="#8de4f9" text-anchor="middle">31 U</text></g>
 <g transform="translate(684 540)">
  <rect width="630" height="422" rx="15" fill="#101c2e" stroke="#2d405c"/>
  <text x="26" y="44" font-weight="bold" font-size="23">04　정강이 · 측면</text>
- <text x="600" y="44" text-anchor="end" font-size="16" fill="#92ceea">Z / Y　 ·　28 × 31 U</text>
+ <text x="600" y="44" text-anchor="end" font-size="16" fill="#92ceea">Z / Y　 ·　28 × 29 U</text>
 <path d="M40 70v310 M38 70h554" stroke="#182841"/>
 <path d="M60 70v310 M38 81h554" stroke="#182841"/>
 <path d="M80 70v310 M38 92h554" stroke="#182841"/>
@@ -148,7 +151,7 @@
 <path d="M540 70v310 M38 345h554" stroke="#182841"/>
 <path d="M560 70v310 M38 356h554" stroke="#182841"/>
 <path d="M580 70v310 M38 367h554" stroke="#182841"/>
-<polygon points="234.8709677419355,141.4193548387097 323.9032258064516,88 368.4193548387097,123.61290322580646 386.2258064516129,168.1290322580645 350.61290322580646,239.3548387096774 306.0967741935484,266.06451612903226 261.5806451612903,221.5483870967742 234.8709677419355,177.03225806451613" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#e5dbe8"><title>Greave</title></polygon>
-<polygon points="243.7741935483871,185.93548387096774 199.25806451612902,203.74193548387098 190.35483870967744,283.8709677419355 243.7741935483871,257.1612903225806 270.48387096774195,212.6451612903226" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#766988"><title>Heel</title></polygon>
-<polygon points="252.67741935483872,257.1612903225806 332.80645161290323,239.3548387096774 412.93548387096774,292.7741935483871 439.64516129032256,355.0967741935484 395.1290322580645,364 297.19354838709677,337.2903225806451 261.5806451612903,301.6774193548387" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#37324d"><title>Toe</title></polygon>
-<path d="M190.35483870967744 371v18h249.29032258064512v-18 M68 364h-12v-276h12" fill="none" stroke="#74d6ed"/><text x="315" y="411" font-size="16" fill="#8de4f9" text-anchor="middle">28 U</text></g></svg>
+<polygon points="248.3793103448276,145.10344827586206 324.51724137931035,88 381.62068965517244,126.06896551724138 391.1379310344828,164.13793103448276 353.0689655172414,211.72413793103448 305.48275862068965,221.24137931034483 257.8965517241379,183.17241379310343" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#e5dbe8"><title>Greave</title></polygon>
+<polygon points="238.86206896551724,173.6551724137931 191.27586206896552,192.68965517241378 181.75862068965517,278.3448275862069 238.86206896551724,249.79310344827587 267.41379310344826,202.20689655172413" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#766988"><title>Heel</title></polygon>
+<polygon points="248.3793103448276,249.79310344827587 334.0344827586207,230.75862068965517 419.6896551724138,287.86206896551727 448.2413793103448,354.48275862068965 400.65517241379314,364 295.9655172413793,335.44827586206895 257.8965517241379,297.37931034482756" stroke="#060818" stroke-linejoin="round" stroke-width="3.5" fill="#37324d"><title>Toe</title></polygon>
+<path d="M181.75862068965517 371v18h266.48275862068965v-18 M68 364h-12v-276h12" fill="none" stroke="#74d6ed"/><text x="315" y="411" font-size="16" fill="#8de4f9" text-anchor="middle">28 U</text></g></svg>

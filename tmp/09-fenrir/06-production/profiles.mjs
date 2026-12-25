@@ -3,7 +3,7 @@ const dir=new URL('../02-blueprint/',import.meta.url);
 const source=JSON.parse(readFileSync(new URL('profiles.json',dir)));
 const colors={mask:'#151525',joint:'#37324d',steel:'#766988',ivory:'#e5dbe8',ion:'#69d7ff'};
 const svg=['<svg xmlns="http://www.w3.org/2000/svg" width="1350" height="996" viewBox="0 0 1350 996" font-family="system-ui" fill="#edf6ff">',
- '<rect width="100%" height="100%" fill="#080c18"/><text x="38" y="58" font-size="29" font-weight="bold">09　펜리르　 /　 F15　외장 설계</text><text x="1310" y="56" text-anchor="end" fill="#7edaff" font-size="17">PROFILE　 /　 LOCAL UNITS</text>'];
+ '<rect width="100%" height="100%" fill="#080c18"/><text x="38" y="58" font-size="29" font-weight="bold">09　펜리르　 /　 F21　외장 설계</text><text x="1310" y="56" text-anchor="end" fill="#7edaff" font-size="17">PROFILE　 /　 LOCAL UNITS</text>'];
 for(const [i,{title,axes,layers}] of Object.values(source).entries()){
  const pts=layers.flatMap(l=>l[2]);
  const limits=[0,1].map(k=>[Math.min(...pts.map(p=>p[k])),Math.max(...pts.map(p=>p[k]))]);
