@@ -1,7 +1,7 @@
 import * as T from '../assets/three/three.module.min.js';
 import {loadRegulus} from './regulus-lance.mjs';
 import {bladePoint} from './regulus-strike.mjs';
-import {inkPass} from './regulus-ink.mjs';
+import {inkPass,defaultLines} from './regulus-ink.mjs';
 import {clips,sampleRegulus} from './regulus-motion.mjs';
 import {contactPoints,sweepPath} from './regulus-target.mjs';
 
@@ -13,6 +13,20 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let selected=choices[0],frame='full',motion='hover',phase=0,playing=!reduced;
 let render,last=0,request=0,manualAngle=false;
 let bodyAngle,wasPlaying;
+
+const lines={...defaultLines};
+function setWidth(id,width){
+ lines[id]=width;
+ $(id).value=width;
+ $(id).setAttribute('aria-valuetext',width+'px');
+ document.querySelector('output[for="'+id+'"]').value=width+'px';
+ queue();
+}
+for(const id of Object.keys(lines))$(id).oninput=e=>setWidth(id,e.target.valueAsNumber);
+$('reset-lines').onclick=()=>{
+ for(const [id,width] of Object.entries(defaultLines))setWidth(id,width);
+};
+$('reset-lines').click();
 
 const scenes=$('scenes').querySelectorAll('button');
 for(const b of scenes){
@@ -170,7 +184,7 @@ async function createView(){
   }
   Object.assign(camera,{left:-span/2,right:span/2,top:span/2,bottom:-span/2});
   camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
-  ink(renderer,scene,camera,g,size);
+  ink(renderer,scene,camera,g,size,lines);
   if(frame==='full'){
    effects(g,motion,phase,state,project,at,root,size/span,contacts[motion],path);
    finishEffects(g,phase,state,project,at,root,size/span,contacts[motion]);

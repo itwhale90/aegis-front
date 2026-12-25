@@ -35,7 +35,12 @@ em{border-right:1px solid #434559;padding-right:12px}
 #art.detail img{transform:scale(1.8);transform-origin:99% 80%}
 #art.detail[data-format=card] img{transform:scale(1.56);transform-origin:99% 92%}
 #weapon{margin-left:auto;color:var(--gold);min-height:30px;padding:0 5px}
-#scenes{display:flex;justify-content:center;gap:6px}
+.style-row,#lines,#scenes{display:flex;align-items:center;justify-content:center;gap:6px}
+.style-row{gap:clamp(14px,3vw,50px)}
+#lines{flex:1;max-width:680px;gap:18px;font-size:13px}
+#lines label{gap:8px}
+#lines output{min-width:3ch}
+#lines button{padding:0 10px}
 #scenes button{display:flex;align-items:center;justify-content:center;gap:10px;padding:4px 14px 4px 5px}
 #scenes button:before{content:"";width:46px;height:28px;background:var(--sample);border-radius:3px}
 #art{cursor:zoom-in}
@@ -51,14 +56,24 @@ label,#actions{flex:1;min-width:0;white-space:nowrap;color:var(--muted)}
 #play{min-width:90px}
 input{accent-color:var(--gold);flex:1;min-width:0;width:0;margin:0;cursor:pointer;height:30px}
 output{min-width:4ch;text-align:right}
+@media(max-width:1240px){
+ .style-row{gap:12px}
+ #scenes button{padding-right:6px;gap:5px;font-size:12px}
+ #scenes button:before{width:28px;height:23px}
+ #lines{gap:10px;font-size:12px}
+}
 @media(max-width:950px){
+ .style-row{flex-direction:column;gap:6px}
+ #lines,#scenes{width:100%}
+ #lines{order:-1}
+ #lines label{gap:5px}
  main{gap:10px;padding:10px}
  fieldset,button,select{font-size:12px}
  fieldset{padding:8px}
  button,select{padding:0 8px}
  #actions,label{gap:6px}
  #play{min-width:74px}
- .compare{gap:7px;grid-template-columns:90px repeat(2,minmax(0,1fr));min-height:345px}
+ .compare{gap:7px;grid-template-columns:90px repeat(2,minmax(0,1fr));min-height:345px;height:min(47vw,calc(100svh - 235px))}
  aside button{font-size:11px}
 }
 @media(max-width:740px) and (orientation:portrait), (max-width:580px){
@@ -74,6 +89,9 @@ output{min-width:4ch;text-align:right}
  .label{height:36px;border-radius:5px;padding:0 6px;gap:2px}
  .label a,.label button,h2,em,#weapon{font-size:11px;min-height:0}
  #weapon{padding:0;height:30px}
+ #lines{gap:7px}
+ #lines label:nth-child(2){flex:1.2}
+ #lines button{padding:0 6px;min-height:34px}
  #scenes{gap:4px}
  #scenes button{flex:1;flex-direction:column;gap:3px;padding:4px;font-size:11px}
  #scenes button:before{width:100%}
@@ -90,7 +108,9 @@ output{min-width:4ch;text-align:right}
  h1{font-size:17px}
  .identity b{font-size:16px;padding:4px 10px}
  nav,.label button,.label a,h2{font-size:12px}
- .compare{min-height:174px;height:calc(100svh - 148px);grid-template-columns:75px repeat(2,minmax(0,1fr))}
+ .compare{min-height:174px;height:calc(100svh - 180px);grid-template-columns:75px repeat(2,minmax(0,1fr))}
+ .style-row{gap:2px}
+ #lines button{min-height:28px}
  #scenes button{padding:1px 8px;gap:6px;min-height:30px}
  #scenes button:before{width:28px;height:22px}
  #weapon{min-height:26px}

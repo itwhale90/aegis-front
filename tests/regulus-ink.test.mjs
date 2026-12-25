@@ -6,10 +6,41 @@ function surface(){
  const n=11,p=new Uint8Array(n*n*4),out=new Uint8ClampedArray(p.length);
  const set=(x,y,id,depth=100,light=140)=>p.set([id,light,depth,255],4*(y*n+x));
  const get=(x,y)=>Array.from(out.slice(4*((n-1-y)*n+x),4*((n-1-y)*n+x)+4));
- const draw=()=>paintPixels(p,[null,'emblem','amber','ivory','crimson','core'],out,n);
+ const draw=lines=>paintPixels(p,[null,'emblem','amber','ivory','crimson','core'],out,n,false,false,false,lines);
  return {set,get,draw};
 }
 const ink=[9,6,21,255];
+test('선 굵기 · 외곽과 부품 선을 독립 조정하고 0에서 끄거나 기본값으로 복원한다',()=>{
+ const {set,get,draw}=surface();
+ for(let x=0;x<=4;x++)set(x,5,4);
+ set(5,5,3);
+ draw();
+ const original=Array.from({length:11},(_,x)=>get(x,5));
+ draw({outer:0,inner:2});
+ assert.equal(get(6,5)[3],0);
+ assert.deepEqual(get(3,5),ink);
+ assert.notDeepEqual(get(2,5),ink);
+ draw({outer:6,inner:0});
+ assert.deepEqual(get(5,0),ink);
+ assert.equal(get(10,0)[3],0);
+ assert.notDeepEqual(get(4,5),ink);
+ draw({outer:0,inner:0});
+ assert.equal(get(5,0)[3],0);
+ assert.notDeepEqual(get(4,5),ink);
+ draw({outer:2,inner:1});
+ assert.deepEqual(Array.from({length:11},(_,x)=>get(x,5)),original);
+});
+test('굵은 부품 선 · 깊이 차는 뒤쪽에만 그리고 발광부와 문양은 보존한다',()=>{
+ const {set,get,draw}=surface();
+ for(let x=0;x<=8;x++)set(x,5,4,x<5?100:120);
+ set(2,5,5);set(3,5,1);
+ draw({outer:0,inner:4});
+ assert.deepEqual(get(1,5),ink);
+ assert.notDeepEqual(get(0,5),ink);
+ assert.notDeepEqual(get(5,5),ink);
+ assert.equal(get(2,5)[0],255);
+ assert.deepEqual(get(3,5),[255,196,94,255]);
+});
 test('R7 · 바깥 두 픽셀만 칠하고 화면 끝에서 반대쪽 줄로 번지지 않는다',()=>{
  const {set,get,draw}=surface();
  set(0,3,4);draw();

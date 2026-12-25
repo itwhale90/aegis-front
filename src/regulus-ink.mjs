@@ -2,6 +2,7 @@ import * as T from '../assets/three/three.module.min.js';
 
 // Material ramps run from recessed shadow to the sunlit bevel.
 const ink=0x090615;
+export const defaultLines=Object.freeze({outer:2,inner:1});
 const ramps={
  steel:[0x171c34,0x273353,0x465b7d,0x7897b4,0xbed6ed],
  ion:[0x165374,0x218eae,0x41cbeb,0x6cfcff,0xb2ffff],
@@ -135,7 +136,7 @@ export function inkPass(meshes,key,rim,polished=false){
   return {o,material:materials.get(group)};
  });
  let pixels,image;
- return (renderer,scene,cam,ctx,n)=>{
+ return (renderer,scene,cam,ctx,n,lines)=>{
   if(target.width!==n){
    target.setSize(n,n);
    pixels=new Uint8Array(n*n*4);
@@ -151,42 +152,56 @@ export function inkPass(meshes,key,rim,polished=false){
    renderer.setRenderTarget(prev);
    for(const p of parts)p.o.material=p.saved;
   }
-  paintPixels(pixels,surfaces,image.data,n,detailed,finished,polished);
+  paintPixels(pixels,surfaces,image.data,n,detailed,finished,polished,lines);
   ctx.putImageData(image,0,0);
  };
 }
 
 // Input is bottom-up, output is top-down. At a depth break the line
 // belongs to the rear surface. Never paint over a light or insignia.
-export function paintPixels(p,surfaces,out,n,detailed=false,finished=false,polished=false){
+export function paintPixels(p,surfaces,out,n,detailed=false,finished=false,polished=false,{outer,inner}=defaultLines){
  const palette=polished?enamel:ramps;
+ const radius=Math.max(2,inner),seam=inner*inner;
  out.fill(0);
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
   const i=(y*n+x)*4,k=((n-1-y)*n+x)*4,id=p[i],tone=surfaces[id];
+  if(!id)continue;
+  // Only silhouette pixels stamp a disk, and only into empty space.
+  if(outer&&((x&&!p[i-4])||(x+1<n&&!p[i+4])||(y&&!p[i-4*n])||(y+1<n&&!p[i+4*n]))){
+   for(let dy=Math.max(-y,-outer);dy<=Math.min(n-1-y,outer);dy++){
+    const reach=Math.floor(Math.sqrt(outer*outer-dy*dy));
+    for(let dx=Math.max(-x,-reach);dx<=Math.min(n-1-x,reach);dx++){
+     if(p[i+4*(dy*n+dx)])continue;
+     const j=k+4*(dx-dy*n);
+     out[j]=ink>>16;out[j+1]=(ink>>8)&255;out[j+2]=ink&255;out[j+3]=255;
+    }
+   }
+  }
   let edge=false,shadow=0,shine=0,hotEdge=false;
   const emissive=lit(tone);
-  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+  for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
    const d=dx*dx+dy*dy;
-   if(d===0||d>4||x+dx<0||x+dx>=n||y+dy<0||y+dy>=n)continue;
+   if(d===0||d>Math.max(4,seam+1)||x+dx<0||x+dx>=n||y+dy<0||y+dy>=n)continue;
    const j=i+4*(dy*n+dx),other=p[j];
-   if(!id){if(other)edge=true;continue}
    if(!other){if(d===1&&(dy>0||dx<0))shine=1;continue}
    const delta=p[j+2]-p[i+2];
    if(other===1||id===1)continue;
    if(d===1&&emissive&&!lit(surfaces[other]))hotEdge=true;
    if((id===other||(finished&&tone===surfaces[other]))&&Math.abs(delta)<10)continue;
-   if(detailed&&d===1&&tone==='gold'&&surfaces[other]==='ivory')edge=true;
-   if(d===1&&Math.abs(delta)<5&&seamOrder[tone]>seamOrder[surfaces[other]])edge=true;
+   if(d<=seam){
+    if(detailed&&tone==='gold'&&surfaces[other]==='ivory')edge=true;
+    if(Math.abs(delta)<5&&seamOrder[tone]>seamOrder[surfaces[other]])edge=true;
+    if(delta>=5)edge=true;
+   }
+   if(inner&&d<=seam+1&&delta>=12)edge=true;
    if(d===1&&dy>0&&delta<=0&&surfaces[other]!==tone)shine=1;
    if(delta>0){
-    if((d===1&&delta>=5)||(d<=2&&delta>=12))edge=true;
-    shadow=Math.max(shadow,Math.min(delta*6,85)/Math.sqrt(d));
+    if(d<=4)shadow=Math.max(shadow,Math.min(delta*6,85)/Math.sqrt(d));
    }else if(d===1&&delta<-4&&(dy>0||dx<0))shine=1;
   }
-  if(!id&&!edge)continue;
   let color=ink;
   if(id===1)color=0xffc45e;
-  else if(id&&(!edge||emissive)){
+  else if(!edge||emissive){
    // Cast a short shadow under overhanging plates, outside the ink itself.
    if(!emissive&&y+3<n){
     const above=i+12*n;
@@ -217,7 +232,7 @@ export function paintPixels(p,surfaces,out,n,detailed=false,finished=false,polis
    }else color=finished&&tone==='core'&&p[i+1]<120?0xffab12:palette[tone][band];
   }
   // Keep a dark outer silhouette. Tint interior linework near a light.
-  if(polished&&id&&!emissive&&id!==1){
+  if(polished&&!emissive&&id!==1){
    let warm=0;
    for(let d=1;d<=3;d++){
     if((x>=d&&lit(surfaces[p[i-4*d]]))||(x+d<n&&lit(surfaces[p[i+4*d]]))||
