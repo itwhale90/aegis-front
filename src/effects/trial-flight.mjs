@@ -38,10 +38,15 @@ export function jumpSamples(cells){
  });
 }
 
+export function flyoverHeight(s,id,p){
+ return Object.values(s.units).some(v=>v.id!==id&&v.team===s.units[id].team&&v.hp>0&&v.x===p.x&&v.y===p.y)?20:0;
+}
+
 export function trialMotion(s,id,result,delta){
  const legs=trialLegs(s,id,result).map(e=>{
   const jump=e.kind==='jump',cells=jump?distance(e.path[0],e.path.at(-1)):e.path.length-1;
-  return {jump,path:e.path,ms:jump?jumpTime(cells):flightTime(s.units[id].type,cells)};
+  const heights=jump?[]:e.path.map(p=>flyoverHeight(s,id,p));
+  return {jump,path:e.path,heights,ms:jump?jumpTime(cells):flightTime(s.units[id].type,cells)};
  });
  return {id,...delta,legs,duration:legs.reduce((n,l)=>n+l.ms,0),started:performance.now()};
 }
@@ -61,7 +66,7 @@ export function flightSegment(motion,phase){
 export function projectFlight(motion,projection){
  const frames=[];
  let elapsed=0;
- for(const {path,jump,ms} of motion.legs){
+ for(const {path,jump,ms,heights=[]} of motion.legs){
   const points=path.map(p=>projection.point(p));
   if(!elapsed){points[0].x+=motion.dx;points[0].y+=motion.dy}
   const n=points.length-1;
@@ -71,7 +76,9 @@ export function projectFlight(motion,projection){
   for(const {t,distance:d,lift} of samples){
    if(!t&&elapsed)continue;
    const index=Math.min(n-1,Math.floor(n*d)),a=points[index],b=points[index+1],u=n*d-index;
-   frames.push({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,lift,offset:(elapsed+t*ms)/motion.duration,
+   const smooth=u*u*(3-2*u);
+   const hop=(heights[index]||0)*(1-smooth)+(heights[index+1]||0)*smooth;
+   frames.push({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,lift:lift+hop,offset:(elapsed+t*ms)/motion.duration,
     heading:jump?Math.PI/2+(Math.atan2(b.y-a.y,b.x-a.x)-Math.PI/2)*Math.sin(Math.PI*t):Math.atan2(b.y-a.y,b.x-a.x),
     power:jump?Math.min(1,t*7,(1-t)*6):flightPose(t,.24,.30).power});
   }

@@ -1,4 +1,4 @@
-import {jumpSamples,jumpTime} from './trial-flight.mjs';
+import {flyoverHeight,jumpSamples,jumpTime} from './trial-flight.mjs';
 import {missile} from './missile-fx.mjs';
 import {seconds} from '../mechs/tempest-model.mjs';
 import {icon,attackMount,spriteGroundOffset} from '../mechs/sprites.mjs';
@@ -15,6 +15,18 @@ const NS='http://www.w3.org/2000/svg';
 const xy=p=>({x:p.x*80+40,y:p.y*80+37});
 const el=(tag,attrs={})=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const animate=async(node,frames,duration,easing='ease-out',delay=0)=>{try{await node.animate(frames,{duration,delay,fill:'both',easing}).finished;}catch{/* tab close or explicit cancellation only affects presentation */}};
+async function guardWave(svg,point,side,deploy=false){
+ const mount=el('g',{transform:'translate('+point.x+' '+point.y+')','data-guard-wave':deploy?'deploy':'hit'});
+ const panel=el('g');
+ panel.innerHTML='<path d="M0 -37L32 -18V18L0 37L-32 18V-18Z" fill="#39b6ff" fill-opacity=".21" stroke="#abfaff" stroke-width="2"/><path d="M-25 -15L0 -29L25 -15M-25 15L0 29L25 15" stroke="#4bbaff" stroke-width="3" fill="none"/>';
+ mount.append(panel);svg.append(mount);
+ await animate(panel,[
+  {transform:'translateX('+(side*20)+'px) scale(.22)',opacity:.2},
+  {transform:'scale(.92)',opacity:1,offset:.38},
+  {transform:'scale(1.16)',opacity:0}
+ ],deploy?360:210);
+ mount.remove();
+}
 export const LABELS={salvo:'미사일 일제사격',move:'이동 경로 재생',jump:'도약 → 착지',melee:'접근 → 베기 → 명중',bash:'방패 밀치기',shot:'발사 → 명중',beam:'주포 충전 → 관통 / 차단',shield:'방어',wait:'대기'};
 
 function pushTarget(actors,event,hold,xy){
@@ -63,7 +75,10 @@ export async function playEffect(event,before,{
   const shielded=blocked||(target&&response?response.healthOf(target.id):target)?.shieldHp>0;
   const clip=shielded?'shield-block':name;
   const reaction=target&&response?.hit(target.id,damage,angle,{blocked});
-  const effect=pixelEffect(svg,clip,contact||point,{
+  const center=target?{x:point.x,y:point.y+lift(target.type)}:point;
+  const wave=target&&(blocked||target.guarding)?guardWave(svg,center,Math.cos(angle*Math.PI/180)>0?-1:1):null;
+  const spark=blocked?pixelEffect(svg,'hit-spark',contact||center,{angle,scale:.55,duration:190}):null;
+  const effect=pixelEffect(svg,clip,contact||(shielded?center:point),{
    angle:shielded?0:angle,stretch:shielded&&Math.cos(angle*Math.PI/180)>0?-1:1,
    scale:shielded?.9:.65,duration:290
   });
@@ -73,7 +88,7 @@ export async function playEffect(event,before,{
   text.textContent=caption||(blocked?`◆ −${damage}`:`−${damage}`);
   if(caption)text.dataset.impact='collision';
   svg.append(text);
-  await Promise.all([reaction,effect,animate(text,[{opacity:1,transform:'translateY(0px)'},{opacity:0,transform:'translateY(-14px)'}],245)]);
+  await Promise.all([reaction,effect,wave,spark,animate(text,[{opacity:1,transform:'translateY(0px)'},{opacity:0,transform:'translateY(-14px)'}],245)]);
   text.remove();
  };
  try{if(event.kind==='salvo'){
@@ -124,7 +139,7 @@ export async function playEffect(event,before,{
    transform:'translate('+(from.x+(to.x-from.x)*d)+'px,'+(from.y+(to.y-from.y)*d-(air?lift:0))+'px)',offset:t
   }));
   const flight=jumping?jumpFrames(true):path.map((p,i)=>{
-   const {x,y}=positionOf(p),lift=i&&i<path.length-1?4:0;
+   const {x,y}=positionOf(p),lift=i&&i<path.length-1?flyoverHeight(before,event.id,p)||4:0;
    return {transform:`translate(${x}px,${y-lift}px)`};
   });
   const shadow=el('g');
@@ -310,7 +325,18 @@ export async function playEffect(event,before,{
   }
  }else if(event.kind==='shield'){
   const unit=before.units[event.id],p=positionOf(event.to);
-  await pixelEffect(svg,'shield-block',p,{angle:0,stretch:unit.facing==='W'?-1:1,scale:.92,duration:360});
+  const actor=actors.querySelector('[data-unit="'+event.id+'"] .unit-shape');
+  const mount=lancerView?.mount(event.id)??attackMount(unit.type,actor?.querySelector('.mech-sprite')?.dataset.spriteFacing==='left'?'W':'E');
+  const body=actor?.getScreenCTM(),world=svg.getScreenCTM();
+  const matrix=body&&world?world.inverse().multiply(body):null;
+  const center=matrix?{x:matrix.e,y:matrix.f}:{x:p.x,y:p.y+lift(unit.type)};
+  const contact=matrix?new DOMPoint(mount.x,mount.y).matrixTransform(matrix):{x:center.x+mount.x,y:center.y+mount.y};
+  const side=contact.x<center.x?-1:1;
+  const brace=actor?.animate([{transform:'translate(0)'},{transform:'translate('+side*4+'px,2px)',offset:.28},{transform:'translate(0)'}],{duration:340,easing:'ease-out'});
+  await Promise.all([
+   brace?.finished.catch(()=>{}),guardWave(svg,center,side,true),
+   pixelEffect(svg,'shield-block',contact,{angle:0,stretch:side,scale:.74,duration:310})
+  ]);
  }
  const ruins=event.structures?.filter(h=>!h.after);
  if(ruins?.length){

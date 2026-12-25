@@ -75,7 +75,7 @@ export function update(state,view){
 function drawUnit(sprite,unit,projection,clip,t){
  const detail=look==='detail';
  const event=action?.event.id===unit.id?action.event:null;
- const preview=unit.type==='cannon'&&unit.id===shown.selected&&dockBeamDirection(shown,ui,ui.hover);
+ const preview=unit.type==='cannon'&&unit.id===shown.selected&&dockBeamDirection(shown,ui,ui.aimLocked?ui.target:ui.hover);
  const aiming=!!(preview||event?.dir||['salvo','shot','bash','melee'].includes(event?.kind));
  const aim=event?.dir||preview||unit.facing;
  let [dx,dy]=DIRS[aim]||DIRS[unit.team==='ally'?'E':'W'];

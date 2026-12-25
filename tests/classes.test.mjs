@@ -74,6 +74,8 @@ test('적 기동기는 일반 이동이 막혀도 도약 후 인접 공격할 �
  const s=initial();for(const u of Object.values(s.units))u.hp=0;
  Object.assign(s.units.a3,{hp:6,x:6,y:4});Object.assign(s.units.e4,{hp:5,x:4,y:4});
  Object.assign(s.units.e2,{hp:6,x:5,y:4});Object.assign(s.units.e3,{hp:6,x:4,y:3});Object.assign(s.units.e5,{hp:6,x:4,y:5});
+ // 같은 진영은 통과할 수 있으므로 상대 진영이 퇴로를 막은 상황으로 만든다.
+ for(const id of ['e2','e3','e5'])s.units[id].team='ally';
  for(const p of reachable(s,'e4')){const n=structuredClone(s);Object.assign(n.units.e4,p);assert.equal(shot(n,'e4','a3'),null);}
  const risk=threatAt(s,'a3',{x:6,y:4}),threat=risk.ordinary.find(t=>t.sourceId==='e4');assert.equal(threat.moveType,'jump');
  let n=startSide(s,'enemy');n=apply(n,{id:'e4',type:'jump',...threat.origin},true).state;

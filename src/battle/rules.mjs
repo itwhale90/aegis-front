@@ -14,9 +14,12 @@ export function reachable(s,id,jump=false){
  const limit=Math.max(1,(jump?3:CLASSES[u.type].move)-(u.slow||0));
  const {width:W,height:H}=mapOf(s);
  if(jump)return Array.from({length:W*H},(_,i)=>({x:i%W,y:Math.floor(i/W)})).filter(p=>distance(u,p)<=limit&&distance(u,p)>0&&!blocked(terrain(p.x,p.y,s))&&(!mapOf(s).tiles||lineClear(s,u,p,true))&&!(terrain(p.x,p.y,s)==='fire'&&totalHealth(u)<=1+(s.pendingMove?.id===id?fireCost(s,s.pendingMove.path):0))&&!at(s,p.x,p.y)&&elevationAt(s,p.x,p.y)-elevationAt(s,u.x,u.y)<=2);
- if(mapOf(s).tiles)return walkRange(s,u,limit,new Set(alive(s).map(v=>key(v.x,v.y))));
+ // A friendly cell is a legal intermediate node, never a destination.
+ const friends=new Set(),foes=new Set();
+ for(const v of alive(s))(v.team===u.team?friends:foes).add(key(v.x,v.y));
+ if(mapOf(s).tiles)return walkRange(s,u,limit,foes).filter(p=>!friends.has(key(p.x,p.y)));
  const seen=new Set([key(u.x,u.y)]),queue=[{x:u.x,y:u.y,d:0,path:[{x:u.x,y:u.y}]}],out=[];
- for(let i=0;i<queue.length;i++){const p=queue[i];if(p.d>=limit)continue;for(const [dx,dy] of Object.values(DIRS)){const x=p.x+dx,y=p.y+dy,k=key(x,y);if(!inside(x,y,s)||seen.has(k)||terrain(x,y,s)==='wreck'||at(s,x,y)||!canStep(s,p,x,y))continue;seen.add(k);const n={x,y,d:p.d+1,path:[...p.path,{x,y}]};queue.push(n);out.push(n);}}
+ for(let i=0;i<queue.length;i++){const p=queue[i];if(p.d>=limit)continue;for(const [dx,dy] of Object.values(DIRS)){const x=p.x+dx,y=p.y+dy,k=key(x,y);if(!inside(x,y,s)||seen.has(k)||terrain(x,y,s)==='wreck'||foes.has(k)||!canStep(s,p,x,y))continue;seen.add(k);const n={x,y,d:p.d+1,path:[...p.path,{x,y}]};queue.push(n);if(!friends.has(k))out.push(n);}}
  return out;
 }
 export function blocksBeam(u){
@@ -244,7 +247,7 @@ export function undoMove(s,id){
 }
 
 function repositionPath(s,u,to){
- const allowed=new Set(moveOptions(s,u.id).map(p=>key(p.x,p.y))),seen=new Set([key(u.x,u.y)]);
+ const allowed=new Set(moveOptions(s,u.id).flatMap(p=>p.path.map(v=>key(v.x,v.y)))),seen=new Set([key(u.x,u.y)]);
  const queue=[{x:u.x,y:u.y,path:[{x:u.x,y:u.y}]}];
  for(let i=0;i<queue.length;i++){
   const p=queue[i];if(p.x===to.x&&p.y===to.y)return p.path;

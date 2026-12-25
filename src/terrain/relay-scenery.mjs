@@ -60,11 +60,24 @@ function makeBuilding(projection,{id,x,y,w,d,height:worldHeight}){
  return {id,x:Math.floor(x),y:Math.floor(y),depth:near(base[0],base[2]).y,faces:[...faces,{points:roof,source:'building'}],art:walls+detail};
 }
 
-export function relayScenery(projection,units,terrainFaces,structures=buildings){
+export function relayScenery(projection,units,terrainFaces,structures=buildings,moves=[]){
+ // Project each inset tile at its true elevation. Test only surfaces in front of it.
+ const targets=moves.map(({x,y})=>{
+  const lift=projection.lift(x,y);
+  const corners=[[8,8],[72,8],[72,72],[8,72]].map(([dx,dy])=>drop(projection.ground(x*80+dx,y*80+dy),-lift));
+  return face=>{
+   let overlap=clip(face.points,p=>p.depth-p.y-lift-1);
+   for(let i=0;i<4&&overlap.length;i++){
+    const a=corners[i],b=corners[(i+1)%4];
+    overlap=clip(overlap,p=>(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x));
+   }
+   return overlap.length>2;
+  };
+ });
  const subjects=units.map(unit=>({...projection.point(unit),id:unit.id,effect:unit.effect,height:projection.lift(unit.x,unit.y),depth:projection.ground((unit.x+.5)*80,(unit.y+.5)*80).y}));
  const fadedIds=new Set(),covered=new Map(subjects.map(unit=>[unit.id,terrainFaces.map(face=>occlusion(unit,face)).filter(Boolean)]));
  const art=structures.map(building=>makeBuilding(projection,building)).sort((a,b)=>a.depth-b.depth).map(building=>{
-  let faded=false;
+  let faded=targets.some(test=>building.faces.some(test));
   for(const unit of subjects){
    const faces=building.faces.map(face=>occlusion(unit,face)).filter(Boolean);
    if(!faces.length)continue;
@@ -72,9 +85,7 @@ export function relayScenery(projection,units,terrainFaces,structures=buildings)
    covered.get(unit.id).push(...faces);
   }
   if(faded)fadedIds.add(building.id);
-  const pick=!faded&&building.id.startsWith('plant-')?building.faces.map(face=>polygon(face.points,
-   'data-structure="'+building.id+'" data-x="'+building.x+'" data-y="'+building.y+'" fill="transparent" pointer-events="all" cursor="crosshair"')).join(''):'';
-  return `<g data-relay-building="${building.id}" data-faded="${faded}" opacity="${faded ? .36 : 1}">${building.art}</g>${pick}`;
+  return `<g data-relay-building="${building.id}" data-faded="${faded}" opacity="${faded ? .28 : 1}">${building.art}</g>`;
  }).join('');
  const masks=subjects.filter(unit=>covered.get(unit.id).length).map(unit=>{
   const shades=covered.get(unit.id).map(({points,source})=>polygon(points.map(p=>({x:p.x-unit.x,y:p.y-unit.y})),`data-occlusion-source="${source}" fill="#484848"`)).join('');
