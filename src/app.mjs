@@ -11,6 +11,8 @@ import {boardProjection,clampTilt,DEFAULT_TILT} from './camera/board-projection.
 import {missilePlan,at,alive,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTrial,trialOptions} from './battle/rules.mjs';
 import {approachPlan,cancelLevel,dockBeamDirection,canFireAt} from './battle/planning.mjs';
 import {readyUnits,nextReady,automaticSelection,focusNext,stopFocus,focusIfOutside,focusNodeIfOutside} from './battle/selection.mjs';
+import {prepareOrders} from './battle/orders.mjs';
+import {roleText} from './battle/traits.mjs';
 import {enemyTurn} from './battle/ai.mjs';
 import {battleSlot,openBattle} from './battle/battle-entry.mjs';
 import {save,SAVE_KEY} from './battle/storage.mjs';
@@ -39,6 +41,20 @@ for(const type of Object.keys(CLASSES)){
 }
 preloadPixelFx();
 let storage;try{storage=window.localStorage;}catch{storage={getItem:()=>null,setItem:()=>{throw Error();}};}
+const combatStyle=$('combat-style'),styleKey='aegis-front:combat-style:v1';
+if(!readImpact().enhanced)combatStyle.value='simple';
+try{
+ const saved=storage.getItem(styleKey);
+ if([...combatStyle.options].some(o=>o.value===saved))combatStyle.value=saved;
+}catch{/* session only */}
+combatStyle.addEventListener('change',()=>{
+ try{storage.setItem(styleKey,combatStyle.value);}catch{/* session only */}
+});
+function battleImpact(){
+ const style=combatStyle.value,settings=readImpact();
+ if(style==='simple')return {...settings,enhanced:false,zoom:0,cutin:false};
+ return {...settings,enhanced:true,cinematic:style==='full'};
+}
 const enemySpeed=$('enemy-speed'),speedKey='aegis-front:enemy-speed:v1';
 try{
  const saved=storage.getItem(speedKey);
@@ -95,7 +111,7 @@ function showResume(state){
  try{$('resume-other').hidden=state.mapId!=='factory'||!battleSlot(storage,true).getItem(SAVE_KEY);}catch{}
 }
 showResume(loaded.state);
-let s=loaded.state,protectedSave=!!loaded.warning;
+let s=prepareOrders(loaded.state),protectedSave=!!loaded.warning;
 s.layout='dock';
 const d=s.draft;
 const canOrbitMap=()=>mapOf(s).orbit;
@@ -197,7 +213,7 @@ function clearAimNotice(){
  if($('notice').dataset.aim==='true')$('notice').style.display='none';
 }
 function clearTarget(){clearAimNotice();ui.groundAim=false;ui.target=null;ui.aimLocked=false;ui.hover=null;ui.weaponHover=null;ui.inspect=null;ui.message='';ui.menu=null;}
-function openSelf(){const u=s.units[s.selected];if(!u)return;ui.menu={kind:'self',cell:{x:u.x,y:u.y},stage:'choices'};ui.hover=null;persist();draw();}
+function openSelf(){const u=s.units[s.selected];if(!u||u.withdraw)return;ui.menu={kind:'self',cell:{x:u.x,y:u.y},stage:'choices'};ui.hover=null;persist();draw();}
 function dismissMenu(){
  ui.menu=null;ui.inspect=null;ui.hover=null;ui.weaponHover=null;ui.target=null;ui.aimLocked=false;
  if(!['shield','jump'].includes(s.mode))s.mode='move';
@@ -238,7 +254,7 @@ async function present(result,before,speed=1){
     ui.attackFacing=direction?{id:event.id,direction}:null;
     lancerView?.begin(event,frame.before,speed);
     ui.animLabel=event.kind==='melee'&&isRegulus(attacker)?attackName(attacker):LABELS[event.kind];ui.hiddenUnit=['move','jump'].includes(event.kind)?event.id:null;draw();
-    await playEffect(event,frame.before,{speed,settings:readImpact(),lancerView,onCollapse:collapseTowers,projection:boardProjection(frame.before,ui.view,ui.rotation,ui.tilt),onHealth:(id,after)=>{ui.hitHealth[id]=after;}});
+    await playEffect(event,frame.before,{speed,settings:battleImpact(),recoil:combatStyle.value!=='simple',lancerView,onCollapse:collapseTowers,projection:boardProjection(frame.before,ui.view,ui.rotation,ui.tilt),onHealth:(id,after)=>{ui.hitHealth[id]=after;}});
    }
    lancerView?.end();
    ui.hiddenUnit=null;ui.attackFacing=null;ui.displayState=frame.state;draw();
@@ -308,6 +324,13 @@ async function cell(x,y,pointer=null){
  if(!$('context-menu').hidden){
   dismissMenu();return;
  }
+ if(u?.withdraw&&canControl(s,u)){
+  if(t?.id===u.id){setMode('wait',false);await commit();return;}
+  if(t)return;
+  const result=apply(s,{id:u.id,type:'withdraw',x,y});
+  if(result.state!==s){clearTarget();await present(result,s);}
+  return;
+ }
  if(t?.id===s.selected&&t.team==='ally'){
   if(s.pendingMove?.id===t.id&&s.mode==='move'){
    if(ui.aimLocked||ui.groundAim){ui.dockWeapon=null;clearTarget();persist();draw();return;}
@@ -332,6 +355,7 @@ async function cell(x,y,pointer=null){
 }
 function setMode(mode,context=true){
  const u=s.units[s.selected];if(ui.busy||!canControl(s,u)||u.acted)return;
+ if(u.withdraw&&mode!=='wait')return;
  if(mode==='jump'&&u.travel==='jump'&&!s.pendingMove?.jump){notice('이번 턴 도약을 이미 사용했습니다.');return;}
  const anchor=ui.menu?.cell||{x:u.x,y:u.y};
  const keep=mode==='attack'&&s.mode==='attack';
@@ -455,7 +479,7 @@ function centerRelay(){
 }
 function reset(factory=elevationInitial){
  if(ui.busy||!confirm('현재 전투를 끝내고 새 전투를 시작할까요?'))return;
- camera.settle();ui.dockWeapon=null;ui.draftMotion=null;ui.arrivalAt=0;s=factory();
+ camera.settle();ui.dockWeapon=null;ui.draftMotion=null;ui.arrivalAt=0;s=prepareOrders(factory());
  if(!loaded.retry&&!depthField&&!lancerField){
   const battleUrl=s.mapId==='factory'?'./':'?field=resume';
   history.replaceState(null,'',battleUrl);
@@ -534,7 +558,7 @@ document.addEventListener('click',async e=>{
   panel.querySelector('.regulus-main').innerHTML=hero?'':portrait(u);
   panel.querySelector('small').textContent=hero?'05　/　REGULUS':stats.label;
   $('regulus-title').textContent=hero?'레귤루스':stats.name;
-  panel.querySelector('p').textContent=hero?'중장갑 창술형 · 이동 후 돌진 공격':stats.description;
+  panel.querySelector('p').textContent=roleText(s,u);
   panel.querySelector('a').href=hero?'./mech-viewer.html?id=05-regulus':'./mech-codex.html';
   $('regulus-stats').textContent=`HP ${u.hp} / ${stats.hp}　 이동 ${Math.max(1,stats.move-(u.slow||0))}　 사거리 ${stats.shotRange??stats.range}`;
   $('regulus-info').showModal();return;

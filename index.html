@@ -104,6 +104,7 @@
   <a id="return-to-operation" class="codex-menu-link" href="./" hidden>작전으로 돌아가기 →</a>
   <div class="menu-settings">
    <div id="audio-controls"></div>
+   <label class="camera-tilt-setting">전투 연출 <select id="combat-style"><option value="simple">간편</option><option value="normal">기본</option><option value="full" selected>강화</option></select></label>
    <label class="camera-tilt-setting">적 턴 속도 <select id="enemy-speed"><option value="1">1배</option><option value="1.5">1.5배</option><option value="2">2배</option></select></label>
    <label class="camera-tilt-setting" hidden id="mech-setting"><input id="pixel-mechs" type="checkbox"> 픽셀 3D 기체</label>
    <label class="camera-tilt-setting"><input id="allow-orbit-tilt" type="checkbox"> 우클릭 드래그로 기울기 조절</label>
@@ -152,8 +153,10 @@
    <dt>이동과 공격</dt><dd>이동은 행동 전까지 바꿀 수 있습니다. 적을 누르면 선택한 무장의 범위와 피격 전후 체력이 표시됩니다. 같은 칸을 다시 누르면 공격합니다. 미사일은 선택 즉시, 빔은 버튼을 한 번 더 누르면 빈 칸을 조준합니다. 적이 맞을 때만 발사할 수 있습니다.</dd>
    <dt>건물 파괴</dt><dd>사거리 안의 건물을 눌러 내구도 변화를 확인하고 다시 누르면 공격합니다. 내구도 3을 모두 깎으면 잔해가 되어 다음 빔이 통과합니다.</dd>
    <dt>산업단지</dt><dd>잔해는 이동력 2, 화재는 진입 피해 1입니다. 노란 경고선 안의 쇳물은 용광로입니다. 밀려 들어가면 즉시 격파됩니다. 미사일로 붉은 탱크를 터뜨리면 인접한 아군과 적 모두 피해 2를 받고 탱크 자리에 불이 남습니다.</dd>
-   <dt>템페스트</dt><dd>미사일은 빈 칸에도 조준할 수 있습니다. 중심에 피해 3, 상하좌우에 피해 2를 주며 아군은 맞지 않습니다.</dd>
+   <dt>템페스트</dt><dd>미사일은 빈 칸에도 조준할 수 있습니다. 중심에 피해 3, 상하좌우에 피해 2를 주며 아군은 맞지 않습니다. 산업단지와 편집 맵에서는 적 2기 이상이 범위에 들어오면 중심 피해가 4로 올라갑니다.</dd>
    <dt>전장 보기</dt><dd>휠로 확대·축소하고 WASD나 빈 곳 드래그로 화면을 옮깁니다. 고가 중계소의 사선 보기에서는 우클릭 드래그, 두 손가락 회전, Q/E로 한 단계씩 회전합니다. 상하 드래그로 기울기를 바꾸려면 메뉴에서 기울기 조절을 켜세요.</dd>
+   <dt>기체 특성</dt><dd>산업단지와 편집 맵에서 선택한 아군 카드를 다시 누르면 고유 능력을 확인할 수 있습니다. 스트라이더는 근접 공격 직후 한 칸 이탈하거나 제자리에서 대기합니다.</dd>
+   <dt>적 예고</dt><dd>보라색 선은 적 빔의 고정 방향, 주황색 십자는 미사일 착탄 구역입니다. 적 범위를 켜면 지금 배치로 대기했을 때 쉴드를 포함한 예상 피해가 표시됩니다.</dd>
    <dt>단차와 빔</dt><dd>반 칸 턱은 이동으로 오릅니다. 한 칸 턱은 도약으로 오르거나 일반 이동으로 내려올 수 있습니다. 빔은 발사 위치보다 한 칸 이상 높은 지형과 첫 방패기에 막힙니다.</dd>
    <dt>취소</dt><dd>Esc로 미리보기를 취소합니다. 확정하지 않은 이동은 다른 기체를 고르거나 턴을 끝내면 출발 위치로 돌아갑니다.</dd>
   </dl>

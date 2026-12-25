@@ -96,6 +96,13 @@ export async function playEffect(event,before,{
   const center=target?{x:point.x,y:point.y+lift(target.type)}:point;
   const defeated=hit?.type==='defeat';
   const tint=shielded?'#82eaff':hero?'#ffbc38':event.kind==='beam'?'#dbb6ff':'#ff9455';
+  if(!caption){
+   if(event.kind==='bash')fx.technique('bash',contact||center,angle);
+   if(event.kind==='melee'&&rush)fx.technique('lance',contact||center,angle);
+   if(event.kind==='melee'&&!hero&&attacker.travel==='jump')fx.technique('leap',contact||center,angle);
+   if(event.kind==='shot'&&event.bonus)fx.technique('suppress',center,angle);
+   if(blocked)fx.technique('guard',contact||center);
+  }
   const heavy=rush||!!caption||event.kind==='bash'||hit?.type==='shield-break'||event.kind==='salvo'&&position.x===event.to.x&&position.y===event.to.y;
   fx.burst(contact||center,angle,tint,{heavy,finish:defeated,beam:event.kind==='beam'});
   const explosion=enhanced&&defeated?(async()=>{
@@ -122,6 +129,7 @@ export async function playEffect(event,before,{
   text.remove();
  };
  try{if(event.kind==='salvo'){
+  fx.technique('salvo',positionOf(event.to));
   const duration=seconds[3]*1000,initial=performance.now(),struck=new Set(),effects=[];
   const rounds=Array.from({length:12},(_,i)=>({to:event.cells[i%event.cells.length],time:duration*(.26+i/24),flight:290+i%3*30}));
   const origin=i=>{
@@ -321,6 +329,7 @@ export async function playEffect(event,before,{
      }));
     }else{
      host.dataset.stage='charge';
+     fx.technique('charge',muzzle);
      audio.play('charge',{gain:.55});
      await localEffect('spell-charge',{scale:.92,duration:265,start:3,end:23});
      if(last){
@@ -385,6 +394,7 @@ export async function playEffect(event,before,{
   const center=matrix?{x:matrix.e,y:matrix.f}:{x:p.x,y:p.y+lift(unit.type)};
   const contact=matrix?new DOMPoint(mount.x,mount.y).matrixTransform(matrix):{x:center.x+mount.x,y:center.y+mount.y};
   const side=contact.x<center.x?-1:1;
+  fx.technique('guard',contact);
   const brace=actor?.animate([{transform:'translate(0)'},{transform:'translate('+side*4+'px,2px)',offset:.28},{transform:'translate(0)'}],{duration:340/speed,easing:'ease-out'});
   await Promise.all([
    brace?.finished.catch(()=>{}),guardWave(svg,center,side,true,animate),

@@ -83,6 +83,42 @@ export async function check(browser){
   await centered(4,7);
   await page.reload({waitUntil:'networkidle'});
   await centered(4,7);
+  // The optional cinematic layer must leave both tactical results and tile transforms intact.
+  let result;
+  for(const style of ['full','normal','simple']){
+   await page.click('#open-game-menu');
+   await page.selectOption('#combat-style',style);
+   await page.click('#factory-stage');
+   await idle();
+   await page.waitForTimeout(450);
+   await page.click('#enemy-ranges');
+   await page.locator('#squad [data-select=a6] .squad-risk.lethal').waitFor();
+   await page.click('#enemy-ranges');
+   await page.evaluate(()=>{
+    window.techniques=[];
+    window.monitor=new MutationObserver(records=>{
+     for(const row of records)for(const node of row.addedNodes){
+      if(node.dataset?.technique)window.techniques.push(node.dataset.technique);
+     }
+    });
+    window.monitor.observe(document.querySelector('#fx'),{childList:true,subtree:true});
+   });
+   await click(10,6);
+   await idle();
+   await click(11,6);
+   await click(11,6);
+   await idle();
+   const s=await snapshot();
+   assert.ok(s.units.a6.acted);
+   assert.equal(s.units.e1.hp,0);
+   result??=s.units;
+   assert.deepEqual(s.units,result);
+   const techniques=await page.evaluate(()=>{window.monitor.disconnect();return window.techniques;});
+   assert.equal(techniques.includes('lance'),style==='full');
+   assert.equal(await page.locator('#fx [data-technique]').count(),0);
+  }
+  await page.reload({waitUntil:'networkidle'});
+  assert.equal(await page.inputValue('#combat-style'),'simple');
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
 }

@@ -1,4 +1,6 @@
 import {fireCost} from '../maps/industrial.mjs';
+import {intention,salvoOrder} from './orders.mjs';
+import {guard,tactical} from './traits.mjs';
 import {DIRS} from './data.mjs';
 import {terrain,mapOf,key} from '../maps/stages.mjs';
 import {buildingShot,missilePlan,missileTarget,alive,directionTo,at,shot,inShotRange,traceBeam,moveOptions,moveBase,travelPlans,executeTrial,trialOptions,startSide} from './rules.mjs';
@@ -10,7 +12,7 @@ export function suggestAttack(s,id,targetId){
  const base=moveBase(s,id),options=moveOptions(s,id);
  if(!options.length)options.push({x:u.x,y:u.y,d:0,path:[{x:u.x,y:u.y}]});
  for(const p of options.sort((a,b)=>a.d-b.d||a.y-b.y||a.x-b.x)){
-  const projected={...base,units:{...base.units,[id]:{...base.units[id],x:p.x,y:p.y}}};
+  const projected={...base,units:{...base.units,[id]:{...base.units[id],x:p.x,y:p.y,moved:p.d>0}}};
   const hit=shot(projected,id,targetId);if(hit)return {...p,hit};
  }return null;
 }
@@ -24,7 +26,7 @@ export function directionFor(s,ui){
 // Only announced beam attacks are forecast, in the same order as the enemy AI.
 export function shieldForecast(s,id,dir){
  const proposed=structuredClone(s),baseline=structuredClone(s);
- proposed.units[id].guarding=true;baseline.units[id].hp=0;
+ guard(proposed,proposed.units[id]);baseline.units[id].hp=0;
  const protectedIds=new Set(),paths=[];let blocks=0;
  const beforePlans=announcedBeams(baseline);
  for(const after of announcedBeams(proposed)){
@@ -85,7 +87,7 @@ export function canFireAt(s,id,mode,cell){
 }
 export function approachPlan(s,id,targetId,mode='attack'){
  const u=s.units[id],t=s.units[targetId];
- if(!u||u.hp<=0||u.acted||!t||t.hp<=0||u.team===t.team)return null;
+ if(!u||u.withdraw||u.hp<=0||u.acted||!t||t.hp<=0||u.team===t.team)return null;
  const current={x:u.x,y:u.y,d:0,path:[{x:u.x,y:u.y}],needsMove:false};
  if(s.autoApproach===false)return shot(s,id,targetId)||(mode!=='direct'&&beamDirectionTo(s,id,targetId))?current:null;
  const key=`${s.revision}:${id}:${targetId}:${mode}`;
@@ -107,7 +109,7 @@ export function approachPlan(s,id,targetId,mode='attack'){
 }
 const approachCache={state:null,plans:new Map()};
 export function weaponRange(s,id,mode='attack',from=null,dir=null){
- const unit=s.units[id];if(!unit||unit.hp<=0)return [];
+ const unit=s.units[id];if(!unit||unit.withdraw||unit.hp<=0)return [];
  const u=from?{...unit,x:from.x,y:from.y}:unit;
  if(mode==='beam'){
   if(u.type!=='cannon')return [];
@@ -143,10 +145,10 @@ export function enemyRanges(s,id){
  for(const unit of enemies){
   if(id&&unit.id!==id)continue;
   if(!plans.has(unit.id)){
-   const positions=unit.type==='shield'||unit.type==='cannon'?[unit]:travelPlans(board,unit.id);
+   const beam=intention(board,unit),salvo=salvoOrder(board,unit);
+   const positions=beam||salvo||unit.type==='shield'&&!tactical(board)?[unit]:travelPlans(board,unit.id);
    const movement=new Set(positions.filter(p=>p.x!==unit.x||p.y!==unit.y).map(p=>key(p.x,p.y)));
-   const beam=unit.type==='cannon'?traceBeam(board,unit.id,'W'):null;
-   const shots=new Set((beam?beam.cells.filter(p=>!beam.stop||beam.stop.kind==='shield'||p.x!==beam.stop.x||p.y!==beam.stop.y):
+   const shots=new Set((salvo?salvo.cells:beam?beam.cells.filter(p=>!beam.stop||beam.stop.kind==='shield'||p.x!==beam.stop.x||p.y!==beam.stop.y):
     positions.flatMap(from=>weaponRange(board,unit.id,'attack',from))).map(p=>key(p.x,p.y)));
    plans.set(unit.id,{movement,shots});
   }

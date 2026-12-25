@@ -161,7 +161,12 @@ export function factoryScene(canvas,views=null,{grid,map,game=false}){
   const resources=new Set();
   world.traverse(o=>{if(o.isMesh){resources.add(o.geometry);resources.add(o.material);resources.add(o.material.map);}});
   for(const resource of resources)resource?.dispose();
-  sun.shadow.dispose();compare?.dispose();renderer.dispose();
+  sun.shadow.dispose();compare?.dispose();
+  // The next terrain renderer reuses this WebGL context after demolition.
+  const gl=renderer.getContext();
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+  renderer.dispose();
  };
  return render;
 }

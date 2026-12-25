@@ -83,7 +83,57 @@ export function impactLayer(svg,worldRoot,settings,speed=1){
   track(ribbon,[{opacity:0,transform:'translateX('+off+')'},{opacity:1,transform:'none',offset:.24},
    {opacity:1,transform:'none',offset:.78},{opacity:0,transform:'translateX('+off+')'}],480,'rush-closeup');
  }
- return {metrics,burst,slash,cutin,dispose(){effects.forEach(a=>a.cancel());nodes.forEach(n=>n.remove());}};
+ // Use the existing attack clock. Never pan the real camera, or hold up
+ // the next action waiting for a decorative lens or reticle animation.
+ function technique(kind,point,angle=0){
+  if(!settings.enhanced||!settings.cinematic||!point)return;
+  const [color,ms]={
+   lance:['#ffcb55',360],leap:['#ffec79',260],guard:['#89edff',310],
+   bash:['#83ddff',270],charge:['#dda0ff',265],salvo:['#ff955c',650],
+   suppress:['#ffd68c',165]
+  }[kind];
+  const g=shape(svg,'g',{'data-technique':kind,'pointer-events':'none',
+   transform:'translate('+point.x+' '+point.y+') rotate('+angle+') scale('+Math.min(metrics.size,1.7)+')'});
+  nodes.push(g);
+  const line=(d,width=2,stroke=color)=>shape(g,'path',{d,fill:'none',stroke,'stroke-width':width,'stroke-linecap':'round'});
+  if(kind==='salvo'||kind==='charge'){
+   const lock=kind==='salvo';
+   const ring=shape(g,'circle',{r:lock?22:14,fill:'none',stroke:color,'stroke-width':2,'stroke-dasharray':lock?'24 10.56':'5 6'});
+   track(ring,[{transform:'scale(2.3) rotate(-65deg)',opacity:0},{opacity:.96,offset:.3},{transform:'scale(.7) rotate(62deg)',opacity:0}],ms,'target-lock');
+   for(let i=0;i<(lock?4:8);i++){
+    const a=i*(lock?90:45);
+    const arm=line(lock?'M0 -31V-17':'M0 -18V-8',lock?2.5:1.6,i%2?color:'#fff6e6');
+    const pose=d=>'rotate('+a+'deg) translateY('+d+'px)';
+    track(arm,[{transform:pose(-20),opacity:0},{opacity:1,offset:.28},{transform:pose(lock?4:9),opacity:0}],ms,'converge');
+   }
+  }else if(kind==='guard'||kind==='bash'){
+   for(const side of [-1,1]){
+    const brace=line('M0 -28L17 -21V2L13 14L0 25',2.7);
+    track(brace,[{transform:'scaleX('+side+') translateX(13px)',opacity:0},
+     {transform:'scaleX('+side+')',opacity:1,offset:.38},{transform:'scaleX('+side+')',opacity:0}],ms,'shield-lock');
+   }
+  }else if(kind==='leap'){
+   for(const i of [-1,1]){
+    const arc=line('M-30 21Q-12 -6 30 -21',i===1?4:2,i===1?color:'#fff');
+    arc.setAttribute('pathLength',1);arc.setAttribute('stroke-dasharray',1);
+    arc.setAttribute('transform','scale(1 '+i+')');
+    track(arc,[{strokeDashoffset:1},{strokeDashoffset:0,offset:.44,opacity:1},{strokeDashoffset:-1,opacity:0}],ms,'crosscut');
+   }
+  }else{
+   for(let i=-2;i<=2;i++){
+    const streak=line('M-37 0H-9',i===0?4:1.6,i===0?'#fff8db':color);
+    const offset=i*(kind==='lance'?7:3);
+    track(streak,[{transform:'translate(-38px,'+offset+'px)',opacity:0},
+     {opacity:.92,offset:.3},{transform:'translate(32px,0)',opacity:0}],ms,'pierce');
+   }
+  }
+  if(!world||!settings.zoom||['guard','suppress'].includes(kind))return;
+  const r=world.getBoundingClientRect(),p=new DOMPoint(point.x,point.y).matrixTransform(svg.getScreenCTM());
+  const origin=(p.x-r.left)+'px '+(p.y-r.top)+'px';
+  const strength=(kind==='lance'?.095:.055)*settings.zoom/100;
+  track(world,[0,1,0].map((k,i)=>({offset:[0,.44,1][i],transformOrigin:origin,scale:String(1+strength*k)})),ms,'skill-focus');
+ }
+ return {metrics,burst,slash,cutin,technique,dispose(){effects.forEach(a=>a.cancel());nodes.forEach(n=>n.remove());}};
 }
 
 const key='aegis-front:impact:v1';

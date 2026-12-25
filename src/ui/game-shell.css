@@ -9,7 +9,7 @@
 .operation-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .operation-list button{min-height:42px;text-align:left;font-weight:650}.operation-list button:first-child{border-color:#79b5aa}
 .camera-tilt-setting{display:flex;align-items:center;gap:6px;font-size:12px}.camera-tilt-setting input{margin:0;accent-color:var(--mint)}
-#enemy-speed{font:inherit;color:#d4f6ff;background:#172e39;border:1px solid #486775;border-radius:5px;padding:5px 8px}
+#combat-style,#enemy-speed{font:inherit;color:#d4f6ff;background:#172e39;border:1px solid #486775;border-radius:5px;padding:5px 8px}
 .menu-settings{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;flex-wrap:wrap}
 .game-shell #test-maps{width:100%;background:#192226;border-color:#44545a}
 .test-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding-top:8px}
@@ -185,6 +185,9 @@ body.game-shell{
 [data-face=tempest]{--art:url(../../assets/roster/tempest.png);--pos:61% 20%;--width:285%}
 .game-shell #app #command{right:var(--edge);bottom:var(--floor);top:auto;left:auto;width:158px}
 .game-shell #command .selection-strip{width:100%;margin:0;display:block}
+.game-shell #squad .squad-risk{position:absolute;top:2px;left:3px;z-index:2;padding:2px 5px;background:#301a14ed;color:#ffc78d;border-left:2px solid #fbac70;font-size:11px;line-height:1.1;font-weight:800;white-space:nowrap;pointer-events:none}
+.game-shell #squad .squad-risk.lethal{background:#831f27;color:#fff4dc;border-color:#ffa098;font-size:10px;padding:2px 3px}
+.withdraw-hint{grid-column:span 2;text-align:center;color:#b6f6ff;font-size:12px;padding:5px;background:#0b1d2eee;border-radius:4px}
 .game-shell #command .selection-strip>div{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
 .game-shell #app #command button{min-width:0;padding:7px 5px;font-size:13px}
 .game-shell #app #command :is([data-dock-weapon],[data-context-mode]){grid-column:span 2;text-align:left;padding:11px 13px;font-size:15px;border-right:4px solid #81bddb}
@@ -225,7 +228,8 @@ body.game-shell{
  .game-shell #app #squad .squad-health{position:relative;align-self:center;height:10px;background:#0b151cf2;width:100%}
  .game-shell #app #command{width:134px}
  .game-shell #app #command :is([data-dock-weapon],[data-context-mode]){padding:5px 8px;font-size:12px;min-height:38px}
- .game-shell #app #command small{display:none}
+ .game-shell #app #command small{display:block;font-size:10px;line-height:1.1;margin-top:2px}
+ .game-shell #app #command [data-context-wait]{font-size:11px}
  .game-shell #app #command button{font-size:12px;padding:4px 3px}
  #lancer-toggle:not([hidden]){position:absolute;top:46px;left:0}
 }

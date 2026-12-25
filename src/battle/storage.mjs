@@ -36,6 +36,10 @@ function validFormat(s,legacy){
  if(![null,'victory','defeat'].includes(s.outcome))return false;
  const occupied=Object.values(s.units).filter(u=>u.hp>0).map(u=>`${u.x},${u.y}`);
  if(new Set(occupied).size!==occupied.length)return false;
+ if(s.fireOrders!==undefined&&(!s.fireOrders||typeof s.fireOrders!=='object'||Array.isArray(s.fireOrders)||
+  !Object.entries(s.fireOrders).every(([id,o])=>s.units[id]?.team==='enemy'&&o&&
+   (s.units[id].type==='cannon'?Object.hasOwn(DIRS,o.dir):s.units[id].type==='tempest'&&point(o.center,map)))))return false;
+ if(Object.values(s.units).some(u=>u.withdraw&&(u.type!=='scout'||u.mech==='05-regulus'||u.acted||s.pendingMove?.id===u.id)))return false;
  if(s.pendingMove){
   const p=s.pendingMove,u=s.units[p.id];
   if(!u||u.team!=='ally'||u.hp<=0||u.acted||!u.moved||!point(p.origin,map)||!shield(p.origin.shield)||terrain(p.origin.x,p.origin.y,version<4?{mapId:'legacy'}:s)==='wreck')return false;

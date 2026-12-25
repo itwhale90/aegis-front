@@ -1,5 +1,6 @@
 import {buildingAt,solid,blocked,fireCost,walkRange,forcedStep,fuelBlast} from '../maps/industrial.mjs';
-import {MAX_TURN,DIRS,CLASSES} from './data.mjs';
+import {attackBonus,guard,tactical} from './traits.mjs';
+import {MAX_TURN,DIRS,CLASSES,isRegulus} from './data.mjs';
 import {BUILDING_HP,terrain,key,mapOf,elevationAt} from '../maps/stages.mjs';
 export const alive=s=>Object.values(s.units).filter(u=>u.hp>0);
 export const at=(s,x,y)=>alive(s).find(u=>u.x===x&&u.y===y);
@@ -11,7 +12,8 @@ function canStep(s,from,x,y){
 }
 export function reachable(s,id,jump=false){
  const u=s.units[id];if(!u||u.hp<=0||jump&&(u.type!=='scout'||u.travel==='jump'||u.acted))return [];
- const limit=Math.max(1,(jump?3:CLASSES[u.type].move)-(u.slow||0));
+ if(u.withdraw&&jump)return [];
+ const limit=u.withdraw?1:Math.max(1,(jump?3:CLASSES[u.type].move)-(u.slow||0));
  const {width:W,height:H}=mapOf(s);
  if(jump)return Array.from({length:W*H},(_,i)=>({x:i%W,y:Math.floor(i/W)})).filter(p=>distance(u,p)<=limit&&distance(u,p)>0&&!blocked(terrain(p.x,p.y,s))&&(!mapOf(s).tiles||lineClear(s,u,p,true))&&!(terrain(p.x,p.y,s)==='fire'&&totalHealth(u)<=1+(s.pendingMove?.id===id?fireCost(s,s.pendingMove.path):0))&&!at(s,p.x,p.y)&&elevationAt(s,p.x,p.y)-elevationAt(s,u.x,u.y)<=2);
  // A friendly cell is a legal intermediate node, never a destination.
@@ -68,21 +70,26 @@ function structureHit(s,{x,y},damage){
 }
 export function buildingShot(s,id,cell){
  const u=s.units[id];
- if(!u||!cell||!buildingAt(s,cell.x,cell.y)||!inShotRange(s,u,cell))return null;
+ if(!u||u.withdraw||!cell||!buildingAt(s,cell.x,cell.y)||!inShotRange(s,u,cell))return null;
  const spec=CLASSES[u.type];
  return structureHit(s,cell,spec.shotDamage??spec.damage);
 }
 export function traceBeam(s,id,dir,{heightAt=(x,y)=>elevationAt(s,x,y)}={}){
  const u=s.units[id],d=DIRS[dir];if(!u||!d)return {cells:[],hits:[],stop:null};
  const originHeight=heightAt?.(u.x,u.y)??0;
- const cells=[],hits=[];let stop=null;
+ const cells=[],hits=[];let stop=null,enemies=0;
  for(let n=1;n<=CLASSES[u.type].range;n++){const x=u.x+d[0]*n,y=u.y+d[1]*n;if(!inside(x,y,s))break;const p={x,y};cells.push(p);
   // Heights are integer half-tile levels, measured from the firing tile.
   if(heightAt&&heightAt(x,y)-originHeight>=2){stop={...p,kind:'elevation'};break;}
   if(solid(terrain(x,y,s))){stop={...p,kind:'wreck'};break;}
   const target=at(s,x,y);if(!target)continue;
-  if(blocksBeam(target)){hits.push({id:target.id,damage:target.guarding?Math.ceil(beamDamage(u)/2):beamDamage(u),blocked:true});stop={...p,kind:'shield',id:target.id};break;}
-  hits.push({id:target.id,damage:beamDamage(u),blocked:false});
+  const hostile=target.team!==u.team;
+  if(hostile)enemies++;
+  const chain=hostile&&enemies>=2&&tactical(s)&&u.charged&&!u.moved;
+  const damage=beamDamage(u)+Number(chain);
+  const blocked=blocksBeam(target);
+  hits.push({id:target.id,damage:target.guarding?Math.ceil(damage/2):damage,blocked});
+  if(blocked){stop={...p,kind:'shield',id:target.id};break;}
  }
  const structure=stop?.kind==='wreck'&&structureHit(s,stop,beamDamage(u));
  return {cells,hits,stop,...(structure?{structures:[structure]}:{})};
@@ -95,10 +102,13 @@ export function inShotRange(s,u,target){
  return distance(u,target)<=(CLASSES[u.type].shotRange??CLASSES[u.type].range)&&lineClear(s,u,target);
 }
 export function shot(s,id,targetId){
- const u=s.units[id],t=s.units[targetId];if(!u||!t||t.hp<=0||u.team===t.team||!inShotRange(s,u,t))return null;
- let damage=CLASSES[u.type].shotDamage??CLASSES[u.type].damage;if(!CLASSES[u.type].attackKind&&terrain(t.x,t.y,s)==='cover')damage-=1;if(t.guarding)damage=Math.ceil(damage/2);
+ const u=s.units[id],t=s.units[targetId];if(!u||u.withdraw||!t||t.hp<=0||u.team===t.team||!inShotRange(s,u,t))return null;
+ const bonus=attackBonus(s,u,t);
+ let damage=(CLASSES[u.type].shotDamage??CLASSES[u.type].damage)+bonus;if(!CLASSES[u.type].attackKind&&terrain(t.x,t.y,s)==='cover')damage-=1;if(t.guarding)damage=Math.ceil(damage/2);
  damage=Math.max(1,damage);
  const hit={id:t.id,damage};
+ if(bonus)hit.bonus=bonus;
+ if(bonus&&u.type==='line')hit.slow=1;
  if(u.type==='shield'&&healthAfterDamage(t,damage).hp>0){
   const x=t.x+(t.x-u.x),y=t.y+(t.y-u.y);
   if(!inside(x,y,s))return hit;
@@ -120,10 +130,11 @@ export function missilePlan(s,id,center){
  const {x,y}=center;
  const cells=[[0,0],...Object.values(DIRS)].map(([dx,dy])=>({x:x+dx,y:y+dy})).filter(p=>inside(p.x,p.y,s));
  const hits=[];
+ const clustered=tactical(s)&&alive(s).filter(v=>v.team!==u.team&&distance(v,center)<=1).length>=2;
  for(const p of cells){
   const t=at(s,p.x,p.y);
   if(!t||t.team===u.team)continue;
-  const damage=distance(t,center)?spec.splashDamage:spec.centerDamage;
+  const damage=distance(t,center)?spec.splashDamage:spec.centerDamage+Number(clustered);
   hits.push({id:t.id,damage:t.guarding?Math.ceil(damage/2):damage});
  }
  const structures=cells.map(p=>structureHit(s,p,distance(p,center)?spec.splashDamage:spec.centerDamage)).filter(Boolean);
@@ -140,6 +151,7 @@ export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
  const next=structuredClone(s),u=next.units[cmd.id];
  if(s.outcome||!u||u.hp<=0||(!enemy&&!canControl(s,u))||(enemy&&(s.phase!=='enemy'||u.team!=='enemy')))return {state:s,events:[]};
  const events=[];let message='';
+ if(u.withdraw&&!['withdraw','wait'].includes(cmd.type))return {state:s,events:[]};
  if(cmd.type==='move'||cmd.type==='jump'){
   const jump=cmd.type==='jump';
   const option=(jump?reachable(next,u.id,true):moveOptions(next,u.id)).find(p=>p.x===cmd.x&&p.y===cmd.y);
@@ -170,11 +182,18 @@ export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
   if(u.acted)return {state:s,events:[]};
   const burn=next.pendingMove?.id===u.id?fireCost(next,next.pendingMove.path):0;
   if(burn)Object.assign(u,healthAfterDamage(u,burn));
-  if(cmd.type==='shield'){
-   if(u.type!=='shield')return {state:s,events:[]};u.guarding=true;message=`${u.name} 방어 · 받는 피해 절반`;events.push({kind:'shield',id:u.id,to:{x:u.x,y:u.y}});
+  if(cmd.type==='withdraw'){
+   const step=u.withdraw&&reachable(s,u.id).find(p=>p.x===cmd.x&&p.y===cmd.y);
+   if(!step)return {state:s,events:[]};
+   const from={x:u.x,y:u.y},to={x:step.x,y:step.y};
+   events.push({kind:'move',id:u.id,from,to,path:[from,to]});
+   Object.assign(u,to,{moved:true},healthAfterDamage(u,fireCost(s,step.path)));
+   message=u.name+' 이탈';
+  }else if(cmd.type==='shield'){
+   if(u.type!=='shield')return {state:s,events:[]};guard(next,u);message=`${u.name} 방어 · 받는 피해 절반`;events.push({kind:'shield',id:u.id,to:{x:u.x,y:u.y}});
   }else if(cmd.type==='salvo'){
    const plan=missilePlan(next,u.id,cmd);
-   if(!plan?.structures?.length&&!plan?.hits.some(h=>next.units[h.id].team!==u.team))return {state:s,events:[]};
+   if(!plan||!enemy&&!plan.structures?.length&&!plan.hits.some(h=>next.units[h.id].team!==u.team))return {state:s,events:[]};
    faceToward(u,cmd);u.spriteSide=spriteSide(u,cmd.x-u.x);
    events.push({kind:'salvo',id:u.id,from:{x:u.x,y:u.y},...plan});
    for(const tank of plan.tanks??[])next.destroyedTanks.push(key(tank.x,tank.y));
@@ -197,10 +216,11 @@ export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
    const t=next.units[hit.id],to={x:t.x,y:t.y};
    u.spriteSide=t.x!==u.x?spriteSide(u,t.x-u.x):restingSpriteSide(u,Object.values(s.units));faceToward(u,t);
    Object.assign(t,healthAfterDamage(t,hit.damage));
+   if(hit.slow&&t.hp>0)t.slow=Math.max(t.slow||0,hit.slow);
    if(hit.pushTo)Object.assign(t,hit.pushTo);
    const collisionTarget=next.units[hit.collision?.targetId];
    if(collisionTarget)Object.assign(collisionTarget,healthAfterDamage(collisionTarget,hit.collision.damage));
-   events.push({kind:CLASSES[u.type].attackKind??'shot',id:u.id,targetId:t.id,from:{x:u.x,y:u.y},to,damage:hit.damage,...(hit.pushTo?{pushTo:hit.pushTo}:{}),...(hit.collision?{collision:hit.collision}:{})});
+   events.push({kind:CLASSES[u.type].attackKind??'shot',id:u.id,targetId:t.id,from:{x:u.x,y:u.y},to,damage:hit.damage,...(hit.bonus?{bonus:hit.bonus}:{}),...(hit.pushTo?{pushTo:hit.pushTo}:{}),...(hit.collision?{collision:hit.collision}:{})});
    message=`${u.name} → ${t.name} −${hit.damage}${hit.pushTo?' · 1칸 밀침':''}${hit.collision?' · 충돌 포함':''}${collisionTarget?` / ${collisionTarget.name} −${hit.collision.damage}`:''}`;
   }else if(cmd.type==='wait'){message=`${u.name} 대기`;}else return {state:s,events:[]};
   for(const hit of events.at(-1)?.structures??[]){
@@ -208,14 +228,19 @@ export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
    message=message.replace(/( · 피격 없음| · )$/,'')+(hit.after?' · 건물 '+hit.hp+'→'+hit.after:' · 건물 파괴');
   }
   if(burn)message+=' · 화재 −'+burn;
+  delete u.withdraw;
   u.acted=true;delete next.pendingMove;
+  if(cmd.type==='attack'&&cmd.target!=null&&u.type==='scout'&&!isRegulus(u)&&tactical(next)){
+   u.withdraw=true;u.acted=false;
+   if(!reachable(next,u.id).length||outcome(next)){delete u.withdraw;u.acted=true;}
+  }
  }
  next.revision++;next.log=[message,...next.log].slice(0,30);next.outcome=outcome(next);return {state:next,events};
 }
 export function startSide(s,team){
  const n=structuredClone(s);n.phase=team==='ally'?'player':'enemy';
  delete n.pendingMove;
- for(const u of alive(n).filter(u=>u.team===team)){if(u.type==='cannon')u.charged=!u.moved;u.moved=false;u.acted=false;delete u.travel;u.guarding=false;u.shield=null;}
+ for(const u of alive(n).filter(u=>u.team===team)){if(u.type==='cannon')u.charged=!u.moved;u.moved=false;u.acted=false;delete u.withdraw;delete u.travel;u.guarding=false;u.shield=null;}
  n.revision++;return n;
 }
 
@@ -226,7 +251,7 @@ export function moveBase(s,id){
  const n=structuredClone(s);Object.assign(n.units[id],n.pendingMove.origin,{moved:false});return n;
 }
 export function moveOptions(s,id){
- const u=s.units[id];if(!u||u.acted||u.hp<=0||u.travel==='jump'||(u.moved&&s.pendingMove?.id!==id))return [];
+ const u=s.units[id];if(!u||u.withdraw||u.acted||u.hp<=0||u.travel==='jump'||(u.moved&&s.pendingMove?.id!==id))return [];
  const base=moveBase(s,id),origin=base.units[id];
  return [{x:origin.x,y:origin.y,d:0,path:[{x:origin.x,y:origin.y}]},...reachable(base,id)];
 }
@@ -312,6 +337,7 @@ function rewindTrial(s,id){
 let travelCache={state:null};
 export function trialOptions(s,id){
  if(travelCache.state===s&&travelCache.id===id)return travelCache.options;
+ if(s.units[id]?.withdraw)return {walk:reachable(s,id).map(p=>({...p,moveType:'move',steps:[{type:'withdraw',x:p.x,y:p.y}]})),jump:[]};
  const base=rewindTrial(s,id).state,u=base.units[id];
  const walks=walkPlans(base,id);
  const walk=walks.map(({path,route,...p})=>{

@@ -1,7 +1,8 @@
 import {CLASSES,DIRS} from './data.mjs';
 import {alive,apply,shot,startSide,travelPlans,executeTrial} from './rules.mjs';
 
-import {intention} from './ai.mjs';
+import {intention,salvoOrder} from './orders.mjs';
+import {tactical} from './traits.mjs';
 
 // Direction is committed by the AI; damage still depends on the projected board.
 export function announcedBeams(s){
@@ -33,10 +34,16 @@ export function threatAt(s,id,to,type='move'){
  });
  const ordinary=[];
  for(const enemy of alive(view).filter(u=>u.team==='enemy'&&!intention(view,u))){
-  const positions=enemy.type==='shield'?[{...enemy,path:[enemy],d:0,steps:[],moveType:'stay'}]:travelPlans(view,enemy.id);
+  const salvo=salvoOrder(view,enemy);
+  if(salvo){
+   const hit=salvo.hits.find(h=>h.id===id);
+   if(hit)ordinary.push({sourceId:enemy.id,origin:enemy,moveType:'stay',steps:[],path:[enemy],d:0,damage:hit.damage,minDamage:hit.damage,maxDamage:hit.damage});
+   continue;
+  }
+  const positions=enemy.type==='shield'&&!tactical(view)?[{...enemy,path:[enemy],d:0,steps:[],moveType:'stay'}]:travelPlans(view,enemy.id);
   const options=[];
   for(const p of positions){
-   const board={...view,units:{...view.units,[enemy.id]:{...enemy,x:p.x,y:p.y}}};
+   const board={...view,units:{...view.units,[enemy.id]:{...enemy,x:p.x,y:p.y,moved:!!p.steps.length,travel:p.moveType==='jump'?'jump':undefined}}};
    const hit=shot(board,enemy.id,id);if(hit)options.push({origin:{x:p.x,y:p.y},path:p.path,d:p.d,steps:p.steps,moveType:p.moveType,damage:hit.damage});
   }
   if(!options.length)continue;
