@@ -10,15 +10,23 @@
     "weapon": "clawL",
     "hand": "gripL",
     "tip": [
-      -2,
-      -26,
-      4
+      -1.941200000000002,
+      -28.058799999999998,
+      14.1568
     ],
-    "length": 26.38181191654584,
+    "length": 31.487767483897617,
     "exhaust": [
       "nozzleL",
       "nozzleR"
-    ]
+    ],
+    "trackedTip": {
+      "node": "tip1L",
+      "offset": [
+        7,
+        -11,
+        1.5
+      ]
+    }
   },
   "images": [
     {

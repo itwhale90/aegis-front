@@ -36,7 +36,9 @@ function clearance(pose){
   const gap=inner(claw)-outer(thigh);
   let distance=Infinity;
   for(const j of part('jetMount').children.filter(o=>o.isMesh)){
-   for(const c of part('claw').children){
+   const digits=[];
+   part('claw').traverse(o=>{if(o.isMesh)digits.push(o)});
+   for(const c of digits){
     const jet=box(j),finger=box(c);
     const delta=jet.max.clone().sub(finger.min).min(finger.max.clone().sub(jet.min)).min(new Vector3());
     distance=Math.min(distance,delta.length());

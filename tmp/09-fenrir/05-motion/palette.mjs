@@ -1,6 +1,7 @@
 import {enamel} from '../../../src/mechs/pixel-ink.mjs';
 // Step ramps for the silver, deep violet and cyan panels of the concept.
 export const palette={...enamel,glow:'cool',
+ core:Array(5).fill(0xc1faff),
  ivory:[0x453d5a,0x665c7c,0xa69bb5,0xd2c6d7,0xf2e5e7],
  steel:[0x1b1530,0x342b4a,0x51476a,0x756988,0xa9a0bd],
  joint:[0x151128,0x241f39,0x393451,0x534d70,0x777493],

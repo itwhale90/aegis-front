@@ -10,7 +10,7 @@ bpy, Vector, rig, root, bones, origins, point, pivot = (
 )
 bones["Hull"], origins["Hull"] = root, Vector()
 colors = {"mask": (.019,.015,.04), "joint": (.054,.045,.098),
-          "steel": (.21,.18,.305), "ivory": (.78,.69,.84), "ion": (.12,.71,1.)}
+          "steel": (.21,.18,.305), "ivory": (.78,.69,.84), "ion": (.12,.71,1.), "core": (.5,1.,1.)}
 for name, rgb in colors.items():
     m=bpy.data.materials.new(name)
     m.diffuse_color=(*rgb,1.)
@@ -124,7 +124,7 @@ facet("neck","Diadem","ivory",profile("face","Diadem"),[
     lambda x,y:13-.38*abs(x)-max(y-95,0)*2.65,
     lambda x,y:18-.36*abs(x)-max(y-95,0)*2.65],bevel=.25)
 shell("waist","Breast","joint",(0,65,3,22,15),(0,70,4,33,20),(0,80,2,40,23),(0,84,1,31,19))
-z("waist","Pectoral","ivory",(0,78,8,33,12),(0,78,15,18,9),(0,77,17,8,5))
+z("waist","Pectoral","ivory",(0,78,8,26,10),(0,77,15,16,7),(0,76,17,8,5))
 shell("waist","Belt","steel",(0,58,1,16,14),(0,62,1,20,17),(0,65,1,17,15))
 shell("Hull","Guard","ivory",(0,49,9,7,5),(0,57,9,14,9),(0,61,8,10,5))
 for side,s in (("L",-1),("R",1)):
@@ -137,8 +137,12 @@ for side,s in (("L",-1),("R",1)):
     wing("neck","Temple","ivory",(9,91,9,5,6),(11,93,0,5,5),(14,96,-8,.4,.6))
     wing("neck","Jaw","steel",(8,88,3,7,10),(8,88,11,5,8),(5,85,15,3,3))
     wing("waist","Rib","joint",(12,74,7,16,14),(11,74,14,12,11),(10,73,16.2,8,7))
-    for y in (72,75):
-        wing("waist","Slits","ion",(11,y,15.1,6,1.45),(11,y,16.5,5.7,1.5))
+    wing("waist","ChestV","ivory",(14,81,8,7,5),(11,80,15,7,4),(5,77,17,5,5))
+    wing("waist","RibSeat","mask",(13,73,13,12,11),(11,73,16,10,9))
+    wing("waist","Grille","steel",(13,73,14,10,9),(11,73,16.2,9,8))
+    wing("waist","BackLatch","steel",(9,76,-10,13,15),(7,77,-14,10,11))
+    for y in (71.5,74.5):
+        wing("waist","Slits","ion",(11,y,16.1,6,1.35),(11,y,16.8,6,1.2))
     cap="mantle"+side
     origins[cap]=origins[sh]
     bones[cap]=pivot(cap,bones["waist"],origins[sh]-origins["waist"])
@@ -147,45 +151,76 @@ for side,s in (("L",-1),("R",1)):
     for x in (24,27.4,30.8):
         plate(cap,"Rank","ion",(x-1,81,9.55,1.6,.70),(x-.7,82,9.7,1.6,.70),(x+1.4,86.4,7.2,1.6,.70))
     plate(el,"Gauntlet","joint",(29,70,-6,11,11),(32,64,-4,17,18),(34,55,-3,18,17))
-    plate(el,"Bracer","steel",(35,55,0,14,15),(34,64,0,16,14),(32,68,-1,11,10))
-    plate(el,"BracerCap","ivory",(37,63,0,11,15),(36,66,1,12,14),(34,69,0,8,9))
-    plate(el,"BraceLight","ion",(36,58,7,5,2),(34,64,7,5,2))
+    plate(el,"Bracer","steel",(35,55,0,14,15),(34,62,0,15,14),(32,66,-1,10,10))
+    plate(el,"BracerCap","ivory",(37,62,0,11,15),(36,65,1,12,14),(34,67,0,8,9))
+    plate(el,"BraceLight","ion",(36,56,7,4,2),(34,62,7,4,2))
     plate(el,"BraceSide","ion",(43,57,-2,2,5),(41,64,0,2,5))
     plate(wr,"Cuff","mask",(34,53,-2,18,17),(34,57,-3,19,18))
     plate(gr,"Palm","joint",(38,42,2,22,17),(37,49,1,24,20),(34,56,-2,19,17))
-    plate(gr,"Knuckles","steel",(39,43,8,22,8),(38,49,9,21,8),(34,54,6,14,6))
+    plate(gr,"Knuckles","steel",(39,43,8,22,8),(38,49,9,21,8),(34,53,6,14,6))
+    plate(gr,"PalmGuard","mask",(43,48,5,11,11),(41,54,4,12,10),(38,57,3,9,7))
+    plate(gr,"PalmBand","ivory",(44,52,5,9,11),(40,56,4,10,10),(38,57,3,9,9))
+    plate(gr,"KnuckleLight","ion",(43,47,11,4,2),(41,53,10.4,4,2))
     # Both claw assemblies pivot exactly at the common grip. Three fingers and opposing thumb.
-    claw="claw"+side
-    origins[claw]=origins[gr]
-    bones[claw]=pivot(claw,bones[gr],Vector())
-    x,y,back=frame["skeleton"]["joints"][gr]
+    def hinge(key,parent,center):
+        origins[key]=point(center)
+        bones[key]=pivot(key,bones[parent],origins[key]-origins[parent])
+        return key
+    claw=hinge("claw"+side,gr,frame["skeleton"]["joints"][gr])
     for i in [-1,0,1]:
-        x0=abs(x)+7+i*8
-        axle(claw,"DigitRoot",s,x0,43,5,3.8,3.1)
-        plate(claw,"Talon","ivory",(x0,44,6,6.1,7),(x0+2+i*2.1,38,11,5.8,6),
-              (x0+2+i*2.7,32+abs(i),10,4.8,5.5),(x0+i*2.3-5,y-26+abs(i)*2.5,back+4,.45,.55))
-    plate(claw,"Thumb","ivory",(28,49,3,7,7),(24,46,7,5,8),(24,41,11,4,6),(28,37,13,.45,.45))
+        x0=39+i*8
+        finger=hinge("finger"+str(i+1)+side,claw,(s*x0,43,6))
+        x1=x0+2+i*2
+        y1=35+abs(i)*2
+        axle(finger,"DigitRoot",s,x0,43,5,3.9,3.4)
+        plate(finger,"TalonBase","ivory",(x0,44,6,6.3,7),(x0+1.5+i,40,9,6.7,7),(x1,y1,10,5.8,6.1))
+        tip=hinge("tip"+str(i+1)+side,finger,(s*x1,y1,10))
+        axle(tip,"Hinge",s,x1,y1,10,2.9,2.8)
+        plate(tip,"Talon","ivory",(x1,y1+.2,10,5.8,5.9),(x1-1.6,y1-4.6,11,5.2,5.6),
+              (x0-5+i*.6,24+abs(i)*2,11.5,.32,.48))
+    thumb=hinge("thumb"+side,claw,(s*28,48,5))
+    plate(thumb,"ThumbRoot","steel",(29,51,5,6,7),(24,47,8,6,7),(24,45,9,5,6))
+    plate(thumb,"Thumb","ivory",(24,46,9,5.5,6),(24,41,12,4.5,6),(28,37,14,.4,.5))
 
     plate(hip,"Haunch","steel",(12,44,2,13,16),(11,52,1,16,19),(10,57,0,12,15))
-    plate(hip,"HipCap","ivory",(12,47,4,15,15),(12,51,4,16,16),(11,54,4,12,12))
+    plate(hip,"HipCap","ivory",(14,45,4,13,15),(12,50,4,16,16),(10,54,4,10,12))
     plate(hip,"Cuisses","joint",(12,30,-1,11,13),(12,44,1,16,19),(11,48,1,13,17))
     plate(hip,"KneeShell","steel",(12,29,4,9,7),(12,39,7,12,9),(12,43,6,8,7))
     plate(hip,"KneeBorder","mask",(12,30,8,7,3),(12,39,10,8,3))
-    plate(hip,"KneeStripe","ion",(12,32,9.7,4,1.5),(12,38,11.6,5,1.5))
-    plate(kn,"Greave","ivory",(13,10,-1,9,11),(12,21,0,14,14),(11,25,0,13,14),(11,28,-1,10,11))
-    plate(kn,"CrestPlate","ivory",(12,13,5,5,3),(12,20,8,9,5),(12,23,8,6,3))
-    plate(an,"Sole","steel",(14,0,7,6,9),(13,7,5,9,12),(13,10,2,7,8))
-    # Calf engines and their visible exhaust rings
+    plate(hip,"KneeStripe","ion",(12,30,9.7,3.6,1.5),(12,38,11.8,4.5,1.5))
+    plate(kn,"Greave","ivory",(13,10,-2,8,10),(12,18,1,12,14),(12,23,1,15,14),(11,27,0,11,11))
+    plate(kn,"CrestPlate","ivory",(13,9,2,6,5),(12,20,7,9,6),(11,24,6,7,4))
+    def shin_side(joint,name,x0,x1):
+        for layer,tone,points in profiles["shin"]["layers"]:
+            if layer==name:
+                facet(joint,layer+"Facet",tone,points,[s*x0,s*x1],"x",.7)
+    shin_side(kn,"Greave",12,17.4)
+    shin_side(kn,"Heel",13,18)
+    shin_side(an,"Toe",12,16)
+    plate(an,"Sole","steel",(14,0,7,5,10),(13,6,5,9,14),(13,10,2,8,9))
+    # Cylindrical thrusters. End caps and jet geometry share the nozzle pivot.
     plate(jet,"JetLink","joint",(22,33,-14,8,9),(15,42,-6,8,10))
-    plate(jet,"Jet","steel",(23.24,29,-16.2,12,13),(22,37,-13,15,16),(21,42,-10,10,10))
-    plate(jet,"Exhaust","mask",(23.24,27,-16.2,10,11),(23.24,30,-16,13,14))
-    plate(jet,"ExhaustLight","ion",(23.24,26.6,-16.2,6,7),(23.24,28,-16.2,7,7))
+    plate(jet,"Jet","joint",(23.24,29,-16.2,13,13),(23.24,37,-16.2,14,14),(21,42,-10,10,10))
+    plate(jet,"Sleeve","steel",(23.24,29,-16.2,14,14),(23.24,31,-16.2,15,15),(23.24,35,-16.2,15,15),(23.24,36,-16.2,13,13))
+    plate(jet,"Exhaust","mask",(23.24,28.2,-16.2,12,12),(23.24,30,-16.2,13,13))
+    plate(jet,"ExhaustLight","ion",(23.24,28,-16.2,7.5,7.5),(23.24,29,-16.2,8,8))
+    nozzle="nozzle"+side
+    # Angle the outer sleeve about the outlet, not the hip hinge.
+    from mathutils import Matrix
+    axis=origins[nozzle]-origins[jet]
+    for engine in bones[jet].children:
+        if engine.type=="MESH" and not engine.name.startswith("JetLink"):
+            engine.data.transform(Matrix.Translation(axis) @ Matrix.Rotation(-s*.68,4,"Y") @ Matrix.Translation(-axis))
+    plate(nozzle,"Jet_Plume","ion",(23.24,10,-16.2,.6,.6),(23.24,24,-16.2,4.5,4.5),(23.24,28,-16.2,4,4))
+    plate(nozzle,"Jet_Core","core",(23.24,19,-16.2,.7,.7),(23.24,25,-16.2,4.2,6.5),(23.24,28,-16.2,3,4))
+    plate(hip,"KneeFork","joint",(12,39,3,13,11),(13,44,3,15,15),(13,46,3,11,11))
+    plate(hip,"HipRail","steel",(18,46,-2,5,15),(15,54,-3,6,18),(11,58,-4,7,11))
     # Separate the engine barrel from its sloping cowling.
     plate("waist","PackSupport","mask",(10,73,-8,10,12),(17,87,-15,10,11),(23,96,-19,9,10))
     axle(pack,"Gimbal",s,22,96,-18,6,7,"steel")
     wing(pack,"Pod","joint",(28,98,-41,14,14),(28,99,-32,20,18),(28,99,-10,21,17),(28,94,1,15,9))
-    wing(pack,"Intake","mask",(28,105,-10,17,9),(28,95,4,14,9))
-    wing(pack,"IntakeLight","ion",(28,107,-6,7,3),(28,99,3.5,7,3))
+    wing(pack,"Intake","mask",(28,105,-10,16,9),(28,95,4,13,8))
+    wing(pack,"IntakeLight","ion",(28,106,-5,5,3),(28,99,3.3,5,3))
     wing(pack,"PodHood","steel",(28,105,-33,16,4),(28,106,-22,18,6),(28,106,-11,17,6),(28,106,-8,16,5))
     wing(pack,"Turbine","mask",(28,99,-53,14,13),(28,99,-49,17,15),(28,99,-37,15,15))
     wing(pack,"TurboRim","steel",(28,99,-54,13,12),(28,99,-50,16,15))

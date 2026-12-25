@@ -29,17 +29,21 @@ export function standardRig(clips,sample,palette){
   const objects=[];
   root.traverse(o=>{if(o.isMesh)objects.push({o,gray:o.material})});
   const ink=inkPass(objects,{position:new T.Vector3(-3,6,4)},{position:new T.Vector3(2,4,-4)},true,palette);
-  const muzzle=new T.Vector3(...rig.tip).normalize().multiplyScalar(rig.length);
+  // Animated digits move relative to the hand. Follow their local contact point.
+  const mount=root.getObjectByName(rig.trackedTip?.node??rig.weapon);
+  const muzzle=rig.trackedTip?new T.Vector3(...rig.trackedTip.offset):new T.Vector3(...rig.tip).normalize().multiplyScalar(rig.length);
+  const plumes=objects.filter(({o})=>o.name.startsWith('Jet_'));
   return {clips,draw(canvas,yaw,pitch,id,t,target,team,showEffects,lines=fieldFrame.lines){
    const n=shared?fieldFrame.size:canvas.width,span=shared?fieldFrame.span:175;
    if(canvas.width!==n||canvas.height!==n)canvas.width=canvas.height=n;
    const center=new T.Vector3(0,fieldFrame.centerY,0);
    sample(root,id,t);
+   for(const {o} of plumes)o.visible=showEffects;
    cam.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(280).add(center);
    cam.lookAt(center);cam.updateMatrixWorld(true);
    Object.assign(cam,{left:-span/2,right:span/2,top:span/2,bottom:-span/2});cam.updateProjectionMatrix();
    ink(renderer,scene,cam,canvas.getContext('2d'),n,lines);
-   const v=root.getObjectByName(rig.weapon).localToWorld(muzzle.clone()).project(cam);
+   const v=mount.localToWorld(muzzle.clone()).project(cam);
    if(shared){
     const weight=target?Math.max(0,1-Math.abs(t-clips[id].peak)/.14):0;
     canvas.style.transform=weight?'translate('+((target.x-v.x*n/2)*weight)+'px,'+((target.y+v.y*n/2)*weight)+'px)':'';
