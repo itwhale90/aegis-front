@@ -30,38 +30,56 @@
   },
   "images": [
     {
-      "id": "original",
-      "label": "기존 원화",
-      "file": "01-reference/original.png",
-      "frame": "full",
-      "transparent": false
-    },
-    {
       "id": "main",
-      "label": "전신",
+      "label": "메인 일러스트",
       "file": "03-illustration/main.png",
       "frame": "full",
-      "render": true
+      "detail": {
+        "scale": 2.7,
+        "origin": "8% 57%"
+      }
     },
     {
       "id": "card",
       "label": "기체 카드",
       "file": "03-illustration/card.png",
       "frame": "card",
-      "render": true
+      "detail": {
+        "scale": 2.25,
+        "origin": "0% 72%"
+      }
     },
     {
       "id": "face",
       "label": "얼굴",
       "file": "03-illustration/portrait.png",
-      "frame": "face",
-      "render": true
+      "frame": "face"
+    },
+    {
+      "id": "original",
+      "label": "수정 원화",
+      "file": "01-reference/original.png",
+      "frame": "full",
+      "detail": {
+        "scale": 3,
+        "origin": "14% 52%"
+      },
+      "source": "assets/special-mechs/concepts/09-fenrir.png",
+      "yaw": 33
+    },
+    {
+      "id": "plan",
+      "label": "F01 설계도",
+      "file": "02-blueprint/blueprint.svg",
+      "frame": "full",
+      "title": "F01 초기 설계도"
     },
     {
       "id": "final",
       "label": "완성 도면",
       "file": "02-blueprint/final.svg",
-      "frame": "full"
+      "frame": "full",
+      "title": "F23 완성 도면"
     },
     {
       "id": "parts",
@@ -74,7 +92,7 @@
     {
       "id": "full",
       "label": "전신",
-      "yaw": 32,
+      "yaw": 22,
       "pitch": 13,
       "span": 167,
       "clipSpan": {
@@ -89,11 +107,11 @@
       "label": "상반신",
       "yaw": 25,
       "pitch": 10,
-      "span": 105,
+      "span": 130,
       "focus": "waist",
       "offset": [
         0,
-        9,
+        -3,
         0
       ]
     },
@@ -112,16 +130,13 @@
     },
     {
       "id": "claw",
-      "label": "클로",
-      "yaw": 48,
-      "pitch": 8,
-      "span": 61,
+      "label": "클로 확대",
+      "inspect": true,
       "focus": "gripL",
-      "offset": [
-        0,
-        -9,
-        0
-      ]
+      "yaw": 5,
+      "pitch": 8,
+      "span": 56
     }
-  ]
+  ],
+  "fieldViewer": "05-motion/field.mjs"
 }

@@ -33,16 +33,31 @@ export function standardRig(clips,sample,palette,prepareField){
   // Animated digits move relative to the hand. Follow their local contact point.
   const mount=root.getObjectByName(rig.trackedTip?.node??rig.weapon);
   const muzzle=rig.trackedTip?new T.Vector3(...rig.trackedTip.offset):new T.Vector3(...rig.tip).normalize().multiplyScalar(rig.length);
+  // Inspection frames keep the focused subtree intact, including articulated digits.
+  const isolates=new Map();
+  if(!shared)for(const shot of frames.filter(v=>v.inspect&&v.focus)){
+   const node=root.getObjectByName(shot.focus),meshes=new Set();
+   node.traverse(o=>{if(o.isMesh)meshes.add(o)});
+   isolates.set(shot,{node,meshes});
+  }
+  let isolated;
   const lunges=new WeakMap();
   const plumes=objects.filter(({o})=>o.name.startsWith('Jet_'));
   return {clips,frames,draw(canvas,yaw,pitch,id,t,target,team,showEffects=true,lines=fieldFrame.lines,shot){
    const n=shared?fieldFrame.size:canvas.width,span=shared?fieldFrame.span:shot?.clipSpan?.[id]??shot?.span??175;
    if(canvas.width!==n||canvas.height!==n)canvas.width=canvas.height=n;
    const center=new T.Vector3(0,fieldFrame.centerY,0);
-   const pose=sample(root,id,t);
+   const isolate=isolates.get(shot);
+   if(isolated!==isolate){
+    for(const {o} of objects)o.visible=!isolate||isolate.meshes.has(o);
+    isolated=isolate;
+   }
+   const pose=isolate?sample(root,'hover',0):sample(root,id,t);
    if(animateField){animateField(pose);root.updateMatrixWorld(true);}
-   for(const {o} of plumes)o.visible=showEffects;
-   if(shot?.focus){
+   for(const {o} of plumes)o.visible=showEffects&&!isolate;
+   if(isolate){
+    new T.Box3().setFromObject(isolate.node,true).getCenter(center);
+   }else if(shot?.focus){
     const anchor=root.getObjectByName(shot.focus);
     anchor.getWorldPosition(center);
     if(shot.offset)center.add(new T.Vector3(...shot.offset));

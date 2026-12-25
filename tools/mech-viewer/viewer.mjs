@@ -9,7 +9,7 @@ async function load(){
  const mech=await response.json();
  if(mech.id!==id)throw Error('Mismatched mech id');
  document.title=mech.name+' · 일러스트와 '+mech.version+' | AEGIS FRONT';
- $('check').hidden=!mech.battle;
+ $('check').hidden=!mech.battle&&!mech.fieldViewer;
  $('check').href='./mech-check.html?id='+id;
  $('number').textContent=id.split('-')[0];
  $('name').textContent=mech.name;
@@ -99,7 +99,10 @@ function init(mech,modelURL,{clips,defaultLines,createView}){
   $('art').classList.toggle('detail',!!next.inspect);
   const fallback=next.inspect&&!images.get(selected.dataset.image).detail;
   showArt(fallback?choices[0]:selected);
-  if(next.inspect||!manualAngle)$('yaw').value=next.yaw;
+  if(next.inspect||!manualAngle){
+   const image=images.get(selected.dataset.image);
+   $('yaw').value=image.frame===name?image.yaw??next.yaw:next.yaw;
+  }
   $('play').disabled=$('seek').disabled=!!next.inspect;
   for(const b of frames)b.setAttribute('aria-pressed',b.value===frame);
   queue();
@@ -113,6 +116,8 @@ function init(mech,modelURL,{clips,defaultLines,createView}){
   $('art').dataset.format=image.file.endsWith('.svg')?'plan':image.frame;
   $('title').textContent=image.title??image.label;
   $('picture').toggleAttribute('data-render',!!image.render);
+  $('source').hidden=!image.source;
+  if(image.source)$('source').href=image.source;
   $('picture').alt=mech.name+' '+$('title').textContent;
   $('art-file').textContent=image.file.endsWith('.svg')?'SVG ↓':image.transparent===false?'PNG ↓':'투명 PNG ↓';
   $('picture').src=$('art-file').href=$('art').href=url;

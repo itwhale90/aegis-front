@@ -10,7 +10,7 @@ async function setup(){
  if(!/^\d{2,}-[a-z0-9-]+$/.test(id))throw Error('올바른 기체 번호가 필요합니다.');
  const dir=new URL('./'+stage+'/'+id+'/',location.href);
  const mech=await (await fetch(new URL('mech.json',dir))).json();
- const {createFieldRig}=await import(new URL('05-motion/field.mjs',dir).href);
+ const {createFieldRig}=await import(new URL(mech.fieldViewer??'05-motion/field.mjs',dir).href);
  const rig=await createFieldRig(new URL(mech.model,dir).href,new WebGLRenderer({alpha:true}));
  $('h1').textContent=mech.name+' · '+(mech.study?.modelRevision??mech.version);
  $('#plan').href=new URL('02-blueprint/final.svg',dir);

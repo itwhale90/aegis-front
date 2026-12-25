@@ -34,7 +34,9 @@ export function readPackages(base=new URL('../mechs/',import.meta.url)){
   const files=['mech.json',model,...readdirSync(new URL('05-motion/',dir))
    .filter(file=>file.endsWith('.mjs')).map(file=>'05-motion/'+file)];
   check(files.includes(viewer),viewer);
-  for(const {file} of images){
+  if(mech.fieldViewer)check(files.includes(mech.fieldViewer),mech.fieldViewer);
+  for(const {file,source} of images){
+   if(source)check(source==='assets/special-mechs/concepts/'+id+'.png'&&statSync(new URL('../'+source,base)).isFile(),'source');
    check(/^0[123]-[a-z]+\/[a-z0-9-]+\.(png|svg)$/.test(file),file);
    files.push(file);
   }

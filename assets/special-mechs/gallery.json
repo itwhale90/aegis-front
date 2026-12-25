@@ -157,12 +157,21 @@
         {
           "file": "mechs/09-fenrir/01-reference/original.png",
           "kind": "concept",
-          "label": "기존 원화 · PNG",
+          "label": "수정 원화 · 투명 PNG",
           "width": 1254,
           "height": 1254,
           "metadata": null,
-          "bytes": 1519360,
-          "transparent": false
+          "bytes": 999845,
+          "transparent": true
+        },
+        {
+          "file": "assets/special-mechs/concepts/09-fenrir.png",
+          "kind": "legacy",
+          "label": "디자인 시안",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1519360
         }
       ],
       "preview": "mechs/09-fenrir/03-illustration/main.png",
@@ -1294,5 +1303,5 @@
       "category": "legacy"
     }
   ],
-  "imageCount": 79
+  "imageCount": 80
 }

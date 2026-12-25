@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
+import {check as checkFenrir} from './browser-fenrir-codex.mjs';
 import {check as checkBattle} from './browser-command-impact.mjs';
 
 export async function check(browser){
+ await checkFenrir(browser);
  const page=await browser.newPage({viewport:{width:1000,height:790}});
  const errors=[];
  page.on('response',res=>{if(res.status()>=400&&res.url().includes('/mechs/'))errors.push(res.url())});

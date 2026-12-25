@@ -32,3 +32,18 @@ test('다운로드할 기체 GLB에 상세 화면에서 선택하는 모든 동�
   assert.deepEqual(scene.animations.map(a=>a.name),Object.keys(clips));
  }
 });
+test('완성 도감의 공통 순서, 투명 PNG와 8방향 뷰어 경로를 확인한다',()=>{
+ for(const {mech,files} of packages){
+  if(!['05-regulus','09-fenrir'].includes(mech.id))continue;
+  const base=new URL('../mechs/'+mech.id+'/',import.meta.url);
+  assert.deepEqual(mech.images.slice(0,6).map(i=>i.id),['main','card','face','original','plan','final']);
+  for(const image of mech.images.slice(0,4)){
+   const png=readFileSync(new URL(image.file,base));
+   assert.equal(png.toString('ascii',1,4),'PNG');
+   assert.equal(png[25],6,mech.id+' '+image.id+' RGBA');
+   assert.ok(!image.render&&image.transparent!==false);
+   if(image.id==='card')assert.ok(png.readUInt32BE(16)<png.readUInt32BE(20));
+  }
+  assert.ok(files.includes('mechs/'+mech.id+'/'+(mech.fieldViewer??'05-motion/field.mjs')));
+ }
+});
