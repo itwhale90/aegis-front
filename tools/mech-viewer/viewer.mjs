@@ -19,6 +19,7 @@ async function load(){
   const b=document.createElement('button'),img=new Image();
   img.src=new URL(image.file,base).href;
   img.alt='';
+  img.toggleAttribute('data-render',!!image.render);
   b.dataset.frame=image.frame;
   b.dataset.image=image.id;
   b.append(img,image.label);
@@ -111,8 +112,9 @@ function init(mech,modelURL,{clips,defaultLines,createView}){
   $('art').style.setProperty('--origin',image.detail?.origin??'center');
   $('art').dataset.format=image.file.endsWith('.svg')?'plan':image.frame;
   $('title').textContent=image.title??image.label;
+  $('picture').toggleAttribute('data-render',!!image.render);
   $('picture').alt=mech.name+' '+$('title').textContent;
-  $('art-file').textContent=image.file.endsWith('.svg')?'SVG ↓':'투명 PNG ↓';
+  $('art-file').textContent=image.file.endsWith('.svg')?'SVG ↓':image.transparent===false?'PNG ↓':'투명 PNG ↓';
   $('picture').src=$('art-file').href=$('art').href=url;
  }
  for(const b of choices)b.onclick=()=>{

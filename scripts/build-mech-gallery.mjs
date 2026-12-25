@@ -44,10 +44,20 @@ for(const item of files(`${assetRoot}/concepts`).filter(f=>f.isFile()&&f.name.en
 for(const {mech} of packages){
  const {id,name,role,images}=mech,e=entry(id);
  // Keep the draft concept accessible when a gallery entry graduates to a package.
- for(const image of e.variants)image.kind='legacy';
  const original=images.find(image=>image.id==='original');
- add(e,'mechs/'+id+'/'+original.file,'concept',original.label+' · 투명 PNG');
- e.variants.at(-1).transparent=true;
+ const source=fs.readFileSync(path.join(root,'mechs',id,original.file));
+ e.variants=e.variants.filter(image=>{
+  if(source.equals(fs.readFileSync(path.join(root,image.file)))){
+   covered.delete(image.file);
+   return false;
+  }
+  image.kind='legacy';
+  return true;
+ });
+ add(e,'mechs/'+id+'/'+original.file,'concept',original.label+(original.transparent===false?' · PNG':' · 투명 PNG'));
+ e.variants.at(-1).transparent=original.transparent!==false;
+ e.preview='mechs/'+id+'/'+images.find(image=>image.id==='main').file;
+ e.version=mech.version;
  Object.assign(e,{name,role,detailPage:'mech-viewer.html?id='+id});
 }
 for(const mech of files(`${assetRoot}/game-ready`).filter(f=>f.isDirectory())){

@@ -21,7 +21,7 @@ export function sampleBody(root,id,t,peak){
 
 export function standardRig(clips,sample,palette,prepareField){
  async function setup(url,shared){
-  const [{scene:root},{rig}]=await Promise.all([new GLTFLoader().loadAsync(url),
+  const [{scene:root},{rig,frames=[]}]=await Promise.all([new GLTFLoader().loadAsync(url),
    fetch(new URL('../mech.json',url)).then(r=>r.json())]);
   const renderer=shared??new T.WebGLRenderer({alpha:true});
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,1,600);
@@ -35,13 +35,18 @@ export function standardRig(clips,sample,palette,prepareField){
   const muzzle=rig.trackedTip?new T.Vector3(...rig.trackedTip.offset):new T.Vector3(...rig.tip).normalize().multiplyScalar(rig.length);
   const lunges=new WeakMap();
   const plumes=objects.filter(({o})=>o.name.startsWith('Jet_'));
-  return {clips,draw(canvas,yaw,pitch,id,t,target,team,showEffects=true,lines=fieldFrame.lines){
-   const n=shared?fieldFrame.size:canvas.width,span=shared?fieldFrame.span:175;
+  return {clips,frames,draw(canvas,yaw,pitch,id,t,target,team,showEffects=true,lines=fieldFrame.lines,shot){
+   const n=shared?fieldFrame.size:canvas.width,span=shared?fieldFrame.span:shot?.clipSpan?.[id]??shot?.span??175;
    if(canvas.width!==n||canvas.height!==n)canvas.width=canvas.height=n;
    const center=new T.Vector3(0,fieldFrame.centerY,0);
    const pose=sample(root,id,t);
    if(animateField){animateField(pose);root.updateMatrixWorld(true);}
    for(const {o} of plumes)o.visible=showEffects;
+   if(shot?.focus){
+    const anchor=root.getObjectByName(shot.focus);
+    anchor.getWorldPosition(center);
+    if(shot.offset)center.add(new T.Vector3(...shot.offset));
+   }
    cam.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(280).add(center);
    cam.lookAt(center);cam.updateMatrixWorld(true);
    Object.assign(cam,{left:-span/2,right:span/2,top:span/2,bottom:-span/2});cam.updateProjectionMatrix();
@@ -70,6 +75,9 @@ export function standardRig(clips,sample,palette,prepareField){
  }
  return {createFieldRig:setup,async createView(canvas,url){
   const rig=await setup(url);
-  return ({motion,phase,angle,lines})=>rig.draw(canvas,-angle,0,motion,phase,null,null,true,lines);
+  return ({motion,phase,angle,lines,frame})=>{
+   const shot=rig.frames.find(v=>v.id===frame);
+   rig.draw(canvas,-angle,T.MathUtils.degToRad(shot?.pitch??0),motion,phase,null,null,true,lines,shot);
+  };
  }};
 }

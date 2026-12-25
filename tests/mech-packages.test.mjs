@@ -13,6 +13,9 @@ test('도감의 상세 페이지와 기체 폴더가 서로 일치한다',()=>{
   assert.equal(entry.detailPage,'mech-viewer.html?id='+mech.id);
   assert.equal(entry.name,mech.name);
   assert.equal(entry.role,mech.role);
+  assert.equal(entry.version,mech.version);
+  assert.equal(entry.preview,'mechs/'+mech.id+'/'+mech.images.find(i=>i.id==='main').file);
+  assert.ok(files.includes(entry.preview));
   const original=mech.images.find(i=>i.id==='original');
   assert.equal(entry.variants.find(v=>v.kind==='concept').file,'mechs/'+mech.id+'/'+original.file);
   assert.ok(files.every(f=>!f.includes('/06-production/')&&!f.startsWith('tmp/')));

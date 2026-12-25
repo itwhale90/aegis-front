@@ -89,6 +89,8 @@
           "transparent": true
         }
       ],
+      "preview": "mechs/05-regulus/03-illustration/main.png",
+      "version": "R15",
       "detailPage": "mech-viewer.html?id=05-regulus",
       "category": "concept"
     },
@@ -153,15 +155,19 @@
       "role": "클로 격투형",
       "variants": [
         {
-          "file": "assets/special-mechs/concepts/09-fenrir.png",
+          "file": "mechs/09-fenrir/01-reference/original.png",
           "kind": "concept",
-          "label": "디자인 시안",
+          "label": "기존 원화 · PNG",
           "width": 1254,
           "height": 1254,
           "metadata": null,
-          "bytes": 1519360
+          "bytes": 1519360,
+          "transparent": false
         }
       ],
+      "preview": "mechs/09-fenrir/03-illustration/main.png",
+      "version": "F23",
+      "detailPage": "mech-viewer.html?id=09-fenrir",
       "category": "concept"
     },
     {

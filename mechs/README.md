@@ -32,6 +32,9 @@ npm run mech:build -- NN-slug
 
 ## 3. 등록과 검수
 
+도감에 먼저 등록할 때는 확정한 모델과 동작, 그림, 도면을 mechs에 두고 battle 항목을 생략한다. 두 도감은 생성된 gallery.json의 detailPage, preview, version을 읽는다. 기본 전투와 편집기에는 battle을 등록한 뒤에만 노출한다. 배경이 포함된 원화는 transparent를 false로, 모델에서 렌더링한 픽셀 그림은 render를 true로 표기한다. 표준 뷰어의 구도마다 frames에 pitch(도), span(세로 범위), clipSpan(동작별 범위), focus(부품 기준점), offset(중심 보정)을 지정할 수 있다. 전장 시점은 영향을 받지 않는다.
+
+
 1. 병종별 기본 특성이 예시로 들어간다. battle.type, ability, trait, effect, attack과 공격 클립을 실제 기체에 맞춰 검수한다. 새 고유 효과는 [판정 키](../src/battle/abilities.mjs)와 규칙, 미리보기·실제 피해 검사를 함께 작성한다. 이동 후 다른 공격이면 movingAttack, movingStrike를 둔다. 사격·포격 클립을 구분하려면 actions에 shot, salvo, beam 등의 이벤트 키와 클립 이름을 연결한다. role은 도감 설명이다.
 2. 03-illustration에 투명 main.png, card.png, portrait.png를 넣는다. 배경은 [공용 배경](../art/backdrops/)에서 선택한다. 기존 컨셉과 같은 ID를 쓰면 갤러리는 패키지 원화를 먼저 보여주고 이전 그림을 보존한다.
 3. 최종 GLB를 확인한 뒤 버전을 확정한다. 초안에서 `npm run mech:plan -- NN-slug --draft`로 완성 도면과 실제 좌표를 갱신한다. final.json의 changes에 기록된 관절 차이를 검토하고 기존 파일이 없는 mechs/NN-slug로 완성 폴더를 옮긴다. 등록된 모델을 갱신할 때는 --draft를 뺀다. 도면은 효과를 제외한 중립 형상이며 그림마다 맞춤 배율을 쓰므로 수치는 U로 비교한다.

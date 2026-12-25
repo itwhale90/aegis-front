@@ -74,8 +74,9 @@ for(const {mech} of packages){
  test(mech.name+' · 전 동작의 손잡이, 실제 무기 끝과 추진구를 검사한다',async()=>{
   const {scene,animations}=await loadGLB(new URL(mech.model,base));
   const {clips}=await import(new URL(mech.viewer,base).href);
-  const {battle,rig}=mech;
+  const {battle={},rig}=mech;
   for(const key of [...Object.keys(commonClips),battle.strike,battle.movingStrike,...Object.values(battle.actions??{})].filter(Boolean))assert.ok(clips[key]?.duration>0&&clips[key].peak>=0&&clips[key].peak<=1,key);
+  for(const frame of mech.frames)if(frame.focus)assert.ok(scene.getObjectByName(frame.focus),frame.focus);
   const obj=name=>scene.getObjectByName(name);
   const weapon=obj(rig.weapon),hand=obj(rig.hand);
   const direction=new Vector3(...rig.tip).normalize();

@@ -43,6 +43,7 @@ em{border-right:1px solid #434559;padding-right:12px}
 #scenes button:before{content:"";width:46px;height:28px;background:var(--sample);border-radius:3px}
 #art{cursor:zoom-in}
 .model .stage{background:radial-gradient(ellipse at 50% 45%,#292842 0%,#10142a 53%,#07091c 92%)}
+img[data-render]{image-rendering:pixelated}
 canvas,.stage img{position:absolute;inset:0}
 canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
@@ -112,7 +113,9 @@ output{min-width:4ch;text-align:right}
  #scenes button{padding:1px 8px;gap:6px;min-height:30px}
  #scenes button:before{width:28px;height:22px}
  aside{gap:4px}
- aside button{padding:2px;gap:0;font-size:10px}
+ aside button{padding:2px;gap:0;font-size:10px;min-height:0}
+ aside:has(button:nth-child(6)) button{grid-template-columns:20px 1fr;grid-template-rows:1fr;align-items:center}
+ aside:has(button:nth-child(6)) img{max-height:25px}
  .label{height:30px;padding:0 10px}
  fieldset{padding:5px;gap:8px}
  button,select{padding:0 6px;font-size:12px}
@@ -120,7 +123,7 @@ output{min-width:4ch;text-align:right}
 @media(max-width:419px){.label em{display:none}}
 @media(min-width:581px) and (max-width:770px) and (orientation:landscape){
  #play{min-width:56px}
- #motion{width:78px}
+ #motion{width:94px}
  #frames button{padding:0 4px}
 }
 

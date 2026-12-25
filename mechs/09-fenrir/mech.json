@@ -1,0 +1,127 @@
+{
+  "id": "09-fenrir",
+  "name": "펜리르",
+  "nameEn": "FENRIR",
+  "role": "클로 격투형",
+  "version": "F23",
+  "model": "04-model/model.glb",
+  "viewer": "05-motion/view.mjs",
+  "rig": {
+    "weapon": "clawL",
+    "hand": "gripL",
+    "tip": [
+      -3.9412,
+      -32.0588,
+      5.4568
+    ],
+    "length": 32.7578445737811,
+    "exhaust": [
+      "nozzleL",
+      "nozzleR"
+    ],
+    "trackedTip": {
+      "node": "tip1L",
+      "offset": [
+        8,
+        -13,
+        -2.2
+      ]
+    }
+  },
+  "images": [
+    {
+      "id": "original",
+      "label": "기존 원화",
+      "file": "01-reference/original.png",
+      "frame": "full",
+      "transparent": false
+    },
+    {
+      "id": "main",
+      "label": "전신",
+      "file": "03-illustration/main.png",
+      "frame": "full",
+      "render": true
+    },
+    {
+      "id": "card",
+      "label": "기체 카드",
+      "file": "03-illustration/card.png",
+      "frame": "card",
+      "render": true
+    },
+    {
+      "id": "face",
+      "label": "얼굴",
+      "file": "03-illustration/portrait.png",
+      "frame": "face",
+      "render": true
+    },
+    {
+      "id": "final",
+      "label": "완성 도면",
+      "file": "02-blueprint/final.svg",
+      "frame": "full"
+    },
+    {
+      "id": "parts",
+      "label": "부품 도면",
+      "file": "02-blueprint/parts.svg",
+      "frame": "full"
+    }
+  ],
+  "frames": [
+    {
+      "id": "full",
+      "label": "전신",
+      "yaw": 32,
+      "pitch": 13,
+      "span": 167,
+      "clipSpan": {
+        "boost": 179,
+        "rend": 173,
+        "hit": 179,
+        "down": 183
+      }
+    },
+    {
+      "id": "card",
+      "label": "상반신",
+      "yaw": 25,
+      "pitch": 10,
+      "span": 105,
+      "focus": "waist",
+      "offset": [
+        0,
+        9,
+        0
+      ]
+    },
+    {
+      "id": "face",
+      "label": "얼굴",
+      "yaw": 16,
+      "pitch": 8,
+      "span": 54,
+      "focus": "neck",
+      "offset": [
+        0,
+        8,
+        6
+      ]
+    },
+    {
+      "id": "claw",
+      "label": "클로",
+      "yaw": 48,
+      "pitch": 8,
+      "span": 61,
+      "focus": "gripL",
+      "offset": [
+        0,
+        -9,
+        0
+      ]
+    }
+  ]
+}

@@ -17,6 +17,36 @@ let stopActive = () => {};
 
 preloadPixelFx();
 
+// The archive can publish reviewed models before their battle rules are ready.
+async function loadSpecialCards(){
+ const response=await fetch('assets/special-mechs/gallery.json');
+ if(!response.ok)throw Error('기체 목록을 불러오지 못했습니다.');
+ const {entries}=await response.json();
+ const cards=document.querySelector('#special-cards');
+ for(const entry of entries){
+  if(!entry.detailPage||!entry.preview)continue;
+  const link=document.createElement('a');
+  link.className='special-card';
+  link.href=entry.detailPage;
+  link.setAttribute('aria-label',entry.name+' '+entry.version+' 3D 모션 보기');
+  const image=new Image();
+  image.alt='';
+  image.src=entry.preview;
+  const info=document.createElement('div');
+  const serial=document.createElement('small'),name=document.createElement('h3'),role=document.createElement('span');
+  serial.textContent=String(entry.number).padStart(2,'0')+'  /  '+entry.version;
+  name.textContent=entry.name;
+  role.textContent=entry.role;
+  const action=document.createElement('strong');
+  action.textContent='3D 모션 보기 ↗';
+  info.append(serial,name,role,action);
+  link.append(image,info);
+  cards.append(link);
+ }
+ document.querySelector('#special-section').hidden=!cards.childElementCount;
+}
+loadSpecialCards().catch(error=>console.error(error));
+
 function unitAt(id, type, team, x) {
  const facing = team === 'ally' ? 'E' : 'W';
  return {
