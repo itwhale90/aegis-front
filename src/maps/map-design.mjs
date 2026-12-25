@@ -1,6 +1,6 @@
 import {factoryMap,buildMap,legend} from './factory-map.mjs';
 import {factoryBase,MAPS} from './stages.mjs';
-import {CLASSES} from '../battle/data.mjs';
+import {CLASSES,chassis} from '../battle/data.mjs';
 import {blocked} from './industrial.mjs';
 
 export const DRAFT='aegis-front:editor:v1', LIBRARY='aegis-front:maps:v1';
@@ -69,8 +69,8 @@ export function testBattle(data){
  MAPS.custom=buildMap(structuredClone(d));
  s.mapId='custom';s.objective={x:d.objective.x,y:d.objective.y};
  s.units=Object.fromEntries(Object.entries(d.positions).map(([id,{x,y,team,type}])=>{
-  const model=base.find(u=>u.type===type&&u.team==='ally'),side=team==='ally'?'E':'W';
-  return [id,{...model,id,x,y,team,facing:side,spriteSide:side,name:(team==='enemy'?'적 ':'')+CLASSES[type].name+' '+id.slice(1)}];
+  const model=base.find(u=>u.type===chassis(type)&&u.team==='ally'),side=team==='ally'?'E':'W';
+  return [id,{...model,type,hp:CLASSES[type].hp,id,x,y,team,facing:side,spriteSide:side,name:(team==='enemy'?'적 ':'')+CLASSES[type].name+' '+id.slice(1)}];
  }));
  s.selected=Object.values(s.units).find(u=>u.team==='ally').id;
  s.log=['편집 맵 테스트 · '+d.name];

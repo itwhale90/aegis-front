@@ -1,3 +1,4 @@
+import {chassis} from '../battle/data.mjs';
 const hulls = {
  tempest: {halfWidth: 34, top: -66, bottom: -2},
  shield: {halfWidth: 27, top: -55, bottom: -7},
@@ -20,7 +21,7 @@ export function unitDepthDisplay(units, projection, width, height, {far, near} =
   const depth = projection.vector(unit.x + .5, unit.y + .5).y;
   const offset = (depth - min) / span - .5;
   const scale = 1 + 2 * offset * (offset < 0 ? 1 - far : near - 1);
-  const hull = hulls[unit.type];
+  const hull = hulls[chassis(unit.type)];
   const info = {scale, obscured: false, markerTop: point.y + hull.top * scale};
   result.set(unit.id, info);
   return {

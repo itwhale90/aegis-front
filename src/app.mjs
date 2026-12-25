@@ -5,14 +5,14 @@ import {collapseTowers} from './terrain/battle-terrain.mjs';
 import {buildingAt} from './maps/industrial.mjs';
 import {createCamera,snapAngle,turnAccumulator} from './camera/camera-motion.mjs';
 import {paintLights} from './render/team-lights.mjs';
-import {DIRS,CLASSES,isRegulus,attackName} from './battle/data.mjs';
+import {DIRS,CLASSES,chassis,isRegulus,attackName} from './battle/data.mjs';
 import {factoryBattle,terrain,wideBattle as wideInitial,flankDrill,relayBattle as elevationInitial,squadInitial,depthInitial,mapOf} from './maps/stages.mjs';
 import {boardProjection,clampTilt,DEFAULT_TILT} from './camera/board-projection.mjs';
 import {missilePlan,at,alive,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTrial,trialOptions} from './battle/rules.mjs';
 import {approachPlan,cancelLevel,dockBeamDirection,canFireAt} from './battle/planning.mjs';
 import {readyUnits,nextReady,automaticSelection,focusNext,stopFocus,focusIfOutside,focusNodeIfOutside} from './battle/selection.mjs';
 import {prepareOrders} from './battle/orders.mjs';
-import {roleText} from './battle/traits.mjs';
+import {showTraits} from './ui/class-icons.mjs';
 import {enemyTurn} from './battle/ai.mjs';
 import {battleSlot,openBattle} from './battle/battle-entry.mjs';
 import {save,SAVE_KEY} from './battle/storage.mjs';
@@ -29,7 +29,7 @@ const $=id=>document.getElementById(id);
 installAudioControls($('audio-controls'));
 
 // Prepare each class once. Existing sprites pick up the palette when decoded.
-for(const type of Object.keys(CLASSES)){
+for(const type of new Set(Object.keys(CLASSES).map(chassis))){
  paintLights(type).then(async ([,variants])=>{
   for(const [team,url] of Object.entries(variants)){
    const image=new Image();
@@ -550,18 +550,11 @@ document.addEventListener('click',async e=>{
  if(toggle&&!e.target.closest('#field-options'))toggle.setAttribute('aria-expanded','false');
  if(e.target.closest('#show-objective')){$('objective-dialog').showModal();return;}
  if(e.target.id==='objective-dialog'){$('objective-dialog').close();return;}
- if(e.target.closest('#squad .selected')){
-  const u=s.units[s.selected];
-  if(!u||ui.busy)return;
-  const stats=CLASSES[u.type],hero=isRegulus(u),panel=$('regulus-info');
-  panel.classList.toggle('standard-info',!hero);
-  panel.querySelector('.regulus-main').innerHTML=hero?'':portrait(u);
-  panel.querySelector('small').textContent=hero?'05　/　REGULUS':stats.label;
-  $('regulus-title').textContent=hero?'레귤루스':stats.name;
-  panel.querySelector('p').textContent=roleText(s,u);
-  panel.querySelector('a').href=hero?'./mech-viewer.html?id=05-regulus':'./mech-codex.html';
-  $('regulus-stats').textContent=`HP ${u.hp} / ${stats.hp}　 이동 ${Math.max(1,stats.move-(u.slow||0))}　 사거리 ${stats.shotRange??stats.range}`;
-  $('regulus-info').showModal();return;
+ const badge=e.target.closest('[data-role-unit]');
+ if(badge||e.target.closest('#squad .selected')){
+  const u=s.units[badge?.dataset.roleUnit??s.selected];
+  if(u&&!ui.busy&&!orbiting&&!camera.active)showTraits($('regulus-info'),s,u,portrait);
+  return;
  }
  if(e.target.id==='regulus-info'||e.target.closest('#close-regulus')){$('regulus-info').close();return;}
  if(e.target.closest('#open-game-menu')){$('game-menu').showModal();return;}
@@ -649,6 +642,7 @@ document.addEventListener('pointerup',()=>{ui.pointerHeld=false;});
 document.addEventListener('pointercancel',()=>{ui.pointerHeld=false;});
 board.addEventListener('click',e=>{
  const down=press;press=null;
+ if(e.target.closest("[data-role-unit]"))return;
  if(orbiting||camera.active||e.detail>1&&(ui.menu?.stage==='warning'||performance.now()-ui.lastActionAt<600))return;
  const p=boardPoint(e),r=board.getBoundingClientRect();
  if(!validPoint(p))return;
@@ -675,6 +669,11 @@ board.addEventListener('pointermove',e=>{
 });
 board.addEventListener('pointerleave',()=>{cancelAnimationFrame(hoverFrame);ui.hover=null;if(!ui.busy&&!ui.pointerHeld)draw();});
 board.addEventListener('keydown',e=>{
+ const badge=e.target.closest('[data-role-unit]');
+ if(badge){
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(!ui.busy&&!e.repeat)showTraits($('regulus-info'),s,s.units[badge.dataset.roleUnit],portrait);}
+  return;
+ }
  const dirs={ArrowUp:[0,-1],ArrowRight:[1,0],ArrowDown:[0,1],ArrowLeft:[-1,0]};
  if(dirs[e.key]){e.preventDefault();const [dx,dy]=dirs[e.key],m=mapOf(s);ui.focus={x:Math.max(0,Math.min(m.width-1,ui.focus.x+dx)),y:Math.max(0,Math.min(m.height-1,ui.focus.y+dy))};ui.hover=ui.focus;draw();const node=document.querySelector(`[data-x="${ui.focus.x}"][data-y="${ui.focus.y}"]`);node?.focus({preventScroll:true});focusNodeIfOutside(node,'nearest');}
  if((e.key==='Enter'||e.key===' ')&&!e.ctrlKey){e.preventDefault();if(e.repeat)return;cell(ui.focus.x,ui.focus.y);}
@@ -689,7 +688,7 @@ document.addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='m'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();$('minimap').focus({preventScroll:true});$('minimap').scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});return;}
  if(e.key==='Escape'){e.preventDefault();cancel();}
  if(e.key==='1')arm('attack');
- if(e.key==='2'){const u=s.units[s.selected];if(u){if(u.type==='shield')fireWeapon('shield');else if(u.type!=='line')fireWeapon({scout:'jump',cannon:'beam',tempest:'salvo'}[u.type]);}}
+ if(e.key==='2'){const u=s.units[s.selected];if(u){if(u.type==='shield')fireWeapon('shield');else if(CLASSES[u.type].skill)fireWeapon({scout:'jump',cannon:'beam',tempest:'salvo'}[u.type]);}}
  if(e.key==='Enter'&&e.ctrlKey){e.preventDefault();if(ui.weaponHover&&ui.menu?.kind==='enemy')fireWeapon(ui.weaponHover);else commit({confirmedFriendly:['beam','salvo'].includes(s.mode)&&ui.menu?.stage==='warning'});}
 });
 const selected=s.units[s.selected];

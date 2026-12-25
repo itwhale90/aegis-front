@@ -27,7 +27,8 @@ test('중심과 인접 피해, 방어, 아군 제외, 빈 범위와 사거리 �
  Object.assign(s.units.e1,{x:5,y:3,guarding:true});
  const cmd={id:'a5',type:'salvo',x:5,y:4};
  const result=apply(s,cmd).state;
- assert.equal(result.units.e4.hp,2);
+ assert.equal(missilePlan(s,'a5',cmd).hits.find(h=>h.id==='e4').damage,4);
+ assert.equal(result.units.e4.hp,1,'밀집 타격은 중심에만 피해 +1');
  assert.equal(result.units.e1.hp,3);
  assert.equal(result.units.a1.hp,6);
  assert.equal(apply(s,{...cmd,x:0,y:0}).state,s);

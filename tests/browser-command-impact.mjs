@@ -119,6 +119,50 @@ export async function check(browser){
   }
   await page.reload({waitUntil:'networkidle'});
   assert.equal(await page.inputValue('#combat-style'),'simple');
+
+  // A class badge must open details without changing selection or consuming an aim.
+  const before=await snapshot();
+  await page.click('#squad [data-role-unit=a1]');
+  assert.match(await page.innerText('#regulus-info'),/차폐 장갑/);
+  await page.click('#close-regulus');
+  assert.deepEqual((await snapshot()).units,before.units);
+  assert.equal((await snapshot()).selected,before.selected);
+
+  // Use the editor test slot. With the same aim tile, move the shooter one
+  // tile back to cross the sniper threshold at the intervening shield.
+  await page.evaluate(async()=>{
+   const {template,DRAFT}=await import('/src/maps/map-design.mjs');
+   const d=template();
+   d.tiles.forEach(r=>r.fill('floor'));
+   d.heights.forEach(r=>r.fill(0));
+   d.positions={
+    a1:{type:'sniper',x:3,y:5,team:'ally'},
+    e1:{type:'shield',x:6,y:5,team:'enemy'},
+    e2:{type:'line',x:7,y:5,team:'enemy'}
+   };
+   sessionStorage.setItem(DRAFT,JSON.stringify(d));
+  });
+  for(const [x,after] of [[3,6],[2,5]]){
+   await page.goto('http://127.0.0.1:4179/?field=test',{waitUntil:'networkidle'});
+   await idle();
+   if(x!==3){
+    await click(x,5);
+    await page.waitForTimeout(700);
+   }
+   await click(7,5);
+   const predicted=page.locator('[data-unit=e1] .forecast-badge.hit-hp');
+   assert.equal(await predicted.textContent(),'◆2→0 HP 6→'+after);
+   assert.match(await page.textContent('[data-unit=e2] .forecast-badge'),/보호/);
+   await page.click('#board [data-role-unit=e1]');
+   assert.match(await page.innerText('#regulus-info'),/적 아이기스/);
+   await page.click('#close-regulus');
+   assert.ok(await predicted.isVisible());
+   await click(7,5);
+   await idle();
+   const meter=id=>page.getAttribute('[data-unit='+id+'] [aria-label^=HP]','aria-label');
+   assert.equal(await meter('e1'),'HP '+after+'/6 · 쉴드 0/2');
+   assert.equal(await meter('e2'),'HP 6/6');
+  }
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
 }

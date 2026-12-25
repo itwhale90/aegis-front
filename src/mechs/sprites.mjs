@@ -1,4 +1,4 @@
-import {isRegulus} from '../battle/data.mjs';
+import {isRegulus,chassis} from '../battle/data.mjs';
 import {restingSpriteSide,spriteSide} from '../battle/rules.mjs';
 
 const atlasSize=1254;
@@ -16,11 +16,11 @@ const baseSprites={
  cannon:{url:cannonAttackUrl,crop:[87,230,1113,820],mount:[1157,384],sheetSize:1254}
 };
 export function baseSpriteSource(type){
- const spec=baseSprites[type];
+ const spec=baseSprites[chassis(type)];
  return {url:spec.url,frame:[...spec.crop]};
 }
 export function spriteSheetSize(type){
- const {sheetSize=atlasSize,sheetHeight=sheetSize}=baseSprites[type];
+ const {sheetSize=atlasSize,sheetHeight=sheetSize}=baseSprites[chassis(type)];
  return {width:sheetSize,height:sheetHeight};
 }
 export const boostSpriteSource=baseSpriteSource;
@@ -63,7 +63,7 @@ const footLevel=type=>type==='shield'?18:24;
 export const spriteGroundOffset=type=>-footLevel(type)-5;
 
 export function attackMount(type,direction){
- const spec=baseSprites[type], [left,top,width,height]=spec.crop;
+ const spec=baseSprites[chassis(type)], [left,top,width,height]=spec.crop;
  const [x,y]=spec.mount;
  const scale=spec.scale??frameScale(width,height);
  const anchorX=spec.anchor?spec.anchor[0]-left:width/2;
@@ -82,6 +82,7 @@ export function icon(unit,units,target,forcedDirection,pose='idle'){
  const direction=spriteOrientation(unit,units,target,forcedDirection);
  const state=unit.team==='enemy'?'unit-enemy':unit.acted?'unit-spent':'';
  if(isRegulus(unit))return `<g class="unit-shape ${state}"><foreignObject x="-32" y="-32" width="64" height="64" aria-hidden="true"><div xmlns="http://www.w3.org/1999/xhtml" class="mech-sprite" data-mech="regulus" data-pose="${pose}" data-sprite-facing="${direction==='W'?'left':'right'}"></div></foreignObject></g>`;
+ if(chassis(unit.type)!==unit.type)unit={...unit,type:chassis(unit.type)};
  const walking=pose==='walk'&&unit.type!=='tempest';
  const spec=baseSprites[unit.type];
  const [left,top,width,height]=spec.crop;

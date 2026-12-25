@@ -3,7 +3,7 @@ import {intention,salvoOrder} from './orders.mjs';
 import {guard,tactical} from './traits.mjs';
 import {DIRS} from './data.mjs';
 import {terrain,mapOf,key} from '../maps/stages.mjs';
-import {buildingShot,missilePlan,missileTarget,alive,directionTo,at,shot,inShotRange,traceBeam,moveOptions,moveBase,travelPlans,executeTrial,trialOptions,startSide} from './rules.mjs';
+import {recipient,buildingShot,missilePlan,missileTarget,alive,directionTo,at,shot,inShotRange,traceBeam,moveOptions,moveBase,travelPlans,executeTrial,trialOptions,startSide} from './rules.mjs';
 import {cachedThreat,announcedBeams} from './threat-rules.mjs';
 
 export function suggestAttack(s,id,targetId){
@@ -56,7 +56,7 @@ export function preview(s,ui){
  const beam=mode==='beam'?traceBeam(s,u.id,dir):null;
  const hoveringEnemy=ui.hover&&at(s,ui.hover.x,ui.hover.y)?.team==='enemy';
  const showLine=!ui.busy&&!u.acted&&(dockDir||ui.weaponHover||mode==='beam'&&ui.hover&&!hoveringEnemy);
- const attackLine=showLine?(hit?{kind:'shot',to:target}:beam?.cells.length?{kind:'beam',to:beam.cells.at(-1)}:null):null;
+ const attackLine=showLine?(hit?{kind:'shot',to:s.units[hit.id]}:beam?.cells.length?{kind:'beam',to:beam.cells.at(-1)}:null):null;
  const blocker=beam?.stop?.id;
  const beamProtected=mapOf(s).heights&&blocker?traceBeam({
   ...s,units:{...s.units,[blocker]:{...s.units[blocker],hp:0}}
@@ -149,7 +149,14 @@ export function enemyRanges(s,id){
    const positions=beam||salvo||unit.type==='shield'&&!tactical(board)?[unit]:travelPlans(board,unit.id);
    const movement=new Set(positions.filter(p=>p.x!==unit.x||p.y!==unit.y).map(p=>key(p.x,p.y)));
    const shots=new Set((salvo?salvo.cells:beam?beam.cells.filter(p=>!beam.stop||beam.stop.kind==='shield'||p.x!==beam.stop.x||p.y!==beam.stop.y):
-    positions.flatMap(from=>weaponRange(board,unit.id,'attack',from))).map(p=>key(p.x,p.y)));
+    positions.flatMap(from=>{
+     const source={...unit,x:from.x,y:from.y};
+     return weaponRange(board,unit.id,'attack',from).filter(cell=>{
+      // This overlay describes a hypothetical ally on the tile.
+      const aim={x:cell.x,y:cell.y,team:'ally'};
+      return recipient(board,source,aim)===aim;
+     });
+    })).map(p=>key(p.x,p.y)));
    plans.set(unit.id,{movement,shots});
   }
   const {movement,shots}=plans.get(unit.id);

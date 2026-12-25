@@ -18,10 +18,10 @@ export function tacticalMove(s,u,foes){
   let value=-Infinity,target=null;
   for(const foe of foes){
    const range=distance(p,foe);
-   const rear=scout&&['cannon','tempest'].includes(foe.type);
+   const rear=scout&&['cannon','tempest','sniper'].includes(foe.type);
    const hit=shot(board,u.id,foe.id);
    let score=-range*2+(rear?7:0);
-   if(hit){
+   if(hit&&!hit.protectedId){
     const lethal=hit.damage>=totalHealth(foe);
     score=24+hit.damage*3+(lethal?12:0)+(rear?19:0)-totalHealth(foe)*.3;
     if(scout&&lethal&&!p.steps.length)score+=20;

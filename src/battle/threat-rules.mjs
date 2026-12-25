@@ -44,7 +44,7 @@ export function threatAt(s,id,to,type='move'){
   const options=[];
   for(const p of positions){
    const board={...view,units:{...view.units,[enemy.id]:{...enemy,x:p.x,y:p.y,moved:!!p.steps.length,travel:p.moveType==='jump'?'jump':undefined}}};
-   const hit=shot(board,enemy.id,id);if(hit)options.push({origin:{x:p.x,y:p.y},path:p.path,d:p.d,steps:p.steps,moveType:p.moveType,damage:hit.damage});
+   const hit=shot(board,enemy.id,id);if(hit?.id===id)options.push({origin:{x:p.x,y:p.y},path:p.path,d:p.d,steps:p.steps,moveType:p.moveType,damage:hit.damage});
   }
   if(!options.length)continue;
   options.sort((a,b)=>b.damage-a.damage||a.d-b.d||a.origin.y-b.origin.y||a.origin.x-b.origin.x);

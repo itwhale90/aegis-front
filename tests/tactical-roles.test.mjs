@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {factoryBattle} from '../src/maps/stages.mjs';
+import {CLASSES} from '../src/battle/data.mjs';
+import {classTraits,mechOf} from '../src/battle/traits.mjs';
+import {factoryBattle,mapOf} from '../src/maps/stages.mjs';
 import {testBattle,template} from '../src/maps/map-design.mjs';
 import {prepareOrders,intention} from '../src/battle/orders.mjs';
 import {enemyForecast,enemyTurn} from '../src/battle/ai.mjs';
@@ -138,4 +140,77 @@ test('Threat overlay is pure and agrees with ending the turn from the displayed 
   assert.equal(loss.get(unit.id)?.loss??0,totalHealth(unit)-totalHealth(next.state.units[unit.id]));
  }
  assert.deepEqual(restore(next.state).fireOrders,next.state.fireOrders);
+});
+
+test('Every deployable type has a class and a distinct mech trait, including both scouts',()=>{
+ assert.equal(Object.keys(classTraits).length,6);
+ for(const type of Object.keys(CLASSES)){
+  assert.ok(classTraits[type].effect&&mechOf({type}).effect);
+  assert.notEqual(classTraits[type].trait,mechOf({type}).trait);
+ }
+ const {a2,a6}=factoryBattle().units;
+ assert.equal(a2.type,a6.type);
+ assert.notEqual(mechOf(a2).trait,mechOf(a6).trait);
+});
+
+test('Mobile suppression lands on the first hostile shield, once per volley, along either axis',()=>{
+ for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+  const pos=n=>[6+dx*n,5+dy*n];
+  const s=arena([['a1','line',6,6],['e1','line',...pos(4)],['e2','shield',...pos(3)],['e3','shield',...pos(2)]]);
+  const n=move(s,'a1',...pos(0));
+  assert.ok(n.units.a1.moved);
+  const p=preview(n,{dockWeapon:'attack',aimLocked:true,target:n.units.e1});
+  assert.deepEqual(p.hit,{id:'e3',damage:2,protectedId:'e1',slow:1});
+  const r=attack(n,'a1','e1');
+  assert.equal(r.events[0].targetId,p.hit.id);
+  assert.deepEqual(r.events[0].to,{x:n.units.e3.x,y:n.units.e3.y});
+  assert.equal(r.state.units.e3.slow,1);
+  assert.equal(r.state.units.e3.shieldHp,0);
+  assert.deepEqual(r.state.units.e1,n.units.e1);
+  assert.deepEqual(r.state.units.e2,n.units.e2);
+  assert.equal(attack(r.state,'a1','e1').state,r.state);
+ }
+});
+
+test('Only straight direct fire is redirected, and blocking terrain wins first',()=>{
+ const s=arena([['a1','tempest',1,2],['e1','line',5,2],['e2','shield',3,2]]);
+ assert.equal(shot(s,'a1','e1').id,'e2');
+ s.units.e1.x=4;s.units.e1.y=3;
+ assert.equal(shot(s,'a1','e1').id,'e1');
+ s.units.e1.x=5;s.units.e1.y=2;s.units.e2.team='ally';
+ assert.equal(shot(s,'a1','e1').id,'e1');
+ s.units.e2.team='enemy';
+ mapOf(s).tiles[2][4]='depot';mapOf(s).heights[2][4]=3;
+ assert.equal(shot(s,'a1','e1'),null);
+ const cmd={id:'a1',type:'salvo',x:5,y:2};
+ const plan=missilePlan(s,'a1',cmd);
+ assert.deepEqual(plan.hits.map(h=>h.id),['e1']);
+ assert.deepEqual(apply(s,cmd).events[0].hits,plan.hits);
+});
+
+test('Sniper range and elevation use the actual recipient; a single shot never spills through',()=>{
+ const s=arena([['a1','sniper',1,3],['e1','line',7,3],['e2','shield',4,3]]);
+ assert.equal(shot(s,'a1','e1').damage,2);
+ s.units.e2.x=5;
+ assert.equal(shot(s,'a1','e1').damage,3);
+ mapOf(s).heights[3][1]=1;
+ const plan=shot(s,'a1','e1');
+ assert.equal(plan.damage,4);
+ s.units.e2.shieldHp=0;s.units.e2.hp=1;
+ const r=attack(s,'a1','e1');
+ assert.equal(r.state.units.e2.hp,0);
+ assert.equal(r.state.units.e1.hp,6);
+ assert.equal(r.events[0].damage,plan.damage);
+ assert.equal(shot(r.state,'a1','e1').id,'e1');
+});
+
+test('Defending and cover reduce redirected damage at the recipient only',()=>{
+ const s=arena([['a1','line',1,3],['e1','line',5,3],['e2','shield',4,3]]);
+ s.units.e2.guarding=true;
+ mapOf(s).tiles[3][4]='cover';
+ assert.equal(shot(s,'a1','e1').damage,1);
+ const r=attack(s,'a1','e1');
+ assert.equal(r.state.units.e2.shieldHp,1);
+ assert.equal(r.state.units.e2.slow,1);
+ assert.equal(r.state.units.e1.slow,0);
 });

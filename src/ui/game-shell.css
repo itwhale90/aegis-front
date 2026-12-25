@@ -85,7 +85,7 @@ body:not(.field-3d) .mech-sprite canvas{display:none}
 #regulus-info .regulus-main{height:min(355px,82dvh);background:var(--regulus-main) center / contain no-repeat}
 #regulus-info h2{font-size:26px;margin:5px 0}
 #regulus-info p{font-size:13px;color:#b7c5ca;margin:0 0 24px}
-#regulus-info a{display:inline-block;color:#a9eadb;margin-top:30px;font-size:14px}
+#regulus-info a:not([hidden]){display:inline-block;color:#a9eadb;margin-top:30px;font-size:14px}
 #regulus-stats{font-size:13px}
 #close-regulus{position:absolute;top:9px;right:9px;width:38px;height:38px;font-size:19px}
 .game-shell #board .unit-spent .mech-sprite{filter:grayscale(.7) brightness(.8)}
@@ -163,8 +163,9 @@ body.game-shell{
 .game-shell #app .brief #end-turn{background:#9be5d7;color:#12282b;border-color:#bdece2;height:100%}
 .game-shell #app .bottom{bottom:var(--floor);left:var(--rail);right:var(--rail);height:var(--dock);justify-content:center;pointer-events:none}
 .game-shell #app #squad{position:relative;display:flex;width:max-content;max-width:100%;height:100%;gap:var(--gap);overflow:auto hidden;scrollbar-width:none;pointer-events:auto}
-.game-shell #app #squad button{
- flex:1 1 126px;min-width:76px;max-width:130px;position:relative;display:grid;grid-template-rows:1fr 1fr;align-items:center;
+.game-shell #app #squad .squad-slot{
+ width:126px;flex:1 1 126px;min-width:76px;max-width:130px;position:relative;height:100%}
+.game-shell #app #squad [data-select]{width:100%;min-width:0;position:relative;display:grid;grid-template-rows:1fr 1fr;align-items:center;
  padding:6px 6px 4px calc(var(--face) + 4px);height:100%;overflow:hidden;text-align:left;
 }
 .game-shell #app #squad button.selected{background:linear-gradient(135deg,#625134,#312a20);border-color:#ffcf6e;box-shadow:inset 0 -3px #ffcb65}
@@ -205,7 +206,8 @@ body.game-shell{
 @media(max-width:1100px){
  body.game-shell{--face:40px;--gap:4px;--dock:54px;--rail:165px;--edge:10px}
  .game-shell #app #command{width:142px}
- .game-shell #app #squad button{flex-basis:105px;min-width:74px;padding-right:3px}
+ .game-shell #app #squad .squad-slot{width:105px;flex-basis:105px;min-width:74px}
+ .game-shell #app #squad [data-select]{padding-right:3px}
  .game-shell #squad b{font-size:11px}
  .game-shell #app .brief #end-turn{padding:4px 7px}
 }
@@ -217,7 +219,8 @@ body.game-shell{
  .game-shell #turn{font-size:12px;min-width:63px}
  .game-shell #turn small{font-size:10px}
  .game-shell #app .minimap-panel{width:88px;top:calc(var(--top) + 42px)}
- .game-shell #app #squad button{min-width:51px;flex:0 1 76px;display:flex;align-items:center;flex-direction:column;justify-content:end;padding:0 2px 2px}
+ .game-shell #app #squad .squad-slot{width:76px;min-width:51px;flex:0 1 76px}
+ .game-shell #app #squad [data-select]{display:flex;align-items:center;flex-direction:column;justify-content:end;padding:0 2px 2px}
  .game-shell #app #squad .face{width:100%;height:29px;clip-path:none;--width:114px}
  .game-shell #app #squad [data-face=cannon] .face{--pos:72% 47%}
  .game-shell #app #squad [data-face=tempest] .face{--pos:64% 26%}
@@ -239,7 +242,7 @@ body.game-shell{
  .game-shell #app .brief #end-turn,.game-shell #app .game-header button{padding:4px}
  .game-shell #app .brief{gap:0;padding:3px}
  .game-shell #turn{min-width:58px}
- .game-shell #app #squad button{min-width:46px}
+ .game-shell #app #squad .squad-slot{min-width:46px}
 }
 
 .game-shell #map-stage{overflow:clip}
@@ -274,3 +277,38 @@ body.game-shell{
 .lance-cutin[data-side=left]{left:0;clip-path:polygon(0 0,100% 0,82% 100%,0 100%)}
 .lance-cutin[data-side=right]{right:0;justify-content:end;clip-path:polygon(18% 0,100% 0,100% 100%,0 100%)}
 @media(prefers-reduced-motion:reduce){.impact-shade,.lance-cutin{display:none}}
+
+/* Class badges stay separate from the unit selection and attack hit areas. */
+.game-shell #app #squad button.class-badge{
+ position:absolute;top:1px;left:1px;z-index:3;width:24px;height:24px;min-width:0;min-height:0;
+ display:grid;place-items:center;padding:2px;border:1px solid #628ea6;border-radius:5px;
+ background:#0c202ef2;color:#a9e1ff;cursor:help;
+}
+.game-shell #app #squad .selected + .class-badge{color:#ffda78;border-color:#b8924d;background:#281f14}
+.game-shell #app #squad .class-badge:hover{background:#254961;color:white}
+.game-shell #squad .squad-risk{left:auto;right:1px;top:1px}
+.game-shell #squad [data-select]:has(.squad-risk) b{align-self:end;transform:translateY(7px)}
+#board .field-class{color:#a4dfff;cursor:help;pointer-events:all}
+#board .field-class.enemy{color:#ff9a88}
+#board .field-class rect{stroke:currentColor;fill:#0b1824;stroke-width:1.2}
+#board .field-class:hover rect,#board .field-class:focus-visible rect{fill:#426579;stroke:white}
+#board .field-class path{pointer-events:none}
+#board .field-class rect{pointer-events:all;cursor:help}
+#regulus-info article{grid-template-columns:45% 55%}
+#regulus-info article>div:last-child{padding:20px 24px 20px 0}
+#regulus-info small{display:flex;gap:7px;align-items:center;color:#9cdfff;font-weight:700}
+#regulus-info small svg{width:22px;height:22px}
+#regulus-info .unit-traits section{padding:10px 0;border-top:1px solid #435058}
+#regulus-info .unit-traits span{display:inline-block;color:#9ee0ff;background:#1c3848;font-size:11px;padding:1px 5px;margin-right:7px;border-radius:3px}
+#regulus-info .unit-traits section+section span{color:#ffd677;background:#443420}
+#regulus-info .unit-traits p{margin:4px 0 0;line-height:1.5;padding:0;word-break:keep-all;color:#c4d2dc}
+#regulus-info #regulus-stats{color:#a3c6d8}
+#regulus-info a:not([hidden]){margin-top:12px}
+@media(max-width:930px),(max-height:560px){
+ .game-shell #app #squad button.class-badge{width:20px;height:20px;padding:1px}
+ .game-shell #squad [data-select]:has(.squad-risk) b{transform:none}
+ .game-shell #squad .squad-risk.lethal{font-size:9px;padding:2px 1px}
+ #regulus-info article>div:last-child{padding:10px 18px 10px 0}
+ #regulus-info h2{font-size:21px;margin:3px 0}
+ #regulus-info .unit-traits section{padding:6px 0}
+}

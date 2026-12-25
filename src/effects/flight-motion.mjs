@@ -1,3 +1,4 @@
+import {chassis} from '../battle/data.mjs';
 export const pilots=[
  ['line','워든',300,130,14,'#77c6ff'],
  ['shield','아이기스',380,160,9,'#6ae8cd'],
@@ -18,7 +19,7 @@ export const duration=(pilot,cells,speed)=>(pilot.first+pilot.extra*(cells-1))/s
 
 export const battleSpeed=.8;
 export function flightTime(type,cells){
- const pilot=pilots.find(p=>p.type===type);
+ const pilot=pilots.find(p=>p.type===chassis(type));
  return duration(pilot,Math.max(1,cells),battleSpeed);
 }
 // Sample the same acceleration and braking curve as the flight lab.

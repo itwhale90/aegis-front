@@ -3,6 +3,7 @@ import {template,readDesign,resizeDesign,checkTeams,checkDesign,kinds,DRAFT,LIBR
 import {factorySurface} from '../terrain/factory-surface.mjs';
 
 import {baseSpriteSource,spriteSheetSize} from '../mechs/sprites.mjs';
+import {classTraits,mechOf} from '../battle/traits.mjs';
 import {CLASSES} from '../battle/data.mjs';
 
 const $=s=>document.querySelector(s),board=$('#board');
@@ -91,9 +92,9 @@ function tools(){
   for(const [key,text] of [['move','이동'],['add','추가·교체'],['delete','삭제']])choice(roster,text,tool===key,()=>tool=key);
   if(tool==='add'){
    for(const [side,text] of [['ally','● 아군'],['enemy','◆ 적군']])choice(roster,text,team===side,()=>team=side);
-   for(const [key,spec] of Object.entries(CLASSES)){
+   for(const key of Object.keys(CLASSES)){
     const n=Object.values(d.positions).filter(p=>p.team===team&&p.type===key).length;
-    choice($('#tools'),spec.name+' '+n,type===key,()=>type=key);
+    choice($('#tools'),mechOf({type:key}).name+' · '+classTraits[key].name+' '+n,type===key,()=>type=key);
    }
   }else if(tool==='move')choice($('#tools'),pick?'선택 취소':'◇ 중계기',!!pick,()=>{});
   if(tool==='move')$('#tools button').onclick=()=>{pick=pick?null:'goal';render();};

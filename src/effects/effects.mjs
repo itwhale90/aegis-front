@@ -100,8 +100,8 @@ export async function playEffect(event,before,{
    if(event.kind==='bash')fx.technique('bash',contact||center,angle);
    if(event.kind==='melee'&&rush)fx.technique('lance',contact||center,angle);
    if(event.kind==='melee'&&!hero&&attacker.travel==='jump')fx.technique('leap',contact||center,angle);
-   if(event.kind==='shot'&&event.bonus)fx.technique('suppress',center,angle);
-   if(blocked)fx.technique('guard',contact||center);
+   if(event.kind==='shot'&&event.slow)fx.technique('suppress',center,angle);
+   if(blocked||event.protectedId)fx.technique('guard',contact||center);
   }
   const heavy=rush||!!caption||event.kind==='bash'||hit?.type==='shield-break'||event.kind==='salvo'&&position.x===event.to.x&&position.y===event.to.y;
   fx.burst(contact||center,angle,tint,{heavy,finish:defeated,beam:event.kind==='beam'});
@@ -300,7 +300,7 @@ export async function playEffect(event,before,{
     const muzzle=mountedPoint();
     const localEffect=(name,options)=>pixelEffect(actor||svg,name,actor?mount:muzzle,options);
     if(event.kind==='shot'){
-     const rounds=unit.type==='line'?5:2;
+     const rounds=unit.type==='line'?5:unit.type==='sniper'?1:2;
      const rate=unit.type==='line'?78:115;
      const tint=unit.type==='tempest'?'#6fffee':unit.type==='line'?'#ffc66e':'#dca3ff';
      await pause(72);

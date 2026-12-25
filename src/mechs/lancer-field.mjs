@@ -1,7 +1,7 @@
 import {createMechRenderer,paintNames} from './mech-renderer.mjs';
 import {tempestRenderer,seconds} from './tempest-model.mjs';
 import {loadRegulus,playStrike} from './regulus.mjs';
-import {DIRS,isRegulus} from '../battle/data.mjs';
+import {DIRS,isRegulus,chassis} from '../battle/data.mjs';
 import {dockBeamDirection} from '../battle/planning.mjs';
 import {idleFrames,idleYaw} from './idle-frames.mjs';
 import {flightSegment} from '../effects/trial-flight.mjs';
@@ -165,7 +165,8 @@ function paint(){
  const halfW=viewport.clientWidth/2+margin,halfH=viewport.clientHeight/2+margin;
  culled=false;
  let active=false;
- for(const unit of Object.values(shown.units)){
+ for(const actor of Object.values(shown.units)){
+  const unit=chassis(actor.type)===actor.type?actor:{...actor,type:chassis(actor.type)};
   if((!squad&&unit.type!=='cannon')||unit.hp<=0)continue;
   const current=action?.event.id===unit.id?action:null;
   const motion=ui.draftMotion?.id===unit.id?ui.draftMotion:null;

@@ -1,5 +1,5 @@
 import {buildingAt,solid,blocked,fireCost,walkRange,forcedStep,fuelBlast} from '../maps/industrial.mjs';
-import {attackBonus,guard,tactical} from './traits.mjs';
+import {attackBonus,guard,hasTraits} from './traits.mjs';
 import {MAX_TURN,DIRS,CLASSES,isRegulus} from './data.mjs';
 import {BUILDING_HP,terrain,key,mapOf,elevationAt} from '../maps/stages.mjs';
 export const alive=s=>Object.values(s.units).filter(u=>u.hp>0);
@@ -85,7 +85,7 @@ export function traceBeam(s,id,dir,{heightAt=(x,y)=>elevationAt(s,x,y)}={}){
   const target=at(s,x,y);if(!target)continue;
   const hostile=target.team!==u.team;
   if(hostile)enemies++;
-  const chain=hostile&&enemies>=2&&tactical(s)&&u.charged&&!u.moved;
+  const chain=hostile&&enemies>=2&&hasTraits(s)&&u.charged&&!u.moved;
   const damage=beamDamage(u)+Number(chain);
   const blocked=blocksBeam(target);
   hits.push({id:target.id,damage:target.guarding?Math.ceil(damage/2):damage,blocked});
@@ -101,14 +101,29 @@ function lineClear(s,a,b,jump=false){
 export function inShotRange(s,u,target){
  return distance(u,target)<=(CLASSES[u.type].shotRange??CLASSES[u.type].range)&&lineClear(s,u,target);
 }
+// First check the requested line against terrain. Only direct fire can be
+// transferred, once per attack, to the first defender on the target's side.
+export function recipient(s,u,target){
+ if(!hasTraits(s)||CLASSES[u.type].attackKind||(u.x!==target.x&&u.y!==target.y))return target;
+ const dx=Math.sign(target.x-u.x),dy=Math.sign(target.y-u.y);
+ const length=distance(u,target);
+ for(let i=1;i<length;i++){
+  const v=at(s,u.x+i*dx,u.y+i*dy);
+  if(v?.team===target.team&&blocksBeam(v))return v;
+ }
+ return target;
+}
 export function shot(s,id,targetId){
- const u=s.units[id],t=s.units[targetId];if(!u||u.withdraw||!t||t.hp<=0||u.team===t.team||!inShotRange(s,u,t))return null;
+ const u=s.units[id],aim=s.units[targetId];
+ if(!u||u.withdraw||!aim||aim.hp<=0||u.team===aim.team||!inShotRange(s,u,aim))return null;
+ const t=recipient(s,u,aim);
  const bonus=attackBonus(s,u,t);
  let damage=(CLASSES[u.type].shotDamage??CLASSES[u.type].damage)+bonus;if(!CLASSES[u.type].attackKind&&terrain(t.x,t.y,s)==='cover')damage-=1;if(t.guarding)damage=Math.ceil(damage/2);
  damage=Math.max(1,damage);
  const hit={id:t.id,damage};
  if(bonus)hit.bonus=bonus;
- if(bonus&&u.type==='line')hit.slow=1;
+ if(t!==aim)hit.protectedId=aim.id;
+ if(hasTraits(s)&&u.type==='line')hit.slow=1;
  if(u.type==='shield'&&healthAfterDamage(t,damage).hp>0){
   const x=t.x+(t.x-u.x),y=t.y+(t.y-u.y);
   if(!inside(x,y,s))return hit;
@@ -130,7 +145,7 @@ export function missilePlan(s,id,center){
  const {x,y}=center;
  const cells=[[0,0],...Object.values(DIRS)].map(([dx,dy])=>({x:x+dx,y:y+dy})).filter(p=>inside(p.x,p.y,s));
  const hits=[];
- const clustered=tactical(s)&&alive(s).filter(v=>v.team!==u.team&&distance(v,center)<=1).length>=2;
+ const clustered=hasTraits(s)&&alive(s).filter(v=>v.team!==u.team&&distance(v,center)<=1).length>=2;
  for(const p of cells){
   const t=at(s,p.x,p.y);
   if(!t||t.team===u.team)continue;
@@ -220,8 +235,10 @@ export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
    if(hit.pushTo)Object.assign(t,hit.pushTo);
    const collisionTarget=next.units[hit.collision?.targetId];
    if(collisionTarget)Object.assign(collisionTarget,healthAfterDamage(collisionTarget,hit.collision.damage));
-   events.push({kind:CLASSES[u.type].attackKind??'shot',id:u.id,targetId:t.id,from:{x:u.x,y:u.y},to,damage:hit.damage,...(hit.bonus?{bonus:hit.bonus}:{}),...(hit.pushTo?{pushTo:hit.pushTo}:{}),...(hit.collision?{collision:hit.collision}:{})});
+   events.push({kind:CLASSES[u.type].attackKind??'shot',id:u.id,targetId:t.id,from:{x:u.x,y:u.y},to,damage:hit.damage,...(hit.protectedId?{protectedId:hit.protectedId}:{}),...(hit.slow?{slow:hit.slow}:{}),...(hit.bonus?{bonus:hit.bonus}:{}),...(hit.pushTo?{pushTo:hit.pushTo}:{}),...(hit.collision?{collision:hit.collision}:{})});
    message=`${u.name} → ${t.name} −${hit.damage}${hit.pushTo?' · 1칸 밀침':''}${hit.collision?' · 충돌 포함':''}${collisionTarget?` / ${collisionTarget.name} −${hit.collision.damage}`:''}`;
+   if(hit.protectedId)message+=' · '+next.units[hit.protectedId].name+' 보호';
+   if(hit.slow&&t.hp>0)message+=' · 이동력 −1';
   }else if(cmd.type==='wait'){message=`${u.name} 대기`;}else return {state:s,events:[]};
   for(const hit of events.at(-1)?.structures??[]){
    (next.buildingHp??={})[key(hit.x,hit.y)]=hit.after;
@@ -230,7 +247,7 @@ export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
   if(burn)message+=' · 화재 −'+burn;
   delete u.withdraw;
   u.acted=true;delete next.pendingMove;
-  if(cmd.type==='attack'&&cmd.target!=null&&u.type==='scout'&&!isRegulus(u)&&tactical(next)){
+  if(cmd.type==='attack'&&cmd.target!=null&&u.type==='scout'&&!isRegulus(u)&&hasTraits(next)){
    u.withdraw=true;u.acted=false;
    if(!reachable(next,u.id).length||outcome(next)){delete u.withdraw;u.acted=true;}
   }

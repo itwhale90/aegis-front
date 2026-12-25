@@ -1,4 +1,4 @@
-import {weaponDetail,tactical,roleText} from '../battle/traits.mjs';
+import {weaponDetail,hasTraits,roleText} from '../battle/traits.mjs';
 import {CLASSES,attackName} from '../battle/data.mjs';
 import {mapOf} from '../maps/stages.mjs';
 import {alive,shot,trialOptions,canControl,beamDamage,healthAfterDamage,healthLabel} from '../battle/rules.mjs';
@@ -31,7 +31,7 @@ export function renderContext(s,ui){
    const h=shot(s,u.id,t.id);
    const collision=h?.collision,blocker=s.units[collision?.targetId];
    const bump=collision?` (기본 ${h.damage-collision.damage} + 충돌 ${collision.damage})`:'';
-   const detail=h?`피해 ${h.damage}${bump} · ${damagePreview(t,h.damage)}${h.pushTo?' · 1칸 밀침':''}`:'사거리 밖 또는 잔해에 막힘';
+   const detail=h?`${h.protectedId?'방어형 대신 피격 · ':''}피해 ${h.damage}${bump} · ${damagePreview(s.units[h.id],h.damage)}${h.pushTo?' · 1칸 밀침':''}`:'사거리 밖 또는 잔해에 막힘';
    body+=button('attack',attackName(u),detail,!h);
    if(collision)body+=`<p class="context-forecast${blocker?.team==='ally'?' context-warning':''}">${blocker?
     `${blocker.team==='ally'?'⚠ 아군 ':''}${esc(name(blocker))} 충돌 피해 ${collision.damage} · ${damagePreview(blocker,collision.damage)}`:
@@ -44,7 +44,7 @@ export function renderContext(s,ui){
   }else body='<p>대상을 다시 선택하세요.</p>';
  }else if(self){
   body=button('attack',attackName(u),weaponDetail(s,u,'attack')||`피해 ${CLASSES[u.type].shotDamage??CLASSES[u.type].damage}`);
-  if(u.type!=='line')body+=button(skillMode[u.type],CLASSES[u.type].skill,{tempest:weaponDetail(s,u,'salvo')||'중심 3 · 인접 2',shield:tactical(s)?'피해 절반 · 쉴드 1 회복':'받는 피해 절반 · 뒤의 기체 보호',scout:`최대 ${Math.max(1,3-(u.slow||0))}칸 · 착지 후 공격`,cannon:weaponDetail(s,u,'beam')||`관통 ${u.type==='cannon'?beamDamage(u):''} · 제자리 준비 후 ${CLASSES.cannon.damage}`}[u.type],u.type==='scout'&&u.travel==='jump'&&!s.pendingMove?.jump);
+  if(skillMode[u.type])body+=button(skillMode[u.type],CLASSES[u.type].skill,{tempest:weaponDetail(s,u,'salvo')||'중심 3 · 인접 2',shield:hasTraits(s)?'피해 절반 · 쉴드 1 회복':'받는 피해 절반 · 뒤의 기체 보호',scout:`최대 ${Math.max(1,3-(u.slow||0))}칸 · 착지 후 공격`,cannon:weaponDetail(s,u,'beam')||`관통 ${u.type==='cannon'?beamDamage(u):''} · 제자리 준비 후 ${CLASSES.cannon.damage}`}[u.type],u.type==='scout'&&u.travel==='jump'&&!s.pendingMove?.jump);
   body+=`<button data-context-wait class="context-choice"><b>대기</b></button>`;
   if(s.pendingMove?.id===u.id)body+='<button data-context-undo class="context-link">↶ 이동 취소</button>';
  }else{
