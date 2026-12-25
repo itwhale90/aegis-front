@@ -21,6 +21,23 @@ for(const k of Object.keys(parents)){
  assert.ok(pt(scene.getObjectByName(k)).distanceTo(pt(frame.getObjectByName(k)))<.001,k);
 }
 const box=node=>new Box3().setFromObject(node,true);
+const previous=(await loadGLB(new URL('04-model/f07.glb',here))).scene;
+const width=(root,name)=>box(root.getObjectByName(name)).getSize(new Vector3()).x;
+for(const name of ['Helmet','Muzzle']){
+ const ratio=width(scene,name)/width(previous,name);
+ assert.ok(ratio<.86&&ratio>.8,name+' vs F07');
+}
+for(const side of ['L','R']){
+ const pod=scene.getObjectByName('booster'+side);
+ const panels=pod.children.filter(o=>o.name.startsWith('Flash')).map(box);
+ const axis=box(pod.children.find(o=>/^Pod[0-9]*$/.test(o.name))).getCenter(new Vector3()).x;
+ assert.equal(panels.length,2);
+ const offsets=panels.map(p=>p.getCenter(new Vector3()).x-axis);
+ assert.ok(Math.abs(offsets[0]+offsets[1])<.01&&!panels[0].intersectsBox(panels[1]));
+ const fingers=[0,1,2].map(i=>pt(scene.getObjectByName('finger'+i+side)));
+ assert.ok(fingers[0].z>fingers[1].z+5&&fingers[1].z>fingers[2].z+5);
+ assert.ok(pt(scene.getObjectByName('thumbTip'+side)).z>fingers[0].z);
+}
 const gaps={};
 function clearance(pose){
  scene.updateMatrixWorld(true);
@@ -60,7 +77,7 @@ const tip=root=>root.getObjectByName(trackedTip.node).localToWorld(new Vector3(.
 const baked=(await loadGLB(new URL(mech.model,here))).scene;
 assert.ok(tip(baked).distanceTo(new Vector3(...report.sockets.tip))<.001);
 const mixer=new AnimationMixer(baked);
-const markers=[...Object.keys(parents),'tip1L','tip0L','tip2L','tip1R','thumbL','thumbR'];
+const markers=[...Object.keys(parents),'tip1L','tip0L','tip2L','tip1R','thumbL','thumbR','thumbTipL','thumbTipR'];
 for(const animation of animations){
  const id=animation.name;
  const action=mixer.clipAction(animation).setLoop(LoopOnce,1);

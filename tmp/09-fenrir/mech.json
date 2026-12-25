@@ -10,11 +10,11 @@
     "weapon": "clawL",
     "hand": "gripL",
     "tip": [
-      -1.941200000000002,
-      -28.058799999999998,
-      14.1568
+      -3.9412,
+      -32.0588,
+      5.4568
     ],
-    "length": 31.487767483897617,
+    "length": 32.7578445737811,
     "exhaust": [
       "nozzleL",
       "nozzleR"
@@ -22,9 +22,9 @@
     "trackedTip": {
       "node": "tip1L",
       "offset": [
-        7,
-        -11,
-        1.5
+        8,
+        -13,
+        -2.2
       ]
     }
   },
@@ -45,8 +45,8 @@
   ],
   "study": {
     "type": "line",
-    "status": "F07 조형 완료",
-    "modelRevision": "F07",
+    "status": "F08 조형 완료",
+    "modelRevision": "F08",
     "original": "assets/special-mechs/concepts/09-fenrir.png",
     "source": "05-regulus",
     "revision": "R15",

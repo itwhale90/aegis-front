@@ -18,10 +18,16 @@ const active=id=>$(id).getAttribute('aria-pressed')==='true';
 const press=(id,on)=>$(id).setAttribute('aria-pressed',on);
 const wrap=a=>((a+180)%360+360)%360-180;
 
+const detail=$('#detail'),baseline=$('#baseline');
+const focus={
+ // Same orthographic scale for both versions, independent of pose.
+ neck:[3.3,.58,.34],gripL:[2.35,.28,.52],gripR:[2.35,.78,.56],boosterL:[2.12,.31,.24]
+};
+
 async function model(url,i){
  const {scene:root,animations}=await loader.loadAsync(url);
- const mixer=i===3?new T.AnimationMixer(root):null;
- if(mixer)mixer.clipAction(animations.find(a=>a.name==='hover')).play();
+ const mixer=i>=3?new T.AnimationMixer(root):null;
+ let action;
  const canvas=document.querySelectorAll('canvas')[i];
  canvas.width=canvas.height=size;
  canvas.setAttribute('aria-label',canvas.closest('article').querySelector('h2').innerText);
@@ -41,15 +47,37 @@ async function model(url,i){
    if(i===0){
     sampleRegulus(root,'hover',t,false,15);
    }
-   else if(mixer)mixer.setTime(t*clips.hover.duration);
+   else if(mixer){
+    const name=i===3?'hover':clip;
+    if(action?.getClip().name!==name){
+     mixer.stopAllAction();
+     action=mixer.clipAction(animations.find(a=>a.name===name));
+     action.setLoop(T.LoopOnce,1);
+     action.clampWhenFinished=true;
+     action.reset().play();
+    }
+    action.paused=false;
+    mixer.setTime(t*action.getClip().duration);
+   }
    else sample(root,i===2?clip:'hover',t);
   }else{
+   if(action){mixer.stopAllAction();action=null}
    for(const [o,p,q,s] of bind){
     o.position.copy(p);o.quaternion.copy(q);o.scale.copy(s);
     if(o.name.startsWith('Jet_'))o.visible=false;
    }
   }
-  ink(renderer,scene,camera,ctx,size,{outer:3,inner:i===2?3:2});
+  camera.clearViewOffset();
+  if(detail.value){
+   const [zoom]=focus[detail.value];
+   const node=pivots[detail.value];
+   const bounds=new T.Box3().setFromObject(node,true);
+   const target=bounds.isEmpty()?point(detail.value):bounds.getCenter(new T.Vector3());
+   const p=target.project(camera);
+   const crop=size/zoom;
+   camera.setViewOffset(size,size,((1+p.x)*size-crop)/2,((1-p.y)*size-crop)/2,crop,crop);
+  }
+  ink(renderer,scene,camera,ctx,size,{outer:3,inner:i===2||i===4?3:2});
   if(!active('#bones'))return;
   const pts={};
   // Inactive crest and fin tips are reference markers, not moving pivots.
@@ -78,7 +106,7 @@ async function start(){
  const base='../../mechs/'+study.source+'/';
  const source=await fetch(base+'mech.json').then(r=>r.json());
  const renderer=new T.WebGLRenderer({alpha:true});
- const models=await Promise.all([base+source.model,'04-model/frame.glb',glb,'04-model/f01.glb'].map(model));
+ const models=await Promise.all([base+source.model,'04-model/frame.glb',glb,'04-model/f01.glb','04-model/f07.glb'].map(model));
  const pos=models[2].point;
  const count=names.filter(k=>models.every(m=>pos(k).distanceTo(m.point(k))<.001)).length;
  $('#match').textContent=count+' / '+names.length;
@@ -121,7 +149,7 @@ async function start(){
   camera.position.set(-Math.sin(a)*Math.cos(p),Math.sin(p),Math.cos(a)*Math.cos(p)).multiplyScalar(200).add(center);
   camera.up.set(Math.sin(a)*Math.sin(p),Math.cos(p),-Math.cos(a)*Math.sin(p));
   camera.lookAt(center);camera.updateMatrixWorld(true);
-  const ids=active('#pair')?[2]:active('#group')?[0,1,2]:[3,2];
+  const ids=active('#pair')?[2]:active('#group')?[0,1,2]:[+baseline.value,2];
   for(const i of ids)models[i].draw(renderer,phase);
  }
  function view(a,p){
@@ -151,11 +179,22 @@ async function start(){
   last=0;request();
  }
  $('#pause').onclick=()=>{paused=!paused;playback()};
+ baseline.onchange=()=>{
+  for(const [i,card] of document.querySelectorAll('.before').entries())card.hidden=i+3!==+baseline.value;
+  request();
+ };
+ detail.onchange=()=>{
+  const [zoom,x,y]=focus[detail.value]??[1,.5,.5];
+  $('.cards').classList.toggle('detail',!!detail.value);
+  $('.ref img').style.transform=`scale(${zoom}) translate(${(0.5-x)*100}%,${(0.5-y)*100}%)`;
+  request();
+ };
  const tabs=['#evolution','#group','#pair'];
  for(const id of tabs)$(id).onclick=()=>{
   for(const other of tabs)press(other,other===id);
   $('.cards').className='cards '+(active('#pair')?'duo':active('#group')?'':'evolution');
-  request();
+  baseline.hidden=!active('#evolution');
+  detail.onchange();
  };
  for(const id of ['#bones','#fx'])$(id).onclick=()=>{press(id,!active(id));request()};
  $('#poses').onclick=e=>{

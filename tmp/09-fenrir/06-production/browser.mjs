@@ -40,6 +40,26 @@ export async function check(browser){
   assert.equal(await $('#match').innerText(),'28 / 28');
   await checkPixels(2);
   await shot('final');
+  const original=await checkPixels(2);
+  await $('#baseline').selectOption('3');await redraw();
+  const first=await checkPixels(2);
+  assert.equal(first[0],original[0]);
+  assert.notEqual(first[1],original[1]);
+  await $('#baseline').selectOption('4');await redraw();
+  assert.deepEqual(await checkPixels(2),original);
+  for(const k of ['neck','gripL','gripR','boosterL']){
+   await $('#detail').selectOption(k);await redraw();
+   const zoomed=await pixels('canvas:visible');
+   assert.equal(zoomed.length,2);
+   zoomed.forEach((v,i)=>assert.ok(v.count>5000&&v.sum!==original[i]));
+  }
+  await $('#detail').selectOption('');await redraw();
+  assert.deepEqual(await checkPixels(2),original);
+  await $('[data-clip=rend]').click();await input('#seek',470);
+  const strike=await checkPixels(2);
+  await input('#seek',1000);
+  (await checkPixels(2)).forEach((s,i)=>assert.notEqual(s,strike[i]));
+  await input('#seek',470);assert.deepEqual(await checkPixels(2),strike);
   await $('#group').click();
   await $('#neutral').click();
   await $('#bones').click();

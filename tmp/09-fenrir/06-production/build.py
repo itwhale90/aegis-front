@@ -134,8 +134,8 @@ for side,s in (("L",-1),("R",1)):
         z(j,n,t,*[(s*x,y,z0,w,d) for x,y,z0,w,d in rows])
     def plate(j,n,t,*rows):
         shell(j,n,t,*[(s*x,y,z0,w,d) for x,y,z0,w,d in rows])
-    wing("neck","Temple","ivory",(9,91,9,5,6),(11,93,0,5,5),(14,96,-8,.4,.6))
-    wing("neck","Jaw","steel",(8,88,3,7,10),(8,88,11,5,8),(5,85,15,3,3))
+    wing("neck","Temple","ivory",(9,91,9,5,6),(11,93,0,5,5),(15.8,97,-10,.25,.3))
+    wing("neck","Jaw","steel",(8,88,3,7,10),(7.4,88,11,4.3,7),(3.8,84,16,1.9,1.2))
     wing("waist","Rib","joint",(12,74,7,16,14),(11,74,14,12,11),(10,73,16.2,8,7))
     wing("waist","ChestV","ivory",(14,81,8,7,5),(11,80,15,7,4),(5,77,17,5,5))
     wing("waist","RibSeat","mask",(13,73,13,12,11),(11,73,16,10,9))
@@ -159,31 +159,44 @@ for side,s in (("L",-1),("R",1)):
     plate(el,"BraceLight","steel",(36,56,7,4,2),(34,62,7,4,2))
     plate(el,"BraceSide","ion",(43,57,-2,2,5),(41,64,0,2,5))
     plate(wr,"Cuff","mask",(34,53,-2,18,17),(34,57,-3,19,18))
-    plate(gr,"Palm","joint",(38,42,2,22,17),(37,49,1,24,20),(34,56,-2,19,17))
-    plate(gr,"Knuckles","steel",(39,43,8,22,8),(38,49,9,21,8),(34,53,6,14,6))
-    plate(gr,"PalmGuard","mask",(43,48,5,11,11),(41,54,4,12,10),(38,57,3,9,7))
-    plate(gr,"PalmBand","ivory",(44,52,5,9,11),(40,56,4,10,10),(38,58,3,9,9))
-    plate(gr,"KnuckleLight","ion",(43,47,11,3,2),(41,53,10.4,3,2))
-    # Both claw assemblies pivot exactly at the common grip. Three fingers and opposing thumb.
+    # A cupped palm. The index lands forward of the wrist, the outer
+    # digit behind it; the thumb reaches around them from the palm side.
+    plate(gr,"Palm","joint",(37,42,2,16,14),(36,47,2,20,18),(34,52,0,17,17),(32,55,-2,12,12))
+    plate(gr,"PalmPad","mask",(32,43,3,9,11),(31,47,4,12,14),(31,52,0,9,10))
+    plate(gr,"Metacarpal","steel",(40,44,2,14,18),(39,48,2,17,18),(36,53,-1,12,16))
+    plate(gr,"BackPlate","steel",(46,44,-2,14,16),(44,49,1,13,19),(37,55,-1,9,14))
+    plate(gr,"PalmBand","ivory",(47,50,0,8,13),(43,54,1,11,13),(37,56,0,8,11))
+    plate(gr,"KnuckleLight","ion",(44,47,9,3,2),(41,52,9,3,2))
     def hinge(key,parent,center):
         origins[key]=point(center)
         bones[key]=pivot(key,bones[parent],origins[key]-origins[parent])
         return key
     claw=hinge("claw"+side,gr,frame["skeleton"]["joints"][gr])
-    for i in [-1,0,1]:
-        x0=39+i*8
-        finger=hinge("finger"+str(i+1)+side,claw,(s*x0,43,6))
-        x1=x0+2+i*2
-        y1=35+abs(i)*2
-        axle(finger,"DigitRoot",s,x0,43,5,3.9,3.4)
-        plate(finger,"TalonBase","ivory",(x0,44,6,6.3,7),(x0+1.5+i,40,9,6.7,7),(x1,y1,10,5.8,6.1))
-        tip=hinge("tip"+str(i+1)+side,finger,(s*x1,y1,10))
-        axle(tip,"Hinge",s,x1,y1,10,2.9,2.8)
-        plate(tip,"Talon","ivory",(x1,y1+.2,10,5.8,5.9),(x1-1.6,y1-4.6,11,5.2,5.6),
-              (x0-5+i*.6,24+abs(i)*2,11.5,.32,.48))
-    thumb=hinge("thumb"+side,claw,(s*28,48,5))
-    plate(thumb,"ThumbRoot","steel",(29,51,5,6,7),(24,47,8,6,7),(24,45,9,5,6))
-    plate(thumb,"Thumb","ivory",(24,46,9,5.5,6),(24,41,12,4.5,6),(28,37,14,.4,.5))
+    # Knuckles sweep in depth. A distinct joint separates each finger
+    # from its blade. The outer digit is shorter and curls in first.
+    digits=[
+        ((34,45,10),(36,36,12),(29,24,9),.95),
+        ((42,43,4),(44,33,5),(36,20,2.8),1.05),
+        ((49,44,-4),(53,35,-2),(46,23,3),.9)
+    ]
+    for i,((x0,y0,z0),(x1,y1,z1),(x2,y2,z2),w) in enumerate(digits):
+        finger=hinge("finger"+str(i)+side,claw,(s*x0,y0,z0))
+        axle(finger,"DigitRoot",s,x0,y0,z0,4*w,3.6*w)
+        plate(finger,"Knuckle","steel",(x0+.8,y0-3.5,z0,7.6*w,8.3*w),(x0,y0+1,z0,8.4*w,9*w),
+              (x0-2,y0+5,z0-1,7*w,7*w))
+        plate(finger,"TalonBase","ivory",(x0+.8,y0-3,z0,6*w,6*w),
+              (x1,y0-4,z1,7*w,7*w),(x1,y1-.4,z1,6.2*w,6.5*w))
+        tip=hinge("tip"+str(i)+side,finger,(s*x1,y1,z1))
+        axle(tip,"Hinge",s,x1,y1,z1,2.2*w,2.25*w)
+        plate(tip,"Talon","ivory",(x1,y1+.62,z1,6.45*w,6.45*w),
+              (x1-.6,y1-4,z1,5.55*w,5.55*w),
+              (x1-3.4,y1-8,z1+.28*(z2-z1),3.4*w,3.4*w),
+              (x2,y2,z2,.12,.18))
+    thumb=hinge("thumb"+side,claw,(s*28,49,6))
+    plate(thumb,"ThumbRoot","joint",(29,52,5,8,7),(26,49,9,8,8),(25,46,12,7,6))
+    wing(thumb,"Thenar","steel",(26,48,9,7,7),(25,46,13,7,7),(25,44,16,6,6))
+    hook=hinge("thumbTip"+side,thumb,(s*25,44,16))
+    plate(hook,"Thumb","ivory",(25,46,15,5,6),(24.6,42,18,6,6),(25,39,19,4,5),(29,33,17,.15,.2))
 
     plate(hip,"Haunch","steel",(12,44,2,13,16),(11,52,1,16,19),(10,57,0,12,15))
     plate(hip,"HipCap","ivory",(14,45,4,13,15),(12,50,4,16,16),(10,54,4,10,12))
@@ -236,12 +249,17 @@ for side,s in (("L",-1),("R",1)):
     spans=[(24,36.8),(36.7,37.8),(23,39),(30,38.6),(25,36),(38.5,39.2),(34,39.6),(25,38)]
     for (name,tone,points),(inner,outer) in zip(profiles["pod"]["layers"],spans):
         facet(pack,name,tone,points,[s*inner,s*outer],"x",.16 if tone=="ion" else .55)
+        if name=="Flash":
+            # Mirror the white fairing about this pod's own X=±28 axis.
+            facet(pack,"FlashInner",tone,points,[s*(56-outer),s*(56-inner)],"x",.55)
     wing(pack,"Dock","joint",(21,97,-14,8,10),(19,90,-9,8,9))
 # Shrink the complete shell once, keeping the neck pivot in the R15 frame.
 for o in bones["neck"].children:
     if o.type=="MESH" and o.name!="Collar":
         for v in o.data.vertices:
-            v.co*=.93
+            v.co.x*=.78
+            v.co.y*=.86
+            v.co.z*=.82
 export(base/"06-production/blockout.glb")
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(base/"06-production/fenrir.blend"),compress=True)

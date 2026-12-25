@@ -7,7 +7,7 @@ const dir=new URL('../',import.meta.url);
 const {scene}=await loadGLB(new URL('04-model/model.glb',dir));
 scene.updateMatrixWorld(true);
 const sheet=['<svg xmlns="http://www.w3.org/2000/svg" width="1660" height="1680" viewBox="0 0 1660 1680" font-family="system-ui" fill="#e6f4ff">',
- '<rect width="100%" height="100%" fill="#0a0e1b"/><text x="44" y="62" font-weight="bold" font-size="30">펜리르　 /　 F07　부품별 완성 도면</text><text x="1610" y="62" text-anchor="end" font-size="19" fill="#86dbff">09　FENRIR　 /　 GLB　 ·　 U</text>'];
+ '<rect width="100%" height="100%" fill="#0a0e1b"/><text x="44" y="62" font-weight="bold" font-size="30">펜리르　 /　 F08　부품별 완성 도면</text><text x="1610" y="62" text-anchor="end" font-size="19" fill="#86dbff">09　FENRIR　 /　 GLB　 ·　 U</text>'];
 const rows=[
  ['투구와 안면','neck',['neck']],
  ['왼쪽 등 부스터','boosterL',['boosterL']],

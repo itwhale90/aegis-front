@@ -154,9 +154,9 @@
     ],
     "gripGap": 0,
     "tip": [
-      -34,
-      24,
-      11.5
+      -36,
+      20,
+      2.8
     ],
     "exhaust": [
       {
@@ -179,24 +179,24 @@
   },
   "bounds": {
     "FRONT": {
-      "width": 107.8,
+      "width": 112.3,
       "height": 114
     },
     "LEFT": {
-      "width": 72.3,
+      "width": 76.5,
       "height": 114
     },
     "BACK": {
-      "width": 107.8,
+      "width": 112.3,
       "height": 114
     },
     "RIGHT": {
-      "width": 72.3,
+      "width": 76.5,
       "height": 114
     },
     "TOP": {
-      "width": 107.8,
-      "height": 72.3
+      "width": 112.3,
+      "height": 76.5
     }
   },
   "field": {

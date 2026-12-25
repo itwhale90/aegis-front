@@ -2,7 +2,7 @@
 <html lang="ko">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>09 펜리르 · F07 조형 기록</title>
+<title>09 펜리르 · F08 조형 기록</title>
 <link rel="stylesheet" href="study.css">
 <header>
  <div class="identity"><b>09</b><div><small>AEGIS FRONT　/　MODEL ARCHIVE</small><h1>펜리르 <span>FENRIR</span></h1></div></div>
@@ -11,6 +11,10 @@
 <main>
  <section class="top">
   <div class="switch"><button id="evolution" aria-pressed="true">변경 전후</button><button id="group" aria-pressed="false">공용 뼈대</button><button id="pair" aria-pressed="false">펜리르와 원화</button></div>
+  <select id="baseline" aria-label="비교 기준"><option value="4">이전 F07</option><option value="3">초기 F01</option></select>
+  <select id="detail" aria-label="부위 확대">
+   <option value="">전신</option><option value="neck">얼굴</option><option value="gripL">왼쪽 손</option><option value="gripR">오른쪽 손</option><option value="boosterL">등 부스터</option>
+  </select>
   <button id="bones" aria-pressed="false">관절</button><button id="fx" aria-pressed="true">분사</button>
   <button id="spin" aria-pressed="false">자동 회전</button>
   <button id="pause">일시 정지</button>
@@ -18,8 +22,9 @@
  <section class="cards evolution">
   <article><h2><i>A</i> 레귤루스 <small>R15</small></h2><div class="stage"><canvas></canvas></div><footer>비율 기준<a href="../../mech-viewer.html?id=05-regulus#final">기체 상세 ↗</a></footer></article>
   <article><h2><i>B</i> 공용 본체 <small>FRAME</small></h2><div class="stage"><canvas></canvas></div><footer>전용 장비 제거<a href="04-model/frame.glb" download>GLB ↓</a></footer></article>
-  <article class="fen"><h2><i>C</i> 펜리르 <small>F07</small></h2><div class="stage"><canvas></canvas></div><footer id="active-pose"><span>부유</span><a href="06-production/fenrir.blend" download>Blender ↓</a><a href="04-model/model.glb" download>GLB ↓</a></footer></article>
-  <article class="before"><h2><i>01</i> 초기 조형 <small>F01</small></h2><div class="stage"><canvas></canvas></div><footer>기준 자세<a href="04-model/f01.glb" download>GLB ↓</a></footer></article>
+  <article class="fen"><h2><i>C</i> 펜리르 <small>F08</small></h2><div class="stage"><canvas></canvas></div><footer id="active-pose"><span>부유</span><a href="06-production/fenrir.blend" download>Blender ↓</a><a href="04-model/model.glb" download>GLB ↓</a></footer></article>
+  <article class="before" hidden><h2><i>01</i> 초기 조형 <small>F01</small></h2><div class="stage"><canvas></canvas></div><footer>기준 자세<a href="04-model/f01.glb" download>GLB ↓</a></footer></article>
+  <article class="before"><h2><i>07</i> 이전 조형 <small>F07</small></h2><div class="stage"><canvas></canvas></div><footer>동작 동기화<a href="04-model/f07.glb" download>GLB ↓</a></footer></article>
   <article class="ref"><h2><i>R</i> 펜리르 원화 <small>2D</small></h2><div class="stage"><img alt="09 펜리르 도감 원화"></div><footer>고정 시점<a target="_blank">원본 보기 ↗</a></footer></article>
  </section>
  <section class="transport bar">
@@ -40,7 +45,7 @@
   <div>무릎 높이 · U <strong id="knee"></strong></div>
   <div>추진구 높이 · U <strong id="nozzle"></strong></div>
  </section>
- <details><summary>제작 이력　 F01 — F07</summary>
+ <details><summary>제작 이력　 F01 — F08</summary>
   <ol>
    <li><b>01</b>R15 기준점 28개로 기본 외장과 클로 조립</li>
    <li><b>02</b>어깨 장갑 회전 분리 · 투구 외장 7% 축소</li>
@@ -49,6 +54,7 @@
    <li><b>05</b>양손 발톱 관절 · 클로 베기 · 정강이 추진기</li>
    <li><b>06</b>은색과 보랏빛 장갑 명암 · 센서와 픽셀 경계선 조정</li>
    <li><b>07</b>원화 대조 · 동작과 8방향 검수 · 5면 도면 추출</li>
+   <li><b>08</b>부스터 양쪽 흰 장갑 · 손바닥과 엄지, 입체 클로 · 안면 축소와 턱선 조정</li>
   </ol>
  </details>
 </main>

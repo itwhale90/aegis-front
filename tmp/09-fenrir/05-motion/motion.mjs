@@ -31,13 +31,13 @@ export function sample(root,id,t){
  for(const [side,sign] of [['L',-1],['R',1]]){
   const node=part=>b[part+side],strike=side==='L';
   const swing=strike?reach:-.34*cut;
-  node('shoulder').rotation.z+=sign*(.67+.025*glide-.16*speed+.16*prep-.58*swing+.18*hit);
-  node('shoulder').rotation.x+=.08+.43*speed+.63*prep*(strike?1:-.6)-1.24*swing;
+  node('shoulder').rotation.z+=sign*(.77+.025*glide-.16*speed+.16*prep-.61*swing+.18*hit);
+  node('shoulder').rotation.x+=.08+.43*speed+.63*prep*(strike?1:-.6)-1.33*swing;
   node('shoulder').rotation.y=strike?-.25*cut+.55*follow:0;
   node('elbow').rotation.x-=.10+.16*prep+.15*follow;
-  node('wrist').rotation.x-=.22+.09*prep-.03*cut-.13*swing;
-  node('wrist').rotation.z-=sign*(.67-.5*swing);
-  node('wrist').rotation.y=sign*(.24-.27*swing);
+  node('wrist').rotation.x-=.20+.09*prep-.03*cut-.15*swing;
+  node('wrist').rotation.z-=sign*(.59-.42*swing);
+  node('wrist').rotation.y=sign*(.04-.07*swing);
   node('booster').rotation.x-=.50-.22*speed;
   node('booster').rotation.z-=sign*.10;
   node('booster').rotation.y=-sign*(.09+.13*speed)-.035;
@@ -54,10 +54,12 @@ export function sample(root,id,t){
   for(let i=0;i<3;i++){
    const finger=node('finger'+i);
    if(!finger)continue;
-   finger.rotation.z=sign*((i-1)*.105-curl*.45);
+   finger.rotation.z=sign*((i-1)*.055-curl*(.38+i*.09));
+   finger.rotation.x=(1-i)*(.07+curl*.24);
    node('tip'+i).rotation.z=-sign*(curl*(1+i*.15));
   }
   if(node('thumb'))node('thumb').rotation.z=sign*curl*.82;
+  if(node('thumbTip'))node('thumbTip').rotation.x=.09+curl*.86;
   node('nozzle').scale.set(.78,Math.max(power,.001),.78);
  }
  root.updateMatrixWorld(true);
