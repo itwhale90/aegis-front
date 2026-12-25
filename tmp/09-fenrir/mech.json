@@ -45,7 +45,8 @@
   ],
   "study": {
     "type": "line",
-    "status": "비율 검토",
+    "status": "F07 조형 완료",
+    "modelRevision": "F07",
     "original": "assets/special-mechs/concepts/09-fenrir.png",
     "source": "05-regulus",
     "revision": "R15"

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {Box3,Vector3} from '../../../assets/three/three.module.min.js';
+import {Box3,Vector3,AnimationMixer,LoopOnce} from '../../../assets/three/three.module.min.js';
 import {loadGLB,measure} from '../../../scripts/final-plan.mjs';
 import {parents} from '../../../src/mechs/humanoid.mjs';
 import {sample,clips} from '../05-motion/motion.mjs';
@@ -54,3 +54,37 @@ for(const phase of [0,.25,.5,.75,1]){
  clearance('hover'+phase);
 }
 console.log('Minimum lateral thigh clearance and jet box distance (U)',gaps);
+
+const {trackedTip}=mech.rig;
+const tip=root=>root.getObjectByName(trackedTip.node).localToWorld(new Vector3(...trackedTip.offset));
+const baked=(await loadGLB(new URL(mech.model,here))).scene;
+assert.ok(tip(baked).distanceTo(new Vector3(...report.sockets.tip))<.001);
+const mixer=new AnimationMixer(baked);
+const markers=[...Object.keys(parents),'tip1L','tip0L','tip2L','tip1R','thumbL','thumbR'];
+for(const animation of animations){
+ const id=animation.name;
+ const action=mixer.clipAction(animation).setLoop(LoopOnce,1);
+ action.clampWhenFinished=true;action.play();
+ let deviation=0;
+ for(const t of [0,.17,.28,.47,.57,.76,.98]){
+  const steps=Math.round(clips[id].duration*60);
+  const phase=Math.round(steps*t)/steps;
+  sample(scene,id,phase);
+  mixer.setTime(phase*animation.duration);
+  for(const k of markers){
+   deviation=Math.max(deviation,pt(scene.getObjectByName(k)).distanceTo(pt(baked.getObjectByName(k))));
+  }
+  deviation=Math.max(deviation,tip(scene).distanceTo(tip(baked)));
+ }
+ action.stop();
+ console.log(id,'max GLB sample deviation',deviation.toFixed(5));
+ assert.ok(deviation<.002);
+}
+sample(scene,'rend',0);
+const rest=tip(scene);
+sample(scene,'rend',clips.rend.peak);
+const impact=tip(scene);
+console.log('strike',impact.toArray());
+assert.ok(impact.z-rest.z>35&&Math.abs(impact.x)<10&&impact.y>50&&impact.y<80);
+sample(scene,'rend',1);
+assert.ok(tip(scene).distanceTo(rest)<.001);

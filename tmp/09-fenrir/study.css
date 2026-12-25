@@ -9,7 +9,7 @@ h1,h2{margin:0} h1{font-size:28px}
 small,span,output,strong{font:12px monospace;color:var(--sky);letter-spacing:1.4px}
 span{font-weight:bold;font-size:15px;letter-spacing:3px}
 a{color:var(--sky);text-decoration:none}a:hover{text-decoration:underline}
-nav{gap:22px;font-size:13px}
+nav{gap:16px;font-size:13px}
 .top,.bar{flex-wrap:wrap;padding:12px 0;gap:8px}
 .top{margin-top:22px}
 .switch{gap:0}
@@ -32,7 +32,7 @@ h2 small{margin-left:auto;font-size:11px;color:#8cabc8}
 canvas{width:98%;position:absolute;touch-action:none;cursor:grab;image-rendering:pixelated}
 canvas:active{cursor:grabbing}
 .ref .stage{background:#07081b}
-img{width:109%;position:absolute;pointer-events:none}
+img{width:101%;position:absolute;pointer-events:none}
 footer{color:#9daec3;font-size:13px}
 .bar{margin:14px 0;padding:13px 15px;gap:16px}
 label{flex:1;min-width:165px;white-space:nowrap;color:#b0c2d8;font-size:13px}
@@ -78,6 +78,6 @@ summary{cursor:pointer;font-weight:bold;color:var(--sky);padding:15px}
 ol{margin:0;padding:0 18px 14px;display:grid;gap:8px}
 li{display:flex;align-items:center;gap:13px;font-size:13px}
 li b{width:33px;min-width:33px;height:24px;font-size:14px}
-@media(min-width:1001px){.cards.evolution{max-width:min(100%,162vh);margin:auto}.stage{width:100%;max-height:56vh}canvas{width:min(98%,55vh)}img{width:min(109%,61vh)}}
-@media(max-width:800px){.cards.evolution{grid-template-columns:1fr 1fr}.evolution .ref{grid-column:1/-1;width:calc(50% - 3px);justify-self:center}}
+@media(min-width:1001px){.cards.evolution{max-width:min(100%,162vh);margin:auto}.stage{width:100%;max-height:56vh}canvas{width:min(98%,55vh)}img{width:min(101%,56vh)}}
+@media(max-width:870px){header{flex-direction:column;align-items:start;gap:14px}.cards.evolution{grid-template-columns:1fr 1fr}.evolution .ref{grid-column:1/-1;width:calc(50% - 3px);justify-self:center}}
 @media(max-width:660px){.bar{gap:6px;padding:8px 5px}.top .switch{width:100%}.top .switch button{flex:1}.bar button{padding:8px}.bar label{min-width:128px}.transport .switch{flex-wrap:wrap}nav{gap:10px}.transport button{font-size:11px;padding:8px 6px}.top{gap:6px}h2 small{letter-spacing:0}.evolution .ref{width:65%}}

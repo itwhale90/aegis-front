@@ -12,7 +12,7 @@ async function setup(){
  const mech=await (await fetch(new URL('mech.json',dir))).json();
  const {createFieldRig}=await import(new URL('05-motion/field.mjs',dir).href);
  const rig=await createFieldRig(new URL(mech.model,dir).href,new WebGLRenderer({alpha:true}));
- $('h1').textContent=mech.name+' · '+mech.version;
+ $('h1').textContent=mech.name+' · '+(mech.study?.modelRevision??mech.version);
  $('#plan').href=new URL('02-blueprint/final.svg',dir);
  $('#back').hidden=stage!=='mechs';
  $('#back').href='./mech-viewer.html?id='+id;

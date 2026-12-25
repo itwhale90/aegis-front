@@ -52,7 +52,7 @@ export async function finalPlan(base){
  }
  const parts=[`<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1280" viewBox="0 0 1800 1280" font-family="Consolas,monospace" fill="#e9f2ff">
  <rect width="1800" height="1280" fill="#091525"/>
- <text x="40" y="67" font-size="38" font-weight="bold">${mech.id.toUpperCase()}　/　${mech.version}　 +　 AS BUILT</text>
+ <text x="40" y="67" font-size="38" font-weight="bold">${mech.id.toUpperCase()}　/　${mech.study?.modelRevision??mech.version}　 +　 AS BUILT</text>
  <text x="1756" y="64" font-size="21" text-anchor="end" fill="#81f6de">REST POSE　/　ORTHOGRAPHIC　/　U</text>`];
  let i=0;
  for(const [name,view] of Object.entries(views)){

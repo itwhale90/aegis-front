@@ -10,7 +10,7 @@ import {palette as initial} from './05-motion/f01-palette.mjs';
 let clip='hover';
 const $=q=>document.querySelector(q);
 const yaw=$('#yaw'),tilt=$('#tilt'),status=$('[role=status]');
-const names=Object.keys(parents),size=248;
+const names=Object.keys(parents),size=316;
 const camera=new T.OrthographicCamera(-76,76,76,-76,1,600);
 const center=new T.Vector3(0,fieldFrame.centerY,0);
 const loader=new GLTFLoader();
@@ -49,7 +49,7 @@ async function model(url,i){
     if(o.name.startsWith('Jet_'))o.visible=false;
    }
   }
-  ink(renderer,scene,camera,ctx,size,{outer:i===2?3:2,inner:2});
+  ink(renderer,scene,camera,ctx,size,{outer:3,inner:i===2?3:2});
   if(!active('#bones'))return;
   const pts={};
   // Inactive crest and fin tips are reference markers, not moving pivots.
