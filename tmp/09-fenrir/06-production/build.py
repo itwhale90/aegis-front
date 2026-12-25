@@ -125,9 +125,17 @@ facet("neck","Diadem","ivory",profile("face","Diadem"),[
     lambda x,y:20.6-.34*abs(x)-max(y-95,0)*2.85],bevel=.18)
 # F12. Sweep the chest in towards a narrow sternum and keep the waist recessed.
 shell("waist","Breast","joint",(0,65,3,17,13),(0,70,4,25,17),(0,80,2,31,21),(0,84,1,26,17))
-z("waist","Pectoral","ivory",(0,78,11,14,5),(0,76,17,10,4),(0,75,19,6,3))
+# F23. Fold a single continuous collar around the top edge of both vents.
+# X, Y, Z, height, depth. A flat central chin transitions to the high sides.
+collar=[(3.7,78.4,19.3,5.2,5.1),(6.7,82.7,17.2,4.9,5.5),
+        (14.8,84.1,10.6,5,6.7),(16.6,83.7,7,4.3,6)]
+shell("waist","Pectoral","ivory",*[(-x,*r) for x,*r in reversed(collar)],*collar,axis="x",chamfer=.36)
+z("waist","Throat","mask",(0,82,10,20,9),(0,82,16,11,6),(0,81.5,18,7,4))
+shell("waist","KeelPlate","steel",(0,63,7,6,4),(0,69,11,11,6),(0,75,12,13,7))
 shell("waist","Belt","steel",(0,58,1,14,12),(0,62,1,17,14),(0,65,1,15,14))
-shell("Hull","Guard","ivory",(0,49,9,5,5),(0,57,9,13,8),(0,61,8,10,5))
+# The central tasset stays under the waist while the thigh caps pivot independently.
+shell("Hull","Apron","mask",(0,46.8,9.5,6,6),(0,55,9,12,7),(0,58,7,13,6))
+shell("Hull","Guard","ivory",(0,48,12.5,4.6,4),(0,55.5,13.5,9,5),(0,58.6,10.5,10.2,5),chamfer=.24)
 for side,s in (("L",-1),("R",1)):
     sh,el,wr,gr,hip,kn,an,pack,jet=[k+side for k in
         ["shoulder","elbow","wrist","grip","hip","knee","ankle","booster","jetMount"]]
@@ -137,17 +145,17 @@ for side,s in (("L",-1),("R",1)):
         shell(j,n,t,*[(s*x,y,z0,w,d) for x,y,z0,w,d in rows])
     wing("neck","Temple","ivory",(9,91,8,5,5),(12,92,1,4,4),(15,94,-6,.3,.4))
     wing("neck","Jaw","steel",(8,88,3,6,8),(7,87,12,4.5,6),(3,84,17,3,2),(1,83,19,1.2,.5))
-    wing("waist","Rib","joint",(12,74,6,13,14),(10,74,13,12,11),(9,73,17,8,7))
-    wing("waist","ChestV","ivory",(15,81,7,5,4),(11,80,14,5,4),(5,76,18,4,3))
+    wing("waist","Rib","joint",(12,74,6,13,14),(10,74,11,12,11),(9,73,14.6,8,7))
     wing("waist","BackLatch","steel",(9,76,-10,13,15),(7,77,-14,10,11))
     # Grille slopes out to each side, away from the breastplate.
     def rib_panel(name,tone,shape,depth):
         front=lambda x,y:depth-.60*(abs(x)-11)+.21*(y-73)
         facet("waist",name,tone,[(s*x,y) for x,y in shape],[lambda x,y:front(x,y)-2,front],bevel=.12)
-    rib_panel("RibSeat","mask",[(5,76),(15,80),(17,72),(10,66),(5,68)],17.6)
-    rib_panel("Grille","steel",[(6,75),(15,79),(16,72),(10,67),(6,69)],18.1)
-    for y in (69.3,72.6):
-        rib_panel("Slits","ion",[(8,y),(14,y+2.6),(14,y+4.1),(8,y+1.55)],18.6)
+    rib_panel("RibSeat","mask",[(4.8,76),(6.5,80.5),(15.5,82),(17.5,73),(10,67.8),(5.3,69)],17.1)
+    rib_panel("Grille","steel",[(5.8,75.8),(7,79.4),(14.8,80.8),(16.4,73.3),(10,68.9),(6,69.9)],17.6)
+    for y,width in [(71,5.3),(74.3,6.7)]:
+        rib_panel("Slits","ion",[(7.5,y),(7.5+width,y+width*.39),
+            (7.5+width,y+width*.39+1.45),(7.5,y+1.45)],18.1)
     cap="mantle"+side
     origins[cap]=origins[sh]
     bones[cap]=pivot(cap,bones["waist"],origins[sh]-origins["waist"])
@@ -216,10 +224,14 @@ for side,s in (("L",-1),("R",1)):
           (28.5,37,19,4.5,4.5),(31.5,33,19,.15,.18))
 
     plate(hip,"Haunch","steel",(12,44,2,12,14),(11,52,1,14,15),(10,57,0,11,14))
-    plate(hip,"HipCap","ivory",(14,43,6,10,10),(12,49,6,14,15),(10,54,5,10,11))
+    # A stepped ivory arch covers the upper edge and outside of the thigh.
+    arch=[(7.6,50.2,8.1,4.9,6.4),(12.5,51.6,10.2,6,8.5),(14.8,50.8,9.6,6.3,10),
+          (17,48.3,7.9,6.3,12),(19.6,45.8,6.3,7.6,12.5),(21,44.4,5,6,10)]
+    shell(hip,"CapSeal","mask",*[(s*x*.96,y-1,z-1.2,h+.4,d-.5) for x,y,z,h,d in arch],axis="x",chamfer=.36)
+    shell(hip,"HipCap","ivory",*[(s*x,y,z+.6,h,d) for x,y,z,h,d in arch],axis="x",chamfer=.36)
     plate(hip,"Cuisses","joint",(12,30,-1,11,13),(12,44,1,16,19),(11,48,1,13,17))
     # Upper knee and illuminated inset follow the thigh. Lower guard pivots with the shin.
-    plate(hip,"KneeShell","steel",(12,26,3,11,10),(12,36,8,15,11),(12,41,8,14,11),(12,45,5,10,9))
+    plate(hip,"KneeShell","steel",(12,26,3,11,10),(12,36,8,15,11),(12,43,8,14,11),(12,48,6.4,11.5,10))
     plate(hip,"KneeBorder","mask",(12,25,7.5,7,5),(12,28,9,9,5),(12,37,13,9,4),(12,39,12.5,7,4))
     plate(hip,"KneeStripe","ion",(12,27.5,11.5,4.2,1.4),(12,36.8,15.2,5.1,1.4))
     plate(kn,"Greave","joint",(13,8,1,7,8),(12,16,1,10,11),(12,23,0,11,12),(11,26,0,10,10))
@@ -258,7 +270,9 @@ for side,s in (("L",-1),("R",1)):
     plate(nozzle,"Jet_Plume","ion",(23.24,8,-16.2,.6,.6),(23.24,20,-16.2,5,5),(23.24,24,-16.2,3.5,3.5))
     plate(nozzle,"Jet_Core","core",(23.24,15,-16.2,.7,.7),(23.24,23,-16.2,4.2,5.5),(23.24,25,-16.2,2,3))
     plate(hip,"KneeFork","joint",(12,39,3,13,11),(13,44,3,15,15),(13,46,3,11,11))
-    plate(hip,"HipRail","steel",(17,46,1,4,7),(14,53,0,6,11),(11,56,-2,6,9))
+    # Layer a dark outer brow behind the white cap. Its forward edge clears the torso.
+    shell(hip,"HipRail","steel",(9*s,56,-3,3,7),(14*s,55.7,-2,3.5,7),
+          (19*s,53,-1,4.4,7),(22.5*s,46,-2,1.6,6),axis="x",chamfer=.36)
     # Separate the engine barrel from its sloping cowling.
     plate("waist","PackSupport","mask",(10,73,-8,10,12),(17,87,-15,10,11),(23,96,-19,9,10))
     axle(pack,"Gimbal",s,22,96,-18,6,7,"steel")

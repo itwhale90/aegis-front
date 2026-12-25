@@ -73,6 +73,19 @@ for(const side of ['L','R']){
 console.log('61 hand poses per side · three separate blades');
 const f08=await loadGLB(new URL('04-model/f08.glb',here));
 const size=(root,name)=>box(root.getObjectByName(name)).getSize(new Vector3());
+const f22=await loadGLB(new URL('04-model/f22.glb',here));
+const collar=box(scene.getObjectByName('Pectoral'));
+const slits=scene.getObjectByName('waist').children.filter(o=>o.name.startsWith('Slits'));
+assert.equal(slits.length,4);
+assert.ok(collar.min.y>box(f22.scene.getObjectByName('Pectoral')).min.y+2);
+assert.ok(slits.every(o=>box(o).max.y<collar.max.y-4),'lamps below the raised lateral collar');
+const guard=scene.getObjectByName('Guard');
+assert.equal(guard.parent.name,'Hull');
+for(const side of ['L','R']){
+ const cap=scene.getObjectByName('hip'+side).children.find(o=>o.name.startsWith('HipCap'));
+ const a=box(cap),b=box(guard);
+ assert.ok(side==='L'?a.max.x<b.min.x:b.max.x<a.min.x,'hip guard clearance '+side);
+}
 const f21=await loadGLB(new URL('04-model/f21.glb',here));
 function shellSize(root,side){
  const bounds=new Box3();
@@ -177,6 +190,9 @@ function contact(model,tracks){
  model.updateMatrixWorld(true);
  return tip(model);
 }
+const delta22=contact(f22.scene,f22.animations).distanceTo(contact(baked,animations));
+console.log('Strike drift from F22',delta22);
+assert.ok(delta22<.002);
 const delta21=contact(f21.scene,f21.animations).distanceTo(contact(baked,animations));
 console.log('Strike drift from F21',delta21);
 assert.ok(delta21<.002);

@@ -183,7 +183,7 @@
       "height": 115.105
     },
     "LEFT": {
-      "width": 82.7512,
+      "width": 82.85,
       "height": 115.105
     },
     "BACK": {
@@ -191,12 +191,12 @@
       "height": 115.105
     },
     "RIGHT": {
-      "width": 82.7512,
+      "width": 82.85,
       "height": 115.105
     },
     "TOP": {
       "width": 111,
-      "height": 82.7512
+      "height": 82.85
     }
   },
   "field": {
