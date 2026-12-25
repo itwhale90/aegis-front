@@ -43,7 +43,7 @@ output{min-width:44px;font-size:14px;letter-spacing:0}
 .stats div{text-align:center;padding:4px;border-right:1px solid var(--line)}
 .stats div:last-child{border:0}
 strong{color:white;font-size:15px;display:block;margin-top:6px}
-.cards.duo{grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,1040px,125vh);margin:auto}
+.cards.duo{grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,1040px,114vh);margin:auto}
 .duo article:nth-child(-n+2){display:none}
 @media(max-width:1000px){
  body{max-width:790px}.cards{grid-template-columns:1fr 1fr}
@@ -59,3 +59,25 @@ strong{color:white;font-size:15px;display:block;margin-top:6px}
  .bar{gap:11px;padding:10px 4px}label{margin:0 8px}
  nav{gap:14px;font-size:12px}
 }
+
+body{padding-top:clamp(15px,2vw,32px)}
+.top{margin-top:10px}
+.cards:not(.evolution) .before,.cards.evolution article:nth-child(-n+2){display:none}
+.cards.evolution{grid-template-columns:repeat(3,minmax(0,1fr))}
+.before{order:-1}
+.evolution .fen i,.duo .fen i{display:none}
+.stage{aspect-ratio:1}
+.stage:not(:has(img)):after{content:'';position:absolute;bottom:6%;border-radius:50%;width:24%;height:3%;background:#03071280;pointer-events:none}
+.stage:has(canvas){background:radial-gradient(ellipse at center,#1a213c,#080b1c 77%)}
+#active-pose span{font:inherit;letter-spacing:0;color:var(--sky)}
+.bar{margin:10px 0;padding:9px 14px;gap:12px}
+button:disabled{opacity:.45;cursor:default}
+nav{flex-wrap:wrap}
+details{margin-top:12px;background:#101b2c;border:1px solid var(--line);border-radius:10px;color:#c3d7e9}
+summary{cursor:pointer;font-weight:bold;color:var(--sky);padding:15px}
+ol{margin:0;padding:0 18px 14px;display:grid;gap:8px}
+li{display:flex;align-items:center;gap:13px;font-size:13px}
+li b{width:33px;min-width:33px;height:24px;font-size:14px}
+@media(min-width:1001px){.cards.evolution{max-width:min(100%,162vh);margin:auto}.stage{width:100%;max-height:56vh}canvas{width:min(98%,55vh)}img{width:min(109%,61vh)}}
+@media(max-width:800px){.cards.evolution{grid-template-columns:1fr 1fr}.evolution .ref{grid-column:1/-1;width:calc(50% - 3px);justify-self:center}}
+@media(max-width:660px){.bar{gap:6px;padding:8px 5px}.top .switch{width:100%}.top .switch button{flex:1}.bar button{padding:8px}.bar label{min-width:128px}.transport .switch{flex-wrap:wrap}nav{gap:10px}.transport button{font-size:11px;padding:8px 6px}.top{gap:6px}h2 small{letter-spacing:0}.evolution .ref{width:65%}}

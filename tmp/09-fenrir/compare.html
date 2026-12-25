@@ -2,25 +2,29 @@
 <html lang="ko">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>09 펜리르 · 프레임 검토</title>
+<title>09 펜리르 · F07 조형 기록</title>
 <link rel="stylesheet" href="study.css">
 <header>
- <div class="identity"><b>09</b><div><small>AEGIS FRONT　/　FRAME STUDY</small><h1>펜리르 <span>FENRIR</span></h1></div></div>
- <nav><a href="../../mech-gallery.html?q=펜리르">기체 도감</a><a href="../../mech-check.html?draft=09-fenrir">8방향 검수 ↗</a><a href="02-blueprint/final.svg" target="_blank">조형 도면 ↗</a></nav>
+ <div class="identity"><b>09</b><div><small>AEGIS FRONT　/　MODEL ARCHIVE</small><h1>펜리르 <span>FENRIR</span></h1></div></div>
+ <nav><a href="../../mech-gallery.html?q=펜리르">기체 도감</a><a href="../../mech-check.html?draft=09-fenrir">8방향 검수 ↗</a><a href="02-blueprint/profiles.svg" target="_blank">단면 설계 ↗</a><a href="02-blueprint/final.svg" target="_blank">5면 도면 ↗</a></nav>
 </header>
 <main>
  <section class="top">
-  <div class="switch"><button id="group" aria-pressed="true">전체 비교</button><button id="pair" aria-pressed="false">펜리르와 원화</button></div>
-  <div class="switch"><button id="neutral" aria-pressed="false">중립</button><button id="hover" aria-pressed="true">부유</button></div>
-  <button id="bones" aria-pressed="false">관절 표시</button>
+  <div class="switch"><button id="evolution" aria-pressed="true">변경 전후</button><button id="group" aria-pressed="false">공용 뼈대</button><button id="pair" aria-pressed="false">펜리르와 원화</button></div>
+  <button id="bones" aria-pressed="false">관절</button><button id="fx" aria-pressed="true">분사</button>
   <button id="spin" aria-pressed="false">자동 회전</button>
   <button id="pause">일시 정지</button>
  </section>
- <section class="cards">
+ <section class="cards evolution">
   <article><h2><i>A</i> 레귤루스 <small>R15</small></h2><div class="stage"><canvas></canvas></div><footer>비율 기준<a href="../../mech-viewer.html?id=05-regulus#final">기체 상세 ↗</a></footer></article>
   <article><h2><i>B</i> 공용 본체 <small>FRAME</small></h2><div class="stage"><canvas></canvas></div><footer>전용 장비 제거<a href="04-model/frame.glb" download>GLB ↓</a></footer></article>
-  <article class="fen"><h2><i>C</i> 펜리르 <small>F05</small></h2><div class="stage"><canvas></canvas></div><footer>기본 조형<a href="04-model/model.glb" download>GLB ↓</a></footer></article>
+  <article class="fen"><h2><i>C</i> 펜리르 <small>F07</small></h2><div class="stage"><canvas></canvas></div><footer id="active-pose"><span>부유</span><a href="04-model/model.glb" download>GLB ↓</a></footer></article>
+  <article class="before"><h2><i>01</i> 초기 조형 <small>F01</small></h2><div class="stage"><canvas></canvas></div><footer>기준 자세<a href="04-model/f01.glb" download>GLB ↓</a></footer></article>
   <article class="ref"><h2><i>R</i> 펜리르 원화 <small>2D</small></h2><div class="stage"><img alt="09 펜리르 도감 원화"></div><footer>고정 시점<a target="_blank">원본 보기 ↗</a></footer></article>
+ </section>
+ <section class="transport bar">
+  <div id="poses" class="switch"><button data-clip="neutral" id="neutral" aria-pressed="false">중립</button><button data-clip="hover" id="hover" aria-pressed="true">부유</button></div>
+  <button id="peak">핵심 자세</button><label>동작 <input id="seek" type="range" min="0" max="1000" value="0"><output>0%</output></label>
  </section>
  <section class="bar">
   <div class="switch" id="angles">
@@ -36,6 +40,17 @@
   <div>무릎 높이 · U <strong id="knee"></strong></div>
   <div>추진구 높이 · U <strong id="nozzle"></strong></div>
  </section>
+ <details><summary>제작 이력　 F01 — F07</summary>
+  <ol>
+   <li><b>01</b>R15 기준점 28개로 기본 외장과 클로 조립</li>
+   <li><b>02</b>어깨 장갑 회전 분리 · 투구 외장 7% 축소</li>
+   <li><b>03</b>4개 부위 단면 설계 · 사선 비율 6개 측정</li>
+   <li><b>04</b>등 부스터의 계단형 흰 장갑과 후방 추진구 · V자 투구</li>
+   <li><b>05</b>양손 발톱 관절 · 클로 베기 · 정강이 추진기</li>
+   <li><b>06</b>은색과 보랏빛 장갑 명암 · 센서와 픽셀 경계선 조정</li>
+   <li><b>07</b>원화 대조 · 동작과 8방향 검수 · 5면 도면 추출</li>
+  </ol>
+ </details>
 </main>
 <script type="module" src="study.mjs"></script>
 </html>

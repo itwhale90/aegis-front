@@ -6,6 +6,8 @@ import {parents,fieldFrame} from '../../src/mechs/humanoid.mjs';
 import {sample,clips} from './05-motion/motion.mjs';
 import {palette} from './05-motion/palette.mjs';
 
+import {palette as initial} from './05-motion/f01-palette.mjs';
+let clip='hover';
 const $=q=>document.querySelector(q);
 const yaw=$('#yaw'),tilt=$('#tilt'),status=$('[role=status]');
 const names=Object.keys(parents),size=248;
@@ -17,7 +19,9 @@ const press=(id,on)=>$(id).setAttribute('aria-pressed',on);
 const wrap=a=>((a+180)%360+360)%360-180;
 
 async function model(url,i){
- const root=(await loader.loadAsync(url)).scene;
+ const {scene:root,animations}=await loader.loadAsync(url);
+ const mixer=i===3?new T.AnimationMixer(root):null;
+ if(mixer)mixer.clipAction(animations.find(a=>a.name==='hover')).play();
  const canvas=document.querySelectorAll('canvas')[i];
  canvas.width=canvas.height=size;
  canvas.setAttribute('aria-label',canvas.closest('article').querySelector('h2').innerText);
@@ -28,23 +32,24 @@ async function model(url,i){
   if(o.isMesh)meshes.push({o,gray:o.material});
   if(!o.isMesh||o.name.startsWith('Jet_'))bind.push([o,o.position.clone(),o.quaternion.clone(),o.scale.clone()]);
  });
- const ink=inkPass(meshes,{position:new T.Vector3(-3,6,4)},{position:new T.Vector3(2,4,-4)},true,i===0?undefined:palette);
+ const ink=inkPass(meshes,{position:new T.Vector3(-3,6,4)},{position:new T.Vector3(2,4,-4)},true,i===0?undefined:i===3?initial:palette);
  const pivots=Object.fromEntries(names.map(k=>[k,root.getObjectByName(k)]));
  function point(k){return pivots[k].getWorldPosition(new T.Vector3())}
  function draw(renderer,t){
-  if(active('#hover')){
+  if(clip!=='neutral'){
+   for(const [o] of bind)if(o.name.startsWith('Jet_'))o.visible=active('#fx');
    if(i===0){
-    for(const [o] of bind)if(o.name.startsWith('Jet_'))o.visible=true;
     sampleRegulus(root,'hover',t,false,15);
    }
-   else sample(root,'hover',t);
+   else if(mixer)mixer.setTime(t*clips.hover.duration);
+   else sample(root,i===2?clip:'hover',t);
   }else{
    for(const [o,p,q,s] of bind){
     o.position.copy(p);o.quaternion.copy(q);o.scale.copy(s);
     if(o.name.startsWith('Jet_'))o.visible=false;
    }
   }
-  ink(renderer,scene,camera,ctx,size,{outer:2,inner:2});
+  ink(renderer,scene,camera,ctx,size,{outer:i===2?3:2,inner:2});
   if(!active('#bones'))return;
   const pts={};
   // Inactive crest and fin tips are reference markers, not moving pivots.
@@ -73,7 +78,7 @@ async function start(){
  const base='../../mechs/'+study.source+'/';
  const source=await fetch(base+'mech.json').then(r=>r.json());
  const renderer=new T.WebGLRenderer({alpha:true});
- const models=await Promise.all([base+source.model,'04-model/frame.glb',glb].map(model));
+ const models=await Promise.all([base+source.model,'04-model/frame.glb',glb,'04-model/f01.glb'].map(model));
  const pos=models[2].point;
  const count=names.filter(k=>models.every(m=>pos(k).distanceTo(m.point(k))<.001)).length;
  $('#match').textContent=count+' / '+names.length;
@@ -82,6 +87,15 @@ async function start(){
  $('#nozzle').textContent=pos('nozzleL').y.toFixed(2);
  $('.stats').hidden=false;
  status.hidden=true;
+ const seek=$('#seek');
+ for(const [key,{label}] of Object.entries(clips)){
+  if(key==='hover')continue;
+  const button=document.createElement('button');
+  button.dataset.clip=key;
+  button.innerText=label.split(' · ')[0];
+  button.setAttribute('aria-pressed','false');
+  $('#poses').append(button);
+ }
  let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
  let phase=0,angle=+yaw.value,last=0,frame=0;
  function request(){
@@ -89,21 +103,26 @@ async function start(){
  }
  function render(now){
   frame=0;
-  const moving=!paused&&(active('#hover')||active('#spin'));
+  const moving=!paused&&(clip!=='neutral'||active('#spin'));
   if(moving)request();
   if(moving&&last&&now-last<39)return;
   const dt=last?Math.min(.1,(now-last)/1000):0;
   last=now;
-  if(!paused&&active('#hover'))phase=(phase+dt/clips.hover.duration)%1;
+  if(!paused&&clip!=='neutral')phase=(phase+dt/clips[clip].duration)%1;
+  seek.value=Math.round(phase*1000);
+  seek.nextElementSibling.value=Math.round(phase*100)+'%';
   if(!paused&&active('#spin')){
    angle=wrap(angle+dt*26);yaw.value=Math.round(angle);
   }
   for(const slider of [yaw,tilt])slider.nextElementSibling.value=slider.value+'°';
+  camera.zoom=({rend:.88,boost:.85,hit:.85,down:.83})[clip]??.91;
+  camera.updateProjectionMatrix();
   const a=T.MathUtils.degToRad(angle),p=T.MathUtils.degToRad(+tilt.value);
   camera.position.set(-Math.sin(a)*Math.cos(p),Math.sin(p),Math.cos(a)*Math.cos(p)).multiplyScalar(200).add(center);
   camera.up.set(Math.sin(a)*Math.sin(p),Math.cos(p),-Math.cos(a)*Math.sin(p));
   camera.lookAt(center);camera.updateMatrixWorld(true);
-  for(const m of active('#pair')?[models[2]]:models)m.draw(renderer,phase);
+  const ids=active('#pair')?[2]:active('#group')?[0,1,2]:[3,2];
+  for(const i of ids)models[i].draw(renderer,phase);
  }
  function view(a,p){
   press('#spin',false);yaw.value=a;angle=+yaw.value;tilt.value=p;request();
@@ -132,13 +151,27 @@ async function start(){
   last=0;request();
  }
  $('#pause').onclick=()=>{paused=!paused;playback()};
- for(const ids of [['#group','#pair'],['#hover','#neutral']]){
-  for(const id of ids)$(id).onclick=()=>{
-   for(const other of ids)press(other,other===id);
-   $('.cards').classList.toggle('duo',active('#pair'));request();
-  };
+ const tabs=['#evolution','#group','#pair'];
+ for(const id of tabs)$(id).onclick=()=>{
+  for(const other of tabs)press(other,other===id);
+  $('.cards').className='cards '+(active('#pair')?'duo':active('#group')?'':'evolution');
+  request();
+ };
+ for(const id of ['#bones','#fx'])$(id).onclick=()=>{press(id,!active(id));request()};
+ $('#poses').onclick=e=>{
+  if(!e.target.dataset.clip)return;
+  clip=e.target.dataset.clip;
+  for(const b of $('#poses').children)b.setAttribute('aria-pressed',b.dataset.clip===clip);
+  $('#active-pose span').textContent=clips[clip]?.label??'중립';
+  seek.disabled=$('#peak').disabled=clip==='neutral';
+  phase=paused?(clips[clip]?.peak??0):0;
+  playback();
+ };
+ function scrub(t){
+  phase=t;paused=true;playback();
  }
- $('#bones').onclick=()=>{press('#bones',!active('#bones'));request()};
+ seek.oninput=()=>scrub(+seek.value/1000);
+ $('#peak').onclick=()=>scrub(clips[clip].peak);
  $('#spin').onclick=()=>{
   press('#spin',!active('#spin'));
   if(active('#spin'))paused=false;
