@@ -45,7 +45,7 @@ function paintArmor(model,team,level){
  }
 }
 
-function render(canvas,{type,team='ally',look='detail',yaw,pitch,clip=0,t=0,aiming=false,aligned=false,paint=0,flightLean=null,detailSize=104,framing=null}){
+function render(canvas,{type,team='ally',look='detail',yaw,pitch,clip=0,t=0,aiming=false,aligned=false,paint=0,flightLean=null,detailSize=104,framing=null,reaction=null}){
  const detail=look==='detail'||look==='clean';
  const escort=escorts[type];
  const model=escort??(detail?retro:standard);
@@ -78,7 +78,18 @@ function render(canvas,{type,team='ally',look='detail',yaw,pitch,clip=0,t=0,aimi
  camera.zoom=framing??(escort ? .90 : detail ? .92 : 1);
  camera.updateProjectionMatrix();
  camera.lookAt(center);
- renderer.render(scene,camera);
+ // Shared rigs must be restored before another unit of the same type renders.
+ const hips=model.hips;
+ const rest=reaction&&hips?{rotation:hips.rotation.clone(),y:hips.position.y}:null;
+ if(rest){
+  const down=reaction.motion==='down',t=reaction.phase;
+  const recoil=Math.sin(Math.PI*Math.sqrt(t))*(1-t);
+  hips.rotation.x+=-.46*recoil+(down?.59*t*t:0);
+  hips.rotation.z+=.18*recoil+(down?.32*t:0);
+  hips.position.y-=.17*recoil+(down?.48*t*t:0);
+ }
+ try{renderer.render(scene,camera);}
+ finally{if(rest){hips.rotation.copy(rest.rotation);hips.position.y=rest.y;}}
  const size=(look==='normal'||look==='clean')?256:detail?detailSize:80;
  if(canvas.width!==size)canvas.width=canvas.height=size;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});

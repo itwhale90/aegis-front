@@ -19,6 +19,9 @@ export function threatPreview(s,ui){
    if(plan){position=plan;type=plan.steps;if(plan.moveType==='jump')kind='jump';}
   }
  }
+ if(!position&&ui.allEnemyRanges&&s.pendingMove?.id===u.id&&!ui.menu){
+  position={x:u.x,y:u.y};kind='current';
+ }
  if(!position)return null;
  const report=cachedThreat(s,u.id,position,type);
  return report?{...report,kind,approach}:null;

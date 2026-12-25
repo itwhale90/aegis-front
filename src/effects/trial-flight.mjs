@@ -1,11 +1,11 @@
-import {distance,movePath,reachable} from '../battle/rules.mjs';
+import {distance,repositionPath,reachable} from '../battle/rules.mjs';
 import {flightTime,flightPose} from './flight-motion.mjs';
 
 // Trial validation may rewind to the turn origin. Only animate the visible trip.
 export function trialLegs(s,id,result){
  const unit=s.units[id],dest=result.state.units[id];
  const events=result.events.filter(e=>e.kind==='move'||e.kind==='jump');
- if(!s.pendingMove?.jump)return events;
+ if(!s.pendingMove||(!s.pendingMove.jump&&!events.some(e=>e.kind==='jump')&&events.length===1))return events;
  const current={...s,units:{...s.units,[id]:{...unit,travel:null,moved:false}}};
  const jumping=result.state.pendingMove?.jump;
  const travel=(kind,path)=>({kind,path});
@@ -16,15 +16,16 @@ export function trialLegs(s,id,result){
  const via=jumping?result.state.pendingMove.path.at(-2):end;
  const finish=jumping?[travel('jump',[via,end])]:[];
  if(!distance(start,via))return finish;
- const path=movePath(current,id,via);
+ const path=repositionPath(current,unit,via,{visual:true});
  if(path.length>1)return [travel('move',path),...finish];
  if(canJump(via))return [travel('jump',[start,via]),...finish];
  // A ledge can make a return jump unavoidable. Join the two walk paths at
  // the old takeoff instead of replaying a detour through the starting tile.
+ if(!s.pendingMove.jump)return events;
  const prev=s.pendingMove.path.at(-2);
  const back=travel('jump',[start,prev]);
  if(!distance(prev,via))return [back,...finish];
- const link=movePath({...current,units:{...current.units,[id]:{...current.units[id],...prev}}},id,via);
+ const link=repositionPath(current,{...unit,...prev},via,{visual:true});
  return link.length>1?[back,travel('move',link),...finish]:events;
 }
 
@@ -42,8 +43,21 @@ export function flyoverHeight(s,id,p){
  return Object.values(s.units).some(v=>v.id!==id&&v.team===s.units[id].team&&v.hp>0&&v.x===p.x&&v.y===p.y)?20:0;
 }
 
-export function trialMotion(s,id,result,delta){
- const legs=trialLegs(s,id,result).map(e=>{
+export function trialMotion(s,id,result,delta,projection){
+ const route=trialLegs(s,id,result);
+ // A click while still flying replaces the remaining route. Trim waypoints
+ // already passed instead of racing to the last requested destination first.
+ const first=route[0];
+ if(projection&&first?.kind==='move'&&Math.hypot(delta.dx,delta.dy)>1){
+  const start=projection.point(first.path[0]);
+  const gap=p=>{const q=projection.point(p);return Math.hypot(q.x-start.x-delta.dx,q.y-start.y-delta.dy);};
+  let i=0;
+  while(i<first.path.length-2&&gap(first.path[i+1])<gap(first.path[i]))i++;
+  const anchor=projection.point(first.path[i]);
+  delta={dx:delta.dx+start.x-anchor.x,dy:delta.dy+start.y-anchor.y};
+  route[0]={...first,path:first.path.slice(i)};
+ }
+ const legs=route.map(e=>{
   const jump=e.kind==='jump',cells=jump?distance(e.path[0],e.path.at(-1)):e.path.length-1;
   const heights=jump?[]:e.path.map(p=>flyoverHeight(s,id,p));
   return {jump,path:e.path,heights,ms:jump?jumpTime(cells):flightTime(s.units[id].type,cells)};

@@ -135,7 +135,7 @@ export function installMapGestures({viewport,canPan,onStart,onEnd,onZoom,onTwist
  },{passive:false});
 }
 
-export function installMapOrbit({viewport,enabled,anchorAt,onStart,onOrbit,onEnd}){
+export function installMapOrbit({viewport,enabled,anchorAt,onStart,onOrbit,onEnd,onRightClick}){
  let session=null,frame=0,suppress=false;
  const flush=()=>{
   if(frame)cancelAnimationFrame(frame);frame=0;
@@ -146,11 +146,16 @@ export function installMapOrbit({viewport,enabled,anchorAt,onStart,onOrbit,onEnd
  };
  function finish(event,applyLast=false){
   if(!session||event&&event.pointerId!==session.id)return;
-  if(applyLast&&session.moved)session.point={x:event.clientX,y:event.clientY};
+  if(applyLast){
+   session.point={x:event.clientX,y:event.clientY};
+   if(!session.moved&&dragged(session.start,session.point)){session.moved=true;onStart();}
+  }
   flush();
   const {id,moved}=session;session=null;
   if(viewport.hasPointerCapture(id))viewport.releasePointerCapture(id);
-  if(moved){suppress=true;onEnd();}
+  suppress=true;
+  if(moved)onEnd();
+  else if(applyLast&&onRightClick)onRightClick(event);
  }
  viewport.addEventListener('pointerdown',event=>{
   if(event.button!==2)return;
@@ -177,7 +182,7 @@ export function installMapOrbit({viewport,enabled,anchorAt,onStart,onOrbit,onEnd
  viewport.addEventListener('lostpointercapture',event=>finish(event));
  window.addEventListener('blur',()=>finish());
  viewport.addEventListener('contextmenu',event=>{
-  if(!suppress&&!session?.moved)return;
+  if(!suppress&&!session)return;
   event.preventDefault();event.stopImmediatePropagation();suppress=false;
  },true);
  window.addEventListener('keydown',event=>{

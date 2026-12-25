@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>타격 연출 비교 · AEGIS FRONT</title>
+<link rel="stylesheet" href="src/ui/style.css">
+<link rel="stylesheet" href="src/ui/game-shell.css">
+<style>
+body{background:#0c141b;color:#edf4f4;overflow:auto}
+main{max-width:1150px;margin:auto;padding:clamp(12px,3vw,36px);display:block}
+header,footer,.buttons{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+a,output{color:#8fe3d6}small{color:#ffc878;letter-spacing:.14em;font-weight:700}
+h1{margin:6px 0 20px;font-size:24px}
+section{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+article,fieldset{background:#17252e;border:1px solid #3c525d;border-radius:8px;overflow:hidden;min-width:0}
+h2{font-size:14px;padding:12px;margin:0;font-weight:600}
+.scope{position:relative;overflow:hidden;aspect-ratio:1.7;background:#27373e;isolation:isolate}
+.impact-stage,.impact-stage svg,.overlay{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.scope .lance-cutin{position:absolute;top:5%;width:40%;height:23%;font-size:10px}
+fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;padding:18px;margin:16px 0}
+label{font-size:13px}output{float:right;font-variant-numeric:tabular-nums}
+input{accent-color:#76dccb}input[type=range]{display:block;width:100%;margin:12px 0 2px}
+button,select{color:#fff;border:1px solid #607786;background:#253947;padding:10px;border-radius:5px}
+#play,#save{background:#125e58;border-color:#81d7c8}
+#status{color:#a7cec9;font-size:13px}
+@media(max-width:640px){section{grid-template-columns:1fr;gap:8px}.scope{aspect-ratio:2.25}fieldset{grid-template-columns:1fr 1fr;gap:10px;padding:10px}h2{padding:6px 12px}}
+@media(max-width:850px){
+ main{padding:9px}main header{padding:5px 2px;gap:4px}h1{font-size:17px;margin:4px 0}
+ h2{font-size:12px;padding:6px 9px}
+ button,select{padding:7px;font-size:12px;min-height:35px}
+ fieldset{margin:8px 0;padding:8px;gap:8px}
+ label,#status{font-size:12px}input[type=range]{margin:6px 0 0}
+ #status{margin:4px 0}section{gap:6px}footer,.buttons{gap:6px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ main{padding:4px 10px}main header:first-child{position:absolute;top:8px;right:12px;border:0}small{display:none}
+ main header:nth-child(2){justify-content:start;gap:16px;padding:2px 0 5px}
+ .scope{height:clamp(128px,45dvh,230px);aspect-ratio:auto}
+ fieldset{grid-template-columns:repeat(5,1fr);padding:7px}
+ #status{position:absolute;left:28%;margin-top:-30px;font-size:11px}
+}
+</style>
+</head>
+<body class="field-3d field-pixel">
+<main>
+<header><small>05　/　REGULUS</small><a href="./">← 전장</a></header>
+<header><h1>타격 연출 비교</h1><div class="buttons"><select aria-label="동작" id="motion"><option value="finish">돌진 격파</option><option value="rush">돌진 공격</option><option value="thrust">창 찌르기</option></select><button id="play" disabled>동시 재생</button></div></header>
+<section>
+<article><h2>A　기존</h2><div class="scope"></div></article>
+<article><h2>B　강화</h2><div class="scope"></div></article>
+</section>
+<fieldset id="tune" aria-label="강화 강도"></fieldset>
+<footer>
+<label><input type="checkbox" id="cutin" checked> 돌진 격파 컷인</label>
+<div class="buttons"><button id="reset">기본값</button><button id="original">A 적용</button><button id="save">B 적용</button></div>
+</footer>
+<p id="status" role="status">기체 준비 중</p>
+</main>
+<script type="module" src="src/gallery/impact-lab.mjs"></script>
+</body>
+</html>

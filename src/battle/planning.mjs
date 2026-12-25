@@ -130,18 +130,23 @@ export function weaponRange(s,id,mode='attack',from=null,dir=null){
 
 let enemyRangeCache={state:null,revision:null};
 export function enemyRanges(s,id){
- if(enemyRangeCache.state!==s||enemyRangeCache.revision!==s.revision){
+ if(enemyRangeCache.state!==s||enemyRangeCache.revision!==s.revision||enemyRangeCache.selected!==s.selected){
   const enemyBoard=startSide(s,'enemy');
-  enemyRangeCache={state:s,revision:s.revision,board:enemyBoard,plans:new Map(),enemies:alive(enemyBoard).filter(unit=>unit.team==='enemy')};
+  // A movement preview vacates the selected unit's square. Keep all other
+  // blockers, including any shield between the destination and a fixed beam.
+  const actor=enemyBoard.units[s.selected];
+  if(actor?.team==='ally'&&!s.units[s.selected].acted)delete enemyBoard.units[s.selected];
+  enemyRangeCache={state:s,revision:s.revision,selected:s.selected,board:enemyBoard,plans:new Map(),enemies:alive(enemyBoard).filter(unit=>unit.team==='enemy')};
  }
  const {board,plans,enemies}=enemyRangeCache;
  const move=new Set(),attack=new Map();
  for(const unit of enemies){
   if(id&&unit.id!==id)continue;
   if(!plans.has(unit.id)){
-   const positions=travelPlans(board,unit.id);
+   const positions=unit.type==='shield'||unit.type==='cannon'?[unit]:travelPlans(board,unit.id);
    const movement=new Set(positions.filter(p=>p.x!==unit.x||p.y!==unit.y).map(p=>key(p.x,p.y)));
-   const shots=new Set((unit.type==='cannon'?traceBeam(board,unit.id,'W').cells:
+   const beam=unit.type==='cannon'?traceBeam(board,unit.id,'W'):null;
+   const shots=new Set((beam?beam.cells.filter(p=>!beam.stop||beam.stop.kind==='shield'||p.x!==beam.stop.x||p.y!==beam.stop.y):
     positions.flatMap(from=>weaponRange(board,unit.id,'attack',from))).map(p=>key(p.x,p.y)));
    plans.set(unit.id,{movement,shots});
   }

@@ -92,7 +92,8 @@ export function render(s,ui){
     anim.currentTime=elapsed;
     return anim;
    };
-   const animation=run(hull,points.map(({x,y,lift,offset})=>({transform:'translate('+x+'px,'+(y-lift)+'px)',offset})));
+   const dest=projection.point(s.units[motion.id]);
+   const animation=run(hull,points.map(({x,y,lift,offset})=>({translate:(x-dest.x)+'px '+(y-lift-dest.y)+'px',offset})));
    // Keep the footprint and shadow on the projected ground during takeoff.
    const ground=points.map(({lift,offset})=>({transform:'translateY('+lift+'px)',offset}));
    for(const node of hull.querySelectorAll(':scope > .world-fixed:first-child,.ground-shadow,.hover-shadow'))run(node,ground);
@@ -105,8 +106,8 @@ export function render(s,ui){
   }
  }
  board.dataset.rangeOwner=range.owner||'';board.dataset.rangeWeapon=range.mode||'';
- const riskStatus=$('risk-status');riskStatus.hidden=!risk||!(risk.possibleCount||risk.beamCount||risk.blockedCount);
- riskStatus.textContent=risk?[risk.possibleCount?`공격 가능 적 ${risk.possibleCount}기`:null,risk.beamCount?`고정 빔 ${risk.beamCount}기`:null,risk.blockedCount?`차단 ${risk.blockedCount}`:null].filter(Boolean).join(' · '):'';
+ const riskStatus=$('risk-status');riskStatus.hidden=!risk||!(ui.allEnemyRanges||risk.possibleCount||risk.beamCount||risk.blockedCount);
+ riskStatus.textContent=risk?[risk.possibleCount?`공격 가능 적 ${risk.possibleCount}기`:null,risk.beamCount?`고정 빔 ${risk.beamCount}기`:null,risk.blockedCount?`차단 ${risk.blockedCount}`:null].filter(Boolean).join(' · ')||'적 공격 범위 밖':'';
  board.style.setProperty('--label-scale',Math.max(1,projection.width/board.getBoundingClientRect().width));board.dataset.overview=String(size<34);
  if(focusPosition)board.querySelector(`[data-x="${focusPosition.x}"][data-y="${focusPosition.y}"]`)?.focus({preventScroll:true});
  $('turn').innerHTML=`${s.turn} / ${MAX_TURN}턴${s.outcome?'<small>작전 종료</small>':ui.busy?'<small>진행 중</small>':`<small>행동 가능 ${readyUnits(s).length} / ${alive(s).filter(v=>v.team==='ally').length}</small>`}`;
@@ -302,16 +303,15 @@ export function battleScene(s,ui,projection,short,combined=true){
  const outline=(name,d,color,width,dash='',extra='')=>d?
   '<path class="'+name+'" d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round" stroke-dasharray="'+(dash||'none')+'" vector-effect="non-scaling-stroke" '+extra+'/>':'';
  const inset=Math.min(14,Math.max(6,760/size));
- // Nested threat contours keep enemy overlap visible without tinting terrain.
+ // Keep holes and disconnected regions. Counts belong in the tile readout.
  const threatBorders=(area,focus=false)=>{
   if(!area)return '';
   const opacity=focus?1:focusedRanges ? .22 : aiming ? .4 : .9;
-  let paths=outline('enemy-move-range',rangeOutline(area.move,projection,4),'#ffdc89',focus?2.4:1.6,'2 5');
-  for(const level of new Set(area.attack.values())){
-   const region=new Set([...area.attack].filter(([,count])=>count>=level).map(([cell])=>cell));
-   paths+=outline('enemy-attack-range',rangeOutline(region,projection,1),'#ff595e',
-    Math.min(4,1.5+level*.55),'','data-attackers="'+level+'" opacity="'+Math.min(1,.45+level*.18)+'"');
-  }
+  const individual=focus||!ui.allEnemyRanges;
+  const path=rangeOutline(new Set(area.attack.keys()),projection,3);
+  const paths=(individual?outline('enemy-move-range',rangeOutline(area.move,projection,7),'#ffdc89',1.7,'2 5'):'')+
+   outline('threat-edge',path,'#38121e',4.5,'','opacity=".72"')+
+   outline('enemy-attack-range',path,'#ff585d',focus?3.2:2.6);
   return '<g opacity="'+opacity+'">'+paths+'</g>';
  };
  const borders='<g class="range-outlines" pointer-events="none">'+
@@ -495,7 +495,7 @@ export function battleScene(s,ui,projection,short,combined=true){
    <text aria-hidden="true" class="hp-label" x="32" y="${meterY+4}">${healthUnit.hp}</text></g>
    ${hit?`<g class="forecast-badge hit-hp"><rect x="-${badgeWidth/2}" width="${badgeWidth}" rx="3"/><text class="forecast-label ${v.team==='ally'&&damage?'friendly-warning':''}" x="0" text-anchor="middle">${damageLabel(v,hit)}</text></g>`:''}
    ${protectedIds.has(v.id)?'<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label" x="0" text-anchor="middle" fill="#97ffe2">◆ 보호</text></g>':''}
-   </g>${projection.iso?`<rect data-board-unit="${v.id}" data-board-x="${v.x}" data-board-y="${v.y}" x="-14" y="-25" width="28" height="36" fill="transparent" pointer-events="all" style="cursor:pointer"/>`:''}</g>`;
+   </g>${projection.iso&&s.pendingMove?.id!==v.id?`<rect data-board-unit="${v.id}" data-board-x="${v.x}" data-board-y="${v.y}" x="-14" y="-25" width="28" height="36" fill="transparent" pointer-events="all" style="cursor:pointer"/>`:''}</g>`;
  }).join('');
  if(beam?.stop)guides+=`<g transform="translate(${point(beam.stop)})"><circle class="beam-stop" r="${projection.iso?22:34}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>${beam.stop.kind==='elevation'?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">▲ 단차 차단</text>':beam.stop.kind==='wreck'&&!beam.structures?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">잔해 차단</text>':beam.stop.kind==='shield'?'<text text-anchor="middle" y="22" fill="#ffd27a" font-size="12">◆ 방패 차단</text>':''}</g>`;
  if(projection.iso)cells.sort((a,b)=>depth(a)-depth(b));

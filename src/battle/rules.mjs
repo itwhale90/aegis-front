@@ -246,17 +246,19 @@ export function undoMove(s,id){
  return {state:n,events:[{kind:'move',id,from,to:{x:u.x,y:u.y},path:p.path.toReversed()}]};
 }
 
-function repositionPath(s,u,to){
- const allowed=new Set(moveOptions(s,u.id).flatMap(p=>p.path.map(v=>key(v.x,v.y)))),seen=new Set([key(u.x,u.y)]);
+export function repositionPath(s,u,to,{visual=false}={}){
+ const allowed=visual?null:new Set(moveOptions(s,u.id).flatMap(p=>p.path.map(v=>key(v.x,v.y))));
+ const walkable=(x,y)=>allowed?allowed.has(key(x,y)):inside(x,y,s)&&!blocked(terrain(x,y,s))&&at(s,x,y)?.team!=='enemy';
+ const seen=new Set([key(u.x,u.y)]);
  const queue=[{x:u.x,y:u.y,path:[{x:u.x,y:u.y}]}];
  for(let i=0;i<queue.length;i++){
   const p=queue[i];if(p.x===to.x&&p.y===to.y)return p.path;
   for(const [dx,dy] of Object.values(DIRS)){
-   const x=p.x+dx,y=p.y+dy,k=key(x,y);if(seen.has(k)||!allowed.has(k)||!canStep(s,p,x,y))continue;
+   const x=p.x+dx,y=p.y+dy,k=key(x,y);if(seen.has(k)||!walkable(x,y)||!canStep(s,p,x,y))continue;
    seen.add(k);queue.push({x,y,path:[...p.path,{x,y}]});
   }
  }
- return mapOf(s).heights?[]:[{x:u.x,y:u.y},to];
+ return visual||mapOf(s).heights?[]:[{x:u.x,y:u.y},to];
 }
 export function movePath(s,id,to){
  const option=moveOptions(s,id).find(p=>p.x===to.x&&p.y===to.y);

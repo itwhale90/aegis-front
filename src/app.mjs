@@ -15,6 +15,7 @@ import {enemyTurn} from './battle/ai.mjs';
 import {battleSlot,openBattle} from './battle/battle-entry.mjs';
 import {save,SAVE_KEY} from './battle/storage.mjs';
 import {render,portrait,fitForecasts} from './render/render.mjs';
+import {readImpact} from './effects/combat-impact.mjs';
 import {playEffect,LABELS} from './effects/effects.mjs';
 import {preloadPixelFx} from './effects/pixel-fx.mjs';
 import {positionContext} from './ui/context-menu.mjs';
@@ -229,7 +230,7 @@ async function present(result,before){
     ui.attackFacing=direction?{id:event.id,direction}:null;
     lancerView?.begin(event,frame.before);
     ui.animLabel=event.kind==='melee'&&isRegulus(attacker)?attackName(attacker):LABELS[event.kind];ui.hiddenUnit=['move','jump'].includes(event.kind)?event.id:null;draw();
-    await playEffect(event,frame.before,{lancerView,onCollapse:collapseTowers,projection:boardProjection(frame.before,ui.view,ui.rotation,ui.tilt),onHealth:(id,after)=>{ui.hitHealth[id]=after;}});
+    await playEffect(event,frame.before,{settings:readImpact(),lancerView,onCollapse:collapseTowers,projection:boardProjection(frame.before,ui.view,ui.rotation,ui.tilt),onHealth:(id,after)=>{ui.hitHealth[id]=after;}});
    }
    lancerView?.end();
    ui.hiddenUnit=null;ui.attackFacing=null;ui.displayState=frame.state;draw();
@@ -242,11 +243,11 @@ async function present(result,before){
 }
 function showTrial(result){
  const id=s.selected,projection=boardProjection(s,ui.view,ui.rotation,ui.tilt);
- const hull=$('board').querySelector('[data-unit="'+id+'"]');
+ const hull=ui.draftMotion?.id===id&&$('board').querySelector('[data-unit="'+id+'"]');
  const from=hull?new DOMPoint().matrixTransform(hull.getScreenCTM()).matrixTransform($('board').getScreenCTM().inverse()):projection.point(s.units[id]);
  const start=projection.point(s.units[id]),to=projection.point(result.state.units[id]);
- ui.draftMotion=from.x!==to.x||from.y!==to.y?trialMotion(s,id,result,{dx:from.x-start.x,dy:from.y-start.y}):null;
- ui.arrivalAt=performance.now()+Math.max(240,matchMedia('(prefers-reduced-motion: reduce)').matches?0:ui.draftMotion?.duration??0);
+ ui.draftMotion=from.x!==to.x||from.y!==to.y?trialMotion(s,id,result,{dx:from.x-start.x,dy:from.y-start.y},projection):null;
+ ui.arrivalAt=performance.now()+Math.max(240,matchMedia('(prefers-reduced-motion: reduce)').matches?0:ui.draftMotion?.duration??0)+70;
  const log=s.log;s=result.state;s.log=log;
  persist();draw();
 }
@@ -281,19 +282,28 @@ async function aimAt(x,y,enemy){
  if(travel)showTrial(travel);
  else{persist();draw();}
 }
+// When two elevated floors overlap, an edge tap may be intended for the
+// lower tile. Only the unambiguous footprint can spend the unit's action.
+function ambiguousWait(pointer){
+ if(!pointer||ui.view!=='angled')return false;
+ const {clientX:x,clientY:y}=pointer;
+ const floors=document.elementsFromPoint(x,y).filter(el=>el.matches('#board .cell [data-surface]'));
+ if(floors.length<2)return false;
+ const point=new DOMPoint(x,y).matrixTransform(floors[0].getScreenCTM().inverse());
+ return Math.max(Math.abs(point.x-40),Math.abs(point.y-40))>24;
+}
 async function cell(x,y,pointer=null){
  if(ui.busy){const t=at(ui.displayState||s,x,y);if(t?.team==='ally'&&s.units[t.id]?.hp>0)select(t.id);return;}
  if(s.outcome)return;
  const u=s.units[s.selected],t=at(s,x,y);ui.focus={x,y};
  if(t?.team==='ally'&&t.id!==s.selected){select(t.id);return;}
  if(!$('context-menu').hidden){
-  const closeOnly=['beam','shield'].includes(s.mode)||ui.menu?.stage==='warning';
-  dismissMenu();if(closeOnly)return;
+  dismissMenu();return;
  }
  if(t?.id===s.selected&&t.team==='ally'){
   if(s.pendingMove?.id===t.id&&s.mode==='move'){
    if(ui.aimLocked||ui.groundAim){ui.dockWeapon=null;clearTarget();persist();draw();return;}
-   if(performance.now()<(ui.arrivalAt??0))return;
+   if(performance.now()<(ui.arrivalAt??0)||pointer?.repeat||pointer?.inFlight||ambiguousWait(pointer))return;
    setMode('wait',false);await commit();return;
   }
   s.mode='move';clearTarget();openSelf();return;
@@ -437,7 +447,7 @@ function centerRelay(){
 }
 function reset(factory=elevationInitial){
  if(ui.busy||!confirm('현재 전투를 끝내고 새 전투를 시작할까요?'))return;
- camera.settle();ui.dockWeapon=null;s=factory();
+ camera.settle();ui.dockWeapon=null;ui.draftMotion=null;ui.arrivalAt=0;s=factory();
  if(!loaded.retry&&!depthField&&!lancerField){
   const battleUrl=s.mapId==='factory'?'./':'?field=resume';
   history.replaceState(null,'',battleUrl);
@@ -597,10 +607,23 @@ const boardPoint=e=>{
  const r=board.getBoundingClientRect(),m=mapOf(s);
  return {x:Math.floor((e.clientX-r.left)/r.width*m.width),y:Math.floor((e.clientY-r.top)/r.height*m.height)};
 };
-board.addEventListener('pointerdown',()=>{cancelAnimationFrame(hoverFrame);ui.pointerHeld=true;});
+let press=null;
+board.addEventListener('pointerdown',e=>{
+ cancelAnimationFrame(hoverFrame);ui.pointerHeld=true;
+ press=e.button===0?{point:boardPoint(e),epoch:ui.cameraEpoch,inFlight:performance.now()<ui.arrivalAt,
+  blocked:ui.busy||orbiting||camera.active}:null;
+});
 document.addEventListener('pointerup',()=>{ui.pointerHeld=false;});
 document.addEventListener('pointercancel',()=>{ui.pointerHeld=false;});
-board.addEventListener('click',e=>{if(orbiting||e.detail>1&&(ui.menu?.stage==='warning'||performance.now()-ui.lastActionAt<600))return;const p=boardPoint(e),r=board.getBoundingClientRect();if(validPoint(p))cell(p.x,p.y,e.detail?{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,clientX:e.clientX,clientY:e.clientY}:null);});
+board.addEventListener('click',e=>{
+ const down=press;press=null;
+ if(orbiting||camera.active||e.detail>1&&(ui.menu?.stage==='warning'||performance.now()-ui.lastActionAt<600))return;
+ const p=boardPoint(e),r=board.getBoundingClientRect();
+ if(!validPoint(p))return;
+ if(e.detail&&(!down||down.epoch!==ui.cameraEpoch||down.point?.x!==p.x||down.point?.y!==p.y||down.blocked&&!ui.busy))return;
+ cell(p.x,p.y,e.detail?{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,
+  clientX:e.clientX,clientY:e.clientY,repeat:e.detail>1,inFlight:down.inFlight}:null);
+});
 board.addEventListener('contextmenu',e=>{e.preventDefault();cancel();});
 $('context-menu').addEventListener('contextmenu',e=>{e.preventDefault();cancel();});
 const popup=$('context-menu');
@@ -638,6 +661,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&e.ctrlKey){e.preventDefault();if(ui.weaponHover&&ui.menu?.kind==='enemy')fireWeapon(ui.weaponHover);else commit({confirmedFriendly:['beam','salvo'].includes(s.mode)&&ui.menu?.stage==='warning'});}
 });
 const selected=s.units[s.selected];
+if(s.pendingMove)notice("임시 이동 복원 · 이동 취소로 출발점 복귀");
 if(!selected||selected.team!=='ally'||selected.hp<=0||selected.acted){const next=nextReady(s,s.selected);if(next){ui.dockWeapon=null;s.selected=next;s.mode='move';clearTarget();}}
 draw();
 {
@@ -691,7 +715,7 @@ installMapGestures({viewport:$('map-viewport'),canPan:event=>{const p=boardPoint
   if(step||Math.abs(factor-1)>.00001)gestureZoom(factor,center,step);
  },
  onEnd:moved=>{ui.pointerHeld=false;if(moved&&ui.overview&&!camera.active&&!document.querySelector('.minimap-panel').hidden)exitOverview();persist();},onZoom:gestureZoom});
-installMapOrbit({viewport:$('map-viewport'),enabled:()=>!ui.busy&&ui.view==='angled'&&canOrbitMap(),anchorAt:orbitAnchorAt,
+installMapOrbit({viewport:$('map-viewport'),enabled:()=>!ui.busy&&ui.view==='angled'&&canOrbitMap(),anchorAt:orbitAnchorAt,onRightClick:()=>cancel(),
  onStart:()=>{dragTurn=turnAccumulator();orbiting=true;$('map-viewport').classList.add('map-dragging');},
  onOrbit:(delta,tiltDelta,anchor)=>{
   const turn=dragTurn(delta),pitch=tiltSetting.checked?tiltDelta:0;

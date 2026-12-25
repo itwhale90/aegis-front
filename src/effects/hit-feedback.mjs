@@ -11,12 +11,17 @@ export function hitResponse(unit,damage,{kind='shot',blocked=false,emphasize=tru
  return {type,after,hold,recoil,duration:emphasize?230:62};
 }
 
-export function createHitFeedback({before,actors,svg,kind,onHealth=()=>{},positionOf=unit=>({x:unit.x*80+40,y:unit.y*80+37})}){
+export function createHitFeedback({before,actors,svg,kind,metrics,react,onHealth=()=>{},positionOf=unit=>({x:unit.x*80+40,y:unit.y*80+37})}){
  const health=new Map(),sessions=new Map();
  function stop(id){const session=sessions.get(id);if(!session)return;session.cleanup();sessions.delete(id);}
  function hit(id,damage,angle,{blocked=false,emphasize=true}={}){
   const original=before.units[id];if(!original)return Promise.resolve();
   const unit={...original,...health.get(id)},plan=hitResponse(unit,damage,{kind,blocked,emphasize});
+  if(metrics){
+   plan.hold=Math.min(105,plan.hold*metrics.hold);
+   plan.recoil*=metrics.recoil;
+   if(plan.type==='defeat')plan.duration=295;
+  }
   if(emphasize){health.set(id,plan.after);onHealth(id,plan.after);}
   stop(id);
   const group=actors.querySelector(`[data-unit="${id}"]`),body=group?.querySelector('.unit-shape');
@@ -32,20 +37,23 @@ export function createHitFeedback({before,actors,svg,kind,onHealth=()=>{},positi
   moving.forEach(a=>a.pause());body.dataset.hitResponse=plan.type;body.dataset.hitHold=plan.hold;
   const resume=()=>{moving.forEach(a=>{if(a.playState==='paused')a.play();});delete body.dataset.hitHold;};
   const timer=setTimeout(resume,plan.hold);
+  if(emphasize)react?.(id,plan);
   const rad=angle*Math.PI/180,x=Math.cos(rad)*plan.recoil,y=Math.sin(rad)*plan.recoil;
   const transform=n=>`translate(${x*n}px,${y*n}px)`;
   const hold=plan.hold/plan.duration;
+  const flash=metrics&&body.animate([{filter:'brightness(1)'},{filter:plan.type==='tap'?'brightness(1.45)':'brightness(2.6) saturate(.55)',offset:.16},
+   {filter:'brightness(1)'}],{duration:plan.hold+64,id:'armor-flash'});
   const motion=body.animate([
    {transform:transform(0),opacity:1,offset:0},
    {transform:transform(0),opacity:1,offset:hold},
    {transform:transform(1),opacity:1,offset:Math.max(.35,hold+.1)},
    {transform:transform(-.23),opacity:plan.type==='defeat'?.25:1,offset:.65},
    {transform:transform(plan.type==='defeat'?.7:0),opacity:plan.type==='defeat'?0:1,offset:1}
-  ],{duration:plan.duration,easing:'ease-out',fill:'both'});
-  const nodes=[],animations=[motion];
+  ],{duration:plan.duration,easing:metrics?'linear':'ease-out',fill:'both'});
+  const nodes=[],animations=[motion,flash].filter(Boolean);
   const point=positionOf(unit);point.y-=7;
   if(['blocked','shield','shield-break','defeat'].includes(plan.type)){
-   const layer=el('g',{'data-hit-accent':plan.type,transform:`translate(${point.x} ${point.y})`});svg.append(layer);nodes.push(layer);
+   const layer=el('g',{'data-hit-accent':plan.type,transform:`translate(${point.x} ${point.y}) scale(${metrics?.size??1})`});svg.append(layer);nodes.push(layer);
    if(plan.type==='shield-break'||plan.type==='defeat'){
     const defeat=plan.type==='defeat',color=defeat?'#ffd293':'#a4ecff';
     for(let i=0;i<6;i++){
