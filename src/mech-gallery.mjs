@@ -3,7 +3,8 @@ const motion=new GalleryMotion(document.querySelector('#motion-preview'));
 const labels={all:'전체',base:'단일 기본 이미지',concept:'디자인 시안',legacy:'이전 제작본',lineup:'부대 시안'};
 const gallery=document.querySelector('#gallery'),filters=document.querySelector('#filters'),search=document.querySelector('#search');
 const count=document.querySelector('#count'),viewer=document.querySelector('#viewer');
-search.value=new URLSearchParams(location.search).get('q')||'';
+const initialQuery=new URLSearchParams(location.search).get('q')||'';
+search.value=initialQuery;
 let data,category='all',opener;
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
 function showVariant(entry,variant){
@@ -20,10 +21,6 @@ function open(entry,button){
  const variants=document.querySelector('#variants');variants.replaceChildren();
  for(const v of entry.variants){const b=node('button',v.label);b.type='button';b.dataset.file=v.file;b.addEventListener('click',()=>showVariant(entry,v));variants.append(b);}
  if(entry.number===11)variants.append(tempestLink());
- if(entry.number===5){
-  const art=node('a','일러스트 · R15 모션 ↗','tempest-link');
-  art.href='regulus-art.html';variants.append(art);
- }
  showVariant(entry,entry.variants[0]);viewer.showModal();void motion.load(entry);
 }
 function tempestLink(){
@@ -31,17 +28,32 @@ function tempestLink(){
  link.href='tempest-3d.html';
  return link;
 }
+function detailControl(entry,text,cls,description){
+ const control=node(entry.detailPage?'a':'button',text,cls);
+ if(entry.detailPage){
+  control.href=entry.detailPage;
+  control.setAttribute('aria-label',entry.name+' 일러스트와 3D 모션 보기');
+ }else{
+  control.type='button';
+  control.setAttribute('aria-label',entry.name+' '+description);
+  control.addEventListener('click',()=>open(entry,control));
+ }
+ return control;
+}
 function card(entry){
  const article=node('article',null,'card'),header=node('div',null,'card-header'),title=node('h2');
  if(entry.number)title.append(node('small',String(entry.number).padStart(2,'0')));
  title.append(document.createTextNode(entry.name));header.append(title,node('p',entry.role));
- const primary=entry.variants[0],art=node('button',null,'art-button');art.type='button';art.setAttribute('aria-label',`${entry.name} 이미지 크게 보기`);
+ const primary=entry.variants[0],art=detailControl(entry,null,'art-button','이미지 크게 보기');
  art.classList.toggle('transparent',primary.transparent||['base','legacy'].includes(primary.kind));
  const img=node('img');img.src=primary.file;img.alt=`${entry.name} · ${primary.label}`;img.loading='lazy';img.decoding='async';
  img.addEventListener('error',()=>{img.hidden=true;art.append(node('span','이미지를 불러오지 못했습니다. 상세 보기에서 원본 경로를 확인해 주세요.','broken'));},{once:true});
- art.append(img);art.addEventListener('click',()=>open(entry,art));
- const bottom=node('div',null,'card-bottom'),badge=node('span',labels[entry.category],`badge ${entry.category}`),detail=node('button',entry.category==='lineup'?`이미지 ${entry.variants.length}장 보기`:'이미지·동작 보기');
- detail.type='button';detail.setAttribute('aria-label',`${entry.name} 이미지 ${entry.variants.length}장 보기`);detail.addEventListener('click',()=>open(entry,detail));bottom.append(badge,detail);if(entry.number===11)bottom.prepend(tempestLink());
+ art.append(img);
+ const bottom=node('div',null,'card-bottom'),badge=node('span',labels[entry.category],`badge ${entry.category}`);
+ const countLabel=`이미지 ${entry.variants.length}장 보기`;
+ const actionLabel=entry.detailPage?'일러스트 · 3D 모션':entry.category==='lineup'?countLabel:'이미지·동작 보기';
+ bottom.append(badge,detailControl(entry,actionLabel,entry.detailPage?'tempest-link':null,countLabel));
+ if(entry.number===11)bottom.prepend(tempestLink());
  article.append(header,art,bottom);return article;
 }
 function render(){
@@ -54,6 +66,9 @@ function render(){
 async function load(){
  try{
   const response=await fetch('assets/special-mechs/gallery.json');if(!response.ok)throw Error('Gallery unavailable');data=await response.json();
+  // Preserve old links without navigating away while typing in the gallery.
+  const direct=data.entries.find(e=>e.detailPage&&e.name===initialQuery);
+  if(direct){location.replace(direct.detailPage);return;}
   filters.replaceChildren();for(const [key,label] of Object.entries(labels)){
    const number=key==='all'?data.entries.length:data.entries.filter(e=>e.category===key).length;
    if(!number)continue;

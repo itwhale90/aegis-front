@@ -3,17 +3,13 @@ import {GLTFLoader} from '../assets/three/GLTFLoader.js';
 import {bladePoint} from './regulus-strike.mjs';
 import {inkPass} from './regulus-ink.mjs';
 import {sampleRegulus} from './regulus-motion.mjs';
-import {contactPoints,sweepPath,trainingDrone} from './regulus-target.mjs';
+import {contactPoints,sweepPath} from './regulus-target.mjs';
 
 // Display the downloadable rig. Sample poses by phase to keep live effects in sync.
 export const regulusFile=new URL('../art/regulus/regulus-r15.glb',import.meta.url).href;
 
-export async function createRegulusView(canvas,{training=false}={}){
+export async function createRegulusView(canvas){
  const size=canvas.width,g=canvas.getContext('2d');
- // Ink works on a square pixel grid. Crop the central strip for the gallery.
- const buffer=training?document.createElement('canvas'):canvas;
- if(training)buffer.width=buffer.height=size;
- const ctx=buffer.getContext('2d'),crop=(size-canvas.height)/2;
  const [{scene:root},{effects},{finishEffects}]=await Promise.all([
   new GLTFLoader().loadAsync(regulusFile),
   import('./regulus-effects.mjs'),import('./regulus-finish.mjs')
@@ -26,32 +22,26 @@ export async function createRegulusView(canvas,{training=false}={}){
  key.position.set(-3,6,4);rim.position.set(2,4,-4);
  const meshes=[];
  root.traverse(o=>{if(o.isMesh)meshes.push({o,gray:o.material})});
- const target=training?trainingDrone(meshes):null;
- if(target)scene.add(target.drone);
  const ink=inkPass(meshes,key,rim,true);
  const contacts=contactPoints(root,15),path=sweepPath(root,15);
  const at=name=>root.getObjectByName(name).getWorldPosition(new T.Vector3());
  const project=v=>{
   const p=v.clone().project(camera);
-  return [Math.round((1+p.x)*size/2),Math.round((1-p.y)*size/2)-crop];
+  return [Math.round((1+p.x)*size/2),Math.round((1-p.y)*size/2)];
  };
  // Use a fixed gate for attacks. Close-ups instead follow the neck through the motion.
  const gates={hover:[151,59,5],boost:[222,62,14],thrust:[272,62,44],rush:[326,66,60],
   hit:[172,58,-4],down:[190,49,-4]};
- const hull=meshes.filter(({o})=>!o.userData.targetTone&&!o.name.startsWith('Lance_'));
+ const hull=meshes.filter(({o})=>!o.name.startsWith('Lance_'));
  const mount=root.getObjectByName('lance');
  const side=new T.Vector3(-.70,0,.78).normalize();
- return ({motion,phase,angle,frame='full',card=false,lines,fx=true})=>{
+ return ({motion,phase,angle,frame='full',card=false,lines})=>{
   // Defeat shrinks the entire rig. Inspect intact parts without changing playback.
   const inspectIntact=frame!=='full'&&motion==='down';
   const state=sampleRegulus(root,inspectIntact?'hover':motion,inspectIntact?0:phase,false,15);
   const inspect=frame==='lance';
   for(const {o} of hull)o.visible=!inspect;
-  let [span,y,z]=training?[330,71,62]:gates[motion];
-  if(target){
-   target.drone.visible=true;
-   target.place(contacts.rush,state.attack??{seconds:-1,hold:0,rush:true});
-  }
+  let [span,y,z]=gates[motion];
   const center=new T.Vector3(0,y,z);
   if(inspect){
    // Roll around the grip axis.
@@ -73,14 +63,8 @@ export async function createRegulusView(canvas,{training=false}={}){
   }
   Object.assign(camera,{left:-span/2,right:span/2,top:span/2,bottom:-span/2});
   camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
-  ink(renderer,scene,camera,ctx,size,lines);
-  if(training){
-   g.clearRect(0,0,size,canvas.height);
-   const base=at('Regulus_R1');base.y=-5;
-   g.fillStyle='#030717aa';g.beginPath();g.ellipse(...project(base),22,3,0,0,2*Math.PI);g.fill();
-   g.drawImage(buffer,0,-crop);
-  }
-  if(fx&&frame==='full'){
+  ink(renderer,scene,camera,g,size,lines);
+  if(frame==='full'){
    effects(g,motion,phase,state,project,at,root,size/span,contacts[motion],path);
    finishEffects(g,phase,state,project,at,root,size/span,contacts[motion]);
   }

@@ -17,11 +17,6 @@ export class GalleryMotion{
   this.host=host;this.version=0;this.raf=0;this.reduced=matchMedia('(prefers-reduced-motion: reduce)');this.adjustments=new Map();
   host.innerHTML=`<h3>부스터 이동 · 공격 시연</h3><div class="motion-stage"><svg viewBox="0 0 800 330" role="img" aria-label="기체 이동과 공격 시연"><path d="M0 265H800M0 295H800M100 265L50 330M250 265L230 330M400 265V330M550 265L570 330M700 265L750 330" stroke="#294452" fill="none"/><ellipse class="motion-shadow" cx="210" cy="278" rx="60" ry="9" fill="#040c14" opacity=".7"/><g class="motion-target" transform="translate(650 180)"><path d="M-25-45H25L32 30 20 55H-20L-32 30Z" fill="#4d4147" stroke="#c88b81" stroke-width="3"/><path d="M-12-18H12V18H-12Z" fill="#f6b995"/><text y="88" fill="#a7bac2" font-size="13" text-anchor="middle">훈련 표적</text></g><g class="motion-trails"/><g class="motion-actor"><g class="motion-plume"/><image class="motion-image"/></g><g class="motion-fx"/></svg></div><div class="motion-actions"><button type="button" data-motion="move" disabled>부스터 이동 재생</button><button type="button" data-motion="attack" disabled>공격 재생</button><button type="button" data-motion="stop">정지</button><label><input type="checkbox" class="motion-reduced"> 모션 줄이기</label></div><p class="motion-status" role="status">기체를 선택해 주세요.</p><p class="motion-note"></p><details class="motion-calibration"><summary>무기 발사점 조정</summary><p>아래 버튼을 누른 뒤 시연 화면의 총구·칼끝·방패 앞면을 클릭하세요. 현재 페이지에서만 유지됩니다.</p><button type="button" class="motion-origin">화면에서 발사점 지정</button><button type="button" class="motion-reset">기본 발사점 복원</button></details>`;
   this.svg=host.querySelector('svg');
-  this.canvas=document.createElement('canvas');
-  this.canvas.width=336;this.canvas.height=180;
-  this.canvas.setAttribute('aria-label','레귤루스 R15 비행과 돌진 공격');
-  this.canvas.hidden=true;
-  this.svg.after(this.canvas);
   for(const key of ['actor','image','plume','trails','fx','shadow','target','status','note'])this[key]=host.querySelector('.motion-'+key);
   this.buttons=[...host.querySelectorAll('[data-motion]')];this.gentle=host.querySelector('.motion-reduced');this.gentle.checked=this.reduced.matches;
   for(const b of this.buttons)b.addEventListener('click',()=>b.dataset.motion==='stop'?this.stop():this.play(b.dataset.motion));
@@ -39,39 +34,12 @@ export class GalleryMotion{
  }
  async load(entry){
   this.stop();const token=++this.version;this.ready=false;this.entry=entry;this.host.hidden=false;
-  this.model=null;
-  const isRegulus=entry.id==='05-regulus';
-  this.svg.style.display=isRegulus?'none':'';
-  this.canvas.hidden=!isRegulus;
-  this.host.querySelector('h3').textContent=isRegulus?'R15 · 3D 이동과 공격':'부스터 이동 · 공격 시연';
-  for(const b of this.buttons)b.disabled=true;
-  this.host.querySelector('.motion-calibration').hidden=isRegulus||entry.category==='lineup';
-  this.note.textContent='';this.note.hidden=isRegulus;
-  if(isRegulus){
-   this.image.removeAttribute('href');delete this.host.dataset.source;
-   this.host.querySelector('[data-motion="attack"]').textContent='돌진 공격 재생';
-   this.status.textContent='R15 불러오는 중…';
-   try{
-    const {createRegulusDemo,regulusFile}=await import('./regulus-demo.mjs');
-    if(token!==this.version)return;
-    this.modelPromise??=createRegulusDemo(this.canvas);
-    const model=await this.modelPromise;
-    if(token!==this.version)return;
-    this.model=model;this.host.dataset.source=regulusFile;
-    this.ready=true;
-    for(const b of this.buttons)b.disabled=false;
-    this.loop();
-   }catch(error){
-    this.modelPromise=null;
-    if(token!==this.version)return;
-    this.status.textContent='R15를 불러오지 못했습니다. WebGL을 확인해 주세요.';
-    console.error(error);
-   }
-   return;
-  }
   const variant=entry.variants.find(v=>v.kind==='base')||entry.variants.find(v=>v.kind==='legacy'&&!/공격/.test(v.label))||entry.variants[0];
   this.source=variant.file;this.image.setAttribute('href',this.source);this.host.dataset.source=this.source;
+  for(const b of this.buttons)b.disabled=true;
   this.status.textContent='기본 이미지 준비 중';
+  this.note.textContent='';
+  this.host.querySelector('.motion-calibration').hidden=entry.category==='lineup';
   if(entry.category==='lineup'){this.status.textContent='부대 모음은 개별 기체 이미지가 아니므로 동작을 재생하지 않습니다.';this.image.removeAttribute('href');return;}
   try{
    const img=new Image();img.src=this.source;
@@ -91,7 +59,7 @@ export class GalleryMotion{
   for(const animation of this.fx.getAnimations({subtree:true}))animation.cancel();
   this.fx.replaceChildren();this.trails.replaceChildren();this.plume.replaceChildren();this.x=210;this.y=170;
   this.actor.setAttribute('transform','translate(210 170)');this.target.setAttribute('transform','translate(650 180)');this.target.style.opacity='1';this.shadow.setAttribute('cx',210);
-  this.status.textContent=this.model?'정지':this.ready?'정지 · 기본 이미지 유지':'기본 이미지 준비 중';
+  this.status.textContent=this.ready?'정지 · 기본 이미지 유지':'기본 이미지 준비 중';
  }
  close(){this.version++;this.ready=false;this.picking=false;this.svg.classList.remove('picking');this.stop();}
  play(mode){if(!this.ready||document.hidden)return;this.stop();this.picking=false;this.svg.classList.remove('picking');this.mode=mode;this.start=performance.now();this.loop();}
@@ -99,21 +67,7 @@ export class GalleryMotion{
  effect(name,p,options={}){void pixelEffect(this.fx,name,p,{duration:this.gentle.checked?140:260,scale:.72,...options});}
  once(key,fn){if(this.events.has(key))return;this.events.add(key);fn();}
  impact(now,p,type='bullet-impact'){this.hitAt=now;this.effect(type,p);}
- loop(){
-  if(this.raf||!this.ready||document.hidden)return;
-  const tick=now=>{
-   this.raf=0;
-   if(!this.ready||document.hidden)return;
-   if(this.model){
-    const state=this.model(this.mode,this.start===null?now:now-this.start,this.gentle.checked);
-    if(this.status.textContent!==state.label)this.status.textContent=state.label;
-    if(state.done){this.mode=null;this.start=now;}
-    if(this.gentle.checked&&!this.mode)return;
-   }else this.frame(now);
-   this.raf=requestAnimationFrame(tick);
-  };
-  this.raf=requestAnimationFrame(tick);
- }
+ loop(){if(this.raf||!this.ready||document.hidden)return;const tick=now=>{this.raf=0;if(!this.ready||document.hidden)return;this.frame(now);this.raf=requestAnimationFrame(tick);};this.raf=requestAnimationFrame(tick);}
  frame(now){
   const gentle=this.gentle.checked,t=this.start===null?0:now-this.start,active=this.mode;
   let x=210,y=170+(gentle?0:Math.sin(now/380)*2),power=.16,push=0,status='부유 대기';
