@@ -31,8 +31,9 @@ async function guardWave(svg,point,side,deploy=false){
 export const LABELS={salvo:'미사일 일제사격',move:'이동 경로 재생',jump:'도약 → 착지',melee:'접근 → 베기 → 명중',bash:'방패 밀치기',shot:'발사 → 명중',beam:'주포 충전 → 관통 / 차단',shield:'방어',wait:'대기'};
 
 function pushTarget(actors,event,hold,xy,animations){
- const target=actors.querySelector(`[data-unit="${event.targetId}"]`);
- if(!target)return;
+ const unit=actors.querySelector(`[data-unit="${event.targetId}"]`);
+ if(!unit)return;
+ const target=unit.querySelector(':scope > .unit-motion')??unit;
  const from=xy(event.to),to=xy(event.pushTo);
  // map-unit nodes survive camera changes and retries. Release the temporary
  // offset when the action finishes and the board takes over the new cell.

@@ -85,7 +85,7 @@ export function render(s,ui){
   const elapsed=performance.now()-motion.started;
   if(elapsed<motion.duration){
    const points=projectFlight(motion,projection);
-   const hull=board.querySelector('[data-unit="'+motion.id+'"]');
+   const hull=board.querySelector('[data-unit="'+motion.id+'"] > .unit-motion');
    const run=(node,frames)=>{
     const anim=node.animate(frames,{duration:motion.duration,id:'trial-flight'});
     activeFlight.add(anim);
@@ -156,7 +156,7 @@ export function fitForecasts(){
  const bottom=$('map-viewport').getBoundingClientRect().bottom;
  const buffer=dockHeight()+12;
  for(const badge of badges){
-  const pos=badge.closest('[data-unit]').getScreenCTM();
+  const pos=badge.closest('.unit-motion').getScreenCTM();
   badge.classList.toggle('lift-forecast',pos.f>bottom-buffer);
  }
 }
@@ -480,7 +480,11 @@ export function battleScene(s,ui,projection,short,combined=true){
   const covered=!!scenery?.covered.get(v.id)?.length;
   const ringMask=covered?`mask="url(#cover-${v.id})" `:"";
   const {scale=1,obscured=false}=depthDisplay.get(v.id)??{};
-  return `<g class="map-unit ${ui.hiddenUnit===v.id?'anim-hidden':''}" data-unit="${v.id}" data-occluded="${covered}" data-rear-obscured="${obscured}" pointer-events="none" transform="translate(${point(v)})">
+  // Only projection owns this anchor. Temporary flight and impact offsets
+  // belong to its child, even when the same SVG survives a camera change.
+  const anchor=projection.point(v);
+  return `<g class="map-unit ${ui.hiddenUnit===v.id?'anim-hidden':''}" data-unit="${v.id}" data-occluded="${covered}" data-rear-obscured="${obscured}" pointer-events="none" style="transform:translate(${anchor.x}px,${anchor.y}px)!important;translate:none!important">
+   <g class="unit-motion">
    <g class="world-fixed">
    ${combined?teamRing(v.team,projection.iso,ringMask):marks?`<ellipse ${ringMask}class="team-ring" data-team="${v.team}" rx="24" ry="${projection.iso?9:12}" cy="${projection.iso?0:26}" fill="none" stroke="${v.team==='enemy'?'#ffad94':'#a7edff'}" ${v.team==='enemy'?'stroke-dasharray="5 3"':''} stroke-width="2" vector-effect="non-scaling-stroke"/>`:projection.iso?`<polygon class="unit-footprint" points="${footprint}" fill="#10222c60" stroke="${selected?'#8ff7dc':v.team==='enemy'?'#e68d89':'#759e9a'}" stroke-width="${selected?2:1.2}"/>`:selected?'<rect x="-36" y="-33" width="72" height="72" rx="7" fill="#6dddc312" stroke="#8ff7dc" stroke-width="2"/>':range.owner===v.id?'<rect x="-34" y="-31" width="68" height="68" rx="5" fill="none" stroke="#edb9bb" stroke-dasharray="4 4" stroke-width="2"/>':''}
    ${(combined||marks)&&selected?groundMark('selected-corners',combined?'#ffcf56':'#a8fbe3'):''}
@@ -495,7 +499,7 @@ export function battleScene(s,ui,projection,short,combined=true){
    <text aria-hidden="true" class="hp-label" x="32" y="${meterY+4}">${healthUnit.hp}</text></g>
    ${hit?`<g class="forecast-badge hit-hp"><rect x="-${badgeWidth/2}" width="${badgeWidth}" rx="3"/><text class="forecast-label ${v.team==='ally'&&damage?'friendly-warning':''}" x="0" text-anchor="middle">${damageLabel(v,hit)}</text></g>`:''}
    ${protectedIds.has(v.id)?'<g class="forecast-badge"><rect x="-37" width="74" rx="3"/><text class="forecast-label" x="0" text-anchor="middle" fill="#97ffe2">◆ 보호</text></g>':''}
-   </g>${projection.iso&&s.pendingMove?.id!==v.id?`<rect data-board-unit="${v.id}" data-board-x="${v.x}" data-board-y="${v.y}" x="-14" y="-25" width="28" height="36" fill="transparent" pointer-events="all" style="cursor:pointer"/>`:''}</g>`;
+   </g>${projection.iso&&s.pendingMove?.id!==v.id?`<rect data-board-unit="${v.id}" data-board-x="${v.x}" data-board-y="${v.y}" x="-14" y="-25" width="28" height="36" fill="transparent" pointer-events="all" style="cursor:pointer"/>`:''}</g></g>`;
  }).join('');
  if(beam?.stop)guides+=`<g transform="translate(${point(beam.stop)})"><circle class="beam-stop" r="${projection.iso?22:34}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="5 4"/>${beam.stop.kind==='elevation'?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">▲ 단차 차단</text>':beam.stop.kind==='wreck'&&!beam.structures?'<text text-anchor="middle" y="-26" fill="#ffd27a" font-size="12">잔해 차단</text>':beam.stop.kind==='shield'?'<text text-anchor="middle" y="22" fill="#ffd27a" font-size="12">◆ 방패 차단</text>':''}</g>`;
  if(projection.iso)cells.sort((a,b)=>depth(a)-depth(b));

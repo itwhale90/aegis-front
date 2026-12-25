@@ -243,7 +243,7 @@ async function present(result,before){
 }
 function showTrial(result){
  const id=s.selected,projection=boardProjection(s,ui.view,ui.rotation,ui.tilt);
- const hull=ui.draftMotion?.id===id&&$('board').querySelector('[data-unit="'+id+'"]');
+ const hull=ui.draftMotion?.id===id&&$('board').querySelector('[data-unit="'+id+'"] > .unit-motion');
  const from=hull?new DOMPoint().matrixTransform(hull.getScreenCTM()).matrixTransform($('board').getScreenCTM().inverse()):projection.point(s.units[id]);
  const start=projection.point(s.units[id]),to=projection.point(result.state.units[id]);
  ui.draftMotion=from.x!==to.x||from.y!==to.y?trialMotion(s,id,result,{dx:from.x-start.x,dy:from.y-start.y},projection):null;

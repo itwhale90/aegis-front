@@ -19,8 +19,8 @@ export async function check(browser){
   const centered=async(x,y)=>{
    const [cx,cy]=await position(x,y);
    const [px,py]=await page.evaluate(()=>{
-    const m=document.querySelector('[data-unit=a6]').getScreenCTM();
-    return [m.e,m.f];
+    const ring=document.querySelector('#board [data-unit=a6] .team-ring').getBoundingClientRect();
+    return [ring.x+ring.width/2,ring.y+ring.height/2];
    });
    assert.ok(Math.hypot(px-cx,py-cy)<1,'Regulus must stay over its saved tile');
    const s=await snapshot();
@@ -58,6 +58,31 @@ export async function check(browser){
   await page.waitForTimeout(700);
   await click(5,6);
   assert.equal((await snapshot()).units.a6.acted,true);
+  await page.setViewportSize({width:716,height:901});
+  await page.click('#open-game-menu');
+  await page.click('#factory-stage');
+  await click(4,7);
+  await page.locator('#context-menu').waitFor({state:'visible'});
+  // Simulate the conflicting computed transform observed on the live unit.
+  // Keep it active across camera updates to test the rendered footprint.
+  await page.evaluate(async()=>{
+   const unit=document.querySelector('#board [data-unit=a6]');
+   const pose={transform:'translate(1301.43px,452.898px)'};
+   await unit.animate([pose,pose],{duration:1,fill:'forwards'}).finished;
+  });
+  await centered(4,7);
+  await page.mouse.move(355,390);
+  await page.mouse.down({button:'right'});
+  await page.mouse.move(450,390,{steps:6});
+  await page.mouse.up({button:'right'});
+  await page.waitForTimeout(800);
+  assert.notEqual(await page.locator('#board').getAttribute('data-rotation'),'0');
+  await centered(4,7);
+  await page.mouse.wheel(0,-120);
+  await page.waitForTimeout(600);
+  await centered(4,7);
+  await page.reload({waitUntil:'networkidle'});
+  await centered(4,7);
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
 }
