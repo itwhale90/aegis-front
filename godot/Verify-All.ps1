@@ -38,5 +38,6 @@ try {
     Invoke-SceneCheck 'v34' 'duel-v3/game' $matrix '^MATRIX PASS 12 '
     Invoke-SceneCheck 'v34-clean' 'duel-v3/game' ($matrix + '--clean') '^MATRIX PASS 12 '
     & ./duel-v4/Verify-V4.ps1
+    & "$PSScriptRoot/duel-v5/Verify-V5.ps1"
     Write-Output 'ALL PASS'
 } finally { Pop-Location }

@@ -1,0 +1,7 @@
+/game/models/*.glb
+/game/models/*.png
+/game/models/*.import
+/game/sfx/*.import
+/game/catalog.json
+*.tmp
+/game/sfx/*.wav

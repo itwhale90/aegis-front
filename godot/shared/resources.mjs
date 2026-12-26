@@ -15,7 +15,10 @@ export function prepareResources(project) {
     for (const name of ['NotoSansKR.ttf','OFL.txt']) sync('../duel-v3/game/'+name, folder+'assets/'+name);
     return;
   }
-  if (!['duel-v2','duel-v3','duel-v4'].includes(project)) throw Error('Unknown project '+project);
+  if (project === 'duel-v5') {
+    for (const file of ['crash.wav','skid.wav','pass.wav']) sync('../duel-v3/game/sfx/'+file,'../duel-v5/game/sfx/'+file);
+  }
+  if (!['duel-v2','duel-v3','duel-v4','duel-v5'].includes(project)) throw Error('Unknown project '+project);
   for (const type of ['impact','weapon','jet']) for (let i=0;i<3;i++) {
     const name = type+i+'.wav';
     sync('sfx/'+name, '../'+project+'/game/sfx/'+name);

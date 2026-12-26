@@ -13,18 +13,19 @@ Windows 64비트와 Node.js 20 이상을 권장한다. 최초 한 번 PowerShell
 | V2 | [Run-V2.cmd](duel-v2/Run-V2.cmd) | 레귤루스와 펜리르의 고정 공방, 총 5회 타격 |
 | [V3.4](duel-v3/README.md) | [Run-V3.4.cmd](duel-v3/Run-V3.4.cmd) | 무장 접촉과 차단을 기체별로 비교. [기존 비교 이미지](duel-v3/Compare.html) |
 | [V4](duel-v4/README.md) | [Run-V4.cmd](duel-v4/Run-V4.cmd) | 본편 판정에서 생성한 시연 데이터, HP·실드, 타임라인, 생략과 배속 |
+| [V5](duel-v5/README.md) | [Run-V5.cmd](duel-v5/Run-V5.cmd) | 공중 콤보·지면 제동·돌파·차단과 결과 재생, 16개 사례 |
 
 Godot 에디터로 작업할 때는 먼저 `node shared/prepare.mjs`로 전체 리소스를 준비한다. 비교판은 comparison/godot/project.godot, 대결은 각 duel-v*/game/project.godot을 연다. 개별 준비는 `node shared/prepare.mjs duel-v3`처럼 폴더명을 전달한다. V3.4와 V4는 별개 실험이며 V3.4의 모든 연출이 V4에 반영된 상태는 아니다.
 
 ## 관리 기준
 
 - [shared](shared/)에서 엔진 설치와 실행, 효과음 9개와 리소스 준비를 관리한다. 공통 WAV는 각 프로젝트의 res://sfx/로 복사된다. V3.4의 추가 효과음은 해당 프로젝트에 유지한다.
-- V2와 V3.4는 당시 GLB를 그대로 보관한다. 비교판은 V2의 레귤루스와 V3.4의 Noto Sans KR 및 OFL을 사용한다. V4는 웹 [mechs](../mechs/)와 [전투 규칙](../src/battle/)을 읽는다. 본편 기체나 수치를 바꿨다면 V4를 실행기로 다시 연다.
+- V2와 V3.4는 당시 GLB를 그대로 보관한다. 비교판은 V2의 레귤루스와 V3.4의 Noto Sans KR 및 OFL을 사용한다. V4와 V5는 웹 [mechs](../mechs/)와 [전투 규칙](../src/battle/)을 읽는다. 본편 기체나 수치를 바꿨다면 V4와 V5를 각 실행기로 다시 연다.
 - 비교판은 인수인계본의 스크립트에 실행 장면과 프로젝트 설정을 보완했다. [비교 기록](comparison/COMPARISON.md)의 외부 웹 예제, 내보내기 결과물과 V1 전투 소스는 원본 ZIP에 포함되지 않았다. [인수인계 원본](archive/GODOT_HANDOFF.zip)은 보관용이다.
 - 엔진, 임포트 캐시, 자동 복사된 자산, 시연 데이터, 영상과 신규 캡처는 Git에서 제외한다. shots는 기존 대조 자료로 보존하고 재검증 결과는 review에 쓴다. Vercel 배포에서 godot 전체를 제외한다.
 
 ## 검증
 
-`.\Verify-All.ps1`을 그래픽 창을 열 수 있는 Windows 환경에서 실행한다. V1 효과음의 해시, 비교판의 이동·공격·피격 결과, V2의 5회 타격, V3.4의 12개 조합을 효과 켜기와 끄기로 각각 검사하고 V4의 두 카메라 및 9개 대결을 확인한다. 성공하면 ALL PASS가 표시된다.
+`.\Verify-All.ps1`을 그래픽 창을 열 수 있는 Windows 환경에서 실행한다. V1 효과음의 해시, 비교판의 이동·공격·피격 결과, V2의 5회 타격, V3.4의 12개 조합을 효과 켜기와 끄기로 각각 검사하고 V4의 두 카메라 및 9개 대결을 확인한다. V5는 두 시점에서 2,232개 표본을 검사하고 16개 사례를 재생한다. 성공하면 ALL PASS가 표시된다.
 
-비교판 출력은 comparison/evidence/godot-*, 대결 캡처는 해당 버전의 review, 실행 로그는 review 및 duel-v4/review에 저장된다. 웹 본편 검사는 저장소 루트에서 `npm test`로 실행한다.
+비교판 출력은 comparison/evidence/godot-*, 대결 캡처는 해당 버전의 review, 실행 로그는 review 및 각 버전의 review에 저장된다. 웹 본편 검사는 저장소 루트에서 `npm test`로 실행한다.
