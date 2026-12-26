@@ -1,0 +1,12 @@
+**/.godot/
+**/review/
+/shared/runtime/
+/duel-v1/game/
+/comparison/godot/assets/
+/comparison/godot/data/
+/comparison/evidence/godot-*
+/duel-v[234]/game/sfx/impact[012].wav
+/duel-v[234]/game/sfx/weapon[012].wav
+/duel-v[234]/game/sfx/jet[012].wav
+/duel-v2/game/*.import
+/duel-v2/game/sfx/*.import

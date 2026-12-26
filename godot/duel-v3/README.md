@@ -1,6 +1,6 @@
 # AEGIS V3.4 · 공용 전투 모션 실험실
 
-Run-V3.4.cmd는 ../aegis-godot-comparison/runtime/godot의 Godot 4.8로 실행한다. 엔진이 다른 곳에 있다면 game/project.godot을 직접 연다. 이전 V3.3는 별도 폴더에 있다.
+[공용 엔진](../README.md)을 설치한 뒤 Run-V3.4.cmd를 실행한다. 에디터로 열 때는 이 폴더에서 `node ../shared/prepare.mjs duel-v3`를 실행하고 game/project.godot을 연다.
 
 공격과 방어를 각각 선택하면 즉시 해당 조합을 재생한다. 같은 기체도 양쪽에 선택할 수 있다. 교체(X), 다음 조합(N), 자동 순회, 다시 재생(R), 일시정지(Space), 0.35배속(S), 카메라(C), 소리(M), 종료(Esc)를 지원한다. 자동 순회는 방어 기체부터 바꾸며 방패 차단 설정은 유지한다. 차단 옵션은 방어 측에 guard와 block이 있을 때 사용한다.
 
@@ -20,13 +20,9 @@ Run-V3.4.cmd는 ../aegis-godot-comparison/runtime/godot의 Godot 4.8로 실행�
 
 ## 검증
 
-이 폴더에서 PowerShell로 실행한다. shots/after0~2.png를 갱신한다. --matrix --clean은 shots/clean0~2.png로 저장한다.
+godot 폴더에서 PowerShell로 `.\Verify-All.ps1`을 실행한다. 원본 shots는 보존하고 새 캡처는 review/after0~2.png와 review/clean0~2.png에 저장한다.
 
-~~~powershell
-& '../aegis-godot-comparison/runtime/godot/Godot_v4.8-stable_win64_console.exe' --path game --fixed-fps 30 -- --matrix
-~~~
-
-콘솔의 MATRIX PASS와 shots/의 여섯 시점을 확인한다. 3기 기준 9개 기본 조합과 방패 차단 3개를 테스트한다. 목표점 오차, 명중 횟수, 제동 흔적 또는 공중 콤보 착지를 검사한다. 이는 설정한 무장 끝과 목표점의 정렬 검사이며 메시 관통과 자세의 자연스러움은 슬로모션으로 별도 검수한다. 본편 HP·이동 판정과 연결되지 않은 반복 재생 시안이다.
+콘솔의 MATRIX PASS와 review/의 여섯 시점을 확인한다. 3기 기준 9개 기본 조합과 방패 차단 3개를 테스트한다. 목표점 오차, 명중 횟수, 제동 흔적 또는 공중 콤보 착지를 검사한다. 이는 설정한 무장 끝과 목표점의 정렬 검사이며 메시 관통과 자세의 자연스러움은 슬로모션으로 별도 검수한다. 본편 HP·이동 판정과 연결되지 않은 반복 재생 시안이다.
 
 한글 폰트는 Noto Sans KR이며 game/OFL.txt에 라이선스가 있다.
 
@@ -36,4 +32,4 @@ H 또는 접점 검수 버튼으로 파편, 잔상, 타격 광원과 카메라 �
 
 unit.gd의 fit은 대기 자세에서 armor를 기준으로 torso(기본 waist)의 직속 메시 표면을 탐색한다. 무기 기준점은 하위 메시도 탐색한다. 교차점이 없으면 설정값을 유지한다. 새 모델은 가슴 표면의 중심과 무장 끝을 먼저 지정하고 검수한다. 양손 타격은 두 중앙 손톱 중점을 사용한다. 간격 검사는 몸통 기준 수평 반경 근사로, 모든 장갑 폴리곤의 무관통을 증명하지 않는다.
 
-성능 기록은 shots/before.log와 test.log를 참조한다. 같은 PC의 30Hz 시뮬레이션 자동 순회에서 캡처 직후와 전환 직후를 제외한 프레임 간격이다. 실사용 FPS나 다른 PC의 성능을 보장하지 않는다. 첫 명중까지 1.60초에서 1.08초로 단축하고 히트스톱과 명중 프레임에서 남은 시간을 다음 프레임으로 넘긴다.
+새 성능 기록은 godot/review/v34.log와 v34-clean.log에 저장된다. 30Hz 시뮬레이션 기준이며 실사용 FPS와 구분한다.

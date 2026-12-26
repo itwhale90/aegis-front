@@ -1,0 +1,151 @@
+{
+  "models": {
+    "regulus": {
+      "id": "05-regulus",
+      "action": "lance",
+      "run": 1,
+      "color": "ffb53e",
+      "jet": "32ceff",
+      "chest": [
+        0,
+        74,
+        21
+      ],
+      "scale": 0.012,
+      "span": 0.21
+    },
+    "fenrir": {
+      "id": "09-fenrir",
+      "action": "rend",
+      "color": "ff628d",
+      "jet": "e952aa",
+      "chest": [
+        0,
+        73,
+        20
+      ],
+      "scale": 0.012,
+      "preview": {
+        "type": "line",
+        "damage": 2
+      },
+      "span": 0.21
+    },
+    "rampart": {
+      "id": "18-rampart",
+      "action": "bash",
+      "color": "ffac36",
+      "jet": "34e6ff",
+      "chest": [
+        0,
+        70,
+        24
+      ],
+      "scale": 0.012,
+      "guard": {
+        "clip": "block",
+        "peak": 0.49,
+        "front": [
+          -2,
+          3,
+          19.65
+        ],
+        "width": 32,
+        "height": 66
+      },
+      "span": 0.21
+    }
+  },
+  "actions": {
+    "lance": {
+      "title": "돌진 강습",
+      "name": "LANCE BREAK",
+      "clip": "thrust",
+      "peak": 0.44,
+      "sfx": 0,
+      "duration": 3.65,
+      "camera": 5.65,
+      "hits": [
+        {
+          "time": 1.75,
+          "pose": "thrust",
+          "limb": "L",
+          "power": 1,
+          "stop": 0.117,
+          "pitch": 1
+        }
+      ],
+      "angle": 0.41,
+      "guardAngle": -0.54
+    },
+    "rend": {
+      "title": "클로 3연격",
+      "name": "WOLF CLAW",
+      "clip": "rend",
+      "peak": 0.47,
+      "sfx": 1,
+      "duration": 4.95,
+      "camera": 4.85,
+      "hits": [
+        {
+          "time": 1.47,
+          "pose": "sweep",
+          "limb": "R",
+          "power": 0.48,
+          "stop": 0.045,
+          "pitch": 1.18
+        },
+        {
+          "time": 2.06,
+          "pose": "rise",
+          "limb": "L",
+          "power": 0.66,
+          "stop": 0.06,
+          "pitch": 1.05
+        },
+        {
+          "time": 2.97,
+          "pose": "slam",
+          "limb": "both",
+          "power": 1.03,
+          "stop": 0.154,
+          "pitch": 0.86
+        }
+      ],
+      "angle": 0.23,
+      "guardAngle": -0.33
+    },
+    "bash": {
+      "title": "실드 배시",
+      "name": "SHIELD BASH",
+      "clip": "attack",
+      "peak": 0.46,
+      "sfx": 2,
+      "duration": 3.84,
+      "camera": 5.15,
+      "hits": [
+        {
+          "time": 1.75,
+          "pose": "bash",
+          "limb": "L",
+          "power": 1.18,
+          "stop": 0.145,
+          "pitch": 0.76
+        }
+      ],
+      "angle": 0.32,
+      "guardAngle": -0.28
+    }
+  },
+  "playlist": [
+    "regulus/rampart",
+    "fenrir/rampart",
+    "rampart/regulus",
+    "rampart/fenrir",
+    "rampart/rampart",
+    "regulus/fenrir",
+    "fenrir/regulus",
+    "regulus/regulus",
+    "fenrir/fenrir"
+  ]
+}

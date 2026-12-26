@@ -59,6 +59,7 @@ func cue(slot:int,id:String,volume:float,pitch:=1.0,tag:=""):
 
 
 func _ready():
+	if test:DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://../review/"))
 	add_child(rubble)
 	for k in 16:
 		var voice:=AudioStreamPlayer.new()
@@ -280,7 +281,7 @@ func review(t:float):
 	pic.convert(Image.FORMAT_RGBA8)
 	sheet.blit_rect(pic,Rect2i(0,0,236,106),Vector2i(col*238,(passed%4)*108))
 	if col==stamps.size()-1:
-		sheet.save_png(ProjectSettings.globalize_path("res://")+"../shots/"+version+str(passed/4)+".png")
+		sheet.save_png(ProjectSettings.globalize_path("res://")+"../review/"+version+str(passed/4)+".png")
 
 func _process(delta):
 	var tick:=Time.get_ticks_usec()
@@ -457,7 +458,7 @@ func _process(delta):
 
 func capture(id:String):
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://")+"../shots/"+id+".png")
+	get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://")+"../review/"+id+".png")
 
 func airborne(t:float,a:Unit):
 	if t<3.08:return

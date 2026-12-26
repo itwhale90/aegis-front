@@ -1,0 +1,45 @@
+{
+  "model": "REGULUS R15",
+  "modelHash": "462f9e84017ccca527825d21423e8d44c27eadaca6eef5091adc6b1e92a55025",
+  "sourceCommit": "a73cb24",
+  "originalWorktreeClean": true,
+  "sourceChanges": "",
+  "scenario": "regulus-engine-comparison-v1",
+  "rulesMatch": true,
+  "ruleChecks": 14,
+  "runtimeMatch": true,
+  "runtimeState": {
+    "acted": true,
+    "cell": [
+      3,
+      2
+    ],
+    "hp": 5,
+    "moved": true,
+    "phase": "idle",
+    "targetHp": 4,
+    "turn": 1
+  },
+  "animations": [
+    "boost",
+    "down",
+    "hit",
+    "hover",
+    "rush",
+    "thrust"
+  ],
+  "godotVersion": "4.8-stable (official)",
+  "nativeCaptureSize": [
+    1280,
+    800
+  ],
+  "godotRenderSize": [
+    640,
+    400
+  ],
+  "webRenderSize": [
+    543,
+    539
+  ],
+  "performanceComparison": "Not controlled: native/browser, viewport and sample duration differ. Diagnostic timings do not rank engine performance."
+}
