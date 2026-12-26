@@ -1,0 +1,84 @@
+[
+  {
+    "id": "regulus",
+    "name": "레귤루스",
+    "model": "regulus.glb",
+    "style": "lance",
+    "clip": "thrust",
+    "peak": 0.44,
+    "weight": 1,
+    "scale": 0.012,
+    "armor": [
+      0,
+      0.89,
+      0.32
+    ],
+    "weapon": "lance",
+    "tip": [
+      0.78,
+      -0.34,
+      0.7
+    ],
+    "length": 92,
+    "ports": [
+      "nozzleL",
+      "nozzleR"
+    ],
+    "color": "39caff"
+  },
+  {
+    "id": "fenrir",
+    "name": "펜리르",
+    "model": "fenrir.glb",
+    "style": "claw",
+    "clip": "rend",
+    "peak": 0.47,
+    "weight": 0.78,
+    "scale": 0.012,
+    "armor": [
+      0,
+      0.88,
+      0.33
+    ],
+    "weapon": "tip",
+    "tip": [
+      8,
+      -13,
+      -2.2
+    ],
+    "ports": [
+      "boosterL",
+      "boosterR"
+    ],
+    "emitter": "TurboLight*",
+    "color": "ff407d"
+  },
+  {
+    "id": "rampart",
+    "name": "램파트",
+    "model": "rampart.glb",
+    "style": "shield",
+    "clip": "attack",
+    "peak": 0.46,
+    "weight": 1.68,
+    "scale": 0.012,
+    "armor": [
+      0,
+      0.92,
+      0.41
+    ],
+    "weapon": "shieldL",
+    "tip": [
+      -2,
+      3,
+      19.65
+    ],
+    "ports": [
+      "nozzleL",
+      "nozzleR"
+    ],
+    "color": "ffb950",
+    "block": "block",
+    "guard": "guard"
+  }
+]

@@ -1,0 +1,10 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AEGIS · 3.4 접점 비교</title>
+<style>body{background:#071322;color:#d2eeff;font:16px system-ui;margin:3vw}h1,b{color:#70eaff}button{color:inherit;background:#17314a;border:1px solid #39546c;border-radius:6px;font:inherit;padding:10px 20px;margin-right:8px;cursor:pointer}button.active{background:#71e2ff;color:#071322}img{width:100%;display:block}main{max-width:1500px;margin:auto}p{line-height:1.7}h3{margin-bottom:6px}</style><main>
+<h1>AEGIS / 3.4　접점 비교</h1><nav></nav>
+<p>행은 위에서부터 레귤루스 · 펜리르 · 램파트 차단 · 램파트 일반 피격 순서입니다. 왼쪽에서 오른쪽으로 시간이 흐릅니다. 이미지를 누르면 원본 크기로 열립니다.</p><section></section></main>
+<script>
+const names=['레귤루스 · 창 돌진','펜리르 · 클로 3연타','램파트 · 방패 밀치기'];
+names.forEach((name,i)=>{const button=document.createElement('button');button.textContent=name;document.querySelector('nav').append(button);button.onclick=()=>{
+document.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b===button));
+document.querySelector('section').innerHTML='<p>'+(i===1?'접근 → 1타 → 2타 → 추격 → 3타 → 착지 또는 회복':'접근 → 명중 → 반동 → 통과 또는 분리 → 감속 → 회복 (마지막 열은 버전별 시점이 다릅니다)')+'</p>'+[['before','3.3 원본'],['after','3.4 보정'],['clean','3.4 접점 검수']].map(([key,title])=>{const file='shots/'+key+i+'.png';return '<h3>'+title+'</h3><a href="'+file+'"><img src="'+file+'"></a>'}).join('')};if(!i)button.click()})
+</script></html>
