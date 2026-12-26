@@ -101,6 +101,56 @@ Node.js 20 이상에서 프로젝트 폴더를 열고 `npm start`를 실행합�
 
 전투는 `aegis-front:v1`에 저장되며 현재 형식은 **7**입니다. 이전 형식을 변환할 때는 원본을 버전별 키로 백업합니다. 광역 기동 시험장 플레이는 일반 전투 저장과 분리돼 있으며 새로고침하면 초기 배치로 돌아갑니다.
 
+## 세계관과 시나리오 제작 스킬
+
+새 AI는 [시작 문서](story/README.md) → [핵심 설정](story/00_핵심설정.md) → [인물 색인](story/characters/README.md) 순으로 읽습니다. [공개표](story/secrets/정보공개시점.md)는 제작진용입니다.
+
+Codex에서 저장소를 열고 `$aegis-story` 뒤에 원하는 작업을 적습니다.
+
+```text
+$aegis-story 공국의 이름 후보를 다섯 개 제안해줘. 아직 확정하지 마.
+$aegis-story 리베르의 첫 출격을 리아의 시점으로 작성해줘.
+$aegis-story 프롤로그에서 인물들이 아직 모르는 사실을 말하는지 검토해줘.
+$aegis-story 방금 선택한 공국 이름을 확정하고 관련 문서와 변경 기록에 반영해줘.
+```
+
+새 PC에서는 저장소 루트에서 PowerShell로 [스킬 원본](skillsets/aegis-story/SKILL.md)을 설치한 후 새 대화를 엽니다. 아래 명령은 기존 설치본을 덮어쓰지 않습니다.
+
+```powershell
+$homeDir = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
+$target = Join-Path $homeDir 'skills/aegis-story'
+if (!(Test-Path $target)) {
+    New-Item -ItemType Directory -Path $target -Force | Out-Null
+    Copy-Item -LiteralPath './skillsets/aegis-story/SKILL.md' -Destination $target
+}
+```
+
+스킬이 없는 AI에는 “story/README.md와 skillsets/aegis-story/SKILL.md를 읽고 작업해줘”라고 요청하세요. 설정 변경만으로 게임 데이터는 바뀌지 않습니다.
+
+## 캐릭터 일러스트 제작 스킬
+
+Codex에서 `$aegis-character-art`를 입력하고 인물과 원하는 작업을 적습니다. [스킬 원본](skillsets/aegis-character-art/SKILL.md)에 [4번 화풍](art/characters/style-study/4.png)과 [8인 초상화](art/characters/portraits/index.html)가 포함되어 있습니다. 주인공·여성 파일럿·아버지는 모두 원안 기준입니다.
+
+```text
+$aegis-character-art 제국 소속 25세 여성 저격수 에이스를 그려줘.
+$aegis-character-art 주인공의 원래 얼굴과 정비복을 유지하고 미소, 분노, 놀람을 각각 투명 PNG로 만들어줘.
+$aegis-character-art 레지스탕스 여성 파일럿의 얼굴과 머리핀을 유지하고 겨울 야전복으로 바꿔줘.
+```
+
+기본 출력은 인물별 투명 PNG 흉상(목표 1024×1536)입니다. 시안은 `art/characters/drafts/<인물ID>/`에 버전별로 저장합니다. 전신·컷인·표정 세트가 필요하면 요청에 적습니다. 기존 인물의 얼굴을 지키려면 인물명과 바꿀 부분을 함께 지정하세요. [캐릭터 아트 가이드](story/guidelines/캐릭터아트가이드.md)에서 복식과 검수 기준을 확인할 수 있습니다.
+
+다른 PC에서 처음 설치할 때는 저장소 루트에서 아래 PowerShell 명령을 실행합니다. 기존 설치본이 있으면 변경 사항을 먼저 비교하세요.
+
+```powershell
+$homeDir = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
+$target = Join-Path $homeDir 'skills/aegis-character-art'
+if (Test-Path -LiteralPath $target) { throw '이미 설치된 스킬입니다.' }
+New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
+Copy-Item -LiteralPath './skillsets/aegis-character-art' -Destination $target -Recurse
+```
+
+설치 후 새 대화에서 호출합니다. 목록에 나타나지 않으면 Codex를 재시작하세요. 기준 이미지는 설치 시 복사되므로 승인본을 바꾸면 프로젝트 스킬의 `assets/`와 설치본을 함께 갱신합니다.
+
 ## 특수 기체 이미지 제작 스킬
 
 Codex 채팅에서 `$aegis-mech-concepts`를 호출하면 기존 도트 스타일의 특수 기체 이미지를 생성합니다. **기본은 기체당 투명 배경 PNG 한 장을 대기·이동·공격에 공통 사용하는 게임용 모드**입니다. 사선 3/4 포즈·부유 자세·굵은 외곽선을 유지합니다. 남색 배경과 이름이 있는 콘셉트 보드는 ‘시안 모드’를 명시해서 요청합니다.
@@ -149,6 +199,6 @@ $aegis-mech-concepts 사격형과 방패형을 기본 이미지 한 장으로 �
 ## 기획과 협업
 
 - [에이전트 협업 가이드](<에이전트/00_개발 총괄.md>)에서 역할별 담당 범위, 작업 인계 예시와 최종 검수 절차를 확인할 수 있습니다.
-- [스토리 기획](STORY_DESIGN.md)과 [인물 후보](CHARACTER_CANDIDATES.md)에 검토 중인 설정을 보관합니다.
+- [세계관 바이블](story/README.md)에서 현행 설정과 [과거 자료](story/archive/README.md)를 구분합니다.
 - [AGENTS.md](AGENTS.md)는 협업 규칙, [LESSONS.md](LESSONS.md)는 작업에서 확인한 교훈입니다.
 - [UX 검토](UX_REVIEW.md)와 [타격감 검토](HIT_FEEL_REVIEW.md)에서 관련 설계 배경을 확인할 수 있습니다.

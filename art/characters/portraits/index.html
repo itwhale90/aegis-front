@@ -1,0 +1,17 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AEGIS FRONT · 인물 초상화</title>
+<style>
+body{background:#10151e;color:#e8edf6;margin:auto;padding:3vw;max-width:1360px;font:16px/1.5 system-ui,sans-serif;--bg:repeating-conic-gradient(#b4bdcb 0 25%,#e3e7ed 0 50%) 0/24px 24px}
+small{color:#8fe7df;letter-spacing:.14em}h1{margin:.2em 0}nav{position:sticky;top:0;padding:12px 0;background:#10151ef5;display:flex;gap:8px;flex-wrap:wrap}button,label{padding:8px 14px;border:1px solid #475569;background:#233047;color:inherit;border-radius:6px;cursor:pointer;font:inherit}main{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 12px}img{background:var(--bg);background-size:var(--size,24px 24px);background-position:center;display:block;width:100%;border-radius:10px;margin-bottom:8px}a{color:inherit;text-decoration:none}a:hover,button:hover,label:hover{color:#8fe7df}@media(max-width:800px){main{grid-template-columns:repeat(2,1fr)}}
+</style>
+<small>AEGIS FRONT　/　CAST 01</small><h1>초반 등장인물</h1>
+인물을 누르면 투명 PNG 원본이 열립니다. 배경은 미리보기에만 적용됩니다.
+<nav><button>투명 격자</button><button>밝게</button><button>어둡게</button><label>내 배경 선택<input hidden type=file accept="image/*"></label></nav>
+<main></main>
+<script>
+const people=['01-hero 리베르 발렌 · 주인공','02-father 레온하르트 발렌 · 공국 기사단장','03-mentor 헤르만 슈타인 · 스승','04-pilot 리아 벨로스 · 레지스탕스 파일럿','05-guardian 브루노 밀러 · 중장갑 파일럿','06-leader 엘레나 로젠 · 레지스탕스 지휘관','07-governor 빅토르 발트하임 · 총독','08-black-knight 발터 크로이츠 · 흑기사단장'];
+for(const v of people){let i=v.indexOf(' '),file=v.slice(0,i)+'.png',name=v.slice(i+1);document.querySelector('main').insertAdjacentHTML('beforeend','<a href="'+file+'"><img src="'+file+'" alt="'+name+'">'+name+'</a>')}
+let url;
+function set(bg){document.body.style.setProperty('--bg',bg);document.body.style.setProperty('--size',bg?'cover':'24px 24px')}
+document.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>set(['','#faf8f4','#122337'][i]));
+document.querySelector('input').onchange=e=>{if(e.target.files[0]){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(e.target.files[0]);set('url("'+url+'")')}}
+</script></html>

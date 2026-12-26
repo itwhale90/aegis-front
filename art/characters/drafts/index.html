@@ -1,0 +1,22 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AEGIS FRONT · 인물 후보</title>
+<style>body{background:#10151e;color:#f6f8fb;max-width:1150px;margin:auto;padding:3vw;font:16px/1.5 system-ui,sans-serif;--bg:#26364b}small,output{color:#89edde}nav{position:sticky;top:0;background:#10151efa;display:flex;align-items:center;gap:10px;padding:12px 0;flex-wrap:wrap}output{margin-right:auto}section{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}button{font:inherit;background:#243246;border:none;border-radius:8px;color:inherit;cursor:pointer;padding:8px}section button{padding:0 0 10px;overflow:hidden}img{width:100%;display:block;background:var(--bg);margin-bottom:8px}button[aria-pressed=true]{outline:3px solid #89edde;background:#89edde;color:#152639}h2{font-size:19px}.selected{grid-template-columns:repeat(3,1fr)}@media(max-width:720px){section{grid-template-columns:repeat(2,1fr)}button{font-size:14px}}</style>
+<small>AEGIS FRONT　 /　 STYLE 04</small><h1>스승 · 총독 · 흑기사</h1>인물마다 한 장을 고르고 조합을 확인하세요. 원본 파일은 바뀌지 않습니다.
+<nav><output></output><button id="bg">밝기 전환</button><button id="mode">선택만 보기</button></nav><main></main>
+<script>
+const roles=['03-mentor','07-governor','08-black-knight'],names=['03 스승','07 총독','08 흑기사'],keys=['원안','A','B','C'],labels=[['푸근한 보호자','지친 옛 기사','엄격한 교관'],['온화한 정치가','귀족 출신 외교관','위엄 있는 원로'],['백금발의 검사','전장의 노장','고독한 결투가']],main=document.querySelector('main'),toggle=document.querySelector('#mode');
+let picks=/^#[0-3]{3}$/.test(location.hash)?location.hash.slice(1).split('').map(Number):[2,3,3],solo=false,light=false;
+function draw(){
+main.innerHTML=solo?'<section class="selected"></section>':'';
+roles.forEach((r,i)=>{
+if(!solo)main.insertAdjacentHTML('beforeend','<h2>'+names[i]+'</h2><section></section>');
+keys.forEach((k,j)=>{
+if(solo&&j!==picks[i])return;
+const b=document.createElement('button'),file=j?r+'/'+r+'-'+k+'-v01.png':'original/'+r+'.png';
+b.innerHTML='<img src="'+file+'" alt="'+names[i]+' '+k+'">'+(solo?names[i]+' · '+k:k+(j?' · '+labels[i][j-1]:''));
+b.setAttribute('aria-pressed',!solo&&picks[i]===j);b.onclick=()=>{picks[i]=j;solo=false;draw()};main.lastElementChild.append(b)
+})});
+document.querySelector('output').textContent=names.map((n,i)=>n+' '+keys[picks[i]]).join(' / ');
+toggle.textContent=solo?'전체 보기':'선택만 보기';location.replace('#'+picks.join(''))
+}
+document.querySelector('#bg').onclick=()=>document.body.style.setProperty('--bg',(light=!light)?'#e9e8e2':'#26364b');toggle.onclick=()=>{solo=!solo;draw()};draw()
+</script></html>
