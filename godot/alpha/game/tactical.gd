@@ -1,0 +1,275 @@
+extends RefCounted
+# Event player for tactical attacks. The combat engine owns every change in HP and tile.
+const Standard=preload("res://standard.gd")
+const Rig=preload("res://v5/rig.gd")
+const GOLD=Color("ffbd54")
+const ICE=Color("59ecff")
+const VIOLET=Color("ad87ff")
+const WHITE=Color("fff9e8")
+const SHOTS=[.19,.28,.37,.46,.55]
+const TIMING={
+	"burst":[.84,.25], "sniper":[1.14,.55], "shot":[.68,.36],
+	"melee":[.86,.44], "bash":[.94,.43], "shield":[.65,.32],
+	"beam":[1.12,.37], "salvo":[1.25,.56]
+}
+var hits:Dictionary={}
+var style:=""
+var target:=Vector3.ZERO
+var contact:=.45
+var push_in:=0.
+var shake:=Vector2.ZERO
+var projectile_starts:Array[Vector3]=[]
+var damage_clock:Dictionary={}
+
+func camera(cam:Camera3D):
+	if style.is_empty():return
+	cam.h_offset=shake.x
+	cam.v_offset=shake.y
+	cam.fov=32.-push_in
+
+func wave(t:float,peak:float,span:float)->float:
+	return smoothstep(peak-.025,peak,t)*(1.-smoothstep(peak,peak+span,t))
+
+func play(g,frame:Dictionary):
+	var e:Dictionary=frame.event
+	var actor:Node3D=g.units[e.id]
+	var body=g.rigs[e.id]
+	var model:String=frame.before.units[e.id].model
+	var moving:bool=e.kind in ["move","jump"]
+	style=e.kind
+	if style=="shot":
+		if model=="line":style="burst"
+		if model=="sniper":style="sniper"
+	var timing:Array=TIMING.get(style,[.5,.6])
+	var duration:float=timing[0]
+	contact=timing[1]
+	if moving:duration=.19+.14*(e.path.size()-1)+(.16 if style=="jump" else 0.)
+	var origin:=actor.position
+	target=g.yard.point(e.get("to",frame.before.units[e.id]))+Vector3.UP*.31
+	if style=="beam" and not e.cells.is_empty():target=g.yard.point(e.cells.back())+Vector3.UP*.31
+	var delta:=target-origin
+	var heading:=actor.rotation.y
+	var yaw:=atan2(delta.x,delta.z) if delta.length()>.1 else heading
+	var home:Vector3=g.goal
+	var zoom:float=g.desired
+	var midpoint:=(origin+target)*Vector3(.5,0,.5)
+	var heavy:=style in ["salvo","beam","sniper","bash"]
+	var attack:=not moving and style!="shield"
+	var track:bool=g.cinematic and attack
+	g.move_key=e.id
+	g.progress=0.
+	if g.desired<40 or track:
+		g.goal=midpoint if g.desired<40 else home.lerp(midpoint,.48)
+		if track:g.desired=maxf(zoom,delta.length()*2.25)
+	if moving:g.sound.extra("jet0",-10)
+	elif style=="shield":g.sound.extra("weapon2",-11,.84)
+	elif style=="sniper" or style=="beam":g.sound.extra("jet1",-13,1.35)
+	projectile_starts.clear()
+	for change in frame.changes:
+		var victim:String=change.id
+		hits[victim]=true
+		var p:Vector3=g.yard.point(frame.before.units[victim])
+		var delay:=0.
+		if style=="salvo":delay=clampf((p-target).length()*.025,0.,.12)
+		if style=="beam":delay=-.07*(1.-clampf((p-origin).length()/maxf(.1,delta.length()),0.,1.))
+		if e.has("collision") and victim!=e.get("targetId",""):delay=.14
+		damage_clock[victim]=contact+delay
+	var elapsed:=0.
+	var released:=0
+	var struck:=false
+	var beats:Array=SHOTS if style=="burst" else [.15,.195,.24,.285,.33,.375] if style=="salvo" else [.45 if style=="sniper" else .30]
+	while elapsed<duration and not g.skip:
+		var step:float=g.dt()
+		elapsed+=step
+		var t:=minf(elapsed/duration,1.)
+		g.progress=t
+		body.hover(g.clock)
+		if moving:
+			var q:float=smoothstep(0.,1.,t)*(e.path.size()-1)
+			var i:=mini(int(q),e.path.size()-2)
+			var a:Vector3=g.yard.point(e.path[i])
+			var b:Vector3=g.yard.point(e.path[i+1])
+			var arc:=sin(t*PI)
+			actor.position=a.lerp(b,q-i)+Vector3.UP*(.31+arc*(1.8 if style=="jump" else .38))
+			actor.rotation.y=lerp_angle(actor.rotation.y,atan2(b.x-a.x,b.z-a.z),minf(1.,step*21))
+			if body is Rig:body.seek("boost",t)
+			else:body.flight(arc)
+			actor.rotation.x=.24*arc-.14*sin(TAU*t)*arc
+		else:
+			actor.rotation.y=lerp_angle(heading,yaw,smoothstep(0.,.18,t))
+			var kick:=0.
+			for beat in beats:kick=maxf(kick,wave(t,beat,.09 if beats.size()>1 else .22))
+			if style in ["melee","bash"]:
+				var drive:=smoothstep(.19,contact,t)*(1.-smoothstep(contact+.065,.93,t))
+				var coil:=sin(PI*clampf(t/.32,0.,1.))
+				actor.position=origin+delta*(drive*(.57 if style=="bash" else .62)-.095*coil)
+				actor.rotation.x=.32*drive-.16*coil
+			elif attack:
+				actor.position=origin-delta.normalized()*kick*(.18 if heavy else .06)
+			if body is Standard:body.fire(e.kind,t,kick)
+			elif style=="shield":body.seek("block",.49*smoothstep(0,.51,t))
+			elif style in ["melee","bash"]:body.seek(body.action.clip,t)
+			while attack and released<beats.size() and t>=beats[released]:
+				var port:=origin+Vector3.UP*.76
+				if body is Standard:port=body.muzzle(released if style=="salvo" else -1)
+				projectile_starts.append(port)
+				g.sound.extra("weapon0" if style=="burst" else "weapon1",-13 if beats.size()>1 else -6,1.34 if style=="salvo" else .81 if heavy else 1.)
+				released+=1
+		if t>=contact and not struck:
+			struck=true
+			if attack:g.sound.extra("impact2" if heavy else "impact0",-5)
+			elif not frame.changes.is_empty():g.sound.extra("impact1",-7)
+		if track:
+			push_in=(3.0 if heavy else 1.65)*smoothstep(0.,contact,t)*(1.-smoothstep(contact+.09,1.,t))
+			var kick_cam:=wave(t,contact+.04,.15)*(.14 if heavy else .075)
+			shake=Vector2(sin(112*t),cos(89*t))*kick_cam
+		for victim in hits:
+			if t>=damage_clock[victim]:recoil(g,frame,victim,t,origin)
+		await g.get_tree().process_frame
+	hits.clear()
+	damage_clock.clear()
+	g.move_key=""
+	g.goal=home
+	g.desired=zoom
+	shake=Vector2.ZERO
+	push_in=0.
+	camera(g.cam)
+	style=""
+
+func recoil(g,frame:Dictionary,id:String,t:float,origin:Vector3):
+	var u:Dictionary=frame.before.units[id]
+	var v:Dictionary=frame.after.units[id]
+	var age:float=t-damage_clock[id]
+	var p:=clampf(age/(1.-float(damage_clock[id])),0.,1.)
+	var hit:Node3D=g.units[id]
+	var rig=g.rigs[id]
+	var k:=sin(PI*pow(p,.61))
+	var before:Vector3=g.yard.point(u)
+	var after:Vector3=g.yard.point(v)
+	var direction:=(before-origin)*Vector3(1.,0.,1.)
+	if style=="salvo":direction=(before-target)*Vector3(1.,0.,1.)
+	var guard:bool=u.get("guarding",false)
+	var force:=.30 if guard else 1.
+	hit.position=before.lerp(after,smoothstep(0.,.82,p))+Vector3.UP*.31+direction.normalized()*.27*k*force
+	hit.rotation.x=-.28*k*force
+	if id!=frame.event.id:
+		rig.hover(g.clock)
+		if guard and rig is Rig and rig.profile.has("guard"):
+			rig.seek(rig.profile.guard.clip,rig.profile.guard.peak+.12*k)
+		else:
+			rig.defend(p*.65,[{"time":0.,"pose":"thrust","power":.85*force}])
+	if v.hp<=0:
+		hit.position.y-=.31*smoothstep(.58,1.,p)
+		hit.scale=Vector3.ONE*maxf(.001,1.-smoothstep(.66,1.,p))
+
+func spark(hud,p:Vector2,c:Color,age:float,radius:float):
+	if age<0. or age>=1.:return
+	var alpha:=1.-age
+	hud.draw_circle(p,radius*.34*alpha,Color(WHITE,alpha))
+	hud.draw_arc(p,radius*(.2+age),0,TAU,22,Color(c,alpha),2.7,true)
+	for i in 7:
+		var dir:=Vector2.from_angle(.17+TAU*i/7.)
+		var tip:=p+dir*radius*(.65+.9*age)*(1.+.2*(i%2))
+		hud.draw_line(tip-dir*alpha*radius*.45,tip,Color(c,alpha),2.,true)
+
+func missile(hud,p:Vector2,q:Vector2,f:float,side:int):
+	var arc:=Vector2(46.*side,-119.)
+	var tip:=p.lerp(q,f)+arc*sin(PI*f)
+	var trail:=maxf(0.,f-.19)
+	var tail:=p.lerp(q,trail)+arc*sin(PI*trail)
+	var axis:=(q-p+arc*PI*cos(PI*f)).normalized()
+	hud.draw_line(tail,tip,Color("ff96279a"),3.,true)
+	hud.draw_line(tip-axis*18.,tip,Color("ff7c2e"),5.,true)
+	hud.draw_line(tip-axis*10.,tip,WHITE,4.,true)
+	hud.draw_line(tip,tip+axis*4.,GOLD,3.,true)
+
+func draw(hud,g):
+	if style.is_empty():return
+	var frame:Dictionary=g.active
+	var e:Dictionary=frame.event
+	var t:float=g.progress
+	var cam:Camera3D=g.cam
+	var actor:Node3D=g.units[e.id]
+	var start:=cam.unproject_position(actor.position+Vector3.UP*.68)
+	var aim:=cam.unproject_position(target+Vector3.UP*.74)
+	var age:=t-contact
+	if style in ["move","jump"]:
+		for side in [-1,1]:
+			var p:Vector3=actor.position+Vector3.UP*.71+actor.basis.x*side*.26
+			var q:=cam.unproject_position(p-actor.basis.z*(.45+1.25*sin(PI*t))-Vector3.UP*.29)
+			hud.draw_line(cam.unproject_position(p),q,ICE,4.,true)
+			hud.draw_line(cam.unproject_position(p),q,WHITE,1.7,true)
+	elif style=="shield":
+		var extent:=smoothstep(.02,.47,t)
+		var radius:=clampf(1750./g.distance,26.,76.)*extent
+		var shield:=PackedVector2Array()
+		for j in 6:shield.append(start+Vector2.from_angle(TAU*j/6.-PI*.5)*radius)
+		if radius>1.:
+			hud.draw_colored_polygon(shield,Color(ICE,.19*extent*(1.-smoothstep(.66,1.,t))))
+			shield.append(shield[0])
+			hud.draw_polyline(shield,Color(ICE,1.-smoothstep(.66,1.,t)),3.,true)
+			hud.draw_arc(start,radius*1.16,0.,TAU*extent,32,Color(ICE,1.-t),1.8,true)
+	elif style=="sniper" and age<0.:
+		var k:=smoothstep(0.,.43,t)
+		var muzzle:Vector2=cam.unproject_position(g.rigs[e.id].muzzle())
+		hud.draw_line(muzzle,aim,Color(ICE,.65*k),1.15,true)
+		for j in 4:
+			var a:=j*PI*.5+.2
+			hud.draw_arc(aim,34.-19.*k,a,a+1.12,10,Color(ICE,k),2.,true)
+			hud.draw_line(aim+Vector2.from_angle(a)*9.,aim+Vector2.from_angle(a)*20.,ICE,1.5,true)
+	if style in ["melee","bash"] and absf(age)<.20:
+		var axis:=(aim-start).angle()
+		var k:=smoothstep(-.20,.20,age)
+		var c:=ICE if style=="bash" else GOLD
+		if style=="melee":
+			var sweep:=axis+lerpf(-1.45,1.45,k)
+			hud.draw_arc(start,maxf(12.,start.distance_to(aim)),sweep-1.18,sweep,18,Color(c,sin(k*PI)),5.,true)
+		else:
+			hud.draw_arc(aim,10.+k*21.,axis-1.1,axis+1.1,20,Color(c,sin(k*PI)),4.,true)
+	if style=="salvo":
+		aim=cam.unproject_position(target)
+		for i in projectile_starts.size():
+			var f:=(t-(.15+.045*i))/.41
+			# First and last rockets hit the centre. The other four trace the actual blast cells.
+			var q:Vector2=cam.unproject_position(g.yard.point(e.cells[i])+Vector3.UP*.31) if i<e.cells.size() else aim
+			if f>=0. and f<=1.:missile(hud,cam.unproject_position(projectile_starts[i]),q,f,1 if i%2 else -1)
+			if f>1.:spark(hud,q,GOLD,(f-1.)*2.,20.)
+		if age>=0.:
+			for tile in e.get("tanks",[]):spark(hud,g.board_pos(tile),Color("ff7024"),age/.31,45.)
+	elif style in ["shot","burst","sniper","beam"]:
+		for i in projectile_starts.size():
+			var origin:=cam.unproject_position(projectile_starts[i])
+			var launch:float=SHOTS[i] if style=="burst" else .45 if style=="sniper" else .30
+			var life:=(t-launch)/(.39 if style=="beam" else .2 if style=="sniper" else .12)
+			if life<0. or life>1.:continue
+			var c:=GOLD if style in ["shot","burst"] else VIOLET if style=="beam" else ICE
+			var bolt:=aim+Vector2(0.,(i%3-1)*2.5 if style=="burst" else 0.)
+			var tip:=origin.lerp(bolt,minf(1.,life*(5.6 if style=="beam" else 2.0)))
+			var tail:=origin.lerp(bolt,smoothstep(.25,1.,life) if style!="beam" else 0.)
+			var w:=11. if style=="beam" else 6. if style=="sniper" else 3.5
+			hud.draw_line(tail,tip,Color(c,.28*(1.-life)),w*1.9,true)
+			hud.draw_line(tail,tip,Color(c,1.-life*life),w,true)
+			hud.draw_line(tail,tip,Color(WHITE,1.-life),w*.4,true)
+			hud.draw_circle(origin,w*(1.-life),WHITE)
+			if style=="burst" and life>.6:spark(hud,bolt,GOLD,(life-.6)/.4,9.)
+	for change in frame.changes:
+		var id:String=change.id
+		var hit_at:float=damage_clock.get(id,contact)
+		if t<hit_at:continue
+		var pos:=cam.unproject_position(g.units[id].position+Vector3.UP*.71)
+		var d:=(t-hit_at)/(1.-hit_at)
+		var loss:int=change.hp-change.after+change.shield-change.left
+		var protected_hit:bool=change.shield>change.left or frame.before.units[id].guarding or e.has("protectedId") and id==e.targetId
+		var c:=ICE if protected_hit else GOLD
+		if protected_hit and d<.55:
+			hud.draw_arc(pos,22.+12.*d,0.,TAU,6,Color(ICE,1.-d/.55),3.,true)
+		spark(hud,pos,c,d*1.6,33. if change.after==0 else 21.)
+		if change.after==0 and d>.5:spark(hud,pos,Color("ff762b"),(d-.5)*2.,39.)
+		if loss>0:
+			hud.panel(pos.x-22,pos.y-48.-d*21.,44,24,c)
+			hud.center(pos.x-22,pos.y-30.-d*21.,44,"−%d"%loss,c,17)
+	if age>=0.:
+		for wall in e.get("structures",[]):
+			var place:=cam.unproject_position(g.yard.point(wall)+Vector3.UP)
+			spark(hud,place,GOLD,age/(1.-contact),46. if wall.after==0 else 28.)
+			hud.center(place.x-45.,place.y-38.-age*44.,90.,"파괴" if wall.after==0 else "−%d"%int(wall.hp-wall.after),GOLD,18)

@@ -8,6 +8,7 @@ Windows 64비트와 Node.js 20 이상을 권장한다. 최초 한 번 PowerShell
 
 | 버전 | 실행기 또는 소스 | 용도 |
 |---|---|---|
+| [Alpha](alpha/README.md) | [Run-Alpha.cmd](alpha/Run-Alpha.cmd) | 6개 병종과 9종 기체, 4개 전장, 웹 에디터 JSON 연동과 이어하기. Node.js 22.13 이상 권장 |
 | 비교판 | [Run-Godot.cmd](comparison/Run-Godot.cmd) | 6×5 전장의 이동·공격·피격, Compatibility |
 | V1 | [synth.mjs](duel-v1/synth.mjs) | 초기 효과음 9개 생성. 인수인계본에 전투 장면은 없다. |
 | V2 | [Run-V2.cmd](duel-v2/Run-V2.cmd) | 레귤루스와 펜리르의 고정 공방, 총 5회 타격 |

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#040b14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>AEGIS FRONT · ALPHA · 전술 작전실</title>
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; background: #040b14; overflow: hidden; }
+    main { position: absolute; inset: 0; width: 100%; height: 100%; container-type: size; }
+    iframe { display: block; width: 100%; height: 100%; border: 0; touch-action: none; }
+    /* Rotate the entire viewport so the game receives landscape coordinates. */
+    @media (orientation: portrait) and (any-pointer: coarse) {
+      main {
+        width: 100vh;
+        width: 100dvh;
+        height: 100vw;
+        transform-origin: top left;
+        transform: translateX(100vw) rotate(90deg);
+      }
+    }
+    /* Align with the 1440 x 810 play area inside Godot's letterbox. */
+    .hud {
+      width: min(100cqw, 177.77778cqh);
+      aspect-ratio: 16 / 9;
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+      pointer-events: none; container-type: inline-size;
+    }
+    button {
+      pointer-events: auto; touch-action: manipulation;
+      position: absolute; left: 24.6%; top: 1.85%; width: 11.5%; height: 7.1%;
+      display: flex; align-items: center; justify-content: center; gap: .6cqw;
+      padding: 0; border: 1px solid #47798b; border-radius: 2px;
+      font: 700 1.43cqw system-ui,sans-serif; color: #97ebff;
+      background: #112738; cursor: pointer; user-select: none;
+    }
+    button:active { background: #24506b; }
+    svg { width: 1.8cqw; stroke: currentColor; stroke-width: 2; fill: none; }
+    [hidden] { display: none; }
+    output {
+      position: absolute; top: 11%; left: 50%; transform: translateX(-50%);
+      padding: .7em 1em; font: 600 clamp(12px,1.7cqw,18px) system-ui,sans-serif;
+      background: #091726f5; border: 1px solid #447389; color: white; text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <iframe src="field.html" title="전술 작전실 전투" allow="autoplay; fullscreen" allowfullscreen></iframe>
+    <div class="hud">
+      <button type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg>
+        <span>전체화면</span>
+      </button>
+      <output hidden></output>
+    </div>
+  </main>
+  <script>
+    const root = document.documentElement;
+    const button = document.querySelector('button');
+    const notice = document.querySelector('output');
+    const fullscreen = () => document.fullscreenElement || document.webkitFullscreenElement;
+    let timer;
+    function sync() {
+      const active = !!fullscreen();
+      button.setAttribute('aria-pressed', String(active));
+      button.querySelector('span').textContent = active ? '화면 복귀' : '전체화면';
+      button.querySelector('path').setAttribute('d',active
+        ? 'M3 9h6V3 M15 3v6h6 M21 15h-6v6 M9 21v-6H3'
+        : 'M3 9V3h6 M15 3h6v6 M21 15v6h-6 M9 21H3v-6');
+      notice.hidden = true;
+    }
+    function hint() {
+      notice.textContent = '전체화면을 사용할 수 없습니다. 브라우저 메뉴에서 홈 화면에 추가한 뒤 다시 열어 보세요.';
+      notice.hidden = false;
+      clearTimeout(timer);
+      timer = setTimeout(() => notice.hidden = true, 5200);
+    }
+    button.addEventListener('click',async () => {
+      try {
+        if (fullscreen()) {
+          await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        } else if (root.requestFullscreen) {
+          await root.requestFullscreen({navigationUI:'hide'});
+        } else if (root.webkitRequestFullscreen) {
+          root.webkitRequestFullscreen();
+        } else hint();
+      } catch { hint(); }
+      document.querySelector('iframe').contentWindow.focus();
+    });
+    for (const event of ['fullscreenchange','webkitfullscreenchange']) document.addEventListener(event,sync);
+    for (const event of ['fullscreenerror','webkitfullscreenerror']) document.addEventListener(event,hint);
+    button.hidden = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    sync();
+  </script>
+</body>
+</html>

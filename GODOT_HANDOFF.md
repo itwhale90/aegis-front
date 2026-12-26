@@ -1,6 +1,6 @@
 # AEGIS FRONT | Godot 개발 인수인계
 
-웹 본편과 Godot 실험은 같은 저장소에서 관리한다. 전술 게임의 기준은 웹 본편이다. 공용 전투 모션과 접점 검수는 V3.4, 판정 결과와 연출 재생은 V4를 참고한다. 두 시안의 장점을 합친 [V5](godot/duel-v5/README.md)에서 공중 콤보와 지면 제동을 검수한다. 실제 전장에서의 선택·이동·공격·적 턴은 [V6](godot/field-v6/README.md)에서 확인한다. Godot 전면 이전은 아직 확정되지 않았다.
+웹 본편과 Godot 실험은 같은 저장소에서 관리한다. 전술 게임의 기준은 웹 본편이다. 공용 전투 모션과 접점 검수는 V3.4, 판정 결과와 연출 재생은 V4를 참고한다. 두 시안의 장점을 합친 [V5](godot/duel-v5/README.md)에서 공중 콤보와 지면 제동을 검수한다. 실제 전장에서의 선택·이동·공격·적 턴은 [V6](godot/field-v6/README.md)에서 확인한다. [Godot Alpha](godot/alpha/README.md)는 V6와 분리된 플레이 빌드다. 전장·편성·조작·연출은 Godot에 두고 전투 판정과 맵 정의는 본편과 공유한다. 모바일 장시간 검증과 전면 이전 결정은 남아 있다.
 
 ## 1. 프로젝트 지도
 
@@ -16,6 +16,7 @@
 | godot/duel-v4 | 3종의 공용 전투 연출과 결과 표시 |
 | godot/duel-v5 | V3.4의 접촉·추격·제동과 V4의 판정·재생을 결합한 독립 시안. 펜리르는 시연 수치 사용 |
 | godot/field-v6 | [V6 전장 시안](godot/field-v6/README.md). 웹 전투 규칙을 로컬 Node.js로 호출하고 Godot에서 산업단지와 전투를 재생 |
+| godot/alpha | V7~V12 통합. PC는 지속 실행되는 Node.js 프로세스, 웹은 Web Worker로 같은 전투 규칙을 실행한다. 전용 실행기와 웹 빌드 및 저장을 사용한다. |
 | godot/shared | 설치·실행 도구와 공용 효과음 |
 | godot/archive | 변경 전 인수인계 ZIP |
 
