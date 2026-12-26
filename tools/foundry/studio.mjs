@@ -445,12 +445,15 @@ async function apply(next,record=true){
    if(legacy)$('drawing').src=unit.art;
    set('role',legacy?unit.role:lib.options(next,'weapon').find(w=>w.id===next.parts.weapon).label);
    set('sourceCount',original.count+' meshes');
-   set('chassis',unit.frame+' 프레임'+(legacy?'':' · '+defaultFlight+' 부유'));
+   const rifle=!legacy&&next.parts.weapon==='rifle';
+   set('chassis',unit.frame+' 프레임'+(legacy?'':' · '+defaultFlight+' 부유')+(rifle?' · 소총 B → C':''));
    $('motion').replaceChildren(new Option('중립','rest'),...base.animations.map(({name})=>
     new Option(unit.clips[name]?.label??name,name)));
    $('view').disabled=false;
    if(legacy||first){
-    $('motion').value='hover';selectClip();home();
+    const demo=first&&rifle&&search.get('motion')==='attack';
+    $('motion').value=demo?'attack':'hover';selectClip();home();
+    if(demo)play(true);
    }else if(previous==='rest'||Object.hasOwn(unit.clips,previous)){
     $('motion').value=previous;
    }else{

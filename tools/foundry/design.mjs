@@ -13,6 +13,7 @@ import {plate} from './kits/plate.mjs';
 import {bakeFlight} from './flight/motion.mjs';
 import {fitBoots} from './flight/boots.mjs';
 import {defaultFlight} from '../../src/mechs/sd-flight.mjs';
+import {bakeRifle} from './rifle/pose.mjs';
 
 const weapons=[
  ['none','비무장'],['lance','창 · 레귤루스'],['claws','클로 · 펜리르'],['twinShields','쌍방패 · 램파트'],
@@ -119,7 +120,7 @@ export async function loadStudio(){
    {...foot,name:'Pack_ElevatorBridge',...plate([[-5,y-5],[-25,y-5],[-25,y+2],[-5,y+2]].map(([x,h])=>[x,h,-26]),[0,0,9],.1)});
   return fit;
  }
- function build(r,{merge=true,flight:comparison}={}){
+ function build(r,{merge=true,flight:comparison,rifle}={}){
   const flight=comparison===undefined?defaultFlight:comparison;
   check(['A','B','C','D'].includes(flight),'미등록 비행 시안');
   const {frame,parts:{weapon}}=validate(r);
@@ -128,6 +129,10 @@ export async function loadStudio(){
   const fit=grip==='cannon'?cannon(r):mount(frame,grip,0,false,geometry);
   const {rig,clips,hide=[]}=fit;
   if(flight!=='A')bakeFlight(rig,frame,flight);
+  if(grip!=='rifle')check(rifle===undefined||rifle==='original','소총 전용 자세');
+  else if(rifle!=='original'){
+   bakeRifle(rig,frame,rifle,clips.attack.shots);
+  }
   // A claw replaces the visible fist only. Its donor is still in the recipe.
   const regions={};
   const gear=shieldFinish(fit.parts,weapon,armor.find(p=>p.tone==='ivory'),r.mark);

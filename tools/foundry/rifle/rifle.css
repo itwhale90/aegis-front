@@ -1,0 +1,57 @@
+/* Retain the flight studio's scale, controls and field preview. */
+main{width:min(1440px,96%,max(1040px,168vh))}
+#headings,.strip{grid-template-columns:repeat(var(--columns,5),minmax(0,1fr));gap:7px}
+#headings h2{font-size:13px;padding:8px;white-space:nowrap}
+#headings h2 b{background:var(--tint);color:#101826}
+#headings h2:first-child{color:#b7c4d6}
+figure{border-top:2px solid var(--tint)}
+footer{padding:7px 9px}
+footer span{color:var(--tint);display:none}
+#stages canvas{max-width:min(53vh,540px)}
+.fleet #stages canvas{max-width:clamp(132px,calc((100vh - 304px) / 3),340px)}
+#stages.field canvas{width:min(100%,var(--pixels))}
+#controls:disabled #stages{opacity:.45}
+#controls:disabled .dock{pointer-events:none}
+#clips button,#views button{white-space:nowrap}
+#status{margin:0}
+#views button{font-variant-numeric:tabular-nums}
+@media(min-width:840px){
+ .fleet #headings{margin-top:11px}
+ .fleet #stages{align-self:start}
+ .fleet #views,.fleet #clips{display:grid;grid-template-columns:repeat(3,1fr)}
+ .fleet #views button,.fleet #clips button{padding:7px 5px}
+ .fleet .options,.fleet #views+div{width:100%;justify-content:space-between}
+ .fleet .options label{flex:1}
+ .fleet #views+div button{white-space:nowrap;padding:7px}
+ .fleet #speed{flex:1}
+}
+@media(min-width:651px) and (max-width:1020px){
+ #headings h2{gap:4px;font-size:12px;padding:7px 3px}
+ h2 b{font-size:11px;padding:3px 4px}
+ footer{font-size:11px;padding:6px 4px}
+}
+@media(max-width:839px){
+ .fleet #stages canvas{max-width:clamp(125px,22vh,190px)}
+ #views,#clips{gap:4px}
+}
+@media(max-width:650px){
+ #variants{max-width:41%}
+ #headings,.strip{gap:5px}
+ #headings h2{justify-content:center}
+ #views{grid-template-columns:repeat(5,1fr)}
+ .options{justify-content:space-between;width:100%}
+ #play,#peak{padding:7px 5px;font-size:12px}
+ #views+div{width:100%}
+ #views+div button{flex:1}
+ #controls.many #headings{display:none}
+ .many .strip{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:9px}
+ .many figure:first-child{grid-column:1/-1}
+ .many #stages canvas{max-width:min(45vw,clamp(108px,calc((100svh - 440px)/3),178px))}
+ .many footer span{display:inline}
+ .many footer{font-size:11px}
+ .fleet:not(.many) #stages canvas{max-width:clamp(108px,calc((100svh - 452px)/3),180px)}
+ .panel:first-child{position:sticky;bottom:3px;z-index:1}
+ .dock{display:contents}
+ .panel{box-shadow:0 3px 12px #03091580}
+}
+@media(max-height:670px){.panel:first-child{position:static}}

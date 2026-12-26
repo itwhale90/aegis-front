@@ -1,10 +1,9 @@
 import {Quaternion as Q,Vector3 as V,Euler,MathUtils} from '../../../assets/three/three.module.min.js';
 import {parents} from '../../../src/mechs/humanoid.mjs';
-import {pulse} from '../../../src/mechs/red-motion.mjs';
+import {bodies,movement,frameMotion,legStance} from '../../../src/mechs/sd-frame-motion.mjs';
 
 // Velka clips are baked at 60 Hz, in units of the source rig (U). Read
 // rotations from the original timeline and only write into the cloned clip.
-const bodies={light:1,standard:0,heavy:-1};
 const sources={none:'line',rifle:'line',shield:'shield',blades:'scout',cannon:'cannon'};
 const vec=xyz=>new V(...xyz);
 const turn=(x,y=0,z=0)=>new Q().setFromEuler(new Euler(x,y,z));
@@ -23,17 +22,6 @@ function arm(a,b,destination,pole){
  const bend=pole.clone().addScaledVector(axis,-pole.dot(axis)).normalize()
   .multiplyScalar(Math.sqrt(Math.max(0,a.lengthSq()-along*along))).addScaledVector(axis,along);
  return [align(a,bend),align(b,axis.multiplyScalar(d).sub(bend))];
-}
-
-function movement(id,t){
- const smooth=MathUtils.smoothstep;
- return {
-  wave:id==='hover'?Math.sin(2*Math.PI*t):0,
-  speed:id==='boost'?pulse(t,0,.37,.55,.82):id==='accelerate'?smooth(t,0,.86):id==='brake'?1-smooth(t,0,.47):0,
-  stop:id==='boost'?pulse(t,.55,.81,.82,1):id==='brake'?pulse(t,0,.47,.5,1):0,
-  hit:id==='hit'?pulse(t,.2,.28,.32,.8):0,
-  down:id==='down'?smooth(t,.16,.95):0
- };
 }
 
 function arms(side,old,now,read,write,weapon,torsoDelta,weight,m){
@@ -87,20 +75,11 @@ function bake(source,clip,nodes,old,now,weapon,weight){
    q.toArray(dst,4*i);
   }
   const m=movement(source.name,time[i]/time.at(-1));
-  const {speed,stop,hit,wave,down}=m;
-  const pitch=weight*(.052+.073*speed-.088*stop-.079*hit+.005*wave);
-  const hull=read('Hull'),root=turn(pitch,0,weight*.045*hit).multiply(hull);
-  // Remove the old pivot before adding the new one. Changing leg length
-  // must not translate a mech forward when the torso leans into a dash.
-  const travel=new V().fromArray(input['translation/Hull'],3*i)
-   .add(hip.clone().applyQuaternion(hull)).sub(hip);
-  travel.y+=weight*(1.6+.53*wave+.74*speed+.51*stop-.81*hit)*(1-down);
-  travel.z-=weight*1.6*hit;
-  travel.add(pivot).sub(pivot.clone().applyQuaternion(root)).toArray(output['translation/Hull'],3*i);
+  const position=new V().fromArray(input['translation/Hull'],3*i);
+  const {root,delta,neck}=frameMotion(weight,m,hip,pivot,read('Hull'),read('waist'),read('neck'),position);
+  position.toArray(output['translation/Hull'],3*i);
   write('Hull',root);
-  const waist=read('waist');
-  const delta=root.clone().multiply(waist).invert().multiply(hull).multiply(waist);
-  write('neck',new Q().slerp(delta,.7).multiply(read('neck')));
+  write('neck',neck);
   if(weapon==='cannon'){
    write('cannon',delta.clone().multiply(read('cannon')));
    if(input['translation/cannon']){
@@ -110,7 +89,7 @@ function bake(source,clip,nodes,old,now,weapon,weight){
   }
   for(const side of ['L','R']){
    const s=side==='L'?-1:1,leg='hip'+side,jet='jetMount'+side,tip='nozzle'+side;
-   const stance=turn(weight*(.07*speed-.11*stop-.05*hit),0,-s*weight*.058);
+   const stance=legStance(s,weight,m);
    write(leg,stance.clone().multiply(read(leg)));
    // Retain the exhaust vector even when the nozzle is shorter or steeper.
    const correction=align(now[tip],old[tip]);

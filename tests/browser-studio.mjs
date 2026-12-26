@@ -113,6 +113,15 @@ try{
   await shots('compare-'+w);
  }
  await page.goto(url+'?example=fleet');await ready();assert.equal((await read()).schema,2);
+ await page.goto(url+'?frame=standard&weapon=rifle&motion=attack');await ready();
+ assert.equal(await page.inputValue('#motion'),'attack');
+ assert.match(await page.textContent('#chassis'),/소총 B → C/);
+ await page.waitForFunction(()=>+document.querySelector('#time').value>100);
+ await click('#peak');await shots('rifle-default');
+ await page.setViewportSize({width:400,height:840});
+ await shots('rifle-mobile');
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.setViewportSize({width:1380,height:910});
  await page.goto(url+'?legacy=1&base=37-flint');await ready();
  assert.equal(await page.locator('#units button').count(),4);
  assert.deepEqual(errors,[]);

@@ -3,15 +3,17 @@ import {GLTFLoader} from '../../assets/three/GLTFLoader.js';
 import {inkPass} from '../../src/mechs/pixel-ink.mjs';
 import {fieldFrame} from '../../src/mechs/humanoid.mjs';
 
-export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>false,resolution=320}={}){
+export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>false,resolution=320,effects}={}){
  const {scene,animations}=await new GLTFLoader().parseAsync(
   bytes instanceof ArrayBuffer?bytes:bytes.slice().buffer,'');
+ const animate=effects?.(scene);
  const meshes=[];
  scene.traverse(o=>{
   if(!o.isMesh)return;
   if(o.material.name==='ceramic')o.userData.targetTone='ceramic';
   meshes.push({o,gray:o.material});
  });
+ const body=meshes.filter(({o})=>!o.userData.previewEffect);
  const ink=inkPass(meshes,{position:new T.Vector3(-3,6,4)},{position:new T.Vector3(2,4,-4)},true,palette);
  const mixer=new T.AnimationMixer(scene);
  const camera=new T.OrthographicCamera(-1,1,1,-1,1,700);
@@ -36,7 +38,7 @@ export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>f
    const corners=[],v=new T.Vector3();
    for(let f=0;f<=(key==='rest'?0:20);f++){
     sample(key,f/20);scene.updateMatrixWorld(true);
-    for(const {o} of meshes){
+    for(const {o} of body){
      if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
      const {min,max}=o.geometry.boundingBox;
      for(let k=0;k<8;k++){
@@ -57,7 +59,7 @@ export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>f
  const box=new T.Box3(),matrix=new T.Matrix4();
  function measure(bounds,key,t,basis){
   sample(key,t);scene.updateMatrixWorld(true);
-  for(const {o} of meshes){
+  for(const {o} of body){
    if(o.name.startsWith('Jet_')&&!jetsOn())continue;
    if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
    matrix.multiplyMatrices(basis,o.matrixWorld);
@@ -66,6 +68,7 @@ export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>f
  }
  function draw(canvas,key,t,yaw,pitch,span,frame,pan){
   sample(key,t);
+  animate?.(key,t);
   const small=mini(),size=small?fieldFrame.size:resolution;
   for(const {o} of jets)o.visible=jetsOn();
   const center=new T.Vector3(0,fieldFrame.centerY,0);
