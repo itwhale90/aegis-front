@@ -10,17 +10,19 @@
 
 새 기체는 [기본 색](../src/mechs/finish.mjs)에 실제 사용하는 재질의 밝은 면 색을 등록하고 [견갑 위치](../src/mechs/finish-seats.mjs)에 좌우 메시 이름과 기준점을 추가한다. X는 바깥쪽, Y는 위, Z는 앞을 향한다. 문양은 견갑 정점의 관절 기준 좌표를 사용한다. 좌우 독립 편집과 정면·사선·후면, 공격 중 가림을 검수한다. 원본 모델과 전용 모션 파일은 변경하지 않는다. 로컬 서버에서 `node tests/browser-finish.mjs`로 확인한다.
 
-[18 램파트 R21 제작 기록](18-rampart/README.md) · [도감과 쌍방패 동작](http://127.0.0.1:4179/mech-viewer.html?id=18-rampart)
+## 정식 기체와 제작 자료
 
-[기체 도감](http://127.0.0.1:4179/mech-gallery.html) · [R15 완성 도면과 3D](http://127.0.0.1:4179/mech-viewer.html?id=05-regulus#final) · [8방향 검수](http://127.0.0.1:4179/mech-check.html?id=05-regulus) · [레귤루스 제작 기록](05-regulus/README.md)
+| 기체 | 제작 기록 | 검수 |
+| --- | --- | --- |
+| 05 레귤루스 | [R15](05-regulus/README.md) · [설계도](05-regulus/02-blueprint/blueprint.svg) · [완성 도면](05-regulus/02-blueprint/final.svg) | [설계도와 3D](http://127.0.0.1:4179/mech-viewer.html?id=05-regulus#plan) · [8방향](http://127.0.0.1:4179/mech-check.html?id=05-regulus) |
+| 09 펜리르 | [F23](09-fenrir/README.md) | [클로와 부스터](http://127.0.0.1:4179/mech-viewer.html?id=09-fenrir) |
+| 10 팔라딘 | [검과 보조 방패](10-paladin/README.md) · [공통 비율](<../기획문서/13_인간형 메카 공통 제작 기준과 팔라딘 검수.md>) | [기체 비교](http://127.0.0.1:4179/mech-lineup.html) |
+| 18 램파트 | [R21](18-rampart/README.md) | [쌍방패 동작](http://127.0.0.1:4179/mech-viewer.html?id=18-rampart) |
+| 벨카 연방 | [37 플린트](37-flint/) · [38 크래그](38-crag/) · [39 스위프트](39-swift/) · [40 스파이어](40-spire/) | [4종 비교](http://127.0.0.1:4179/mech-lineup.html?unit=velka) · [스위프트 이전 버전](http://127.0.0.1:4179/mech-lineup.html?unit=velka&compare=39-swift) · [적색 중대](http://127.0.0.1:4179/?field=red-company) |
+
+[전투 기체 도감](http://127.0.0.1:4179/mech-codex.html) · [전체 이미지 도감](http://127.0.0.1:4179/mech-gallery.html) · [얼굴 이미지 제작 기준](<../기획문서/14_벨카 연방 양산기와 얼굴 이미지 제작 기준.md>) · [병종별 비행 자세](../src/mechs/red-motion.mjs)
 
 [제작 체크리스트](<../기획문서/09_신규 메카 제작과 전장 검수 체크리스트.md>)에서 원화의 특징과 병종을 먼저 정한다. 도감의 기존 번호를 유지하고 새 기체는 사용하지 않는 번호를 쓴다. 아래 NN-slug, 이름, 병종ID는 실제 값으로 바꾼다. 명령은 프로젝트 루트에서 실행한다.
-
-[기체 비교실](../mech-lineup.html) · [공통 비율과 팔라딘 검수](<../기획문서/13_인간형 메카 공통 제작 기준과 팔라딘 검수.md>) · [검과 보조 방패 예제](10-paladin/README.md)
-
-[벨카 연방 4종](http://127.0.0.1:4179/mech-lineup.html?unit=velka) · [적색 중대 작전](http://127.0.0.1:4179/?field=red-company) · [메인 원화에서 얼굴을 자르는 기준](<../기획문서/14_벨카 연방 양산기와 얼굴 이미지 제작 기준.md>)
-
-[벨카 V03·V04와 원화 비교](http://127.0.0.1:4179/mech-lineup.html?unit=velka&compare=39-swift) · [V03 보관본](../tmp/velka-v03/README.md) · [병종별 비행 자세](../src/mechs/red-motion.mjs)
 
 ## 1. 작업 폴더와 첫 뼈대
 

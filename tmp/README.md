@@ -1,8 +1,24 @@
 # 시안 보관함
 
-현재 사용하는 [레귤루스 자료](../mechs/05-regulus/README.md)와 [기체 도감](../mech-gallery.html)은 이 폴더 밖에서 관리한다.
+전장과 도감은 [정식 기체 패키지](../mechs/README.md)를 읽는다. 이 폴더에는 제작 중인 기체와 비교용 이전 버전을 둔다. Git으로 관리하며 Vercel 본편 배포에서 제외한다.
 
-- [regulus](regulus/README.md)에는 R15 이전의 조형과 비교 페이지, 당시 코드가 있다.
-- [experiments/assets](experiments/assets/)에는 현재 참조가 없는 원본을 기존 상대 경로로 보관한다. cavalry는 기병 시안 두 장, aegis-rig는 손잡이 결합 전 소총 두 장, mechs-retro-4way와 mechs-retro-vertical은 이전 스프라이트 시트다.
+## 기체별 제작 이력
 
-이 폴더는 배포용 빌드에서 제외한다. 이전 시안을 복원할 때는 파일을 참조하는 당시 버전도 함께 확인한다.
+| 대상 | 보관 위치 |
+| --- | --- |
+| 레귤루스 | [R15 이전 조형과 비교](regulus/README.md) |
+| 펜리르 | [F23 제작 기록](09-fenrir/README.md) · [손 구조](http://127.0.0.1:4179/tmp/09-fenrir/hand.html) · [이전 조형](http://127.0.0.1:4179/tmp/09-fenrir/compare.html) |
+| 팔라딘 | [초안과 부위별 검수](10-paladin/README.md) |
+| 램파트 | [제작 과정](18-rampart/README.md) · [단계별 비교](http://127.0.0.1:4179/tmp/18-rampart/model.html) |
+| 벨카 연방 | [V01](velka-v01/) · [V03 4종](velka-v03/README.md) · [V04 스위프트](velka-v04/README.md) · [버전 비교](http://127.0.0.1:4179/mech-lineup.html?unit=velka&compare=39-swift) |
+| 벨카 개별 작업본 | [플린트](37-flint/) · [크래그](38-crag/) · [스위프트](39-swift/) · [스파이어](40-spire/) |
+
+## 미확정 원화
+
+- [주인공 부대](mech-concepts/heroes/) · [국가와 배색](mech-concepts/lineups/) · [워든](mech-concepts/warden/) · [부품별 설계](mech-concepts/parts/) · [기병과 파생형](mech-concepts/variants/)
+- [기병 원화](experiments/assets/cavalry/) · [초기 스프라이트와 조립 실험](experiments/assets/)
+- 부대 원화 [파일럿](../assets/special-mechs/pilot-lineup.png) · [지원과 라이벌](../assets/special-mechs/support-rival-lineup.png)
+- 아이기스 [어깨 장착부](../assets/aegis-classic/shoulder-socket.png) · [가려진 팔](../assets/aegis-classic/hidden-arm.png)
+- 펜리르 [돌진](../mechs/09-fenrir/03-illustration/main-lunge.png) · [쌍부스터](../mechs/09-fenrir/03-illustration/main-twin.png)
+
+새 초안은 `tmp/번호-이름/` 아래에 만든다. Blender의 중간 출력 `06-production/blockout.glb`는 재생성되므로 Git에서 제외한다. 원본 Blender 파일, 생성 스크립트와 모션이 포함된 `04-model/model.glb`는 유지한다.

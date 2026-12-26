@@ -1,5 +1,6 @@
 node_modules/
 test-output/
+/tmp/*/06-production/blockout.glb
 *.log
 
 .vercel

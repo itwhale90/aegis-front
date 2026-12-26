@@ -1,6 +1,21 @@
 # 제작실과 비교 시안
 
-저장소 루트에서 `npm start`를 실행한 뒤 아래 링크를 연다. 이 폴더에는 화면별 실행 코드가 있고 HTML 진입점은 기존 주소를 유지한다.
+저장소 루트에서 `npm start`를 실행한 뒤 아래 링크를 연다.
+
+## SD-02 기체 제작실
+
+개발용 [제작실](http://127.0.0.1:4179/tools/foundry/index.html)과 비교실은 로컬에서 실행한다. Vercel 본편은 [정식 등록한 기체](../mechs/README.md)를 사용한다.
+
+| 작업 | 기본값과 검수 화면 |
+| --- | --- |
+| 체형과 조립 | [경량·표준·중장](http://127.0.0.1:4179/tools/foundry/frames/index.html) · [제피르·베스퍼·매머드](http://127.0.0.1:4179/tools/foundry/examples/index.html) · [외장 세트](foundry/kits/README.md) |
+| 도색과 문양 | 기본은 F 투톤. [기존 도색 비교](http://127.0.0.1:4179/tools/foundry/examples/index.html?paint=compare) · [배색 8종](http://127.0.0.1:4179/tools/foundry/examples/patterns.html) · [투톤 A–F](http://127.0.0.1:4179/tools/foundry/examples/patterns.html?set=duo) |
+| 하체 | 기본은 D 수평 부유. [비행 비교](http://127.0.0.1:4179/tools/foundry/flight/index.html?compare=CD&yaw=0) · [공용 동작](../src/mechs/sd-flight.mjs) |
+| 소총 | 부유·이동 B → 양손 사격 C → 복귀 B. [기존과 비교](http://127.0.0.1:4179/tools/foundry/rifle/index.html?compare=hybrid&clip=attack&yaw=65) · [A–D](http://127.0.0.1:4179/tools/foundry/rifle/index.html?compare=all) · [파지 계산](../src/mechs/sd-rifle.mjs) |
+
+[부품 조립 기준](<../기획문서/15_개발용 메카 부품 조립과 생산 표준.md>) · [프레임과 동작 검수](<../기획문서/16_무장과 독립된 공용 프레임 3종과 검수 기준.md>) · [구 제작실](http://127.0.0.1:4179/tools/foundry/index.html?legacy=1)
+
+## 도감과 기존 비교 화면
 
 | 폴더 | 화면 |
 | --- | --- |

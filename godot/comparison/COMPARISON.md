@@ -62,12 +62,9 @@ Godot는 1280×800 네이티브 창 안에서 640×400 SubViewport를 최근접 
 
 ## 파일과 재현
 
-- 실행: [README](README.md), `Run-Godot.cmd`, `Run-Web.cmd`
-- 규칙: `godot/scripts/battle_state.gd`, `web-reference/lib/battle-state.mjs`
-- 장면·연출: `godot/scripts/battle.gd`, `web-reference/main.mjs`
-- 조건: `shared/scenario.json`
-- 상태·이벤트 일치: `evidence/godot-rules.json`, `evidence/web-rules.json`
-- 실행 기록: `evidence/godot-runtime.json`, `evidence/web-runtime.json`
-- 화면: `evidence/godot-idle.png`, `godot-moved.png`, `godot-attack-contact.png`, `godot-hit-contact.png`, `godot-hit-finished.png`
+현재 저장소에서는 [실행 안내](../README.md)에 따라 [Godot 비교판](Run-Godot.cmd)을 실행한다. 당시 사용한 웹 비교판과 `Run-Web.cmd`는 보관본에 포함되지 않는다.
+
+- [판정](godot/scripts/battle_state.gd) · [장면과 연출](godot/scripts/battle.gd) · [시나리오](shared/scenario.json)
+- [검증 결과](evidence/verification.json) · 실행 후 로컬 캡처와 기록은 `evidence/godot-*`에서 확인한다.
 
 Godot는 [공식 Windows 배포본](https://godotengine.org/download/archive/4.8-stable/)을 사용했다. [Godot 웹 출력 문서](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html)에 있는 출력 제약은 후속 웹 빌드 판단 시 다시 확인한다.

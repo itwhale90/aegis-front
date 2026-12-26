@@ -1,12 +1,22 @@
 # AEGIS FRONT
 
-브라우저에서 플레이하는 턴제 메카 SRPG 전투 프로토타입입니다. 위치, 고저차, 빔 차단과 병종 간 협력을 시험할 수 있습니다.
+턴제 메카 SRPG입니다. 저장소 루트에서 `npm start`를 실행하면 웹 본편과 개발용 제작실이 함께 열립니다.
+
+| 하려는 일 | 바로 가기 | 기준 파일 |
+| --- | --- | --- |
+| 전투와 맵 편집 | [웹 본편](http://127.0.0.1:4179/) · [맵 에디터](http://127.0.0.1:4179/map-editor.html) | [전투 규칙](src/battle/) · [맵 데이터](src/maps/) |
+| 체형·부품·도색 조립 | [SD-02 제작실](http://127.0.0.1:4179/tools/foundry/index.html) · [비교 시안 목록](tools/README.md) | [제작 기준](<기획문서/16_무장과 독립된 공용 프레임 3종과 검수 기준.md>) |
+| 원화·모델·동작 확인 | [기체 도감](http://127.0.0.1:4179/mech-gallery.html) · [벨카 4종](http://127.0.0.1:4179/mech-lineup.html?unit=velka) | [정식 기체](mechs/README.md) · [시안 보관함](tmp/README.md) |
+| Godot 전투 검수 | [Alpha 실행](godot/alpha/README.md) · [버전별 실행기](godot/README.md) | [기체 등록](godot/alpha/MECH_GUIDE.md) |
+| 기획과 작업 이력 확인 | [기획문서 목차](기획문서/README.md) · [제작 기록](LESSONS.md) | [역할별 가이드](<에이전트/00_개발 총괄.md>) |
+
+## 전투 시작
 
 [폐쇄된 군수 산업단지](http://127.0.0.1:4179/)에서 새 전투를 시작하면 레귤루스가 먼저 선택됩니다. 인접한 적 기동기를 한 번 누르면 예상 피해가 표시되고, 같은 대상을 다시 누르면 창을 찌릅니다. 이동이나 도약 뒤에는 돌진 공격이 나갑니다. 두 동작 모두 기동기의 근접 판정을 사용합니다. 무장 옆 기체 이미지를 누르면 전신 일러스트와 도감 링크가 열립니다.
 
 [Godot Alpha 플레이](https://aegis-front-alpha.vercel.app/) · [실행 가이드](godot/alpha/README.md)
 
-Godot Alpha에서는 4개 전장과 9종 기체를 선택해 출격할 수 있습니다. [전체 버전 실행 가이드](godot/README.md)에서 비교판부터 V6까지 확인할 수 있습니다.
+저장소의 Godot Alpha에는 벨카 연방의 적색 중대를 포함한 5개 전장이 있습니다. 기본 6종과 패키지 기체 8종을 편성할 수 있습니다. Alpha 웹 배포는 본편과 별도로 진행합니다.
 
 ### 산업단지 조작
 
@@ -17,13 +27,6 @@ Godot Alpha에서는 4개 전장과 9종 기체를 선택해 출격할 수 있�
 
 기존 산업단지 전투는 최초 합류 시 `aegis-front:backup:factory-before-regulus:v1`에 원본을 보관합니다. 진행 중인 전투에서는 기존 기체와 임시 이동 경로를 피해서 합류합니다. 종료된 전투는 새 전투를 시작할 때부터 적용됩니다. 에디터 기본 편성과 다른 작전은 그대로 유지합니다.
 
-## 기체 제작 자료
-
-[신규 제작 순서와 명령어](mechs/README.md) · [R15 완성 도면](mechs/05-regulus/02-blueprint/final.svg) · [전장 8방향 검수](http://127.0.0.1:4179/mech-check.html?id=05-regulus)
-
-
-[18 램파트 R21](mechs/18-rampart/README.md) · [기체별 폴더와 등록 방법](mechs/README.md) · [05 레귤루스](mechs/05-regulus/README.md) · [정면·측면 설계도](mechs/05-regulus/02-blueprint/blueprint.svg) · [설계도와 R15 비교](http://127.0.0.1:4179/mech-viewer.html?id=05-regulus#plan) · [이전 시안](tmp/README.md)
-
 ## 실행과 검증
 
 Node.js 20 이상에서 프로젝트 폴더를 열고 `npm start`를 실행합니다. 기본 주소는 [로컬 전투](http://127.0.0.1:4179/)입니다. 빌드나 외부 패키지 설치 없이 실행됩니다.
@@ -33,11 +36,17 @@ Node.js 20 이상에서 프로젝트 폴더를 열고 `npm start`를 실행합�
 - `node tests/benchmark.mjs` — 전투 계산 성능 측정
 - 추가 검증과 과거 결과는 [VALIDATION.md](VALIDATION.md)에 기록합니다.
 
+### 로컬 검수 결과 정리
+
+검수와 빌드가 끝난 뒤 PowerShell에서 `./scripts/clean-reviews.ps1`로 정리할 목록과 용량을 확인합니다. `./scripts/clean-reviews.ps1 -Apply`를 실행하면 이전에 완료된 검수용 복사본과 웹 빌드를 삭제합니다. 최신 성공본은 검사 종류와 체형·무장 조합별로 유지합니다. Alpha의 `latest.txt`가 가리키는 빌드와 Vercel에 연결된 빌드도 보존합니다.
+
+`test-output/`에는 Blender, Playwright 전용 Chromium과 빌드 도구도 있습니다. 폴더 전체를 삭제하면 로컬 검증 도구를 다시 준비해야 합니다. [시안 보관함](tmp/README.md)은 별도로 버전 관리합니다.
+
 ## 전장과 도감
 
 | 메뉴 | 내용 |
 | --- | --- |
-| 폐쇄된 군수 산업단지 | 새 게임의 기본 전장. 16×12칸에서 레귤루스와 램파트를 포함한 아군 6기로 적 8기를 상대합니다. [전장 지형 기획](기획문서/01_전장%20지형과%20폐쇄된%20군수%20산업단지.md) |
+| 폐쇄된 군수 산업단지 | 새 게임의 기본 전장. 16×12칸에서 레귤루스, 램파트와 팔라딘을 포함한 아군 7기로 적 8기를 상대합니다. [전장 지형 기획](기획문서/01_전장%20지형과%20폐쇄된%20군수%20산업단지.md) |
 | [맵 에디터](map-editor.html) | 산업단지 지형과 높이, 아군·적군 및 중계기 위치를 편집하고 테스트합니다. [사용법](기획문서/02_인게임%20맵%20에디터.md) |
 | 고가 중계소 | 8×6칸에서 계단, 도약, 단차와 빔 차단을 시험합니다. |
 | 광역 중계 기지 | 20×15칸 전투입니다. |
@@ -111,7 +120,7 @@ $aegis-mech-concepts 15번 같은 날렵한 느낌으로 특수 기체 6종 만�
 - 시안 모드 결과는 [assets/special-mechs/concepts](assets/special-mechs/concepts)에 기존 최대 번호 다음부터 `25-english-mech-name.png` 형식으로 저장합니다. 기존 파일을 덮어쓰지 않습니다.
 - 외형 검토용 시안을 생성하며 게임에는 자동 적용하지 않습니다.
 - 스킬 원본은 [skillsets/aegis-mech-concepts/SKILL.md](skillsets/aegis-mech-concepts/SKILL.md)입니다. 같은 폴더의 `assets`에 균형형·중장갑형·기동형 기준 이미지 3장을 보관합니다.
-- 현재 PC에는 `C:/Users/itwha/.codex/skills/aegis-mech-concepts`에 등록되어 있습니다. 다른 PC에서는 `skillsets/aegis-mech-concepts` 폴더 전체를 사용자 스킬 경로인 `$CODEX_HOME/skills` 또는 기본 `~/.codex/skills`에 복사합니다. 목록에 나타나지 않으면 새 대화에서 확인합니다.
+- 설치할 때는 `skillsets/aegis-mech-concepts` 폴더 전체를 사용자 스킬 경로인 `$CODEX_HOME/skills` 또는 기본 `~/.codex/skills`에 복사합니다. 목록에 나타나지 않으면 새 대화에서 확인합니다.
 - 스타일을 영구 변경하려면 `SKILL.md`나 기준 이미지를 수정하고, 프로젝트 원본과 사용자 스킬 폴더의 설치본을 함께 갱신합니다.
 
 ### 게임용 제작 모드
