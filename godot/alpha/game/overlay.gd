@@ -8,8 +8,7 @@ const DIM=Color("a0b9d3")
 const DARK=Color("0a1726")
 const LINE=Color("395169")
 var FONT:=FontVariation.new()
-const NAMES={"regulus":"레귤루스","fenrir":"펜리르","rampart":"램파트","line":"워든","scout":"스트라이더","shield":"아이기스","tempest":"템페스트","cannon":"랜서","sniper":"워든 S"}
-const WEAPONS={"regulus":"창 찌르기","fenrir":"클로 3연격","rampart":"실드 배시","line":"5연사","scout":"빔 검","shield":"방패 밀치기","tempest":"소총 사격","cannon":"기본 사격","sniper":"정밀 사격"}
+var roster:Dictionary
 var game
 var hits:={}
 var faces:={}
@@ -18,7 +17,8 @@ func _ready():
 	FONT.variation_opentype={TextServerManager.get_primary_interface().name_to_tag("weight"):680}
 	FONT.variation_embolden=.35
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
-	for k in NAMES:
+	roster=game.hangar.roster
+	for k in roster:
 		faces[k]=load("res://models/"+k+".png") if game.fight.models.has(k) else load("res://art/%s.png"%("line" if k=="sniper" else k))
 
 func text(x:float,y:float,w:float,label:String,c:=TEXT,sz:=17,align:=HORIZONTAL_ALIGNMENT_LEFT):
@@ -121,7 +121,7 @@ func draw_fight():
 		var x:int=21 if i==0 else 1090
 		var c:=CYAN if u.team=="ally" else RED
 		if faces.has(u.model):draw_texture_rect(faces[u.model],Rect2(x,y+4,76,76),false)
-		text(x+86,y+34,156,NAMES[u.model],TEXT,21)
+		text(x+86,y+34,156,roster[u.model].name,TEXT,21)
 		text(x+251,y+34,95,"HP  %d"%u.hp,c)
 		bar(x+86,y+55,u,c,237)
 	center(400,y+34,640,f.move.title,TEXT,22)
@@ -132,7 +132,7 @@ func draw_fight():
 		if p.event.has("anchored"):msg+="    ·    밀치기 무효"
 		elif f.collision:
 			msg+="    ·    충돌"
-			if g.third!="":msg+="    /    "+NAMES[g.state.units[g.third].model]+"  −1"
+			if g.third!="":msg+="    /    "+roster[g.state.units[g.third].model].name+"  −1"
 		elif p.fatal:msg+="    ·    격파"
 		elif f.push>0:msg+="    ·    한 칸 밀침"
 		panel(546,692,348,42,Color("55697e"),Color("091323eb"))
@@ -193,7 +193,8 @@ func _draw():
 		panel(x,732,112,56,c if chosen else LINE,Color("393023") if chosen else Color("102339"))
 		hits[k]=Rect2(x,732,112,56)
 		if faces.has(u.model):draw_texture_rect(faces[u.model],Rect2(x+3,735,31,31),false,Color.WHITE if not u.acted else DIM)
-		center(x+32,756,79,NAMES[u.model],c,14 if NAMES[u.model].length()>4 else 15)
+		var title:String=roster[u.model].name
+		center(x+32,756,79,title,c,14 if title.length()>4 else 15)
 		if u.hp<=0 or u.acted:center(x,778,112,"격파" if u.hp<=0 else "완료",DIM,13)
 		else:bar(x+15,771,u,c,82)
 		x+=116
@@ -204,7 +205,7 @@ func _draw():
 			button("back",1081,733,106,54,"조준 취소")
 		else:
 			if not u.get("withdraw",false):
-				button("attack",852,733,119,54,WEAPONS[u.model],RED,g.mode=="attack")
+				button("attack",852,733,119,54,roster[u.model].weapon,RED,g.mode=="attack")
 				match u.type:
 					"shield":button("shield",979,733,93,54,"방어",CYAN)
 					"cannon":button("beam",979,733,93,54,"관통 빔",CYAN,g.mode=="beam")
@@ -214,7 +215,7 @@ func _draw():
 			if s.pending!="" or g.mode!="move":button("back",1171,733,98,54,"취소")
 	button("end",1281,733,130,54,"턴 종료",TEAL,true)
 	if not g.aim.is_empty():
-		var hint:String=g.fight.catalog.actions[g.aim.action].title if g.fight.catalog.actions.has(g.aim.action) else {"beam":"관통 빔","salvo":"미사일 일제사격"}.get(g.mode,WEAPONS[g.unit().model])
+		var hint:String=g.fight.catalog.actions[g.aim.action].title if g.fight.catalog.actions.has(g.aim.action) else {"beam":"관통 빔","salvo":"미사일 일제사격"}.get(g.mode,roster[g.unit().model].weapon)
 		var e:Dictionary=g.aim.event
 		if e.has("collision"):hint+="   /   충돌"
 		elif e.has("pushTo"):hint+="   /   용광로" if s.tiles[e.pushTo.y][e.pushTo.x]=="furnace" else "   /   한 칸 밀침"
@@ -239,7 +240,7 @@ func _draw():
 			panel(265,217,910,376,LINE)
 			draw_rect(Rect2(265,217,910,5),GOLD)
 			draw_texture_rect(faces[u.model],Rect2(301,246,75,75),false)
-			text(400,291,600,NAMES[u.model]+"    /    "+info.name+"    ·    HP %d / %d"%[u.hp,u.max],TEXT,27)
+			text(400,291,600,roster[u.model].name+"    /    "+info.name+"    ·    HP %d / %d"%[u.hp,u.max],TEXT,27)
 			text(304,352,830,"병종   +   "+info.trait,CYAN,21)
 			text(304,388,830,info.effect,TEXT,18)
 			text(304,441,830,"고유   +   "+info.unique,GOLD,21)

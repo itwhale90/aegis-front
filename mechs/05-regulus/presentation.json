@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "profile": "lance",
+  "scale": 0.012,
+  "weight": 1,
+  "span": 0.21,
+  "chest": [
+    0,
+    74,
+    21
+  ],
+  "clips": {
+    "idle": "hover",
+    "move": "boost",
+    "hit": "hit",
+    "attack": "thrust"
+  },
+  "effects": {
+    "jet": "32ceff",
+    "impact": "ffb53e"
+  }
+}

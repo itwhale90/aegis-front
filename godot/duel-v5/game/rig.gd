@@ -2,7 +2,16 @@ extends RefCounted
 var joints:Dictionary={}
 var mixer:AnimationPlayer
 var poses:Dictionary={}
-var wolf:bool
+var claws:bool
+var using_fallback:=false
+var aliases:Dictionary={}
+var shared_clip:Animation
+var rotation_tracks:Dictionary={}
+var joint_origins:Dictionary={}
+var tip_nodes:Dictionary={}
+var sides:={"L":[],"R":[]}
+var shields:Dictionary={}
+var sole_markers:=[null,null]
 var profile:Dictionary
 var action:Dictionary
 var guarding:=false
@@ -11,16 +20,33 @@ var ports:=[]
 var sockets:={}
 var torso:Node3D
 var chest:Vector3
+var hull_rest:Quaternion
+var hover_pitch:=1.0
 
 
 func _init(root:Node3D,player:AnimationPlayer,model:Dictionary,move:Dictionary):
 	mixer=player
 	profile=model
 	action=move
-	wolf=move.clip=="rend"
+	claws=model.action=="rend"
+	var clips:Dictionary=model.get("clips",{"attack":move.clip})
+	aliases={"hover":clips.get("idle","hover"),"boost":clips.get("move","boost"),"hit":clips.get("hit","hit")}
+	if model.has("guard"):
+		aliases["block"]=clips.get("guard",model.guard.clip)
+		aliases[model.guard.clip]=aliases.block
+	using_fallback=not clips.get("attack")
+	if not using_fallback:aliases[move.clip]=clips.attack
 	for n in root.find_children("*","Node3D",true,false):
 		if not n is MeshInstance3D:
 			joints[str(n.name)]=n
+	hull_rest=joints.waist.get_parent().quaternion
+	hover_pitch=model.get("motion",{}).get("hoverPitch",1.0)
+	# Legacy studios are a frozen reference. New profiles restore the offsets
+	# changed by foot planting and two-arm contact before sampling any frame.
+	if model.has("sockets"):
+		for id in ["hipL","hipR","shoulderL","shoulderR"]:
+			joint_origins[id]=joints[id].position
+	if using_fallback:bind_shared_motion(model.poseSource)
 	var clip:String=move.clip
 	for key in ["coil","strike","follow","dash","recoil"]:
 		var id:=clip
@@ -32,6 +58,27 @@ func _init(root:Node3D,player:AnimationPlayer,model:Dictionary,move:Dictionary):
 		for name in joints: poses[key][name]=joints[name].transform
 
 	fit(root)
+
+# Read only rotational tracks from the weapon family's donor. Both rigs have
+# their own authored rest rotations, translations, scales and equipment.
+func bind_shared_motion(source:Dictionary):
+	var donor:Node=load(source.file).instantiate()
+	var player:AnimationPlayer=donor.find_children("*","AnimationPlayer",true,false)[0]
+	shared_clip=player.get_animation(source.clip)
+	var base:=player.get_node(player.root_node)
+	var hull:=base.find_child("waist",true,false).get_parent()
+	for i in shared_clip.get_track_count():
+		if shared_clip.track_get_type(i)!=Animation.TYPE_ROTATION_3D:continue
+		var joint:Node3D=base.get_node(shared_clip.track_get_path(i))
+		var target:Node3D=joints.waist.get_parent() if joint==hull else joints.get(str(joint.name))
+		if target:
+			rotation_tracks[target]=[i,target.quaternion*joint.quaternion.inverse()]
+	donor.free()
+
+func shared_pose(t:float):
+	for joint:Node3D in rotation_tracks:
+		var track:Array=rotation_tracks[joint]
+		joint.quaternion=(track[1]*shared_clip.rotation_track_interpolate(track[0],shared_clip.length*t)).normalized()
 
 # Sample the actual surfaces once in the neutral pose. Store points in joint space.
 func surface(node:Node3D,origin:Vector3,axis:Vector3,deep:=false)->Vector3:
@@ -56,48 +103,106 @@ func surface(node:Node3D,origin:Vector3,axis:Vector3,deep:=false)->Vector3:
 func model_scale()->float:
 	return profile.scale
 
+func vector(v:Array)->Vector3:
+	return Vector3(v[0],v[1],v[2])
+
+func anchor(id:String)->Node3D:
+	if joints.has(id):return joints[id]
+	return mixer.get_node(mixer.root_node).get_node(NodePath(id))
+
+func marker(spec:Dictionary)->Node3D:
+	var parent:=anchor(spec.node)
+	var pos:=vector(spec.get("offset",[0,0,0]))
+	if spec.has("emitter"):
+		var light:=parent.find_child(spec.emitter,true,false) as MeshInstance3D
+		if light:
+			parent=light
+			pos+=light.get_aabb().get_center()
+	var point:=Marker3D.new()
+	parent.add_child(point)
+	point.position=pos
+	if spec.has("axis"):point.set_meta("exhaust_axis",vector(spec.axis).normalized())
+	return point
+
 
 func fit(root:Node3D):
 	hover(0)
-	torso=joints.waist
-	var c:Array=profile.chest
-	var seed_point:=torso.to_local(root.to_global(Vector3(c[0],c[1],c[2])*float(profile.scale)))
-	chest=surface(torso,seed_point,torso.global_basis.inverse()*(-root.global_basis.z))
-	for id in profile.get("ports",profile.rig.exhaust):
-		var port:Node3D=joints[id]
-		if profile.has("emitter"):
-			var light:=port.find_child(profile.emitter,true,false) as MeshInstance3D
-			if light:
-				port=Marker3D.new()
-				light.add_child(port)
-				port.position=light.get_aabb().get_center()
-		ports.append(port)
+	var layout:Dictionary=profile.get("sockets",{})
+	if layout.has("chest"):
+		torso=anchor(layout.chest.node)
+		chest=vector(layout.chest.offset)
+	else:
+		# Original V5 seeds use model space, not local waist space.
+		torso=joints.waist
+		var seed_point:=torso.to_local(root.to_global(vector(profile.chest)*model_scale()))
+		chest=surface(torso,seed_point,torso.global_basis.inverse()*(-root.global_basis.z))
+	if layout.has("jets"):
+		for spec in layout.jets:ports.append(marker(spec))
+	else:
+		for id in profile.get("ports",profile.rig.exhaust):
+			ports.append(marker({"node":id,"emitter":profile.emitter}) if profile.has("emitter") else anchor(id))
+	for spec in layout.get("tips",[]):
+		bind_tip(spec.node,vector(spec.offset),spec.side,spec)
 	for k in 2:
 		var side:String=["L","R"][k]
-		if wolf:
-			var v:Array=profile.rig.trackedTip.offset
-			for j in 3:
-				bind_tip("tip"+str(j)+side,Vector3(v[0] if k==0 else -v[0],v[1],v[2]))
-		elif profile.has("guard"):
-			var v:Array=profile.guard.front
-			bind_tip(profile.rig.weapon if k==0 else profile.rig.secondary.weapon,Vector3(v[0] if k==0 else -v[0],v[1],v[2]))
-		elif k==0:
-			var v:Array=profile.rig.tip
-			bind_tip(profile.rig.weapon,Vector3(v[0],v[1],v[2]).normalized()*float(profile.rig.length))
-		for mesh in joints["ankle"+side].find_children("*","MeshInstance3D",true,false):
+		if not layout.has("tips"):
+			var mirror:=Vector3(1 if k==0 else -1,1,1)
+			if claws:
+				for j in 3:
+					bind_tip("tip"+str(j)+side,vector(profile.rig.trackedTip.offset)*mirror,side)
+			elif profile.has("guard"):
+				bind_tip(profile.rig.weapon if k==0 else profile.rig.secondary.weapon,vector(profile.guard.front)*mirror,side)
+			elif k==0:
+				bind_tip(profile.rig.weapon,vector(profile.rig.tip).normalized()*float(profile.rig.length),side)
+		var sole:Dictionary=layout.feet[k] if layout.has("feet") else {"node":"ankle"+side}
+		if sole.has("offset"):
+			sole_markers[k]=marker(sole)
+			continue
+		for mesh in anchor(sole.node).find_children("*","MeshInstance3D",true,false):
 			if "Jet" in mesh.name:continue
 			var points:=PackedVector3Array()
 			for idx in mesh.mesh.get_surface_count():
 				points.append_array(mesh.mesh.surface_get_arrays(idx)[Mesh.ARRAY_VERTEX])
 			feet[k].append([mesh,points])
 
-func bind_tip(id:String,p:Vector3):
-	sockets[id]=surface(joints[id],p,-p,true)
+func bind_tip(id:String,p:Vector3,side:String,spec:Dictionary={}):
+	tip_nodes[id]=anchor(id)
+	sockets[id]=surface(tip_nodes[id],p,-p,true)
+	sides[side].append(id)
+	if profile.has("guard"):
+		shields[id]={
+			"normal":vector(spec.get("axis",[0,0,1])).normalized(),
+			"width":spec.get("width",profile.guard.width),
+			"height":spec.get("height",profile.guard.height)
+		}
 
 func tip(id:String)->Vector3:
-	return joints[id].to_global(sockets[id])
+	return tip_nodes[id].to_global(sockets[id])
+
+# Optional inspection only, after all body and contact corrections. All
+# positions/axes here are world space; no second scale in the overlay.
+func socket_snapshot()->Dictionary:
+	var out:={"chest":torso.to_global(chest),"tips":[],"jets":[],"planes":[],"feet":[foot(0),foot(1)]}
+	for id in sockets:
+		var n:Node3D=tip_nodes[id]
+		out.tips.append({"node":id,"root":n.global_position,"point":tip(id)})
+		if not shields.has(id):continue
+		var spec:Dictionary=shields[id]
+		var normal:Vector3=spec.normal
+		var reference:=Vector3.UP if absf(normal.y)<.99 else Vector3.RIGHT
+		var right:=reference.cross(normal).normalized()
+		out.planes.append({
+			"center":tip(id),"normal":(n.global_basis*normal).normalized(),
+			"half_width":n.global_basis*right*float(spec.width)*.5,
+			"half_height":n.global_basis*normal.cross(right)*float(spec.height)*.5
+		})
+	for port in ports:
+		var axis:Vector3=port.get_meta("exhaust_axis",Vector3.ZERO)
+		out.jets.append({"point":port.global_position,"axis":(port.global_basis*axis).normalized()})
+	return out
 
 func foot(k:int)->Vector3:
+	if sole_markers[k]:return sole_markers[k].global_position
 	var p:=Vector3(0,INF,0)
 	for item in feet[k]:
 		var tr:Transform3D=item[0].global_transform
@@ -119,7 +224,7 @@ func brace(w:float,heavy:bool):
 func lift_weapon():
 	if action.motion!="pass":return
 	var joint:Node3D=joints.shoulderL
-	var arm:=tip(profile.rig.weapon)-joint.global_position
+	var arm:=tip(sides.L[0])-joint.global_position
 	var target:=.21-joint.global_position.y
 	if arm.y>=target:return
 	var axis:=arm.cross(Vector3.UP).normalized()
@@ -127,6 +232,11 @@ func lift_weapon():
 	joint.global_basis=Basis(axis,rotation)*joint.global_basis
 
 func seek(id:String,t:float):
+	if using_fallback and id==action.clip:
+		seek("hover",t)
+		shared_pose(t)
+		return
+	id=aliases.get(id,id)
 	if mixer.current_animation!=id:mixer.play(id)
 	mixer.seek(t*mixer.get_animation(id).length,true)
 
@@ -152,7 +262,14 @@ func bend(id:String,x:float,y:=0.0,z:=0.0):
 	n.quaternion=(n.quaternion*Quaternion.from_euler(Vector3(x,y,z))).normalized()
 
 func hover(t:float):
+	for id in joint_origins:joints[id].position=joint_origins[id]
+	var hull:Node3D=joints.waist.get_parent()
+	if hover_pitch!=1.:hull.quaternion=hull_rest
 	seek("hover",fposmod(t/2.4,1))
+	if hover_pitch!=1.:
+		var relative:Vector3=(hull_rest.inverse()*hull.quaternion).get_euler()
+		relative.x*=hover_pitch
+		hull.quaternion=hull_rest*Quaternion.from_euler(relative)
 	if profile.has("guard"):return
 	bend("neck",.026*sin(3*t),.047*sin(t*2))
 	for s in ["L","R"]:
@@ -165,10 +282,10 @@ func swing(pose:String,u:float,dash:float):
 	var right:=pose=="sweep"
 	var slam:=pose=="slam"
 	var dir:=-1 if right else 1
-	var wind:=smoothstep(-.63 if not wolf or slam else -.34,-.16,u)
+	var wind:=smoothstep(-.63 if not claws or slam else -.34,-.16,u)
 	var drive:=smoothstep(-.19,.0,u)
 	var through:=smoothstep(.0,.16,u)
-	var fade:=1-smoothstep(.15,.39 if wolf and not slam else .72,u)
+	var fade:=1-smoothstep(.15,.39 if claws and not slam else .72,u)
 	var load_w:=wind*(1-drive)*fade
 	var follow:=through*fade
 	blend("dash",dash*.73)
@@ -198,7 +315,7 @@ func swing(pose:String,u:float,dash:float):
 			if slam:
 				bend("shoulder"+s,-2.12*load_w+.86*follow,0,.19*side*load_w)
 				bend("wrist"+s,-.34*load_w+.24*follow)
-			elif wolf:
+			elif claws:
 				bend("shoulder"+s,(.38 if right else .93)*load_w+(.34 if right else -.76)*follow,side*(.74*load_w-.67*follow),-side*.39*load_w)
 				bend("wrist"+s,-.18*follow,side*.24*follow)
 			else:
@@ -220,25 +337,25 @@ func react(pose:String,u:float,strength:float):
 
 func tips(hit:Dictionary,all_digits:=false)->Array[Vector3]:
 	var result:Array[Vector3]=[]
-	if wolf:
+	if claws:
 		for s in ["L","R"]:
 			if hit.limb!="both" and hit.limb!=s:continue
-			for j in 3:
-				if j==1 or all_digits:result.append(tip("tip"+str(j)+s))
-	else:result.append(tip(profile.rig.weapon))
+			for j in sides[s].size():
+				if j==floori(sides[s].size()*.5) or all_digits:result.append(tip(sides[s][j]))
+	else:result.append(tip(sides.L[0]))
 	return result
 
 func target(hit:Dictionary)->Vector3:
 	if not guarding:return torso.to_global(chest)
-	var a:=tip(profile.rig.weapon)
-	var b:=tip(profile.rig.secondary.weapon)
+	var a:=tip(sides.L[0])
+	var b:=tip(sides.R[0])
 	if hit.limb=="both":return (a+b)*.5
 	return a if hit.limb=="R" else b
 
 func attack(t:float):
 	var first:float=action.hits[0].time
 	var u:=t-first
-	if action.clip=="attack":
+	if profile.action=="bash":
 		var peak:float=action.peak
 		if u>=-.95 and u<=1.05:
 			seek(action.clip,remap(u,-.95,0,0,peak) if u<0 else remap(u,0,1.05,peak,1))

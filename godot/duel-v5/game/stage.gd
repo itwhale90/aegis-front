@@ -23,6 +23,7 @@ var strike_color:Color
 var plan:Dictionary
 var move:Dictionary
 var marks:Array
+var motion:Dictionary={}
 var anchors:Array[Vector3]=[]
 var origin:=Vector3(-3.25,.31,0)
 var home:=Vector3(1.55,.31,0)
@@ -32,6 +33,9 @@ var effects:=true
 var drift:=0.0
 var target_now:Vector3
 var pre_error:=0.0
+var show_sockets:bool="--sockets" in OS.get_cmdline_user_args()
+var guides:ImmediateMesh
+var trails:Dictionary={}
 
 func _ready():
 	add_child(preload("res://deck.gd").new())
@@ -48,6 +52,18 @@ func _ready():
 	for key in catalog.models:
 		models[key]=load(catalog.models[key].file)
 
+# All durations and contact times belong to the shared action. The pause
+# after each contact is a local playback preference, never a change to damage.
+func select_action(data:Dictionary):
+	plan=data
+	motion=catalog.models[plan.attacker].get("motion",{})
+	move=catalog.actions[plan.action]
+	var stop:float=motion.get("hitStop",1.)
+	if stop!=1.:
+		move=move.duplicate(true)
+		for hit in move.hits:hit.stop*=stop
+	marks=move.hits
+
 func configure(data:Dictionary):
 	clear_effects()
 	for n in actors:
@@ -56,15 +72,13 @@ func configure(data:Dictionary):
 	actors.clear()
 	rigs.clear()
 	anchors.clear()
-	plan=data
-	move=catalog.actions[plan.action]
+	select_action(data)
 	aerial=move.motion=="air" and not plan.guard
 	passing=move.motion=="pass" and not plan.guard
 	braking=not plan.guard and not plan.event.has("anchored") and move.motion in ["pass","skid"]
 	push=1.4*(plan.cellAfter[0]-plan.cellBefore[0])
 	mass=catalog.models[plan.defender].weight
 	landing=move.hits.back().time+move.get("landing",0.0)
-	marks=move.hits
 	for key in [plan.attacker,plan.defender]:
 		var profile:Dictionary=catalog.models[key]
 		var root:=Node3D.new()
@@ -96,6 +110,8 @@ func centroid(points:Array[Vector3])->Vector3:
 
 func clear_effects():
 	fx.clear()
+	trails.clear()
+	if guides:guides.clear_surfaces()
 	debris.visible=false
 	shock=0
 	fx.gold=strike_color
@@ -177,6 +193,8 @@ func path_point(t:float)->Vector3:
 	var goal:=anchors[0]
 	var p:=origin+Vector3(-.34,-.10,.06)*pulse(enter,-1.03,-.77,-.69,-.21)
 	var u:=clampf((enter+.69)/.69,0,1)
+	# Redistribute speed within the approach, keeping both endpoints fixed.
+	u+=(float(motion.get("approach",1.))-1.)*u*(1.-u)
 	var approach:=u*u*(2.1-1.1*u)
 	p=p.lerp(goal,approach)
 	p.y+=.23*sin(PI*approach)
@@ -233,6 +251,61 @@ func pose(t:float):
 	a.position+=diff.limit_length(.075)*w
 	drift=diff.limit_length(.075).length()*w
 	compose(t)
+	if show_sockets:draw_sockets(t)
+
+func guide(a:Vector3,b:Vector3,color:Color):
+	guides.surface_set_color(color)
+	guides.surface_add_vertex(a)
+	guides.surface_add_vertex(b)
+
+func cross_at(p:Vector3,color:Color,r:=.035):
+	for axis in [Vector3.RIGHT,Vector3.UP,Vector3.BACK]:
+		guide(p-axis*r,p+axis*r,color)
+
+# Enabled by --sockets in both the studio and the battlefield close-up.
+func draw_sockets(t:float):
+	if not guides:
+		guides=ImmediateMesh.new()
+		var lines:=MeshInstance3D.new()
+		var material:=StandardMaterial3D.new()
+		material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.vertex_color_use_as_albedo=true
+		material.no_depth_test=true
+		material.render_priority=100
+		lines.mesh=guides
+		lines.material_override=material
+		lines.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(lines)
+	guides.clear_surfaces()
+	guides.surface_begin(Mesh.PRIMITIVE_LINES)
+	for body in rigs:
+		if not body.has_method("socket_snapshot"):continue
+		var points:Dictionary=body.socket_snapshot()
+		var width:Vector3=body.torso.global_basis.x.normalized()*float(body.profile.span)
+		guide(points.chest-width,points.chest+width,Color.ORANGE)
+		cross_at(points.chest,Color.ORANGE,.055)
+		for p in points.feet:cross_at(p,Color.GREEN)
+		for jet in points.jets:
+			cross_at(jet.point,Color.CYAN)
+			guide(jet.point,jet.point+jet.axis*.22,Color.CYAN)
+		for shield in points.planes:
+			var a:Vector3=shield.half_width
+			var b:Vector3=shield.half_height
+			for d in [-1,1]:
+				guide(shield.center+d*a-b,shield.center+d*a+b,Color.CYAN)
+				guide(shield.center+d*b-a,shield.center+d*b+a,Color.CYAN)
+			guide(shield.center,shield.center+shield.normal*.2,Color.CYAN)
+		for point in points.tips:
+			cross_at(point.point,Color.YELLOW)
+			guide(point.root,point.point,Color.YELLOW)
+			if body!=rigs[0]:continue
+			var trail:Array=trails.get_or_add(point.node,[])
+			if trail.size() and t<trail.back()[0]:trail.clear()
+			if trail.is_empty() or t>trail.back()[0]:trail.append([t,point.point])
+			while t-trail.front()[0]>.25:trail.pop_front()
+			for i in range(1,trail.size()):guide(trail[i-1][1],trail[i][1],Color.YELLOW)
+	guides.surface_end()
 
 func compose(t:float):
 	var last:float=t-marks.back().time
@@ -265,8 +338,9 @@ func compose(t:float):
 	cam.position=focus+Vector3(sin(yaw)*dist,height,cos(yaw)*dist)
 	cam.look_at(focus)
 	if not wide:
-		cam.rotate_object_local(Vector3.BACK,.024*zoom+.01*shock*sin(fx.time*110))
-		cam.position+=cam.basis.x*.059*shock+Vector3.UP*.034*shock*cos(114*fx.time)
+		var shake:float=shock*float(motion.get("cameraShake",1.))
+		cam.rotate_object_local(Vector3.BACK,.024*zoom+.01*shake*sin(fx.time*110))
+		cam.position+=cam.basis.x*.059*shake+Vector3.UP*.034*shake*cos(114*fx.time)
 
 func impact(h:Dictionary):
 	if not effects:return
@@ -298,12 +372,12 @@ func update_fx(t:float,dt:float):
 		debris.position=landing_point
 		debris.show_at(t-landing)
 	if passing:exhaust=maxf(exhaust,maxf(pulse(last,.0,.12,.51,.84),pulse(last,.87,1.17,1.61,1.88)))
-	fx.exhaust(rigs[0].ports,exhaust)
+	fx.exhaust(rigs[0].ports,exhaust*float(motion.get("jetPower",1.)))
 	if braking and planted>.99 and last<.91:
 		for k in 2:fx.grind(k,rigs[1].foot(k),1-last/.99,dt)
 	var h:Dictionary=marks[nearest(t)]
 	var u:float=t-h.time
 	if u>-.18 and u<.12 and h.pose!="bash":
 		var points:Array[Vector3]=rigs[0].tips(h,true)
-		for i in points.size():fx.trace(i+2,points[i])
+		for i in points.size():fx.trace(i+fx.jet_slots,points[i])
 	fx.draw_frame(dt)

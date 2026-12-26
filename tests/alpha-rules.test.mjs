@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {dispatch,dispatchJSON,missions,start} from '../godot/alpha/engine.mjs';
+import {roster} from '../godot/alpha/roster.mjs';
 import {template,resizeDesign} from '../src/maps/map-design.mjs';
 import {factoryBattle} from '../src/maps/stages.mjs';
 import {enemyTurn} from '../src/battle/ai.mjs';
 import {apply} from '../src/battle/rules.mjs';
+import {hasAbility} from '../src/battle/roster.mjs';
 
 const wire=(raw,command,compact=true)=>JSON.parse(dispatchJSON(JSON.stringify({raw,command,compact})));
 const select=(id,mode='factory')=>dispatch(start(mode),{op:'select',id});
@@ -162,4 +164,51 @@ test('Fenrir uses the study trait on a stationary hit and loses it after moving'
  assert.equal(claw.event.bonus,1);
  assert.equal(claw.event.damage,3);
  assert.equal(hit(move(select('a7'),5,6),5,7).frames[0].event.damage,2);
+});
+
+// An adjacent pair on a clear road, with an open cell for a shield push.
+// The editor imports the defender and the formation menu assigns the attacker.
+test('Alpha package duels retain model identities, preview actions and actual results across saves',t=>{
+ const design=template();
+ const models=Object.entries(roster);
+ assert.ok(models.length>=3);
+ let verified=0;
+ for(const [attacker,unit] of models)for(const [defender,enemy] of models){
+  design.positions={
+   a1:{team:'ally',type:'line',x:3,y:6},
+   e1:{team:'enemy',type:enemy.type,mech:enemy.id,x:4,y:6}
+  };
+  const p=wire(null,{op:'deploy',mode:'custom',design,squad:[attacker]});
+  assert.equal(p.raw.units.a1.mech,unit.id);
+  const saved=wire(p.raw,{op:'restore'});
+  assert.deepEqual(saved.state,p.state);
+  const aim=saved.menu.attack.find(o=>o.cmd?.target==='e1');
+  assert.ok(aim,attacker+' → '+defender);
+  const q=hit(saved,4,6);
+  const {fight,event}=q.frames[0];
+  assert.equal(fight.attacker,attacker);
+  assert.equal(fight.defender,defender);
+  assert.equal(fight.action,aim.action);
+  assert.equal(fight.action,event.bonus&&unit.actions.bonus?unit.actions.bonus:unit.actions.default);
+  assert.deepEqual(wire(q.raw,{op:'restore'}).state,q.state);
+  verified++;
+ }
+ t.diagnostic(models.map(([key])=>key).join(', ')+': '+verified+' duels');
+});
+
+test('A charge uses its own package action in the preview and the replay',()=>{
+ const design=template();
+ design.positions={
+  a1:{team:'ally',type:'line',x:2,y:6},
+  e1:{team:'enemy',type:'line',x:4,y:6}
+ };
+ for(const [key,unit] of Object.entries(roster)){
+  if(!hasAbility({mech:unit.id},'charge'))continue;
+  const p=wire(null,{op:'deploy',mode:'custom',design,squad:[key]});
+  const approach=move(p,3,6);
+  const aim=approach.menu.attack.find(o=>o.cmd?.target==='e1');
+  assert.equal(aim.event.bonus,1);
+  assert.equal(aim.action,unit.actions.bonus);
+  assert.equal(hit(approach,4,6).frames[0].fight.action,aim.action);
+ }
 });

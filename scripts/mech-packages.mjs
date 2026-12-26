@@ -1,4 +1,5 @@
 import {abilities} from '../src/battle/abilities.mjs';
+import {readPresentation} from './mech-presentation.mjs';
 import {readdirSync,readFileSync,statSync} from 'node:fs';
 
 
@@ -42,7 +43,9 @@ export function readPackages(base=new URL('../mechs/',import.meta.url)){
    if(!files.includes(file))files.push(file);
   }
   for(const file of files)check(statSync(new URL(file,dir)).isFile(),file);
-  return {mech,files:files.map(file=>'mechs/'+id+'/'+file)};
+  const presentation=readPresentation(mech,dir);
+  if(mech.presentation)files.push(mech.presentation);
+  return {mech,presentation,files:files.map(file=>'mechs/'+id+'/'+file)};
  });
 }
 

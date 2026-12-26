@@ -4,14 +4,16 @@ var geo := ImmediateMesh.new()
 var mat := StandardMaterial3D.new()
 var trails := [[],[],[],[],[],[],[],[]]
 var nozzle_power:=0.0
-var sockets:Array=[]
 var ports:Array=[]
+var jet_slots:=2
 func exhaust(anchors:Array,power:float):
 	nozzle_power=power
 	ports=anchors
-	for k in 2:
+	jet_slots=maxi(2,anchors.size())
+	while trails.size()<jet_slots:trails.append([])
+	for k in jet_slots:
 		var line:Array=trails[k]
-		if power<.01:
+		if power<.01 or k>=anchors.size():
 			line.clear()
 			continue
 		var pos:Vector3=anchors[k].global_position
@@ -72,6 +74,7 @@ func _ready():
 
 func clear():
 	nozzle_power=0
+	ports=[]
 	time=0
 	grit.seed=42
 	for line in trails:
@@ -82,6 +85,7 @@ func clear():
 	geo.clear_surfaces()
 
 func trace(i:int,p:Vector3):
+	while trails.size()<=i:trails.append([])
 	var line:Array = trails[i]
 	if line.is_empty() or p.distance_to(line.back()[0]) > .012:
 		line.append([p,time])
@@ -113,23 +117,31 @@ func draw_frame(dt:float):
 	eye = cam.global_basis.z
 	geo.clear_surfaces()
 	geo.surface_begin(Mesh.PRIMITIVE_TRIANGLES,mat)
+	if nozzle_power>=.01:
+		for port in ports:
+			if not port.has_meta("exhaust_axis"):continue
+			var axis:Vector3=port.get_meta("exhaust_axis")
+			var jet:Vector3=(port.global_basis*axis).normalized()*.38*nozzle_power
+			var p:Vector3=port.global_position
+			ray(p,p+jet,.066*nozzle_power,blue)
+			ray(p,p+jet*.64,.029*nozzle_power,white)
 	for i in trails.size():
 		var line:Array = trails[i]
-		var life := .155 if i>=2 else .215
+		var life := .155 if i>=jet_slots else .215
 		while line.size() and time-line[0][1]>life:
 			line.pop_front()
 		for j in range(1,line.size()):
 			var a:Vector3 = line[j][0]
 			var b:Vector3 = line[j-1][0]
 			var k:float = 1-(time-line[j][1])/life
-			if i<2:k*=nozzle_power
-			var color := gold if i>=2 else blue
-			if i<2 and j==line.size()-1:
+			if i<jet_slots:k*=nozzle_power
+			var color := gold if i>=jet_slots else blue
+			if i<jet_slots and j==line.size()-1:
 				ray(a,a+(b-a).normalized()*.27,.066*k,Color(.84,.94,1,k))
 			for scale_factor in [1.0,.52,.22]:
 				ray(a,b,k*.15*scale_factor,Color(color,k*.23),.94)
 			ray(a,b,.024*k,Color(white,k),.94)
-			if i>=2:
+			if i>=jet_slots:
 				ray(a,a+(b-a).normalized()*.42*k,.052*k,Color(gold,.32*k))
 			else:
 				var offset := Vector3.UP*sin(j*38.2)*.046*k

@@ -11,12 +11,16 @@ export async function buildDraft(base,blender){
  prepareBody(base);
  const py=fileURLToPath(new URL('06-production/build.py',base));
  execFileSync(blender,['--background','--factory-startup','--python-exit-code','1','--python',py],{stdio:'inherit',windowsHide:true});
+ await bakeModel(base,mech);
+ for(const [file,data] of Object.entries(await finalPlan(base)))writeFileSync(new URL('02-blueprint/'+file,base),data);
+}
+
+export async function bakeModel(base,mech){
  const source=new URL('06-production/blockout.glb',base);
  const {scene:root}=await loadGLB(source);
  const {sample,clips}=await import(new URL('05-motion/motion.mjs',base).href);
  const baked=bakeClips({file:readFileSync(source),root,sample,clips});
  writeFileSync(new URL(mech.model,base),baked);
- for(const [file,data] of Object.entries(await finalPlan(base)))writeFileSync(new URL('02-blueprint/'+file,base),data);
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const id=process.argv[2];

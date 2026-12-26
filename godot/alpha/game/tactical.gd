@@ -107,7 +107,8 @@ func play(g,frame:Dictionary):
 			elif attack:
 				actor.position=origin-delta.normalized()*kick*(.18 if heavy else .06)
 			if body is Standard:body.fire(e.kind,t,kick)
-			elif style=="shield":body.seek("block",.49*smoothstep(0,.51,t))
+			elif style=="shield" and body.profile.has("guard"):
+				body.seek(body.profile.guard.clip,body.profile.guard.peak*smoothstep(0,.51,t))
 			elif style in ["melee","bash"]:body.seek(body.action.clip,t)
 			while attack and released<beats.size() and t>=beats[released]:
 				var port:=origin+Vector3.UP*.76
@@ -183,6 +184,26 @@ func missile(hud,p:Vector2,q:Vector2,f:float,side:int):
 	hud.draw_line(tip-axis*10.,tip,WHITE,4.,true)
 	hud.draw_line(tip,tip+axis*4.,GOLD,3.,true)
 
+func draw_jets(hud,cam:Camera3D,actor:Node3D,rig,t:float):
+	var length:=.45+1.25*sin(PI*t)
+	if rig is Rig:
+		if rig.ports.size()!=2 or rig.ports.any(func(port):return port.has_meta("exhaust_axis")):
+			for port:Node3D in rig.ports:
+				var axis:Vector3=port.get_meta("exhaust_axis",Vector3.ZERO)
+				var tail:=-actor.basis.z*length-Vector3.UP*.29
+				if not axis.is_zero_approx():tail=(port.global_basis*axis).normalized()*length
+				var p:=cam.unproject_position(port.global_position)
+				var q:=cam.unproject_position(port.global_position+tail)
+				hud.draw_line(p,q,Color(rig.profile.jet),4.,true)
+				hud.draw_line(p,q,WHITE,1.7,true)
+			return
+	# The original tactical path predates directional nozzles.
+	for side in [-1,1]:
+		var p:Vector3=actor.position+Vector3.UP*.71+actor.basis.x*side*.26
+		var q:=cam.unproject_position(p-actor.basis.z*length-Vector3.UP*.29)
+		hud.draw_line(cam.unproject_position(p),q,ICE,4.,true)
+		hud.draw_line(cam.unproject_position(p),q,WHITE,1.7,true)
+
 func draw(hud,g):
 	if style.is_empty():return
 	var frame:Dictionary=g.active
@@ -194,11 +215,7 @@ func draw(hud,g):
 	var aim:=cam.unproject_position(target+Vector3.UP*.74)
 	var age:=t-contact
 	if style in ["move","jump"]:
-		for side in [-1,1]:
-			var p:Vector3=actor.position+Vector3.UP*.71+actor.basis.x*side*.26
-			var q:=cam.unproject_position(p-actor.basis.z*(.45+1.25*sin(PI*t))-Vector3.UP*.29)
-			hud.draw_line(cam.unproject_position(p),q,ICE,4.,true)
-			hud.draw_line(cam.unproject_position(p),q,WHITE,1.7,true)
+		draw_jets(hud,cam,actor,g.rigs[e.id],t)
 	elif style=="shield":
 		var extent:=smoothstep(.02,.47,t)
 		var radius:=clampf(1750./g.distance,26.,76.)*extent

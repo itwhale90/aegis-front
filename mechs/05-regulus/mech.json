@@ -4,6 +4,7 @@
   "nameEn": "REGULUS",
   "role": "중장갑 창술형",
   "version": "R15",
+  "presentation": "presentation.json",
   "model": "04-model/regulus.glb",
   "viewer": "05-motion/view.mjs",
   "images": [

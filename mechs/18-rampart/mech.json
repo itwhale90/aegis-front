@@ -4,6 +4,7 @@
   "nameEn": "RAMPART",
   "role": "쌍방패 방어형",
   "version": "R21",
+  "presentation": "presentation.json",
   "model": "04-model/model.glb",
   "viewer": "05-motion/view.mjs",
   "rig": {

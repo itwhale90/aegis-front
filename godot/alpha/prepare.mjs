@@ -4,6 +4,8 @@ import {exportStandards} from './standard.mjs';
 import {profile} from './stages.mjs';
 import {mechOf,classTraits} from '../../src/battle/traits.mjs';
 import {start,dispatch,missions} from './engine.mjs';
+import {readPackages} from '../../scripts/mech-packages.mjs';
+import {catalogOf,rosterSourceForAlpha} from '../../scripts/mech-presentation.mjs';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const v5='../duel-v5/game/';
 for(const d of ['models','v5','sfx','font','art'])mkdirSync('game/'+d,{recursive:true});
@@ -20,14 +22,17 @@ for(const name of ['rig.gd','deck.gd','stage.gd','audio.gd','playback.gd','comba
 }
 sync('../../art/backdrops/hangar.png','game/art/hangar.png');
 for(const key of ['line','scout','shield','tempest','cannon'])sync('../../assets/roster/'+key+'.png','game/art/'+key+'.png');
-const {models,actions}=JSON.parse(readFileSync(v5+'studio.json'));
+const {actions}=JSON.parse(readFileSync(v5+'studio.json'));
+const models=catalogOf(readPackages());
+if(readFileSync('roster.mjs','utf8').replaceAll('\r\n','\n')!==rosterSourceForAlpha(models))
+ throw Error('Roster changed. Run Build-Rules.ps1 before preparing Alpha.');
 for(const [key,def] of Object.entries(models)){
+ for(const action of Object.values(def.actions))if(!actions[action])throw Error(def.id+' · missing timeline '+action);
  const path='../../mechs/'+def.id+'/';
- const {name,rig,model,images}=JSON.parse(readFileSync(path+'mech.json'));
+ const {model,images}=JSON.parse(readFileSync(path+'mech.json'));
  sync(path+images.find(i=>i.id==='main').file,'game/art/'+key+'.png');
  sync(path+model,'game/models/'+key+'.glb');
  sync(path+images.find(i=>i.id==='face').file,'game/models/'+key+'.png');
- Object.assign(def,{name,rig,file:'res://models/'+key+'.glb'});
 }
 const traits={};
 for(const key of [...Object.keys(classTraits),...Object.keys(models)]){

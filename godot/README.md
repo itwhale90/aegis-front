@@ -1,5 +1,7 @@
 # Godot 프로젝트
 
+[인간형 메카 등록과 공용 모션 검수](alpha/MECH_GUIDE.md) · [Alpha 전장](alpha/README.md)
+
 웹 본편과 Godot 실험을 한 저장소에서 관리한다. GitHub에서 aegis-front 전체를 받으면 된다. 이 문서의 경로는 godot 폴더 기준이다.
 
 ## 실행

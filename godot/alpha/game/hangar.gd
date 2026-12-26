@@ -9,16 +9,14 @@ const RED = Color("ff796b")
 const GOLD = Color("ffc856")
 const PANEL = Color("102134f2")
 const PAGE = 7
-const ROSTER = {
-	"regulus":["레귤루스","기동형","창 찌르기 · 돌진"],
-	"fenrir":["펜리르","전열형","클로 3연격"],
-	"rampart":["램파트","방어형","실드 배시 · 방어"],
-	"line":["워든","전열형","소총 5연사"],
-	"scout":["스트라이더","기동형","빔 검 · 도약"],
-	"shield":["아이기스","방어형","방패 밀치기 · 방어"],
-	"cannon":["랜서","관통형","기본 사격 · 관통 빔"],
-	"tempest":["템페스트","포격형","소총 · 미사일 일제사격"],
-	"sniper":["워든 S","저격형","장거리 저격"]
+const CARD_COUNT = 9
+const STANDARD = {
+	"line":{"name":"워든","role":"전열형","weapon":"5연사","loadout":"소총 5연사"},
+	"scout":{"name":"스트라이더","role":"기동형","weapon":"빔 검","loadout":"빔 검 · 도약"},
+	"shield":{"name":"아이기스","role":"방어형","weapon":"방패 밀치기","loadout":"방패 밀치기 · 방어"},
+	"cannon":{"name":"랜서","role":"관통형","weapon":"기본 사격","loadout":"기본 사격 · 관통 빔"},
+	"tempest":{"name":"템페스트","role":"포격형","weapon":"소총 사격","loadout":"소총 · 미사일 일제사격"},
+	"sniper":{"name":"워든 S","role":"저격형","weapon":"정밀 사격","loadout":"장거리 저격"}
 }
 const TILES = {
 	"road":Color("637997"), "high":Color("7795a9"), "cover":Color("859599"),
@@ -34,10 +32,28 @@ var missions:Array=[]
 var selected:=0
 var squads:Dictionary={}
 var slot:=0
+var roster:Dictionary={}
+var card_page:=0
 var screen:="title"
 var saved:=false
 var confirm:=false
 var notice:=""
+
+func load_roster(catalog:Dictionary):
+	# The first row features packaged models. Keep both standard rows in place
+	# when additional packages introduce a second page.
+	for key in catalog.models:
+		if roster.size()==3:roster.merge(STANDARD)
+		var model:Dictionary=catalog.models[key]
+		var weapon:String=catalog.actions[model.actions["default"]].title
+		var role:String=catalog.traits[key].name
+		var loadout:=weapon
+		if model.actions.has("bonus"):
+			var bonus:Dictionary=catalog.actions[model.actions.bonus]
+			loadout+=" · "+("돌진" if bonus.motion=="pass" else bonus.title)
+		if model.has("guard"):loadout+=" · 방어"
+		roster[key]={"name":model.name,"role":"전열형" if role=="기본형" else role,"weapon":weapon,"loadout":loadout}
+	roster.merge(STANDARD)
 
 func setup(host,stages:Array,has_save:bool):
 	game=host
@@ -47,7 +63,7 @@ func setup(host,stages:Array,has_save:bool):
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	size=Vector2(1440,810)
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
-	for id in ROSTER:
+	for id in roster:
 		art[id]=load("res://art/%s.png"%("line" if id=="sniper" else id))
 	for m in missions:squads[m.id]=m.allies.duplicate()
 	open(has_save)
@@ -59,6 +75,7 @@ func open(has_save:bool):
 
 func show_screen(next:String):
 	screen=next
+	if screen=="edit":card_page=0
 	confirm=false
 	notice=""
 	hits.clear()
@@ -111,8 +128,10 @@ func activate(key:String):
 		"restore":
 			squads[m.id]=m.allies.duplicate()
 			slot=0
+			card_page=0
 		"slot":slot=index
-		"unit":team[slot]=ROSTER.keys()[index]
+		"page":card_page=index
+		"unit":team[slot]=roster.keys()[index]
 		"deploy":
 			if saved:
 				confirm=true
@@ -198,11 +217,13 @@ func title():
 	label(0,0,514,"AEGIS",136)
 	label(0,127,548,"FRONT",136,GOLD)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
-	image_at("regulus",Rect2(594,12,848,743))
+	var lead:String=roster.keys()[0]
+	var code:String=game.fight.catalog.models[lead].id.get_slice("-",0)
+	image_at(lead,Rect2(594,12,848,743))
 	button("maps",Rect2(78,527,410,76),"작전 선택",true)
 	if saved:button("resume",Rect2(78,617,410,70),"이어하기")
 	draw_rect(Rect2(961,718,428,59),Color("081525ec"))
-	label(982,757,397,"05     /     REGULUS     ·     레귤루스",21)
+	label(982,757,397,"%s     /     %s     ·     %s"%[code,lead.to_upper(),roster[lead].name],21)
 
 func maps(m:Dictionary,team:Array):
 	label(40,146,390,"작전 목록",23,DIM)
@@ -272,33 +293,40 @@ func formation(m:Dictionary,team:Array):
 		box(r,n==slot)
 		label(55,ry+41,44,"%02d"%(n+1),20,GOLD if n==slot else DIM)
 		image_at(id,Rect2(100,ry+1,72,64))
-		label(187,ry+41,188,ROSTER[id][0],23)
+		label(187,ry+41,188,roster[id].name,23)
 	if team.size()>PAGE:
 		if first>0:button("slot/%d"%(first-PAGE),Rect2(38,682,110,74),"이전")
 		var pages:=ceili(float(team.size())/PAGE)
 		center(148,727,136,"%d / %d"%[1+floori(float(first)/PAGE),pages],20)
 		if first+PAGE<team.size():button("slot/%d"%(first+PAGE),Rect2(284,682,110,74),"다음")
 	var current:String=team[slot]
-	var info:Array=ROSTER[current]
+	var info:Dictionary=roster[current]
 	var preview:=Rect2(414,155,535,507)
 	draw_texture_rect(preload("res://art/hangar.png"),preview,false)
 	draw_rect(preview,Color("02102a60"))
 	image_at(current,Rect2(431,171,500,407))
 	draw_rect(Rect2(414,566,535,96),PANEL)
-	label(437,606,300,info[0],28)
-	label(437,642,476,info[2],21,DIM)
-	label(748,605,176,info[1],20,BLUE,HORIZONTAL_ALIGNMENT_RIGHT)
+	label(437,606,300,info.name,28)
+	label(437,642,476,info.loadout,21,DIM)
+	label(748,605,176,info.role,20,BLUE,HORIZONTAL_ALIGNMENT_RIGHT)
 	label(416,142,529,m.name,22,DIM)
 	var cell:Dictionary=m.allyCells[slot]
 	label(975,142,425,"%02d번 기체 교체    /    배치 (%d, %d)"%[slot+1,cell.x,cell.y],22,DIM)
-	for i in ROSTER.size():
-		var id:String=ROSTER.keys()[i]
+	var cards:=roster.keys()
+	var offset:=card_page*CARD_COUNT
+	for i in mini(CARD_COUNT,cards.size()-offset):
+		var id:String=cards[offset+i]
 		var x:=978+i%3*139
 		var ry:=155+floori(i/3.)*143
 		var r:=Rect2(x,ry,133,136)
-		hits["unit/%d"%i]=r
+		hits["unit/%d"%(offset+i)]=r
 		box(r,current==id)
 		image_at(id,Rect2(x+9,ry+2,115,98))
-		center(x,ry+124,133,ROSTER[id][0],19,GOLD if current==id else PAPER)
-	label(979,634,418,"슬롯을 고른 뒤 기체를 선택하세요.",20,DIM)
+		center(x,ry+124,133,roster[id].name,19,GOLD if current==id else PAPER)
+	if cards.size()>CARD_COUNT:
+		if card_page>0:button("page/%d"%(card_page-1),Rect2(978,593,133,69),"이전")
+		center(1117,634,133,"%d / %d"%[card_page+1,ceili(float(cards.size())/CARD_COUNT)],20)
+		if offset+CARD_COUNT<cards.size():button("page/%d"%(card_page+1),Rect2(1256,593,133,69),"다음")
+	else:
+		label(979,634,418,"슬롯을 고른 뒤 기체를 선택하세요.",20,DIM)
 	button("restore",Rect2(838,682,250,79),"기본 편성 복원")

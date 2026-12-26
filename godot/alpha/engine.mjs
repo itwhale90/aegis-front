@@ -8,11 +8,13 @@ import {enemyTurn} from '../../src/battle/ai.mjs';
 import {prepareOrders} from '../../src/battle/orders.mjs';
 import {CLASSES} from '../../src/battle/data.mjs';
 import {activate,deploy,inspect,modelKey} from './stages.mjs';
+import {roster} from './roster.mjs';
 export {missions} from './stages.mjs';
 
 function animation(model,event){
  if(!event.targetId||!['bash','melee'].includes(event.kind))return null;
- return {regulus:event.bonus?'lance':'thrust',fenrir:'rend',rampart:'bash'}[model];
+ const actions=roster[model]?.actions;
+ return event.bonus&&actions?.bonus?actions.bonus:actions?.default;
 }
 const point=u=>[u.x,u.y];
 const ready=u=>u?.team==='ally'&&u.hp>0&&!u.acted;

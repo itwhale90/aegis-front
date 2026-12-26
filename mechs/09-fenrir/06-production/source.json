@@ -1,0 +1,5 @@
+{
+  "script": "build.py",
+  "after": ["sync-palette.mjs", "parts.mjs"],
+  "drawings": ["parts.svg"]
+}

@@ -4,6 +4,7 @@
   "nameEn": "FENRIR",
   "role": "클로 격투형",
   "version": "F23",
+  "presentation": "presentation.json",
   "model": "04-model/model.glb",
   "viewer": "05-motion/view.mjs",
   "rig": {

@@ -88,6 +88,7 @@ func _ready():
 		if last is Dictionary and last.get("schema")==1 and last.get("raw") is Dictionary and last.get("deploy") is Dictionary:
 			saved=last
 	state=packet.state
+	hangar.load_roster(fight.catalog)
 	hud.game=self
 	add_child(hud)
 	add_child(hangar)
@@ -248,7 +249,9 @@ func _process(delta):
 			if not Rect2(-100,-100,1640,1010).has_point(location):continue
 			var u:Dictionary=state.units[id]
 			if (tick+int(id.hash()%5))%(4 if yard.economy or distance>75 else 2)==0:rigs[id].hover(clock+float(id.hash()%100)*.13)
-			if u.guarding and rigs[id] is Rig and u.model=="rampart":rigs[id].seek("block",.49)
+			if u.guarding and rigs[id] is Rig and rigs[id].profile.has("guard"):
+				var guard:Dictionary=rigs[id].profile.guard
+				rigs[id].seek(guard.clip,guard.peak)
 			units[id].position.y=yard.point(u).y+.31+.046*sin(clock*3+float(id.hash()%100))
 		for n in yard.blocks:
 			var top:=cam.unproject_position(n.global_position+Vector3.UP*2.2)

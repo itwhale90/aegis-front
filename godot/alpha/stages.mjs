@@ -5,15 +5,23 @@ import {buildMap,legend} from '../../src/maps/factory-map.mjs';
 import {valid} from '../../src/battle/storage.mjs';
 import {CLASSES} from '../../src/battle/data.mjs';
 import {mechOf,registerTrial} from '../../src/battle/roster.mjs';
+import {roster} from './roster.mjs';
 
-import wolf from '../../tmp/09-fenrir/mech.json' with {type:'json'};
-const variants={regulus:'05-regulus',fenrir:'09-fenrir',rampart:'18-rampart'};
-if(!mechOf({mech:variants.fenrir}))registerTrial({id:variants.fenrir,trial:true,type:'line',name:'펜리르',...wolf.study.field});
-export const modelKey=u=>u.mech?.replace(/^\d+-/,'')??u.type;
+// Use the official rules whenever present. Alpha-only packages register locally
+// so the web editor, canonical package registry and existing saves stay untouched.
+const keysById=new Map();
+for(const [key,{id,name,type,field}] of Object.entries(roster)){
+ if(Object.hasOwn(CLASSES,key)||keysById.has(id))throw Error('중복된 편성 기체입니다. '+id);
+ if(!mechOf({mech:id})&&field)registerTrial({...field,id,name,type,trial:true});
+ if(!Object.hasOwn(CLASSES,type)||mechOf({mech:id})?.type!==type)throw Error('기체의 병종을 확인하세요. '+id);
+ keysById.set(id,key);
+}
+export const modelKey=u=>u.mech==null||u.mech===u.type?u.type:keysById.get(u.mech);
 export function profile(key){
- if(typeof key!=='string'||!(Object.hasOwn(variants,key)||Object.hasOwn(CLASSES,key)))throw Error('편성할 수 없는 기체입니다.');
- const mech=Object.hasOwn(variants,key)?variants[key]:null;
- return {type:mech?mechOf({mech}).type:key,...(mech?{mech}:{})};
+ if(typeof key!=='string')throw Error('편성할 수 없는 기체입니다.');
+ if(Object.hasOwn(CLASSES,key))return {type:key};
+ if(!Object.hasOwn(roster,key))throw Error('편성할 수 없는 기체입니다.');
+ return {type:roster[key].type,mech:roster[key].id};
 }
 
 // Each rectangle is [tile, x, y, width, height, elevation]. Later marks overlay earlier ones.
@@ -123,7 +131,7 @@ export function activate(raw,restore=false){
  if(raw.mapId==='custom')MAPS.custom=buildMap(design);
  if(restore){
   const mapId=raw.mapId==='factory'?'alpha-factory':raw.mapId;
-  if(!valid({...raw,mapId})||!Object.hasOwn(raw.units,raw.selected)||
+  if(!valid({...raw,mapId})||!Object.hasOwn(raw.units,raw.selected)||Object.values(raw.units).some(u=>!modelKey(u))||
     Object.entries(design.positions).some(([id,p])=>raw.units[id]?.team!==p.team))
    throw Error('저장된 전장과 기체 배치를 확인하세요.');
  }

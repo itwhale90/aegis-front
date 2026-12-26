@@ -5,11 +5,13 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test tests/*.test.mjs",
-    "mechs": "node scripts/build-mech-gallery.mjs",
+    "mechs": "node scripts/build-mech-gallery.mjs && node scripts/prepare-presentation.mjs",
     "mech:new": "node scripts/new-mech.mjs",
     "mech:plan": "node scripts/final-plan.mjs",
     "mech:check": "node --test tests/mech*.test.mjs tests/regulus*.test.mjs",
     "mech:build": "node scripts/build-draft.mjs",
-    "mech:smoke": "node scripts/check-mech-build.mjs"
+    "mech:smoke": "node scripts/check-mech-build.mjs",
+    "mech:rebuild": "node scripts/verify-production.mjs",
+    "mech:verify": "node scripts/verify-presentation.mjs"
   }
 }

@@ -41,13 +41,7 @@ func advance(seconds:float)->Array:
 		seconds-=elapsed
 		if seconds<=0:return emit
 	var previous:=clock
-	clock=minf(clock+seconds,move.duration)
-	if move.motion=="air" and not data.guard:
-		var landing:float=move.hits.back().time+move.landing
-		if previous<landing and clock>=landing:
-			carry=clock-landing
-			clock=landing
-			freeze=.086
+	clock+=seconds
 	# Always show contact at least once, even if the frame crosses a marker.
 	if hits<move.hits.size():
 		var h:Dictionary=move.hits[hits]
@@ -63,5 +57,14 @@ func advance(seconds:float)->Array:
 			freeze=h.stop
 			emit.append(["impact",hits])
 			hits+=1
+	# Process landing after all earlier contacts. A long frame can cross
+	# both the last strike and the landing; keep the entire remainder.
+	elif move.motion=="air" and not data.guard:
+		var landing:float=move.hits.back().time+move.landing
+		if previous<landing and clock>=landing:
+			carry=clock-landing
+			clock=landing
+			freeze=.086
+	clock=minf(clock,move.duration)
 	done=clock>=move.duration
 	return emit

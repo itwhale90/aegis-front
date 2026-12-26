@@ -21,6 +21,8 @@ npm run mech:build -- NN-slug
 
 ## 2. 공용으로 유지할 것과 직접 만들 것
 
+초안에는 레귤루스의 설정을 복사한 `presentation.json.example`과 `06-production/README.md`의 검수표가 포함된다. 예시는 비활성 상태이며 자동 등록되지 않는다. 무장 유형, 클립명, 발광색과 접촉 위치를 검수한 다음에만 `presentation.json`으로 복사한다. `mech.json`에 `"presentation": "presentation.json"`을 추가하고 연출 설정의 `enabled`를 켠다. 기본 초안의 공격 클립은 `attack`이므로 레귤루스의 `thrust`를 그대로 넣으면 안 된다.
+
 | 기준 | 원본 |
 |---|---|
 | 관절·기준점 28개와 체형 변환, 부유 자세, 공통 클립 시간, 전장 카메라 | [humanoid.mjs](../src/mechs/humanoid.mjs) |
@@ -44,3 +46,17 @@ npm run mech:build -- NN-slug
 5. `npm run mech:check`와 `npm test`를 실행한다. 도면 재현, 장착점, 클립, 편집맵 왕복과 피해를 확인한다. `npm run mech:smoke`는 test-output에 검수용 뼈대를 생성해 Blender 경로부터 GLB 모션까지 확인한다.
 6. 전용 Playwright의 index.mjs 경로를 PLAYWRIGHT_PATH에, 브라우저 설치 폴더를 PLAYWRIGHT_BROWSERS_PATH에 지정한다. 실행 중인 로컬 서버에 `node tests/browser-mech-pipeline.mjs`로 검수 화면과 에디터, 실제 전투를 확인한다. CHECK_DRAFT에 smoke 결과의 test ID를 넣으면 임시 모델도 확인한다. 실기기 결과는 분리해서 기록한다.
 7. `node scripts/build-vercel.mjs`는 로컬 배포본을 만든다. 업로드와 배포는 별도 요청 때 진행한다.
+
+## 4. 정식 기체 재현
+
+[Alpha 등록과 공용 모션 검수](../godot/alpha/MECH_GUIDE.md)에서 창·클로·쌍방패 예시와 명령을 확인한다. `npm run mechs`는 웹 도감과 전장 목록, Alpha 명단을 함께 생성한다.
+
+[레귤루스 R15](05-regulus/06-production/README.md) · [펜리르 F23](09-fenrir/06-production/README.md) · [램파트 R21](18-rampart/06-production/README.md)
+
+저장소 루트에서 `node scripts/verify-production.mjs`를 실행한다. 한 대만 검사할 때는 명령 끝에 `09-fenrir`처럼 기체 ID를 붙인다. Blender 4.5.3 LTS와 Node 24.21.0으로 확인했다. 실행 파일은 초안과 같은 순서로 찾는다.
+
+검사기는 매번 `test-output/prod11/<기체 ID>-<임의값>/`에 독립된 작업 폴더를 만든다. 정식 패키지의 조형·동작 원본과 공용 제작 모듈만 복사한다. `tmp/`와 배포 GLB는 재생성 입력에 포함하지 않는다. 정식 GLB의 SHA-256과 재수출본이 일치하고, 완성 도면과 좌표도 줄바꿈을 제외하고 같아야 통과한다. 불일치 시 결과는 해당 작업 폴더에 남고 배포 파일은 바뀌지 않는다.
+
+각 `06-production/source.json`의 `script`는 Blender에서 실행하는 Python 파일이다. `blend`는 편집 원본, `args`는 Python에 넘길 인수다. `before`와 `after`는 조형 전과 모션 내보내기 후 순서대로 실행할 Node 파일이다. 기본 경로는 `blockout.glb`에 `05-motion/motion.mjs`의 동작을 입힌다. 전용 내보내기가 필요하면 `export`에 Node 파일과 인수를 순서대로 적는다. `drawings`에는 추가로 대조할 도면 이름을 적는다. 새 기체는 초안에서 사용한 중립 좌표를 `02-blueprint/skeleton.json`으로 함께 보존한다.
+
+기본 큐브 초안은 Blender 4.5.3에서 모서리를 깎을 때 사용하지 않는 UV 좌표(`TEXCOORD_0`)가 재수출 간 최대 약 0.00000018 달라진 사례가 있다. 이 경우에도 SHA-256 비교는 실패한다. 정식 등록 전 두 번 내보내고 차이가 난 속성을 확인한다. 텍스처를 쓰지 않는 신규 조형은 제작 원본에서 불필요한 UV 생성을 꺼도 된다. 기존 세 기체의 재현 검사에서는 같은 현상이 발생하지 않았다.

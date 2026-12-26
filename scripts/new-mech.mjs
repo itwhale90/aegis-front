@@ -20,6 +20,23 @@ export function scaffold(id,name,type,base=new URL('tmp/',root)){
   images:[['original','기존 원화','01-reference/original.png'],['main','메인','03-illustration/main.png'],['card','카드','03-illustration/card.png'],['face','얼굴','03-illustration/portrait.png'],['final','완성 도면','02-blueprint/final.svg']].map(([id,label,file])=>({id,label,file,frame:'full'})),
   frames:[{id:'full',label:'전신',yaw:35}]};
  write('mech.json',json(mech));
+ // Keep the example disconnected from the catalog until a designer approves the rig.
+ const example=JSON.parse(readFileSync(new URL('mechs/05-regulus/presentation.json',root)));
+ write('presentation.json.example',json({...example,enabled:false}));
+ write('06-production/source.json',json({script:'build.py'}));
+ write('06-production/README.md',`# ${name} · 제작 원본
+
+Blender 4.5.3과 Node 24에서 저장소 루트의 \`npm run mech:build -- ${id}\`로 초안을 만든다.
+입력은 \`02-blueprint/body.json\`, \`mech.json\`, \`06-production/build.py\`, \`05-motion/motion.mjs\`다.
+정식 등록 이후에는 \`node scripts/verify-production.mjs ${id}\`로 복사본의 \`02-blueprint/skeleton.json\`과 원본을 사용해 \`04-model/model.glb\`와 완성 도면을 재현한다.
+
+## 연출 검수
+
+- [ ] \`presentation.json.example\`의 창 설정을 실제 무장 유형과 GLB 클립에 맞춘다. 초안의 공격 이름은 attack이다.
+- [ ] 중립과 부유에서 좌우 손, 추진구 위치와 방향, 무기 길이, 발바닥을 확인한다.
+- [ ] 공격 접촉과 복귀를 효과를 켜고 끈 상태로 8방향에서 비교한다.
+- [ ] 검수한 설정만 \`presentation.json\`으로 옮겨 mech.json의 presentation에 파일명을 연결하고 enabled를 켠다.
+`);
  write('06-production/detail.json',json({reference:'final',previous:null,parts:[],notes:{}}));
  write('06-production/부위별 검수.md',readFileSync(new URL('skillsets/aegis-mech-3d/references/inspection.md',root),'utf8'));
  write('02-blueprint/body.json',json({source:ref.id+' '+ref.version,ratios:bodyDefaults,anchors:ref.joints}));

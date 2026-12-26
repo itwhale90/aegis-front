@@ -1,0 +1,5 @@
+{
+  "blend": "rampart.blend",
+  "script": "export.py",
+  "after": ["check.mjs"]
+}

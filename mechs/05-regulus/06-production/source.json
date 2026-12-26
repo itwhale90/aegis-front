@@ -1,0 +1,6 @@
+{
+  "before": ["generate-plan.mjs"],
+  "script": "build-regulus.py",
+  "args": ["--face", "r10", "--lance"],
+  "export": ["export-regulus-motion.mjs", "15"]
+}

@@ -29,9 +29,7 @@ func configure(data:Dictionary):
 	actors.clear()
 	rigs.clear()
 	anchors.clear()
-	plan=data
-	move=catalog.actions[plan.action]
-	marks=move.hits
+	select_action(data)
 	aerial=move.motion=="air" and not plan.guard
 	passing=move.motion=="pass" and not plan.guard
 	collision=plan.event.has("collision")

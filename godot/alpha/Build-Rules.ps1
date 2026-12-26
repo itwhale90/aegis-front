@@ -1,6 +1,8 @@
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
+    node ../../scripts/prepare-presentation.mjs
+    if ($LASTEXITCODE) { throw 'Invalid presentation package' }
     $tools = '../../test-output/alpha-tools'
     $bundle = "$tools/node_modules/.bin/esbuild.cmd"
     if (Test-Path '../../test-output/v6-tools/node_modules/.bin/esbuild.cmd') { $bundle = '../../test-output/v6-tools/node_modules/.bin/esbuild.cmd' }
