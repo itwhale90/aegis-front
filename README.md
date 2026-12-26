@@ -129,7 +129,7 @@ if (!(Test-Path $target)) {
 
 ## 캐릭터 일러스트 제작 스킬
 
-Codex에서 `$aegis-character-art`를 입력하고 인물과 원하는 작업을 적습니다. [스킬 원본](skillsets/aegis-character-art/SKILL.md)에 [4번 화풍](art/characters/style-study/4.png)과 [8인 초상화](art/characters/portraits/index.html)가 포함되어 있습니다. 주인공·여성 파일럿·아버지는 모두 원안 기준입니다.
+Codex에서 `$aegis-character-art`를 입력하고 인물과 원하는 작업을 적습니다. [스킬 원본](skillsets/aegis-character-art/SKILL.md)에 [4번 화풍](art/characters/style-study/4.png)과 [8인 초상화](art/characters/portraits/index.html)가 포함되어 있습니다. 리베르는 E안, 여성 파일럿과 아버지는 원안 기준입니다.
 
 ```text
 $aegis-character-art 제국 소속 25세 여성 저격수 에이스를 그려줘.

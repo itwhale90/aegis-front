@@ -2,16 +2,84 @@
 <style>
 body{background:#10151e;color:#e8edf6;margin:auto;padding:3vw;max-width:1360px;font:16px/1.5 system-ui,sans-serif;--bg:repeating-conic-gradient(#b4bdcb 0 25%,#e3e7ed 0 50%) 0/24px 24px}
 small{color:#8fe7df;letter-spacing:.14em}h1{margin:.2em 0}nav{position:sticky;top:0;padding:12px 0;background:#10151ef5;display:flex;gap:8px;flex-wrap:wrap}button,label{padding:8px 14px;border:1px solid #475569;background:#233047;color:inherit;border-radius:6px;cursor:pointer;font:inherit}main{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 12px}img{background:var(--bg);background-size:var(--size,24px 24px);background-position:center;display:block;width:100%;border-radius:10px;margin-bottom:8px}a{color:inherit;text-decoration:none}a:hover,button:hover,label:hover{color:#8fe7df}@media(max-width:800px){main{grid-template-columns:repeat(2,1fr)}}
+
+*{box-sizing:border-box}
+main img{aspect-ratio:2/3;object-fit:contain;object-position:bottom}
+
+main a:first-child img{object-fit:contain;object-position:bottom}
+main a:first-child{color:#8fe7df}
+main strong{display:block;font-size:14px}
+dialog{color:inherit;background:#141f30;border:1px solid #42516a;border-radius:16px;width:min(920px,96vw);padding:18px;max-height:96dvh}
+dialog::backdrop{background:#050b15da}
+body:has(dialog[open]){overflow:hidden}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h2{font-size:20px;margin:0}
+.viewer{display:grid;grid-template-columns:1.22fr 1fr;gap:20px;margin:14px 0}
+#large{height:min(64vh,570px);object-fit:contain;margin:0}
+#poses{display:grid;grid-template-columns:repeat(3,1fr);align-content:center;gap:8px}
+#poses button{padding:4px;font-size:14px;background:#0d1624}
+#poses img{aspect-ratio:1;object-fit:contain;background:#293950;margin-bottom:4px;border-radius:4px}
+#poses [aria-pressed=true]{color:#8fe7df;border-color:currentColor}
+footer a{color:#8fe7df}footer button,header button{padding:6px 10px;font-size:14px}
+@media(max-width:680px){.viewer{display:block;margin:8px 0}#large{height:40dvh;margin-bottom:10px}#poses img{height:7dvh}dialog{padding:10px}#poses{gap:4px}footer{flex-wrap:wrap}nav button,nav label{font-size:14px;padding:8px}}
 </style>
 <small>AEGIS FRONT　/　CAST 01</small><h1>초반 등장인물</h1>
-인물을 누르면 투명 PNG 원본이 열립니다. 배경은 미리보기에만 적용됩니다.
+리베르를 선택하면 표정과 연령별 전신을 볼 수 있습니다. 다른 인물은 PNG 원본이 열립니다. 배경은 미리보기에만 적용됩니다.
 <nav><button>투명 격자</button><button>밝게</button><button>어둡게</button><label>내 배경 선택<input hidden type=file accept="image/*"></label></nav>
 <main></main>
+<dialog aria-labelledby="title">
+<header><h2 id="title">리베르 발렌</h2><button id="close">닫기 ×</button></header>
+<div class="viewer">
+<a id="original" target="_blank" rel="noopener"><img id="large" alt=""></a>
+<div id="poses" role="group" aria-label="표정과 전신"></div>
+</div>
+<footer><button id="prev" aria-label="이전 이미지">←</button><span id="caption" aria-live="polite"></span><a id="save" download>PNG 저장</a><button id="next" aria-label="다음 이미지">→</button></footer>
+</dialog>
 <script>
 const people=['01-hero 리베르 발렌 · 주인공','02-father 레온하르트 발렌 · 공국 기사단장','03-mentor 헤르만 슈타인 · 스승','04-pilot 리아 벨로스 · 레지스탕스 파일럿','05-guardian 브루노 밀러 · 중장갑 파일럿','06-leader 엘레나 로젠 · 레지스탕스 지휘관','07-governor 빅토르 발트하임 · 총독','08-black-knight 발터 크로이츠 · 흑기사단장'];
 for(const v of people){let i=v.indexOf(' '),file=v.slice(0,i)+'.png',name=v.slice(i+1);document.querySelector('main').insertAdjacentHTML('beforeend','<a href="'+file+'"><img src="'+file+'" alt="'+name+'">'+name+'</a>')}
 let url;
 function set(bg){document.body.style.setProperty('--bg',bg);document.body.style.setProperty('--size',bg?'cover':'24px 24px')}
-document.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>set(['','#faf8f4','#122337'][i]));
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>set(['','#faf8f4','#122337'][i]));
 document.querySelector('input').onchange=e=>{if(e.target.files[0]){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(e.target.files[0]);set('url("'+url+'")')}}
+
+const hero=document.querySelector('main a'), dialog=document.querySelector('dialog');
+hero.insertAdjacentHTML('beforeend','<strong>표정 6종 · 전신 2종 보기 →</strong>');
+hero.setAttribute('aria-haspopup','dialog');
+const variants=[
+ ['기본','01-hero.png'],
+ ['무심함','01-hero/neutral.png'],['놀람','01-hero/surprise.png'],
+ ['옅은 미소','01-hero/smile.png'],['슬픔','01-hero/grief.png'],
+ ['분노','01-hero/anger.png'],['동기화','01-hero/sync.png'],
+ ['19세 전신','../drafts/01-hero/liber-E-age19-v01.png'],
+ ['9세 전신','../drafts/01-hero/liber-E-age09-v01.png']
+];
+const byId=id=>document.getElementById(id);
+let current=0;
+function selectPose(index){
+ current=(index+variants.length)%variants.length;
+ const [name,file]=variants[current];
+ byId('large').src=byId('original').href=byId('save').href=file;
+ byId('large').alt='리베르 발렌 · '+name;
+ byId('caption').textContent=name+' · '+(current+1)+' / '+variants.length;
+ [...byId('poses').children].forEach((button,i)=>button.setAttribute('aria-pressed',i===current));
+}
+variants.forEach(([name,file],i)=>{
+ const button=document.createElement('button');
+ button.innerHTML='<img src="'+file+'" alt="">'+name;
+ button.onclick=()=>selectPose(i);
+ byId('poses').append(button);
+});
+hero.onclick=e=>{
+ if(e.ctrlKey||e.metaKey||e.shiftKey)return;
+ e.preventDefault();selectPose(0);dialog.showModal();
+};
+byId('close').onclick=()=>dialog.close();
+byId('prev').onclick=()=>selectPose(current-1);
+byId('next').onclick=()=>selectPose(current+1);
+dialog.onkeydown=e=>{
+ if(['ArrowRight','ArrowLeft'].includes(e.key)){
+  e.preventDefault();selectPose(current+(e.key==='ArrowRight'?1:-1));
+ }
+};
 </script></html>
