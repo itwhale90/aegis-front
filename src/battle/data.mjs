@@ -16,4 +16,8 @@ export const chassis=type=>CLASSES[type]?.chassis??type;
 // Named machines can swap a weapon without changing class movement or traits.
 export const weaponFor=u=>mechOf(u)?.weapon??CLASSES[u.type];
 export const isRegulus=u=>u?.mech==='05-regulus';
-export const attackName=u=>(u.moved?mechOf(u)?.movingAttack:null)??mechOf(u)?.attack??CLASSES[u.type].attackName??(u.type==='line'?'5연사':'기본 사격');
+export function attackName(u){
+ const mech=mechOf(u);
+ const powered=mech?.ability==='riposte'?u.comboReady:u.moved;
+ return (powered&&mech?.movingAttack)||mech?.attack||CLASSES[u.type].attackName||(u.type==='line'?'5연사':'기본 사격');
+}

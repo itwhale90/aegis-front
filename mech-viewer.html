@@ -23,12 +23,44 @@
    </section>
    <section class="model">
     <div class="label"><h2><em>3D</em> <a id="model-file" download></a></h2>
+     <button id="finish-toggle" hidden aria-expanded="false" aria-controls="finish-panel">도색</button>
      <button id="reset">기본 시점</button></div>
     <div class="stage">
      <div class="plate"><canvas id="rig" width="320" height="320" aria-label="3D 기체 회전"></canvas></div>
      <p role="status" id="loading">3D 불러오는 중…</p>
     </div>
    </section>
+   <div id="finish-panel" role="region" aria-label="3D 도색 편집" hidden>
+    <div class="finish-row">
+     <button id="finish-paint" aria-pressed="true" aria-controls="finish-colors">기체 색상</button>
+     <button id="finish-emblems" aria-pressed="false" aria-controls="finish-marks">어깨 문양</button>
+    </div>
+    <div class="finish-edit">
+     <div id="finish-colors">
+      <label>팔레트 <select id="finish-palette"><option value="">개별 색상</option><option value="base">원본 색상</option></select></label>
+      <div id="finish-swatches"></div>
+     </div>
+     <div id="finish-marks" hidden>
+      <label>정면 기준 <select id="finish-side">
+       <option value="both">좌우 함께</option>
+       <option value="L">왼쪽</option>
+       <option value="R">오른쪽</option>
+      </select></label>
+      <label>문양 <select id="finish-mark"></select><input type="color" id="finish-mark-color" aria-label="문양 색상"></label>
+      <input type="file" hidden id="finish-file" accept="image/png">
+      <button id="finish-import" title="투명 배경 PNG를 단색 문양으로 변환">투명 PNG로 문양 추가</button>
+      <div id="finish-placement"></div>
+      <button id="finish-center">위치 · 크기 · 회전 초기화</button>
+     </div>
+     <p>도감의 3D에만 적용됩니다. 2D 원화와 다운로드 파일은 그대로 유지됩니다.</p>
+    </div>
+    <div class="finish-row">
+     <button id="finish-compare" aria-pressed="false">원본 보기</button>
+     <button id="finish-reset">초기화</button>
+     <button id="finish-save">저장</button>
+    </div>
+    <p id="finish-status" role="status"></p>
+   </div>
   </div>
   <div class="style-row">
   <div id="scenes" role="group" aria-label="공용 배경">

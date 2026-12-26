@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "base": "37-flint",
+  "parts": {
+    "weapon": "37-flint@V04",
+    "head": "39-swift@V05",
+    "chest": "37-flint@V04",
+    "shoulderL": "39-swift@V05",
+    "shoulderR": "39-swift@V05",
+    "upperL": "37-flint@V04",
+    "upperR": "37-flint@V04",
+    "forearmL": "37-flint@V04",
+    "forearmR": "37-flint@V04",
+    "handL": "37-flint@V04",
+    "handR": "37-flint@V04",
+    "waist": "37-flint@V04",
+    "thigh": "37-flint@V04",
+    "shin": "37-flint@V04",
+    "feet": "37-flint@V04",
+    "back": "39-swift@V05",
+    "jets": "37-flint@V04"
+  },
+  "colors": {
+    "crimson": "#345887",
+    "steel": "#a1afbe",
+    "joint": "#3c4354",
+    "mask": "#131923",
+    "ivory": "#fff6da",
+    "ion": "#ffd278",
+    "core": "#8edaff"
+  },
+  "mark": {
+    "id": "star",
+    "side": "both",
+    "color": "#ffedcf",
+    "scale": 1
+  }
+}

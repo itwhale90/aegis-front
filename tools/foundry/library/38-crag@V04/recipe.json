@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "base": "38-crag",
+  "parts": {
+    "weapon": "38-crag@V04",
+    "head": "38-crag@V04",
+    "chest": "38-crag@V04",
+    "shoulderL": "38-crag@V04",
+    "shoulderR": "38-crag@V04",
+    "upperL": "38-crag@V04",
+    "upperR": "38-crag@V04",
+    "forearmL": "38-crag@V04",
+    "forearmR": "38-crag@V04",
+    "handL": "38-crag@V04",
+    "handR": "38-crag@V04",
+    "waist": "38-crag@V04",
+    "thigh": "38-crag@V04",
+    "shin": "38-crag@V04",
+    "feet": "38-crag@V04",
+    "back": "38-crag@V04",
+    "jets": "38-crag@V04"
+  },
+  "colors": {
+    "crimson": "#dc273b",
+    "steel": "#484354",
+    "joint": "#2c2537",
+    "mask": "#171523",
+    "ivory": "#ffedcf",
+    "ion": "#54ffce",
+    "core": "#ccfff1"
+  },
+  "mark": {
+    "id": "bars",
+    "side": "both",
+    "color": "#ffedcf",
+    "scale": 1
+  }
+}

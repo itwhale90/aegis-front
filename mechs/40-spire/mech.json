@@ -1,0 +1,165 @@
+{
+  "id": "40-spire",
+  "name": "스파이어",
+  "nameEn": "SPIRE",
+  "role": "관통형 · 어깨 빔포",
+  "version": "V04",
+  "model": "04-model/model.glb",
+  "viewer": "05-motion/view.mjs",
+  "battle": {
+    "type": "cannon",
+    "ability": "chain",
+    "trait": "연쇄 관통",
+    "effect": "충전 빔이 맞힌 적 중 두 번째 적부터 피해 +1.",
+    "attack": "보조 소총",
+    "strike": "attack",
+    "actions": {
+      "beam": "beam"
+    }
+  },
+  "rig": {
+    "weapon": "weapon",
+    "hand": "gripL",
+    "tip": [
+      0,
+      6,
+      31
+    ],
+    "length": 31.57530680769389,
+    "exhaust": [
+      "nozzleL",
+      "nozzleR"
+    ],
+    "trackedTips": {
+      "beam": {
+        "node": "cannon",
+        "offset": [
+          0,
+          0,
+          86
+        ]
+      }
+    }
+  },
+  "images": [
+    {
+      "id": "main",
+      "label": "메인 일러스트",
+      "frame": "full",
+      "file": "01-reference/original.png",
+      "galleryCover": true
+    },
+    {
+      "id": "card",
+      "label": "기체 카드",
+      "frame": "card",
+      "file": "03-illustration/card.png",
+      "crop": [
+        166,
+        30,
+        968,
+        1210
+      ]
+    },
+    {
+      "id": "face",
+      "label": "얼굴",
+      "frame": "face",
+      "file": "03-illustration/portrait.png",
+      "crop": [
+        453,
+        213,
+        350,
+        350
+      ]
+    },
+    {
+      "id": "original",
+      "label": "최초 원화",
+      "frame": "full",
+      "file": "01-reference/original.png",
+      "alias": "main"
+    },
+    {
+      "id": "plan",
+      "label": "중립 설계",
+      "file": "02-blueprint/plan.svg",
+      "frame": "full"
+    },
+    {
+      "id": "final",
+      "label": "완성 도면",
+      "file": "02-blueprint/final.svg",
+      "frame": "full"
+    }
+  ],
+  "frames": [
+    {
+      "id": "full",
+      "label": "전신",
+      "yaw": 42,
+      "pitch": 6,
+      "span": 212,
+      "clipSpan": {
+        "attack": 220,
+        "boost": 236,
+        "brake": 236,
+        "accelerate": 236,
+        "down": 242,
+        "beam": 212,
+        "block": 165,
+        "hit": 224
+      }
+    },
+    {
+      "id": "card",
+      "label": "상반신",
+      "yaw": 28,
+      "pitch": 10,
+      "span": 109,
+      "focus": "waist",
+      "offset": [
+        0,
+        6,
+        0
+      ]
+    },
+    {
+      "id": "face",
+      "label": "얼굴",
+      "yaw": 35,
+      "pitch": 2,
+      "span": 43,
+      "focus": "neck",
+      "offset": [
+        0,
+        9,
+        4
+      ]
+    },
+    {
+      "id": "equipment",
+      "label": "보조 소총",
+      "yaw": 65,
+      "pitch": 9,
+      "span": 85,
+      "inspect": true,
+      "focus": "weapon"
+    },
+    {
+      "id": "beam",
+      "label": "어깨 빔포",
+      "yaw": 63,
+      "pitch": 14,
+      "span": 188,
+      "inspect": true,
+      "focus": "cannon"
+    }
+  ],
+  "faction": "벨카 연방",
+  "presentation": "presentation.json",
+  "lineup": {
+    "palette": "05-motion/palette.mjs",
+    "special": "beam"
+  }
+}

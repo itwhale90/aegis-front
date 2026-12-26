@@ -1,22 +1,40 @@
 # 기체 제작실
 
+[개발용 부품 조립](http://127.0.0.1:4179/tools/foundry/index.html) · [혼합 설계 예시](http://127.0.0.1:4179/tools/foundry/index.html?example=fleet) · [부품 재사용과 Alpha 검수 기준](<../기획문서/15_개발용 메카 부품 조립과 생산 표준.md>)
+
+양산기는 무장과 체형을 먼저 선택하고 부품·도색·문양을 설계 JSON으로 보관한다. 일반 출력은 `model.glb`, Godot Alpha는 `alpha.glb`를 사용한다. 원본은 보존하고 신규 기체 등록 전까지 조립본은 별도로 검수한다.
+
+## 완성형 원본의 도색
+
+[도감 상세](../mech-viewer.html?id=05-regulus#main)의 **도색**에서 국가 팔레트와 기체별 재질 색을 바꾼다. **어깨 문양**은 정면 기준 좌우를 함께 또는 따로 편집한다. 투명 PNG를 불러오면 투명도를 기준으로 32×32 단색 실루엣을 만든다. 원본 보기로 비교하고 저장을 누르면 이 브라우저의 해당 기체에만 적용된다. 2D, GLB, 전장에 편집본을 자동 반영하지 않는다.
+
+새 기체는 [기본 색](../src/mechs/finish.mjs)에 실제 사용하는 재질의 밝은 면 색을 등록하고 [견갑 위치](../src/mechs/finish-seats.mjs)에 좌우 메시 이름과 기준점을 추가한다. X는 바깥쪽, Y는 위, Z는 앞을 향한다. 문양은 견갑 정점의 관절 기준 좌표를 사용한다. 좌우 독립 편집과 정면·사선·후면, 공격 중 가림을 검수한다. 원본 모델과 전용 모션 파일은 변경하지 않는다. 로컬 서버에서 `node tests/browser-finish.mjs`로 확인한다.
+
 [18 램파트 R21 제작 기록](18-rampart/README.md) · [도감과 쌍방패 동작](http://127.0.0.1:4179/mech-viewer.html?id=18-rampart)
 
 [기체 도감](http://127.0.0.1:4179/mech-gallery.html) · [R15 완성 도면과 3D](http://127.0.0.1:4179/mech-viewer.html?id=05-regulus#final) · [8방향 검수](http://127.0.0.1:4179/mech-check.html?id=05-regulus) · [레귤루스 제작 기록](05-regulus/README.md)
 
 [제작 체크리스트](<../기획문서/09_신규 메카 제작과 전장 검수 체크리스트.md>)에서 원화의 특징과 병종을 먼저 정한다. 도감의 기존 번호를 유지하고 새 기체는 사용하지 않는 번호를 쓴다. 아래 NN-slug, 이름, 병종ID는 실제 값으로 바꾼다. 명령은 프로젝트 루트에서 실행한다.
 
+[기체 비교실](../mech-lineup.html) · [공통 비율과 팔라딘 검수](<../기획문서/13_인간형 메카 공통 제작 기준과 팔라딘 검수.md>) · [검과 보조 방패 예제](10-paladin/README.md)
+
+[벨카 연방 4종](http://127.0.0.1:4179/mech-lineup.html?unit=velka) · [적색 중대 작전](http://127.0.0.1:4179/?field=red-company) · [메인 원화에서 얼굴을 자르는 기준](<../기획문서/14_벨카 연방 양산기와 얼굴 이미지 제작 기준.md>)
+
+[벨카 V03·V04와 원화 비교](http://127.0.0.1:4179/mech-lineup.html?unit=velka&compare=39-swift) · [V03 보관본](../tmp/velka-v03/README.md) · [병종별 비행 자세](../src/mechs/red-motion.mjs)
+
 ## 1. 작업 폴더와 첫 뼈대
 
 ```sh
-npm run mech:new -- NN-slug 이름 병종ID
+npm run mech:new -- NN-slug 이름 병종ID standard
 npm run mech:build -- NN-slug
 ```
 
 - 병종은 line, shield, scout, cannon, tempest, sniper 중 하나다. tmp/NN-slug에 6개 하위 폴더와 설정, 모션, Blender 시작 파일이 생긴다. 같은 ID는 덮어쓰지 않는다. 초안은 도감과 배포 대상에서 빠진다.
 - Blender 4.5를 사용한다. BLENDER 환경 변수에 실행 파일을 지정하거나 test-output에 있는 로컬 Blender, PATH의 blender 순으로 찾는다. Node 24에서 확인했다.
-- 01-reference/original.png에 투명 원화를 둔다. 02-blueprint/body.json의 anchors는 생성 시점의 R15 중립 좌표 사본이다. ratios에서 어깨 너비, 몸통, 팔, 다리, 골반, 머리, 등 장비의 간격을 조절한다. 좌우가 다르면 anchors를 직접 수정한다. 모델 전체에 배율을 곱하지 않는다.
+- [SD-02 비교실](http://127.0.0.1:4179/tools/foundry/frames/index.html)에서 경량(light), 표준(standard, 생략 시 기본), 중장(heavy)을 선택한다. 병종과 무장은 체형과 독립이다. [비율과 검수 기준](<../기획문서/16_무장과 독립된 공용 프레임 3종과 검수 기준.md>)을 따른다.
+- 01-reference/original.png에 투명 원화를 둔다. 02-blueprint/body.json의 anchors는 선택한 체형의 중립 좌표 사본이다. ratios에서 관절 간격을 조절하고 장갑 실루엣은 06-production/armor.py에서 다듬는다. 모델 전체에 배율을 곱하지 않는다.
 - mech:build는 DRAFT 상태의 02-blueprint/skeleton.json, 06-production/blockout.glb, 04-model/model.glb와 완성 도면을 다시 쓴다. 편집용 원본은 별도 파일에 둔다. 수동 장갑 작업은 06-production/build.py에서 시작한다. 기본 도형은 관절과 무장 길이를 확인하는 용도다.
+- 새 초안은 관절 원본에서 02-blueprint/plan.svg를 자동 생성한다. http://127.0.0.1:4179/mech-lineup.html?draft=NN-slug 에서 정식 기체와 나란히 회전하고 기준선을 켠다. 전용 팔레트는 05-motion/palette.mjs에 두고 초안의 lineup.palette로 지정한다.
 - http://127.0.0.1:4179/mech-check.html?draft=NN-slug 에서 장식 전에 동작과 실루엣부터 본다. 로컬 서버는 npm start로 연다. 공용 재질명과 명암은 [픽셀 렌더러](../src/mechs/pixel-ink.mjs)를 기준으로 한다.
 
 ## 2. 공용으로 유지할 것과 직접 만들 것

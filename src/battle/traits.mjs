@@ -33,8 +33,17 @@ export function straightRun(s,u,target){
  }
  return length;
 }
+// Enemies commit each step immediately and have no pending move by attack time.
+// Keep the same origin-based result on real and projected units.
+export const comboReadyAt=(u,origin)=>hasAbility(u,'riposte')&&Math.abs(u.x-origin.x)+Math.abs(u.y-origin.y)>=2;
+export function prepareCombo(u,origin){
+ if(comboReadyAt(u,origin))u.comboReady=true;
+ else delete u.comboReady;
+ return u;
+}
 export function attackBonus(s,u,target){
  if(!hasTraits(s))return 0;
+ if(hasAbility(u,'riposte'))return Number(!!u.comboReady);
  if(hasAbility(u,'charge')){
   const run=straightRun(s,u,target);
   return run>=3?2:run?1:0;
@@ -56,6 +65,7 @@ export function weaponDetail(s,u,mode){
  if(!hasTraits(s))return '';
  if(mode==='beam')return u.charged&&!u.moved?'충전 3 · 관통 4':'기동 2 · 직선 9';
  if(mode==='salvo')return '중심 3~4 · 주변 2';
+ if(hasAbility(u,'riposte'))return u.comboReady?'근접 3 · 적 이동 −1':'근접 2 · 2칸 이동 시 +1';
  if(hasAbility(u,'charge'))return u.moved?'직진 시 4~5':'피해 3 · 직진 강화';
  if(u.type==='sniper')return '4칸부터 +1 · 7칸';
  if(u.type==='line'&&mechOf(u)?.weapon?.attackKind==='melee')return '근접 '+(c.damage+Number(hasAbility(u,'precision')&&!u.moved))+' · 적 이동 −1';

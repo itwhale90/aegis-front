@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>기체 제작실 · AEGIS FRONT</title>
+ <link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header>
+ <div class="brand">
+  <svg width="42" height="42" viewBox="0 0 44 44" fill="currentColor" aria-hidden="true"><path d="M2 6h37L25 20h-8l7-7H2zm0 10h11l8 8 8-8h10L21 34zm0 14h6l13 8 13-8h6L21 43z"/></svg>
+  <div><small>AEGIS FRONT &nbsp; / &nbsp; DEV</small><h1>기체 제작실</h1></div>
+  <a id="lineup" href="examples/index.html">조합 시안 3종 ↗</a>
+  <a id="paintGallery" href="examples/index.html?paint=compare">도색 비교 ↗</a>
+  <a href="examples/patterns.html">배색 8종 ↗</a>
+  <a href="examples/patterns.html?set=duo">투톤 A–F ↗</a>
+  <a id="frames" href="frames/index.html">공용 프레임 비교실 →</a>
+  <a id="mode" href="?legacy=1">구 제작실</a>
+ </div>
+ <nav>
+  <button id="open">설계 불러오기</button><input hidden id="upload" type="file" accept=".json,application/json">
+  <button id="save" disabled>설계 저장</button>
+  <select id="format" aria-label="GLB 출력 대상">
+   <option value="merged">일반 · 사전 병합</option><option value="alpha">Godot Alpha</option>
+  </select>
+  <button class="primary" id="export" disabled>GLB 내보내기 ↓</button>
+ </nav>
+</header>
+<main>
+ <div id="loadout">
+  <div id="units" role="group" aria-label="기준 기체"></div>
+  <fieldset id="armory" hidden disabled></fieldset>
+ </div>
+ <div class="split">
+  <section class="comparison">
+   <div class="pair">
+    <figure>
+     <figcaption><strong id="origin">기존 모델</strong><small hidden id="standard">SD-02</small><button id="art" aria-pressed="false">원화</button></figcaption>
+     <div class="stage"><canvas id="before" aria-label="원본 모델"></canvas><img hidden id="drawing" alt="기준 기체 원화"></div>
+     <footer><span id="role"></span><span id="sourceCount"></span></footer>
+    </figure>
+    <figure class="assembled">
+     <figcaption><strong id="resultLabel">조립 결과</strong><small id="modelTag">GLB</small></figcaption>
+     <div class="stage"><canvas id="after" aria-label="조립 모델"></canvas></div>
+     <footer><span id="chassis"></span><span id="stats"></span></footer>
+    </figure>
+   </div>
+   <fieldset id="view" disabled>
+    <div class="row">
+     <button id="play" class="primary">재생</button>
+     <select id="motion" aria-label="모션"></select>
+     <button id="peak">핵심 자세</button>
+     <input id="time" type="range" min="0" max="1000" value="0" aria-label="모션 진행률">
+     <output id="phase">0%</output>
+    </div>
+    <div class="row camera">
+     <div class="angles"><button data-yaw="0">정면</button><button data-yaw="45">사선</button><button data-yaw="90">측면</button><button data-yaw="180">후면</button></div>
+     <label>회전<input type="range" id="yaw" min="-180" max="180" value="30"><output id="angle"></output></label>
+     <label>기울기<input type="range" id="pitch" min="-35" max="89" value="6"><output id="tilt"></output></label>
+    </div>
+    <div class="row">
+     <label><input id="jets" type="checkbox" checked>분사</label>
+     <label><input id="mini" type="checkbox">전장 크기</label>
+     <select id="focus" aria-label="초점">
+      <option value="full">전신</option><option value="upper">상체</option><option value="face">얼굴</option>
+     </select>
+     <label>확대<input id="zoom" type="range" min="65" max="190" value="100"><output id="scale">100%</output></label>
+     <button id="home">기본 시점</button>
+    </div>
+   </fieldset>
+  </section>
+  <aside>
+   <div id="tabs" role="group" aria-label="편집 항목">
+    <button data-tab="parts" aria-pressed="true">부품</button>
+    <button data-tab="colors" aria-pressed="false">도색</button>
+    <button data-tab="mark" aria-pressed="false">문양</button>
+   </div>
+   <div id="editScroll"><fieldset id="edit" disabled>
+    <section id="parts">
+     <div id="studies" hidden></div>
+     <div class="kits" role="group" aria-labelledby="kitLabel">
+      <div class="kit-heading"><strong id="kitLabel">외장 세트</strong><span id="kitName" aria-live="polite"></span></div>
+      <div id="kits"></div>
+     </div>
+     <div class="adjust">
+      <label><input type="checkbox" id="detail">세부 조정</label>
+      <label id="pairing" hidden><input type="checkbox" checked id="mirror">좌우 함께 변경</label>
+     </div>
+     <section id="slots"></section>
+     <span id="locks" hidden></span>
+    </section>
+    <section id="colors" hidden></section>
+    <section id="mark" hidden></section>
+   </fieldset></div>
+   <div class="options"><span id="status" role="status">부품 불러오는 중…</span><button id="undo" disabled>실행 취소</button><button id="reset" disabled>원형 복원</button></div>
+  </aside>
+ </div>
+</main>
+<script type="module" src="studio.mjs"></script>
+</body>
+</html>

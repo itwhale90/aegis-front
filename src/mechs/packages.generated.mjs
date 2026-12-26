@@ -32,6 +32,53 @@ export const packages=[
     "original": "01-reference/original.png"
   },
   {
+    "type": "line",
+    "ability": "riposte",
+    "trait": "검방 연계",
+    "effect": "2칸 이상 이동 후 검방 연격으로 피해 +1. 적을 공격하면 다음 자기 턴까지 첫 직사·근접 피해 −1.",
+    "attack": "사선 베기",
+    "movingAttack": "검방 연격",
+    "strike": "attack",
+    "weapon": {
+      "range": 1,
+      "attackKind": "melee"
+    },
+    "actions": {
+      "combo": "combo",
+      "block": "block"
+    },
+    "id": "10-paladin",
+    "name": "팔라딘",
+    "nameEn": "PALADIN",
+    "model": "04-model/model.glb",
+    "rig": {
+      "weapon": "weapon",
+      "hand": "gripL",
+      "tip": [
+        0,
+        0,
+        1
+      ],
+      "length": 62,
+      "exhaust": [
+        "nozzleL",
+        "nozzleR"
+      ],
+      "secondary": {
+        "weapon": "shieldR",
+        "hand": "gripR",
+        "tip": [
+          0,
+          0,
+          8
+        ]
+      }
+    },
+    "main": "03-illustration/main.png",
+    "face": "03-illustration/portrait.png",
+    "original": "03-illustration/main.png"
+  },
+  {
     "type": "shield",
     "ability": "anchor",
     "trait": "불동의 요새",
@@ -84,5 +131,147 @@ export const packages=[
     "main": "03-illustration/main.png",
     "face": "03-illustration/portrait.png",
     "original": "03-illustration/main.png"
+  },
+  {
+    "type": "line",
+    "ability": "precision",
+    "trait": "정밀 사격",
+    "effect": "제자리 사격 피해 +1.",
+    "attack": "소총 5연사",
+    "strike": "attack",
+    "id": "37-flint",
+    "name": "플린트",
+    "nameEn": "FLINT",
+    "model": "04-model/model.glb",
+    "rig": {
+      "weapon": "weapon",
+      "hand": "gripL",
+      "tip": [
+        0,
+        6,
+        48
+      ],
+      "length": 48.373546489791295,
+      "exhaust": [
+        "nozzleL",
+        "nozzleR"
+      ]
+    },
+    "main": "01-reference/original.png",
+    "face": "03-illustration/portrait.png",
+    "original": "01-reference/original.png"
+  },
+  {
+    "type": "shield",
+    "ability": "repair",
+    "trait": "장갑 복구",
+    "effect": "방어할 때 쉴드 1 회복(최대 2). 방어 중 받는 피해는 절반.",
+    "attack": "방패 밀치기",
+    "strike": "attack",
+    "actions": {
+      "shield": "block",
+      "block": "block"
+    },
+    "id": "38-crag",
+    "name": "크래그",
+    "nameEn": "CRAG",
+    "model": "04-model/model.glb",
+    "rig": {
+      "weapon": "shieldR",
+      "hand": "gripR",
+      "tip": [
+        0,
+        0,
+        1
+      ],
+      "length": 19,
+      "exhaust": [
+        "nozzleL",
+        "nozzleR"
+      ]
+    },
+    "main": "01-reference/original.png",
+    "face": "03-illustration/portrait.png",
+    "original": "01-reference/original.png"
+  },
+  {
+    "type": "scout",
+    "ability": "skirmish",
+    "trait": "도약 유격",
+    "effect": "도약 후 본체가 손상된 적에게 피해 +1. 근접 공격 후 1칸 이탈 가능.",
+    "attack": "섬광 베기",
+    "strike": "attack",
+    "id": "39-swift",
+    "name": "스위프트",
+    "nameEn": "SWIFT",
+    "model": "04-model/model.glb",
+    "rig": {
+      "weapon": "weapon",
+      "hand": "gripL",
+      "tip": [
+        -19,
+        -35,
+        6
+      ],
+      "length": 40.27406113120453,
+      "exhaust": [
+        "nozzleL",
+        "nozzleR"
+      ],
+      "secondary": {
+        "weapon": "bladeR",
+        "hand": "gripR",
+        "tip": [
+          19,
+          -35,
+          6
+        ]
+      }
+    },
+    "main": "01-reference/original.png",
+    "face": "03-illustration/portrait.png",
+    "original": "01-reference/original.png"
+  },
+  {
+    "type": "cannon",
+    "ability": "chain",
+    "trait": "연쇄 관통",
+    "effect": "충전 빔이 맞힌 적 중 두 번째 적부터 피해 +1.",
+    "attack": "보조 소총",
+    "strike": "attack",
+    "actions": {
+      "beam": "beam"
+    },
+    "id": "40-spire",
+    "name": "스파이어",
+    "nameEn": "SPIRE",
+    "model": "04-model/model.glb",
+    "rig": {
+      "weapon": "weapon",
+      "hand": "gripL",
+      "tip": [
+        0,
+        6,
+        31
+      ],
+      "length": 31.57530680769389,
+      "exhaust": [
+        "nozzleL",
+        "nozzleR"
+      ],
+      "trackedTips": {
+        "beam": {
+          "node": "cannon",
+          "offset": [
+            0,
+            0,
+            86
+          ]
+        }
+      }
+    },
+    "main": "01-reference/original.png",
+    "face": "03-illustration/portrait.png",
+    "original": "01-reference/original.png"
   }
 ];

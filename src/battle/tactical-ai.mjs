@@ -1,6 +1,7 @@
 import {terrain} from '../maps/stages.mjs';
 import {fireCost} from '../maps/industrial.mjs';
 import {alive,distance,shot,travelPlans,reachable,totalHealth} from './rules.mjs';
+import {prepareCombo} from './traits.mjs';
 
 // Score legal movement endpoints, then let apply() validate each real step.
 // Short paths, cover and a clean landing win ties, never a random roll.
@@ -9,7 +10,7 @@ export function tacticalMove(s,u,foes){
  const guns=shield?alive(s).filter(v=>v.team===u.team&&v.type==='cannon'):[];
  let best=null;
  for(const p of travelPlans(s,u.id)){
-  const actor={...u,x:p.x,y:p.y,moved:!!p.steps.length,travel:p.moveType==='jump'?'jump':undefined};
+  const actor=prepareCombo({...u,x:p.x,y:p.y,moved:!!p.steps.length,travel:p.moveType==='jump'?'jump':undefined},u);
   const board={...s,units:{...s.units,[u.id]:actor}};
   const burn=fireCost(s,p.path);
   if(burn>=totalHealth(u))continue;

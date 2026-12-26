@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "profile": "tactical",
+  "scale": 0.012,
+  "weight": 1.28,
+  "span": 0.21,
+  "chest": [0,74,19],
+  "clips": {
+    "idle": "hover",
+    "move": "boost",
+    "hit": "hit",
+    "down": "down",
+    "attack": "attack",
+    "beam": "beam"
+  },
+  "beats": {"attack":[0.4,0.525], "beam":[0.5]},
+  "sockets": {
+    "jets": [
+      {"node":"nozzleL","axis":[0,-1,0]},
+      {"node":"nozzleR","axis":[0,-1,0]}
+    ]
+  },
+  "effects": {"jet":"51ffd8","impact":"d58cff"}
+}

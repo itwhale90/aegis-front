@@ -33,7 +33,7 @@ export function renderContext(s,ui){
    const collision=h?.collision,blocker=s.units[collision?.targetId];
    const bump=collision?` (기본 ${h.damage-collision.damage} + 충돌 ${collision.damage})`:'';
    const detail=h?`${h.protectedId?'방어형 대신 피격 · ':''}피해 ${h.damage}${bump} · ${damagePreview(s.units[h.id],h.damage)}${h.anchored?' · 밀치기 무효':h.pushTo?' · 1칸 밀침':''}`:'사거리 밖 또는 잔해에 막힘';
-   body+=button('attack',attackName(u),detail,!h);
+   body+=button('attack',attackName(u),detail+(h?.parried?' · 검방 연계로 피해 −1':''),!h);
    if(collision)body+=`<p class="context-forecast${blocker?.team==='ally'?' context-warning':''}">${blocker?
     `${blocker.team==='ally'?'⚠ 아군 ':''}${esc(name(blocker))} 충돌 피해 ${collision.damage} · ${damagePreview(blocker,collision.damage)}`:
     '잔해 충돌 · 현재 칸에서 멈춤'}</p>`;

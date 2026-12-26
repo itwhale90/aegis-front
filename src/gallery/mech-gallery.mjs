@@ -59,7 +59,7 @@ function card(entry){
 }
 function render(){
  const query=search.value.trim().toLocaleLowerCase();
- const found=data.entries.filter(e=>(category==='all'||e.category===category)&&`${e.number??''} ${e.id} ${e.name} ${e.role}`.toLocaleLowerCase().includes(query));
+ const found=data.entries.filter(e=>(category==='all'||e.category===category)&&`${e.number??''} ${e.id} ${e.name} ${e.role} ${e.faction??''}`.toLocaleLowerCase().includes(query));
  gallery.replaceChildren(...found.map(card));document.querySelector('#empty').hidden=found.length>0;
  count.textContent=`${found.length}개 항목 표시 · 전체 ${data.entries.length}개 항목 / 원본 이미지 ${data.imageCount}장`;
  filters.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===category)));

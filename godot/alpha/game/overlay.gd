@@ -7,6 +7,7 @@ const TEXT=Color("eff6ff")
 const DIM=Color("a0b9d3")
 const DARK=Color("0a1726")
 const LINE=Color("395169")
+const PAGE=8
 var FONT:=FontVariation.new()
 var roster:Dictionary
 var game
@@ -95,7 +96,8 @@ func render_field():
 		panel(pos.x-18,pos.y-6,36,11,DARK)
 		bar(pos.x-16,pos.y-4,u,c,33)
 		if u.guarding:text(pos.x+19,pos.y+4,55,"방어",CYAN,13)
-		if u.acted and u.team=="ally":text(pos.x+19,pos.y+5,18,"•",TEXT,15)
+		elif u.get("bladeGuard",false):text(pos.x+19,pos.y+4,64,"검방",GOLD,13)
+		elif u.acted and u.team=="ally":text(pos.x+19,pos.y+5,18,"•",TEXT,15)
 	if g.busy and not g.active.is_empty():draw_action()
 	if ready and not g.aim.is_empty():
 		for change in g.aim.changes:
@@ -126,6 +128,9 @@ func draw_fight():
 		bar(x+86,y+55,u,c,237)
 	center(400,y+34,640,f.move.title,TEXT,22)
 	var phase:String="방어 차단" if p.guard else "공중 추격" if f.aerial and f.player.hits==2 else "지면 충돌" if f.aerial and done else "용광로 격파" if f.furnace and done else "충돌" if f.collision and done else "지면 제동" if f.braking and done else "적중" if done else "첫 타격" if f.player.hits else "공격 준비"
+	if p.event.get("parried",false):phase="검방 연계  ·  피해 −1"
+	elif f.move.clip=="combo" and f.player.hits>0:
+		phase=["방패 타격","올려베기","내려찍기"][f.player.hits-1]
 	center(400,y+62,640,phase+"    %d / %d"%[f.player.hits,f.marks.size()],GOLD,16)
 	if done and g.blend>.99:
 		var msg:="%d 피해"%p.event.damage
@@ -183,21 +188,22 @@ func _draw():
 	panel(17,724,1406,72)
 	var x:=29
 	var allies:Array=s.units.values().filter(func(u):return u.team=="ally")
-	if allies.size()>7:
+	var stride:=minf(116.,816./clampi(allies.size(),1,PAGE))
+	if allies.size()>PAGE:
 		if g.page>0:button("prev",17,671,90,44,"이전")
-		if allies.size()>7*(g.page+1):button("next",116,671,90,44,"다음")
-	for u in allies.slice(g.page*7,g.page*7+7):
+		if allies.size()>PAGE*(g.page+1):button("next",116,671,90,44,"다음")
+	for u in allies.slice(g.page*PAGE,g.page*PAGE+PAGE):
 		var chosen:bool=u.id==s.selected
 		var c:=GOLD if chosen else DIM if u.acted or u.hp<=0 else CYAN
 		var k:String="pick/"+u.id
-		panel(x,732,112,56,c if chosen else LINE,Color("393023") if chosen else Color("102339"))
-		hits[k]=Rect2(x,732,112,56)
+		panel(x,732,stride-4,56,c if chosen else LINE,Color("393023") if chosen else Color("102339"))
+		hits[k]=Rect2(x,732,stride-4,56)
 		if faces.has(u.model):draw_texture_rect(faces[u.model],Rect2(x+3,735,31,31),false,Color.WHITE if not u.acted else DIM)
 		var title:String=roster[u.model].name
-		center(x+32,756,79,title,c,14 if title.length()>4 else 15)
-		if u.hp<=0 or u.acted:center(x,778,112,"격파" if u.hp<=0 else "완료",DIM,13)
-		else:bar(x+15,771,u,c,82)
-		x+=116
+		center(x+32,756,stride-36,title,c,14 if title.length()>4 else 15)
+		if u.hp<=0 or u.acted:center(x,778,stride-4,"격파" if u.hp<=0 else "완료",DIM,13)
+		else:bar(x+15,771,u,c,stride-34)
+		x+=int(stride)
 	if not g.packet.menu.is_empty():
 		var u:Dictionary=g.unit()
 		if not g.aim.is_empty():
@@ -205,7 +211,9 @@ func _draw():
 			button("back",1081,733,106,54,"조준 취소")
 		else:
 			if not u.get("withdraw",false):
-				button("attack",852,733,119,54,roster[u.model].weapon,RED,g.mode=="attack")
+				var weapon:String=roster[u.model].weapon
+				if u.get("comboReady",false):weapon=g.fight.catalog.actions[g.fight.catalog.models[u.model].actions.bonus].title
+				button("attack",852,733,119,54,weapon,RED,g.mode=="attack")
 				match u.type:
 					"shield":button("shield",979,733,93,54,"방어",CYAN)
 					"cannon":button("beam",979,733,93,54,"관통 빔",CYAN,g.mode=="beam")
@@ -221,6 +229,7 @@ func _draw():
 		elif e.has("pushTo"):hint+="   /   용광로" if s.tiles[e.pushTo.y][e.pushTo.x]=="furnace" else "   /   한 칸 밀침"
 		elif e.has("anchored"):hint+="   /   밀치기 무효"
 		elif e.has("targetId") and s.units[e.targetId].guarding:hint+="   /   방어"
+		if e.get("parried",false):hint+="   /   검방 −1"
 		if e.get("stop"):hint+="   /   빔 차단"
 		for wall in e.get("structures",[]):
 			var pos:Vector2=g.board_pos(wall)

@@ -6,6 +6,7 @@ import {mechOf,classTraits} from '../../src/battle/traits.mjs';
 import {start,dispatch,missions} from './engine.mjs';
 import {readPackages} from '../../scripts/mech-packages.mjs';
 import {catalogOf,rosterSourceForAlpha} from '../../scripts/mech-presentation.mjs';
+import {swordActions} from './sword-actions.mjs';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const v5='../duel-v5/game/';
 for(const d of ['models','v5','sfx','font','art'])mkdirSync('game/'+d,{recursive:true});
@@ -23,6 +24,7 @@ for(const name of ['rig.gd','deck.gd','stage.gd','audio.gd','playback.gd','comba
 sync('../../art/backdrops/hangar.png','game/art/hangar.png');
 for(const key of ['line','scout','shield','tempest','cannon'])sync('../../assets/roster/'+key+'.png','game/art/'+key+'.png');
 const {actions}=JSON.parse(readFileSync(v5+'studio.json'));
+Object.assign(actions,swordActions);
 const models=catalogOf(readPackages());
 if(readFileSync('roster.mjs','utf8').replaceAll('\r\n','\n')!==rosterSourceForAlpha(models))
  throw Error('Roster changed. Run Build-Rules.ps1 before preparing Alpha.');

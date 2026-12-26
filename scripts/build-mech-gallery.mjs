@@ -59,7 +59,9 @@ for(const {mech} of packages){
  const main=images.find(image=>image.id==='main');
  e.preview='mechs/'+id+'/'+main.file;
  if(main.galleryCover)e.galleryCover=true;
+ if(mech.faction)e.faction=mech.faction;
  e.version=mech.version;
+ if(fs.existsSync(path.join(root,'mechs',id,'05-motion/palette.mjs')))e.palette='05-motion/palette.mjs';
  Object.assign(e,{name,role,detailPage:'mech-viewer.html?id='+id});
 }
 for(const mech of files(`${assetRoot}/game-ready`).filter(f=>f.isDirectory())){

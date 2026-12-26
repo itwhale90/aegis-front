@@ -1,0 +1,38 @@
+{
+  "schema": 2,
+  "frame": "heavy",
+  "parts": {
+    "weapon": "claws",
+    "head": "rampart@R21-01",
+    "chest": "crag@V04-01",
+    "shoulderL": "crag@V04-01",
+    "shoulderR": "crag@V04-01",
+    "upperL": "rampart@R21-01",
+    "upperR": "rampart@R21-01",
+    "forearmL": "crag@V04-01",
+    "forearmR": "crag@V04-01",
+    "handL": "crag@V04-01",
+    "handR": "crag@V04-01",
+    "waist": "rampart@R21-01",
+    "thigh": "crag@V04-01",
+    "shin": "rampart@R21-01",
+    "feet": "crag@V04-01",
+    "back": "rampart@R21-01",
+    "jets": "spire@V04-01"
+  },
+  "colors": {
+    "crimson": "#ff9126",
+    "steel": "#445666",
+    "joint": "#303748",
+    "mask": "#171625",
+    "ivory": "#ffe7be",
+    "ion": "#50faff",
+    "core": "#a5fcff"
+  },
+  "mark": {
+    "id": "unit-03",
+    "side": "both",
+    "color": "#ffefca",
+    "scale": 1.05
+  }
+}

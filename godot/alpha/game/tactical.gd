@@ -2,6 +2,8 @@ extends RefCounted
 # Event player for tactical attacks. The combat engine owns every change in HP and tile.
 const Standard=preload("res://standard.gd")
 const Rig=preload("res://v5/rig.gd")
+const SwordRig=preload("res://sword_rig.gd")
+const TacticalRig=preload("res://tactical_rig.gd")
 const GOLD=Color("ffbd54")
 const ICE=Color("59ecff")
 const VIOLET=Color("ad87ff")
@@ -19,7 +21,10 @@ var contact:=.45
 var push_in:=0.
 var shake:=Vector2.ZERO
 var projectile_starts:Array[Vector3]=[]
+var beats:Array=[]
 var damage_clock:Dictionary={}
+var pass_through:=false
+var edge_traces:Array=[]
 
 func camera(cam:Camera3D):
 	if style.is_empty():return
@@ -30,6 +35,28 @@ func camera(cam:Camera3D):
 func wave(t:float,peak:float,span:float)->float:
 	return smoothstep(peak-.025,peak,t)*(1.-smoothstep(peak,peak+span,t))
 
+# Fit the path once to the leading blade at contact. Continuously snapping
+# to the moving blade would cancel the slash and pull the pilot backwards.
+func flyby(actor:Node3D,origin:Vector3,forward:Vector3,strike:Vector3,t:float):
+	var side:=Vector3.UP.cross(forward)
+	var lane:=side*clampf((strike-target).dot(side),-.9,.9)
+	var pull:=origin-forward*.22+lane*.26+Vector3.UP*.14
+	var exit:=target+forward*1.68+lane+Vector3.UP*.49
+	var age:=t-contact
+	if age<-.15:
+		actor.position=origin.lerp(pull,smoothstep(0.,contact-.15,t))
+	elif age<=.15:
+		var u:=smoothstep(-.15,.15,age)
+		# Quadratic through the measured strike at u=.5, easing at both ends.
+		actor.position=pull.lerp(exit,u)+(strike-pull.lerp(exit,.5))*(4.*u*(1.-u))
+	else:
+		# Brake above the far shoulder, then bank out clear of the victim.
+		# The logical unit remains on the launch tile throughout.
+		var back:=smoothstep(contact+.15,1.,t)
+		var bank:=sin(PI*back)
+		actor.position=exit.lerp(origin,back)+(lane+Vector3.UP*1.18)*bank
+		actor.rotation.z=-.48*signf(lane.dot(side))*bank
+
 func play(g,frame:Dictionary):
 	var e:Dictionary=frame.event
 	var actor:Node3D=g.units[e.id]
@@ -38,11 +65,29 @@ func play(g,frame:Dictionary):
 	var moving:bool=e.kind in ["move","jump"]
 	style=e.kind
 	if style=="shot":
-		if model=="line":style="burst"
+		if frame.before.units[e.id].type=="line":style="burst"
 		if model=="sniper":style="sniper"
 	var timing:Array=TIMING.get(style,[.5,.6])
 	var duration:float=timing[0]
 	contact=timing[1]
+	var sword:=style=="melee" and body is SwordRig
+	pass_through=style=="melee" and body is TacticalRig and body.profile.get("passThrough",false)
+	edge_traces.clear()
+	var combo:bool=sword and bool(e.get("bonus",0))
+	if sword:
+		duration=1.6 if combo else .98
+		contact=.70 if combo else .50
+	beats=SHOTS if style=="burst" else [.15,.195,.24,.285,.33,.375] if style=="salvo" else [.45 if style=="sniper" else .30]
+	if sword:beats=[.13,.34,.61] if combo else [.39]
+	var attack:=not moving and style!="shield"
+	var clip:=""
+	if body is TacticalRig and attack:
+		var key:="beam" if style=="beam" else "attack"
+		clip=body.profile.clips[key]
+		duration=body.duration(clip)
+		beats=body.profile.beats[key]
+		# A burst has several visual contacts but applies its single result once.
+		contact=beats[0]+(.07 if style=="beam" else .06 if style in ["shot","burst"] else 0.)
 	if moving:duration=.19+.14*(e.path.size()-1)+(.16 if style=="jump" else 0.)
 	var origin:=actor.position
 	target=g.yard.point(e.get("to",frame.before.units[e.id]))+Vector3.UP*.31
@@ -50,11 +95,19 @@ func play(g,frame:Dictionary):
 	var delta:=target-origin
 	var heading:=actor.rotation.y
 	var yaw:=atan2(delta.x,delta.z) if delta.length()>.1 else heading
+	var forward:=Vector3.BACK.rotated(Vector3.UP,yaw)
+	var strike:=target
+	var other_edge:=Vector3.ZERO
+	if pass_through:
+		actor.rotation.y=yaw
+		body.seek(clip,contact)
+		strike=target+Vector3.UP*.74-(body.contact_point()-origin)
+		other_edge=strike+(body.contact_point(true)-origin)
+		actor.rotation.y=heading
 	var home:Vector3=g.goal
 	var zoom:float=g.desired
 	var midpoint:=(origin+target)*Vector3(.5,0,.5)
 	var heavy:=style in ["salvo","beam","sniper","bash"]
-	var attack:=not moving and style!="shield"
 	var track:bool=g.cinematic and attack
 	g.move_key=e.id
 	g.progress=0.
@@ -77,7 +130,7 @@ func play(g,frame:Dictionary):
 	var elapsed:=0.
 	var released:=0
 	var struck:=false
-	var beats:Array=SHOTS if style=="burst" else [.15,.195,.24,.285,.33,.375] if style=="salvo" else [.45 if style=="sniper" else .30]
+	var ignited:=false
 	while elapsed<duration and not g.skip:
 		var step:float=g.dt()
 		elapsed+=step
@@ -94,25 +147,49 @@ func play(g,frame:Dictionary):
 			actor.rotation.y=lerp_angle(actor.rotation.y,atan2(b.x-a.x,b.z-a.z),minf(1.,step*21))
 			if body is Rig:body.seek("boost",t)
 			else:body.flight(arc)
-			actor.rotation.x=.24*arc-.14*sin(TAU*t)*arc
+			# Tactical rigs bake class-specific pitch and braking into boost.
+			actor.rotation.x=0.0 if body is TacticalRig else .24*arc-.14*sin(TAU*t)*arc
 		else:
 			actor.rotation.y=lerp_angle(heading,yaw,smoothstep(0.,.18,t))
 			var kick:=0.
 			for beat in beats:kick=maxf(kick,wave(t,beat,.09 if beats.size()>1 else .22))
-			if style in ["melee","bash"]:
-				var drive:=smoothstep(.19,contact,t)*(1.-smoothstep(contact+.065,.93,t))
+			if pass_through:
+				flyby(actor,origin,forward,strike,t)
+				if not ignited and t>=contact-.19:
+					g.sound.extra("jet1",-10,1.48)
+					ignited=true
+			elif style in ["melee","bash"]:
+				var drive:=smoothstep(.0 if combo else .19,.2 if combo else contact,t)*(1.-smoothstep(contact+.065,.98 if combo else .93,t))
 				var coil:=sin(PI*clampf(t/.32,0.,1.))
 				actor.position=origin+delta*(drive*(.57 if style=="bash" else .62)-.095*coil)
-				actor.rotation.x=.32*drive-.16*coil
+				if combo:
+					actor.position+=Vector3.UP*.74*sin(PI*clampf((t-.425)/.29,0.,1.))
+				if not sword and clip.is_empty():actor.rotation.x=.32*drive-.16*coil
 			elif attack:
 				actor.position=origin-delta.normalized()*kick*(.18 if heavy else .06)
 			if body is Standard:body.fire(e.kind,t,kick)
 			elif style=="shield" and body.profile.has("guard"):
 				body.seek(body.profile.guard.clip,body.profile.guard.peak*smoothstep(0,.51,t))
+			elif not clip.is_empty():
+				body.seek(clip,t)
+				if pass_through:
+					# Also sample the exact beat when a slow frame straddles it.
+					if not struck and t>=contact:
+						edge_traces.append([contact,target+Vector3.UP*.74,other_edge])
+					if t>=contact-.18 and t<=contact+.15 and not is_equal_approx(t,contact):
+						edge_traces.append([t,body.contact_point(),body.contact_point(true)])
+					while not edge_traces.is_empty() and t-edge_traces.front()[0]>.18:
+						edge_traces.pop_front()
+				elif style in ["melee","bash"]:
+					var correction:Vector3=target+Vector3.UP*.74-body.contact_point()
+					actor.position+=correction*(1.-smoothstep(.01,.18,absf(t-contact)))
+			elif combo:body.seek(body.profile.clips.combo,t)
 			elif style in ["melee","bash"]:body.seek(body.action.clip,t)
 			while attack and released<beats.size() and t>=beats[released]:
 				var port:=origin+Vector3.UP*.76
 				if body is Standard:port=body.muzzle(released if style=="salvo" else -1)
+				elif pass_through:port=target+Vector3.UP*.74
+				elif body is TacticalRig:port=body.contact_point(style=="beam")
 				projectile_starts.append(port)
 				g.sound.extra("weapon0" if style=="burst" else "weapon1",-13 if beats.size()>1 else -6,1.34 if style=="salvo" else .81 if heavy else 1.)
 				released+=1
@@ -128,6 +205,10 @@ func play(g,frame:Dictionary):
 			if t>=damage_clock[victim]:recoil(g,frame,victim,t,origin)
 		await g.get_tree().process_frame
 	hits.clear()
+	if pass_through:
+		actor.rotation.z=0.0
+	edge_traces.clear()
+	pass_through=false
 	damage_clock.clear()
 	g.move_key=""
 	g.goal=home
@@ -149,7 +230,7 @@ func recoil(g,frame:Dictionary,id:String,t:float,origin:Vector3):
 	var after:Vector3=g.yard.point(v)
 	var direction:=(before-origin)*Vector3(1.,0.,1.)
 	if style=="salvo":direction=(before-target)*Vector3(1.,0.,1.)
-	var guard:bool=u.get("guarding",false)
+	var guard:bool=u.get("guarding",false) or (frame.event.get("parried",false) and id==frame.event.targetId)
 	var force:=.30 if guard else 1.
 	hit.position=before.lerp(after,smoothstep(0.,.82,p))+Vector3.UP*.31+direction.normalized()*.27*k*force
 	hit.rotation.x=-.28*k*force
@@ -157,6 +238,8 @@ func recoil(g,frame:Dictionary,id:String,t:float,origin:Vector3):
 		rig.hover(g.clock)
 		if guard and rig is Rig and rig.profile.has("guard"):
 			rig.seek(rig.profile.guard.clip,rig.profile.guard.peak+.12*k)
+		elif rig is TacticalRig:
+			rig.seek(rig.profile.clips.down if v.hp<=0 else "hit",p)
 		else:
 			rig.defend(p*.65,[{"time":0.,"pose":"thrust","power":.85*force}])
 	if v.hp<=0:
@@ -204,6 +287,35 @@ func draw_jets(hud,cam:Camera3D,actor:Node3D,rig,t:float):
 		hud.draw_line(cam.unproject_position(p),q,ICE,4.,true)
 		hud.draw_line(cam.unproject_position(p),q,WHITE,1.7,true)
 
+func draw_flyby(hud,cam:Camera3D,actor:Node3D,rig:TacticalRig,t:float):
+	# Reproject both world-space edges every frame, including during camera kick.
+	var tint:=Color(rig.profile.jet)
+	var age:=t-contact
+	if absf(age)<.15:
+		# Exhaust from the actual nozzle positions flares only on the outward run.
+		draw_jets(hud,cam,actor,rig,(age+.15)/.30)
+	for i in range(1,edge_traces.size()):
+		var fade:=1.-smoothstep(0.,.18,t-edge_traces[i][0])
+		for edge in [1,2]:
+			var a:=cam.unproject_position(edge_traces[i-1][edge])
+			var b:=cam.unproject_position(edge_traces[i][edge])
+			hud.draw_line(a,b,Color(tint,.5*fade),8.*fade,true)
+			hud.draw_line(a,b,Color(WHITE,fade),2.6*fade,true)
+	# Continue the cut across the victim for a few frames. Unlike a trail
+	# sampled every frame, this holds up when fast playback skips the hit frame.
+	if age>=0. and age<.23:
+		var at:=target+Vector3.UP*.74
+		var center:=cam.unproject_position(at)
+		var along:=cam.unproject_position(at+actor.basis.z)-center
+		var axis:Vector2=(along+Vector2.DOWN*along.length()*.62).normalized()
+		var size:=clampf(center.distance_to(cam.unproject_position(at+Vector3.UP)),24.,85.)
+		var fade:=1.-smoothstep(.035,.23,age)
+		var extent:=size*(1.1+.95*smoothstep(0.,.13,age))
+		for layer in [1.,.38]:
+			var normal:Vector2=axis.orthogonal()*size*.107*fade*layer
+			var quad:=PackedVector2Array([center-axis*extent,center+normal,center+axis*extent,center-normal])
+			hud.draw_colored_polygon(quad,Color(tint,.70*fade) if layer==1. else Color(WHITE,fade))
+
 func draw(hud,g):
 	if style.is_empty():return
 	var frame:Dictionary=g.active
@@ -234,7 +346,21 @@ func draw(hud,g):
 			var a:=j*PI*.5+.2
 			hud.draw_arc(aim,34.-19.*k,a,a+1.12,10,Color(ICE,k),2.,true)
 			hud.draw_line(aim+Vector2.from_angle(a)*9.,aim+Vector2.from_angle(a)*20.,ICE,1.5,true)
-	if style in ["melee","bash"] and absf(age)<.20:
+	if pass_through:
+		draw_flyby(hud,cam,actor,g.rigs[e.id],t)
+	elif style=="melee" and g.rigs[e.id] is SwordRig:
+		var rig:SwordRig=g.rigs[e.id]
+		var combo:=bool(e.get("bonus",0))
+		if combo:spark(hud,aim,GOLD,(t-.20)/.16,22.)
+		for phase in ([.425,.70] if combo else [.50]):
+			var glow:=1.-smoothstep(.025,.125,absf(t-phase))
+			if glow<=0.:continue
+			var base:=cam.unproject_position(rig.tip_nodes[rig.sides.L[0]].global_position)
+			var tip:=cam.unproject_position(rig.tip(rig.sides.L[0]))
+			hud.draw_line(base,tip,Color(VIOLET,glow*.55),8.,true)
+			hud.draw_line(base,tip,Color(WHITE,glow),2.,true)
+			spark(hud,tip,VIOLET,(t-phase)/.15,18.)
+	elif style in ["melee","bash"] and absf(age)<.20:
 		var axis:=(aim-start).angle()
 		var k:=smoothstep(-.20,.20,age)
 		var c:=ICE if style=="bash" else GOLD
@@ -256,10 +382,13 @@ func draw(hud,g):
 	elif style in ["shot","burst","sniper","beam"]:
 		for i in projectile_starts.size():
 			var origin:=cam.unproject_position(projectile_starts[i])
-			var launch:float=SHOTS[i] if style=="burst" else .45 if style=="sniper" else .30
+			if style=="beam" and g.rigs[e.id] is TacticalRig:
+				origin=cam.unproject_position(g.rigs[e.id].contact_point(true))
+			var launch:float=beats[i]
 			var life:=(t-launch)/(.39 if style=="beam" else .2 if style=="sniper" else .12)
 			if life<0. or life>1.:continue
 			var c:=GOLD if style in ["shot","burst"] else VIOLET if style=="beam" else ICE
+			if g.rigs[e.id] is TacticalRig and style=="beam":c=Color(g.rigs[e.id].profile.color)
 			var bolt:=aim+Vector2(0.,(i%3-1)*2.5 if style=="burst" else 0.)
 			var tip:=origin.lerp(bolt,minf(1.,life*(5.6 if style=="beam" else 2.0)))
 			var tail:=origin.lerp(bolt,smoothstep(.25,1.,life) if style!="beam" else 0.)
@@ -276,7 +405,7 @@ func draw(hud,g):
 		var pos:=cam.unproject_position(g.units[id].position+Vector3.UP*.71)
 		var d:=(t-hit_at)/(1.-hit_at)
 		var loss:int=change.hp-change.after+change.shield-change.left
-		var protected_hit:bool=change.shield>change.left or frame.before.units[id].guarding or e.has("protectedId") and id==e.targetId
+		var protected_hit:bool=change.shield>change.left or frame.before.units[id].guarding or (e.has("protectedId") or e.get("parried",false)) and id==e.targetId
 		var c:=ICE if protected_hit else GOLD
 		if protected_hit and d<.55:
 			hud.draw_arc(pos,22.+12.*d,0.,TAU,6,Color(ICE,1.-d/.55),3.,true)

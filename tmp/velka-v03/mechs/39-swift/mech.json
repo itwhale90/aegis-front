@@ -1,0 +1,152 @@
+{
+  "id": "39-swift",
+  "name": "스위프트",
+  "nameEn": "SWIFT",
+  "role": "기동형 · 쌍단검",
+  "version": "V03",
+  "model": "04-model/model.glb",
+  "viewer": "05-motion/view.mjs",
+  "battle": {
+    "type": "scout",
+    "ability": "skirmish",
+    "trait": "도약 유격",
+    "effect": "도약 후 본체가 손상된 적에게 피해 +1. 근접 공격 후 1칸 이탈 가능.",
+    "attack": "쌍검 베기",
+    "strike": "attack"
+  },
+  "rig": {
+    "weapon": "weapon",
+    "hand": "gripL",
+    "tip": [
+      0,
+      0,
+      1
+    ],
+    "length": 35,
+    "exhaust": [
+      "nozzleL",
+      "nozzleR"
+    ],
+    "secondary": {
+      "weapon": "bladeR",
+      "hand": "gripR",
+      "tip": [
+        0,
+        0,
+        35
+      ]
+    }
+  },
+  "images": [
+    {
+      "id": "main",
+      "label": "메인 일러스트",
+      "frame": "full",
+      "file": "01-reference/original.png",
+      "galleryCover": true
+    },
+    {
+      "id": "card",
+      "label": "기체 카드",
+      "frame": "card",
+      "file": "03-illustration/card.png",
+      "crop": [
+        274,
+        134,
+        876,
+        1095
+      ]
+    },
+    {
+      "id": "face",
+      "label": "얼굴",
+      "frame": "face",
+      "file": "03-illustration/portrait.png",
+      "crop": [
+        529,
+        153,
+        390,
+        390
+      ]
+    },
+    {
+      "id": "original",
+      "label": "최초 원화",
+      "frame": "full",
+      "file": "01-reference/original.png",
+      "alias": "main"
+    },
+    {
+      "id": "plan",
+      "label": "중립 설계",
+      "file": "02-blueprint/plan.svg",
+      "frame": "full"
+    },
+    {
+      "id": "final",
+      "label": "완성 도면",
+      "file": "02-blueprint/final.svg",
+      "frame": "full"
+    }
+  ],
+  "frames": [
+    {
+      "id": "full",
+      "label": "전신",
+      "yaw": 42,
+      "pitch": 6,
+      "span": 176,
+      "clipSpan": {
+        "attack": 220,
+        "boost": 218,
+        "brake": 218,
+        "accelerate": 218,
+        "down": 225,
+        "beam": 195,
+        "block": 165,
+        "hit": 224
+      }
+    },
+    {
+      "id": "card",
+      "label": "상반신",
+      "yaw": 28,
+      "pitch": 10,
+      "span": 109,
+      "focus": "waist",
+      "offset": [
+        0,
+        6,
+        0
+      ]
+    },
+    {
+      "id": "face",
+      "label": "얼굴",
+      "yaw": 35,
+      "pitch": 2,
+      "span": 43,
+      "focus": "neck",
+      "offset": [
+        0,
+        9,
+        4
+      ]
+    },
+    {
+      "id": "equipment",
+      "label": "단검",
+      "yaw": 65,
+      "pitch": 9,
+      "span": 82,
+      "inspect": true,
+      "focus": "weapon"
+    }
+  ],
+  "faction": "벨카 연방",
+  "presentation": "presentation.json",
+  "lineup": {
+    "palette": "05-motion/palette.mjs",
+    "special": "boost"
+  }
+}

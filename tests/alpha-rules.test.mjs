@@ -28,7 +28,11 @@ function hit(p,x,y,mode='attack'){
 
 test('Alpha preserves V6 factory deployment, movement, close combat and preview results',()=>{
  const s=start();
- assert.equal(Object.keys(s.units).length,15);
+ assert.equal(Object.keys(s.units).length,16);
+ assert.equal(s.units.a8.mech,'10-paladin');
+ const old=structuredClone(s);
+ delete old.units.a8;
+ assert.deepEqual(wire(old,{op:'restore'}).raw.units,old.units);
  for(const [id,u] of Object.entries(factoryBattle().units))assert.deepEqual(u,s.units[id]);
  assert.deepEqual(dispatch(s,{op:'end'}).raw.units,enemyTurn(s).state.units);
  assert.equal(hit(select('a6'),5,7).frames[0].fight.action,'thrust');
@@ -47,10 +51,12 @@ test('Alpha preserves V6 factory deployment, movement, close combat and preview 
 test('All maps have usable slots. JSON saves restore movement, menu, and turn state',()=>{
  const list=missions();
  assert.deepEqual(list.map(m=>[m.id,m.width,m.height]),[
-  ['factory',16,12],['dock',12,12],['ridge',20,16],['siege',24,18]
+  ['factory',16,12],['dock',12,12],['ridge',20,16],['siege',24,18],['red-company',12,9]
  ]);
  assert.equal(list[0].allies[0],'regulus');
- assert.equal(list.at(-1).allies.length+list.at(-1).enemies,20);
+ const siege=list.find(m=>m.id==='siege');
+ assert.equal(siege.allies.length+siege.enemies,20);
+ assert.deepEqual(list.find(m=>m.id==='red-company').allies,['flint','crag','swift','spire']);
  for(const m of list){
   const p=wire(null,{op:'deploy',mode:m.id,squad:m.allies});
   assert.equal(p.state.title,m.name);
@@ -70,7 +76,7 @@ test('All maps have usable slots. JSON saves restore movement, menu, and turn st
 });
 
 test('Squad replacement applies class stats, weapons, model and skill identities',()=>{
- const cmd={op:'deploy',mode:'factory',squad:['sniper','tempest','shield','regulus','fenrir','rampart','cannon']};
+ const cmd={op:'deploy',mode:'factory',squad:['sniper','tempest','shield','regulus','fenrir','rampart','cannon','paladin']};
  const p=dispatch(null,cmd),u=p.state.units;
  assert.equal(u.a6.model,'sniper');
  assert.equal(u.a2.shieldHp,2);
@@ -86,6 +92,27 @@ test('Squad replacement applies class stats, weapons, model and skill identities
  const broken=structuredClone(p.raw);
  broken.units.a4.hp=-1;
  assert.match(dispatch(broken,{op:'restore'}).error,/[가-힣]/);
+});
+
+test('Red company keeps distinct tactical attacks, shield stance and skirmish movement across saves',()=>{
+ const mode='red-company';
+ const shot=hit(select('a1',mode),6,4);
+ assert.equal(shot.frames[0].event.bonus,1);
+ const guard=wire(shot.raw,{op:'act',cmd:{type:'shield'}});
+ assert.equal(guard.state.units.a2.guarding,true);
+ const leap=move(guard,5,4);
+ assert.deepEqual(leap.frames.map(f=>f.event.kind),['move','jump']);
+ const slash=hit(leap,6,4);
+ const resumed=wire(slash.raw,{op:'restore'});
+ assert.equal(resumed.state.units.a3.withdraw,true);
+ assert.equal(resumed.state.units.a2.guarding,true);
+ const beam=hit(select('a4',mode),6,2,'beam');
+ assert.deepEqual(beam.frames[0].event.hits.map(h=>[h.id,h.damage,h.blocked]),[['e2',3,false],['e3',4,true]]);
+ const squad=missions().find(m=>m.id===mode).allies;
+ const shield=dispatch(null,{op:'deploy',mode,squad:squad.with(0,'crag')});
+ assert.equal(hit(move(shield,5,4),6,4).state.units.e1.x,7);
+ const cannon=dispatch(null,{op:'deploy',mode,squad:squad.with(0,'spire')});
+ assert.equal(hit(move(cannon,4,4),6,4).frames[0].event.kind,'shot');
 });
 
 test('Web editor JSON can be inspected, deployed, saved and reloaded after another map',()=>{
@@ -166,6 +193,36 @@ test('Fenrir uses the study trait on a stationary hit and loses it after moving'
  assert.equal(hit(move(select('a7'),5,6),5,7).frames[0].event.damage,2);
 });
 
+test('Sword preview and combat agree on travel, parry, undo and restore',()=>{
+ const base=select('a8');
+ const moved=move(base,5,6);
+ assert.equal(moved.menu.attack.find(a=>a.cmd?.target==='e4').action,'flurry');
+ const undo=wire(moved.raw,{op:'undo'});
+ assert.ok(!undo.raw.units.a8.comboReady);
+ const attack=hit(wire(moved.raw,{op:'restore'}),5,7);
+ assert.equal(attack.frames[0].fight.action,'flurry');
+ assert.equal(attack.frames[0].event.damage,3);
+ assert.equal(attack.raw.units.a8.bladeGuard,true);
+ assert.equal(wire(attack.raw,{op:'restore'}).raw.units.a8.bladeGuard,true);
+ const design=template();
+ design.positions={a1:{team:'ally',type:'line',x:3,y:6},e1:{team:'enemy',type:'line',mech:'10-paladin',x:4,y:6}};
+ const p=wire(null,{op:'deploy',mode:'custom',design,squad:['paladin']});
+ p.raw.units.e1.bladeGuard=true;
+ const result=hit(wire(p.raw,{op:'restore'}),4,6);
+ assert.equal(result.frames[0].fight.action,'sword');
+ assert.equal(result.frames[0].fight.guard,true);
+ assert.equal(result.frames[0].event.damage,1);
+ assert.ok(!result.raw.units.e1.bladeGuard);
+ design.tiles[6][4]='cover';
+ const ranged=wire(null,{op:'deploy',mode:'custom',design,squad:['line']});
+ ranged.raw.units.e1.bladeGuard=true;
+ ranged.raw.units.a1.moved=true;
+ const blocked=hit(wire(ranged.raw,{op:'restore'}),4,6);
+ assert.equal(blocked.frames[0].event.damage,0);
+ assert.equal(blocked.frames[0].changes[0].hp,blocked.frames[0].changes[0].after);
+ assert.ok(!blocked.raw.units.e1.bladeGuard);
+});
+
 // An adjacent pair on a clear road, with an open cell for a shield push.
 // The editor imports the defender and the formation menu assigns the attacker.
 test('Alpha package duels retain model identities, preview actions and actual results across saves',t=>{
@@ -186,10 +243,18 @@ test('Alpha package duels retain model identities, preview actions and actual re
   assert.ok(aim,attacker+' → '+defender);
   const q=hit(saved,4,6);
   const {fight,event}=q.frames[0];
-  assert.equal(fight.attacker,attacker);
-  assert.equal(fight.defender,defender);
-  assert.equal(fight.action,aim.action);
-  assert.equal(fight.action,event.bonus&&unit.actions.bonus?unit.actions.bonus:unit.actions.default);
+  if(unit.actions.default){
+   assert.equal(fight.attacker,attacker);
+   assert.equal(fight.defender,defender);
+   assert.equal(fight.action,aim.action);
+   assert.equal(fight.action,event.bonus&&unit.actions.bonus?unit.actions.bonus:unit.actions.default);
+  }else{
+   assert.equal(fight,undefined);
+   assert.equal(aim.action,'attack');
+   assert.equal(event.kind,({shield:'bash',scout:'melee'})[unit.type]??'shot');
+   assert.equal(q.state.units[event.id].model,attacker);
+   assert.equal(q.state.units[event.targetId].model,defender);
+  }
   assert.deepEqual(wire(q.raw,{op:'restore'}).state,q.state);
   verified++;
  }

@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "base": "39-swift",
+  "parts": {
+    "weapon": "39-swift@V05",
+    "head": "39-swift@V05",
+    "chest": "39-swift@V05",
+    "shoulderL": "39-swift@V05",
+    "shoulderR": "39-swift@V05",
+    "upperL": "39-swift@V05",
+    "upperR": "39-swift@V05",
+    "forearmL": "39-swift@V05",
+    "forearmR": "39-swift@V05",
+    "handL": "39-swift@V05",
+    "handR": "39-swift@V05",
+    "waist": "39-swift@V05",
+    "thigh": "39-swift@V05",
+    "shin": "39-swift@V05",
+    "feet": "39-swift@V05",
+    "back": "39-swift@V05",
+    "jets": "39-swift@V05"
+  },
+  "colors": {
+    "crimson": "#dc273b",
+    "steel": "#484354",
+    "joint": "#2c2537",
+    "mask": "#171523",
+    "ivory": "#ffedcf",
+    "ion": "#54ffce",
+    "core": "#ccfff1"
+  },
+  "mark": {
+    "id": "bars",
+    "side": "both",
+    "color": "#ffedcf",
+    "scale": 1
+  }
+}

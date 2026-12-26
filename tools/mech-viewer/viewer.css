@@ -130,3 +130,49 @@ output{min-width:4ch;text-align:right}
 }
 
 .unavailable>:not(header),.unavailable .identity :is(b,small){display:none}
+
+/* Keep the turntable live while the paint controls occupy the thumbnail rail. */
+#finish-toggle{margin-left:auto;color:var(--gold);padding:4px 9px;min-height:30px;border:1px solid #78594c;background:#30232c}
+#finish-toggle[aria-expanded=true],#finish-save{color:#1a1120;background:var(--gold);border-color:var(--gold)}
+.compare.editing{grid-template-columns:clamp(284px,24vw,338px) repeat(2,minmax(0,1fr))}
+.editing aside{display:none}
+#finish-panel:not([hidden]){display:flex;flex-direction:column;grid-area:1/1;min-width:0;min-height:0;gap:10px;padding:12px;background:var(--panel);border:1px solid #56434b;border-radius:8px;font-size:13px}
+.finish-row{display:flex;gap:5px}
+.finish-row button{flex:1;white-space:nowrap;padding:0 5px;font-size:13px}
+.finish-edit{min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#78594c transparent;flex:1;padding:2px 4px}
+.finish-edit label{gap:8px;margin-bottom:7px;min-height:34px}
+.finish-edit select{min-width:0;flex:1;padding:0 5px;min-height:34px}
+.finish-edit p,#finish-status{font-size:12px;line-height:1.55;color:var(--muted);word-break:keep-all}
+.finish-edit p{margin-top:12px}
+#finish-status{color:var(--gold)}
+#finish-swatches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#finish-swatches label{padding:4px 7px;background:#0d1120;border-radius:5px;margin:0;justify-content:space-between;gap:3px;font-size:12px}
+.finish-edit input[type=color]{flex:none;width:40px;height:29px;border:1px solid #495067;background:transparent;padding:2px;border-radius:4px}
+.finish-edit input::-webkit-color-swatch-wrapper{padding:0}
+.finish-edit input::-webkit-color-swatch{border:0;border-radius:2px}
+.finish-edit input:disabled,.finish-edit button:disabled{opacity:.45;cursor:default}
+#finish-center,#finish-import{width:100%;min-height:32px;font-size:12px}
+#finish-import{margin-bottom:6px}
+#finish-placement output{min-width:48px}
+@media(max-width:1000px){
+ .compare.editing{grid-template-columns:284px minmax(0,1fr)}
+ .editing>section:not(.model){display:none}
+}
+@media(max-width:740px) and (orientation:portrait), (max-width:580px){
+ #finish-toggle{padding:2px 5px;min-height:25px;margin-right:5px}
+ .compare.editing{grid-template-columns:1fr;grid-template-rows:auto min(42svh,88vw) clamp(304px,42svh,374px)}
+ .editing .model .label{grid-area:1/1}
+ #finish-panel:not([hidden]){grid-area:3/1;padding:8px 10px;gap:6px}
+ .finish-edit label{margin-bottom:4px}
+ .finish-row button{min-height:35px}
+}
+@media(orientation:landscape) and (min-width:581px) and (max-height:560px){
+ .compare.editing{height:calc(100svh - 70px);min-height:262px}
+ #finish-panel:not([hidden]){padding:6px;gap:4px}
+ .finish-row button{min-height:30px;font-size:12px}
+ #finish-toggle{min-height:24px;padding:2px 5px}
+}
+@media(max-width:359px){
+ .model em,.model:has(#finish-toggle:not([hidden])) #model-file{font-size:10px}
+ #finish-toggle{padding-inline:3px;margin-right:1px}
+}

@@ -21,7 +21,7 @@ export function sampleBody(root,id,t,peak){
 
 export function standardRig(clips,sample,palette,prepareField){
  async function setup(url,shared){
-  const [{scene:root},{rig,frames=[]}]=await Promise.all([new GLTFLoader().loadAsync(url),
+  const [{scene:root},{id:mechId,rig,frames=[]}]=await Promise.all([new GLTFLoader().loadAsync(url),
    fetch(new URL('../mech.json',url)).then(r=>r.json())]);
   const renderer=shared??new T.WebGLRenderer({alpha:true});
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,1,600);
@@ -29,10 +29,14 @@ export function standardRig(clips,sample,palette,prepareField){
   const animateField=shared&&prepareField?.(root);
   const objects=[];
   root.traverse(o=>{if(o.isMesh)objects.push({o,gray:o.material})});
-  const ink=inkPass(objects,{position:new T.Vector3(-3,6,4)},{position:new T.Vector3(2,4,-4)},true,palette);
+  const ink=inkPass(objects,{position:new T.Vector3(-3,6,4)},{position:new T.Vector3(2,4,-4)},true,palette,shared?undefined:mechId);
   // Animated digits move relative to the hand. Follow their local contact point.
-  const mount=root.getObjectByName(rig.trackedTip?.node??rig.weapon);
-  const muzzle=rig.trackedTip?new T.Vector3(...rig.trackedTip.offset):new T.Vector3(...rig.tip).normalize().multiplyScalar(rig.length);
+  const socket=tip=>({
+   mount:root.getObjectByName(tip?.node??rig.weapon),
+   muzzle:tip?new T.Vector3(...tip.offset):new T.Vector3(...rig.tip).normalize().multiplyScalar(rig.length)
+  });
+  const primary=socket(rig.trackedTip);
+  const tips=new Map(Object.entries(rig.trackedTips??{}).map(([clip,tip])=>[clip,socket(tip)]));
   // Inspection frames keep the focused subtree intact, including articulated digits.
   const isolates=new Map();
   if(!shared)for(const shot of frames.filter(v=>v.inspect&&v.focus)){
@@ -66,6 +70,7 @@ export function standardRig(clips,sample,palette,prepareField){
    cam.lookAt(center);cam.updateMatrixWorld(true);
    Object.assign(cam,{left:-span/2,right:span/2,top:span/2,bottom:-span/2});cam.updateProjectionMatrix();
    ink(renderer,scene,cam,canvas.getContext('2d'),n,lines);
+   const {mount,muzzle}=tips.get(id)??primary;
    const v=mount.localToWorld(muzzle.clone()).project(cam);
    if(shared){
     canvas.style.transform='';

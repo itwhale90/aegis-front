@@ -1,0 +1,38 @@
+{
+  "schema": 2,
+  "frame": "standard",
+  "parts": {
+    "weapon": "rifle",
+    "head": "paladin@P05-01",
+    "chest": "spire@V04-01",
+    "shoulderL": "falcon@V01",
+    "shoulderR": "regulus@R15-01",
+    "upperL": "flint@V04-01",
+    "upperR": "flint@V04-01",
+    "forearmL": "spire@V04-01",
+    "forearmR": "spire@V04-01",
+    "handL": "flint@V04-01",
+    "handR": "flint@V04-01",
+    "waist": "paladin@P05-01",
+    "thigh": "regulus@R15-01",
+    "shin": "paladin@P05-01",
+    "feet": "spire@V04-01",
+    "back": "paladin@P05-01",
+    "jets": "regulus@R15-01"
+  },
+  "colors": {
+    "crimson": "#6956bd",
+    "steel": "#394779",
+    "joint": "#28223f",
+    "mask": "#130e22",
+    "ivory": "#ffd18a",
+    "ion": "#ffa84c",
+    "core": "#ffce8f"
+  },
+  "mark": {
+    "id": "star",
+    "side": "both",
+    "color": "#ffda7a",
+    "scale": 1.05
+  }
+}

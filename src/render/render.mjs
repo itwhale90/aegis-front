@@ -181,7 +181,7 @@ function command(s,ui,u,directHit){
   const active=equipped===mode,ground=active&&ui.groundAim;
   const range=mode==='beam'?'직선 '+mech.range:'사거리 '+(mode==='salvo'?mech.salvoRange:mech.shotRange??mech.range);
   const blocked=active&&ui.aimLocked&&mode==='attack'&&directHit?.protectedId;
-  const detail=blocked?'방어형 대신 피격':active&&ui.aimLocked?(canFireAt(s,u.id,mode,ui.target)?'같은 칸을 눌러 공격':'피격 대상 없음')
+  const detail=blocked?'방어형 대신 피격':active&&ui.aimLocked&&directHit?.parried?'검방 연계 · 피해 −1':active&&ui.aimLocked?(canFireAt(s,u.id,mode,ui.target)?'같은 칸을 눌러 공격':'피격 대상 없음')
    :ground&&mode==='salvo'?'조준 '+mech.salvoRange+'칸':ground?'지면 조준':weaponDetail(s,u,mode)||range+'칸';
   return '<button title="'+roleText(s,u)+'" data-dock-weapon="'+mode+'" aria-pressed="'+active+'" data-ground="'+ground+'">'+(ground?'◎ ':'')+name+'<small>'+detail+'</small></button>';
  };
@@ -569,6 +569,7 @@ export function battleScene(s,ui,projection,short,combined=true){
    ${v.team==='ally'&&v.acted?'<g class="spent-mark" transform="translate(26,-14)"><circle/><text text-anchor="middle" dominant-baseline="central">✓</text></g>':''}
    <g class="unit-readout">
    <g transform="translate(0,${meterY})" role="img" aria-label="${healthLabel(healthUnit)}${damage?` · 예상 ${healthLabel({...healthUnit,...healthAfterDamage(healthUnit,damage)})}`:''}">${healthMeter(healthUnit,damage)}${v.guarding?'<path class="guard-badge" aria-label="방어 중" transform="translate(33,-3)" d="M0 -8L8 -5V1L5 6L0 9L-5 6L-8 1V-5Z" fill="#6ce5ff" stroke="#10233c" stroke-width="2"/>':''}</g>
+   ${v.bladeGuard?`<path class="guard-badge" aria-label="검방 연계 준비" transform="translate(33,${meterY-3})" d="M0 -8L8 -5V1L5 6L0 9L-5 6L-8 1V-5Z" fill="#bc9aff" stroke="#402c5c" stroke-width="2"><title>검방 연계 · 첫 직사 또는 근접 피해 −1</title></path>`:''}
    ${fieldBadge(v,meterY,size)}
    <text class="unit-label ${v.team==='enemy'?'enemy-label':''}" x="0" y="${(v.type==='shield'?-37:-32)+heightOffset}" text-anchor="middle">${v.type==='cannon'&&size>=34?`관통 ${beamDamage(v)}`:label}${v.team==='enemy'&&size>=34?' ▾':''}</text>
    <text aria-hidden="true" class="hp-label" x="32" y="${meterY+4}">${healthUnit.hp}</text></g>

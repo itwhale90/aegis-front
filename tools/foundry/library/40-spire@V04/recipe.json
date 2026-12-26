@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "base": "40-spire",
+  "parts": {
+    "weapon": "40-spire@V04",
+    "head": "40-spire@V04",
+    "chest": "40-spire@V04",
+    "shoulderL": "40-spire@V04",
+    "shoulderR": "40-spire@V04",
+    "upperL": "40-spire@V04",
+    "upperR": "40-spire@V04",
+    "forearmL": "40-spire@V04",
+    "forearmR": "40-spire@V04",
+    "handL": "40-spire@V04",
+    "handR": "40-spire@V04",
+    "waist": "40-spire@V04",
+    "thigh": "40-spire@V04",
+    "shin": "40-spire@V04",
+    "feet": "40-spire@V04",
+    "back": "40-spire@V04",
+    "jets": "40-spire@V04"
+  },
+  "colors": {
+    "crimson": "#dc273b",
+    "steel": "#484354",
+    "joint": "#2c2537",
+    "mask": "#171523",
+    "ivory": "#ffedcf",
+    "ion": "#54ffce",
+    "core": "#ccfff1"
+  },
+  "mark": {
+    "id": "bars",
+    "side": "both",
+    "color": "#ffedcf",
+    "scale": 1
+  }
+}

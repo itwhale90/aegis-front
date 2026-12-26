@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
+import {factoryOperation} from '../src/maps/stages.mjs';
 
 const base='http://127.0.0.1:4179/';
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -30,7 +31,8 @@ async function measure(page,action){
 
 export async function check(browser){
  const results=[];
- for(const count of [6,14]){
+ const fullCount=Object.keys(factoryOperation().units).length;
+ for(const count of [6,fullCount]){
   const context=await browser.newContext({viewport:{width:1280,height:800}});
   try{
    const page=await context.newPage(),errors=[];
@@ -39,8 +41,8 @@ export async function check(browser){
    // Change only the roster on a private copy of the factory map.
    if(count===6)await page.route('**/src/maps/stages.mjs',async route=>{
     const response=await route.fetch();
-    const body=(await response.text()).replace('deployRegulus(s);',
-     'deployRegulus(s);for(const id in s.units)if(!["a6","a1","a4","e1","e3","e4"].includes(id))delete s.units[id];');
+    const body=(await response.text()).replace('export function factoryOperation()', 'function operation()')+
+     '\nexport function factoryOperation(){const s=operation();for(const id in s.units)if(!["a6","a1","a4","e1","e3","e4"].includes(id))delete s.units[id];return s;}';
     await route.fulfill({response,body});
    });
    await page.goto(base,{waitUntil:'networkidle'});
@@ -55,7 +57,7 @@ export async function check(browser){
    results.push({count,pass:'zoom',...await measure(page,async()=>{
     for(let i=0;i<6;i++){await page.mouse.wheel(0,i%2?120:-120);await wait(280);}
    })});
-   if(count===14){
+   if(count===fullCount){
     let reference;
     for(const speed of ['1','1.5','2']){
      await page.click('#open-game-menu');

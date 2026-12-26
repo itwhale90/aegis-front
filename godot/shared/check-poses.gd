@@ -9,8 +9,12 @@ func record(values: Array, p: Vector3):
 func run():
 	var args := OS.get_cmdline_user_args()
 	var data:Dictionary = JSON.parse_string(FileAccess.get_file_as_string(args[0]))
-	var stage = load("res://v5/stage.gd" if FileAccess.file_exists("res://v5/stage.gd") else "res://stage.gd").new()
+	var source:="res://v5/stage.gd" if FileAccess.file_exists("res://v5/stage.gd") else "res://stage.gd"
+	var stage = load("res://fight.gd" if "--alpha" in args else source).new()
 	root.add_child(stage)
+	if "--alpha" in args:
+		stage.add_child(load("res://v5/deck.gd").new())
+		stage.cam.current=true
 	if "--formation" in args:
 		var menu = load("res://hangar.gd").new()
 		menu.load_roster(stage.catalog)

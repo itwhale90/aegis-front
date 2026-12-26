@@ -1,0 +1,497 @@
+[
+  {
+    "id": "37-flint",
+    "key": "37-flint@V04",
+    "name": "플린트",
+    "role": "전열형 · 돌격소총",
+    "frame": "표준",
+    "version": "V04",
+    "kind": "line",
+    "ratios": {
+      "shoulders": 1,
+      "torso": 1,
+      "arms": 1,
+      "legs": 1,
+      "pelvis": 1,
+      "head": 1,
+      "pack": 1
+    },
+    "source": "35188f8f27d68b93eca4cf50f5ced3b82e7de1f9288843d4c73f86e1bdfff5bf",
+    "rig": {
+      "weapon": "weapon",
+      "hand": "gripL",
+      "tip": [
+        0,
+        6,
+        48
+      ],
+      "length": 48.373546489791295,
+      "exhaust": [
+        "nozzleL",
+        "nozzleR"
+      ]
+    },
+    "battle": {
+      "type": "line",
+      "ability": "precision",
+      "trait": "정밀 사격",
+      "effect": "제자리 사격 피해 +1.",
+      "attack": "소총 5연사",
+      "strike": "attack"
+    },
+    "presentation": {
+      "schemaVersion": 1,
+      "enabled": true,
+      "profile": "tactical",
+      "scale": 0.012,
+      "weight": 1,
+      "span": 0.2,
+      "chest": [
+        0,
+        74,
+        19
+      ],
+      "clips": {
+        "idle": "hover",
+        "move": "boost",
+        "hit": "hit",
+        "down": "down",
+        "attack": "attack"
+      },
+      "beats": {
+        "attack": [
+          0.22,
+          0.31,
+          0.4,
+          0.49,
+          0.58
+        ]
+      },
+      "sockets": {
+        "jets": [
+          {
+            "node": "nozzleL",
+            "axis": [
+              0,
+              -1,
+              0
+            ]
+          },
+          {
+            "node": "nozzleR",
+            "axis": [
+              0,
+              -1,
+              0
+            ]
+          }
+        ]
+      },
+      "effects": {
+        "jet": "51ffd8",
+        "impact": "ffb84f"
+      }
+    },
+    "art": "01-reference/original.png",
+    "files": {
+      "frame.glb": "f85b0e356709e69f01eeb804d9ce987202af7ab0e1c3922543177ab86c7bddd9",
+      "weapon.glb": "3f6292fa0ad907ecb801cc386704baf155f3ad6cbe3277a53cfea79b20a981fb",
+      "head.glb": "c4b418b1877114f18b28c717ffaa9d512f1efd3acca9b39540310c66ad654292",
+      "chest.glb": "5988d9516d608260670721b2be8ec9e0b4802914d672aedb32e12a517bd578fd",
+      "shoulderL.glb": "942b8051853bd793af63ad41ec32e79fbf74ce820c5fe676e3025461a869a041",
+      "shoulderR.glb": "e2d45da8e3ff3d18e48bd51dd40836289ffc26b6aac623bfcb25531183236c44",
+      "upperL.glb": "7fbe1eae8b810da9b3421e9a29438714c6202929c75ef21b18c7fe1055b1cfe2",
+      "upperR.glb": "ca1044d108f2bd96c641de2e5dac57f039a401d5bb78712b5f2f5f1dbc646d01",
+      "forearmL.glb": "01b158cadbe2cb4d018a1a5a0e4bf691afe1c06a13ae7d25b7835d0cee3052e8",
+      "forearmR.glb": "d598f36dc2b01d150de9a22d97653bc90ca166dac25645d3b6d4f763045677a7",
+      "handL.glb": "4ad442d805eb2a08e9c6a7a4a0ea6ad31bf8ef3613ec66f0cd9da784c00f528d",
+      "handR.glb": "96f90a639443897ff63aa746022d25fa6b0dff4858b09dd898431e3c70763cde",
+      "waist.glb": "933ab3940ce19c248b25eff20e924991129c2d323c2643a5b96f056ec613d10f",
+      "thigh.glb": "9f6c95b216de846da253ef99fc0b57da41b1cb5940c7ab45a9fef904bf94e298",
+      "shin.glb": "29f1c1a36578f1172430c8f1af47e36a33597e49cea2c2eed00f325b7aba6959",
+      "feet.glb": "b9a92829ebccf9956b63e1b3db7ea657eedb7796e6eab4b853a1754b33479f15",
+      "back.glb": "bf611a094ae18b7b9ef606c6d46ff53c9139b2c3b12c83f6c495b3cca51acb6b",
+      "jets.glb": "a11f7116dc3266e6ccf4760c93b2189363f077b0e5d7d441b74bbccc51a6070d",
+      "recipe.json": "2827542c4dde052dac06e6a134fdb72c3d6c4f79874260a62c1f926297633521"
+    }
+  },
+  {
+    "id": "38-crag",
+    "key": "38-crag@V04",
+    "name": "크래그",
+    "role": "방어형 · 대형 방패",
+    "frame": "중장",
+    "version": "V04",
+    "kind": "shield",
+    "ratios": {
+      "shoulders": 1.2,
+      "torso": 1.07,
+      "arms": 1.1,
+      "legs": 1,
+      "pelvis": 1.23,
+      "head": 0.94,
+      "pack": 1
+    },
+    "source": "81e9ed3772df09a0a69ca4d94512acdf27d79fc8436e217373ea00a85458b6b3",
+    "rig": {
+      "weapon": "shieldR",
+      "hand": "gripR",
+      "tip": [
+        0,
+        0,
+        1
+      ],
+      "length": 19,
+      "exhaust": [
+        "nozzleL",
+        "nozzleR"
+      ]
+    },
+    "battle": {
+      "type": "shield",
+      "ability": "repair",
+      "trait": "장갑 복구",
+      "effect": "방어할 때 쉴드 1 회복(최대 2). 방어 중 받는 피해는 절반.",
+      "attack": "방패 밀치기",
+      "strike": "attack",
+      "actions": {
+        "shield": "block",
+        "block": "block"
+      }
+    },
+    "presentation": {
+      "schemaVersion": 1,
+      "enabled": true,
+      "profile": "tactical",
+      "scale": 0.012,
+      "weight": 1.48,
+      "span": 0.24,
+      "chest": [
+        0,
+        74,
+        19
+      ],
+      "clips": {
+        "idle": "hover",
+        "move": "boost",
+        "hit": "hit",
+        "down": "down",
+        "attack": "attack"
+      },
+      "beats": {
+        "attack": [
+          0.5
+        ]
+      },
+      "guard": {
+        "clip": "block",
+        "peak": 0.4,
+        "width": 44,
+        "height": 78,
+        "axis": [
+          0,
+          0,
+          1
+        ]
+      },
+      "sockets": {
+        "jets": [
+          {
+            "node": "nozzleL",
+            "axis": [
+              0,
+              -1,
+              0
+            ]
+          },
+          {
+            "node": "nozzleR",
+            "axis": [
+              0,
+              -1,
+              0
+            ]
+          }
+        ]
+      },
+      "effects": {
+        "jet": "51ffd8",
+        "impact": "73edf7"
+      }
+    },
+    "art": "01-reference/original.png",
+    "files": {
+      "frame.glb": "c97e88beff1781a70e49f396965106b014186c7f6e690dafb340f12b11f4b9ce",
+      "weapon.glb": "2898c89c97f84d137af5a1595ace117917ec80680a9c1dd8c047e5054418ccd6",
+      "head.glb": "455c6242fbc385088fd0510425465d11de135eb047d6fe6a5577e0c61e742fe0",
+      "chest.glb": "b79891ca2489565ee1c363739ef69986d87a1132a7cf74e3635aacfe022d79ce",
+      "shoulderL.glb": "3f666f651b57331187313518110f18352ad1f89aeb0e315b76f403d32b3e4aeb",
+      "shoulderR.glb": "7bd2bb52da1d7979bf6d37eb2f6b47c383a4547edc3d7d6968bdc701dd332599",
+      "upperL.glb": "16f4010a0abbc939e81d08f1c7e1c9f8b673aebfb511e69a32f791b3f42f6022",
+      "upperR.glb": "65c110a4f2fee7e54000050f75a6f99e79b9ca24efa152be2ab38fa0af1e6d85",
+      "forearmL.glb": "59deb1827f72536a8565a2d67fd7afae85e297d2a4c3dff54bbe18280a24a9f1",
+      "forearmR.glb": "8bbbb7e7fd961ef7664ded4c96056ce32d593927e81c59a8dcb4331bb6c3d120",
+      "handL.glb": "8cf63b098f07c1ee345fab78ddc15425b829df01fd98ee0ec1bbebc2145c6f23",
+      "handR.glb": "96f90a639443897ff63aa746022d25fa6b0dff4858b09dd898431e3c70763cde",
+      "waist.glb": "e72747cb21db8dc37d3bd7cca1f481ec55255aa5b4b117dc0908c7d7fde55469",
+      "thigh.glb": "a15682ab77da2456ff6b406373e61728a948cdae8568d9c8ded0ba6660d3b325",
+      "shin.glb": "ebc787299fefa829dc029b1f027e337c910bff68fca584010b63a676cf39662e",
+      "feet.glb": "acb553b4fd41eb4b9c58d785352765b170093b2fdc6b035a83b968cd8e200035",
+      "back.glb": "7a0b29bbb08ef769efabd57ff30b26a6c21a34544663130bc2fb67345c6b98d2",
+      "jets.glb": "a11f7116dc3266e6ccf4760c93b2189363f077b0e5d7d441b74bbccc51a6070d",
+      "recipe.json": "4d5a8f845bd5832280df203a0ff65da7a5eabfe3073af358424b3ac6c06d4e46"
+    }
+  },
+  {
+    "id": "39-swift",
+    "key": "39-swift@V05",
+    "name": "스위프트",
+    "role": "기동형 · 양팔 블레이드",
+    "frame": "경량",
+    "version": "V05",
+    "kind": "scout",
+    "ratios": {
+      "shoulders": 0.925,
+      "torso": 1,
+      "arms": 1.08,
+      "legs": 1.05,
+      "pelvis": 0.95,
+      "head": 1,
+      "pack": 1
+    },
+    "source": "aa2261b2da2f6805f8d8d1b750f0ace6c9106a586962ff11ca85ddece54281aa",
+    "rig": {
+      "weapon": "weapon",
+      "hand": "gripL",
+      "tip": [
+        -19,
+        -35,
+        6
+      ],
+      "length": 40.27406113120453,
+      "exhaust": [
+        "nozzleL",
+        "nozzleR"
+      ],
+      "secondary": {
+        "weapon": "bladeR",
+        "hand": "gripR",
+        "tip": [
+          19,
+          -35,
+          6
+        ]
+      }
+    },
+    "battle": {
+      "type": "scout",
+      "ability": "skirmish",
+      "trait": "도약 유격",
+      "effect": "도약 후 본체가 손상된 적에게 피해 +1. 근접 공격 후 1칸 이탈 가능.",
+      "attack": "섬광 베기",
+      "strike": "attack"
+    },
+    "presentation": {
+      "schemaVersion": 1,
+      "enabled": true,
+      "profile": "tactical",
+      "scale": 0.012,
+      "weight": 0.83,
+      "span": 0.18,
+      "chest": [
+        0,
+        74,
+        19
+      ],
+      "clips": {
+        "idle": "hover",
+        "move": "boost",
+        "hit": "hit",
+        "down": "down",
+        "attack": "attack"
+      },
+      "beats": {
+        "attack": [
+          0.5
+        ]
+      },
+      "passThrough": true,
+      "sockets": {
+        "jets": [
+          {
+            "node": "nozzleL",
+            "axis": [
+              0,
+              -1,
+              0
+            ]
+          },
+          {
+            "node": "nozzleR",
+            "axis": [
+              0,
+              -1,
+              0
+            ]
+          }
+        ]
+      },
+      "effects": {
+        "jet": "51ffd8",
+        "impact": "ffe05d"
+      }
+    },
+    "art": "01-reference/original.png",
+    "files": {
+      "frame.glb": "e568268d3f6d5bc22f1ef77fe43433fda847525aa59b34875722a14e8c7a2347",
+      "weapon.glb": "f639d675223f4fba643eda0a6e6db4453fd54d02e52c4a0d45c1ad811ee1a9b9",
+      "head.glb": "81892b1ba75c535dbb3f304b536fcef025b08176df4f55ad81be6e7c658a5197",
+      "chest.glb": "488efc825b9304e966fb815ee262d4f0d0de0fe1f21fa8eae703e2c52661ef58",
+      "shoulderL.glb": "981e62adfac9f29eb1f61da3c2ed752514459152ebbd75b80ef3b1b5c3c3a4c5",
+      "shoulderR.glb": "264e4389bd46769f022dea5fa77df4aeded8d71532146ef4cf8471b862fd3441",
+      "upperL.glb": "16f4010a0abbc939e81d08f1c7e1c9f8b673aebfb511e69a32f791b3f42f6022",
+      "upperR.glb": "65c110a4f2fee7e54000050f75a6f99e79b9ca24efa152be2ab38fa0af1e6d85",
+      "forearmL.glb": "ff10d503b46959f37b8ba1105c8c5c301f602b09d5a19c355f82a5c55229fd9e",
+      "forearmR.glb": "49be336956fdfdcfad30366804d88e36cb1369ff6c9c22bd1b4717631bc4793d",
+      "handL.glb": "4ad442d805eb2a08e9c6a7a4a0ea6ad31bf8ef3613ec66f0cd9da784c00f528d",
+      "handR.glb": "96f90a639443897ff63aa746022d25fa6b0dff4858b09dd898431e3c70763cde",
+      "waist.glb": "83aaa0dd174120785d1c34a208703dfe0a36ac11a0f0910c6089f51bf857081a",
+      "thigh.glb": "e1d1358e8ab523af895cac883687df71c10d19cee931c1e05a0a98bc78d056d0",
+      "shin.glb": "3189105275214dcf2918cc3cccb7219561fb03fdef220d8a473bba6e22a19fc9",
+      "feet.glb": "9d018434dbfca7b231309c8437f1f989ffe3c588303d94d0aeaf14d3a8de951c",
+      "back.glb": "4037044fff9b6b4f21e2db98c3ec0f2c8785a3325853f164e702d513fe5bedab",
+      "jets.glb": "a11f7116dc3266e6ccf4760c93b2189363f077b0e5d7d441b74bbccc51a6070d",
+      "recipe.json": "c113d4f2003bde86d020d62c4bafdb3bbeae7c3ccd6db504d9dbfacf72ad09cb"
+    }
+  },
+  {
+    "id": "40-spire",
+    "key": "40-spire@V04",
+    "name": "스파이어",
+    "role": "관통형 · 어깨 빔포",
+    "frame": "표준",
+    "version": "V04",
+    "kind": "cannon",
+    "ratios": {
+      "shoulders": 1.04,
+      "torso": 1,
+      "arms": 1,
+      "legs": 1,
+      "pelvis": 1.06,
+      "head": 1,
+      "pack": 1
+    },
+    "source": "7e7398d04a20ef8988c9d7a001d723e75c05fb9aac2cc0774e36f13dd2f50035",
+    "rig": {
+      "weapon": "weapon",
+      "hand": "gripL",
+      "tip": [
+        0,
+        6,
+        31
+      ],
+      "length": 31.57530680769389,
+      "exhaust": [
+        "nozzleL",
+        "nozzleR"
+      ],
+      "trackedTips": {
+        "beam": {
+          "node": "cannon",
+          "offset": [
+            0,
+            0,
+            86
+          ]
+        }
+      }
+    },
+    "battle": {
+      "type": "cannon",
+      "ability": "chain",
+      "trait": "연쇄 관통",
+      "effect": "충전 빔이 맞힌 적 중 두 번째 적부터 피해 +1.",
+      "attack": "보조 소총",
+      "strike": "attack",
+      "actions": {
+        "beam": "beam"
+      }
+    },
+    "presentation": {
+      "schemaVersion": 1,
+      "enabled": true,
+      "profile": "tactical",
+      "scale": 0.012,
+      "weight": 1.28,
+      "span": 0.21,
+      "chest": [
+        0,
+        74,
+        19
+      ],
+      "clips": {
+        "idle": "hover",
+        "move": "boost",
+        "hit": "hit",
+        "down": "down",
+        "attack": "attack",
+        "beam": "beam"
+      },
+      "beats": {
+        "attack": [
+          0.4,
+          0.525
+        ],
+        "beam": [
+          0.5
+        ]
+      },
+      "sockets": {
+        "jets": [
+          {
+            "node": "nozzleL",
+            "axis": [
+              0,
+              -1,
+              0
+            ]
+          },
+          {
+            "node": "nozzleR",
+            "axis": [
+              0,
+              -1,
+              0
+            ]
+          }
+        ]
+      },
+      "effects": {
+        "jet": "51ffd8",
+        "impact": "d58cff"
+      }
+    },
+    "art": "01-reference/original.png",
+    "files": {
+      "frame.glb": "76dcfe1f27633420f91878ae812a684d4064dca04164143746953702c065d730",
+      "weapon.glb": "ecb37dfcd155e311e1cad4fb1d01cd33e1b32fcb2665fe59c15c3a52bec2bc8f",
+      "head.glb": "c3a13f88ad81d4005aa8ff3905714b4a0c6086309934e3c89a4cb83ecc2806f1",
+      "chest.glb": "5988d9516d608260670721b2be8ec9e0b4802914d672aedb32e12a517bd578fd",
+      "shoulderL.glb": "942b8051853bd793af63ad41ec32e79fbf74ce820c5fe676e3025461a869a041",
+      "shoulderR.glb": "e2d45da8e3ff3d18e48bd51dd40836289ffc26b6aac623bfcb25531183236c44",
+      "upperL.glb": "7fbe1eae8b810da9b3421e9a29438714c6202929c75ef21b18c7fe1055b1cfe2",
+      "upperR.glb": "ca1044d108f2bd96c641de2e5dac57f039a401d5bb78712b5f2f5f1dbc646d01",
+      "forearmL.glb": "01b158cadbe2cb4d018a1a5a0e4bf691afe1c06a13ae7d25b7835d0cee3052e8",
+      "forearmR.glb": "d598f36dc2b01d150de9a22d97653bc90ca166dac25645d3b6d4f763045677a7",
+      "handL.glb": "4ad442d805eb2a08e9c6a7a4a0ea6ad31bf8ef3613ec66f0cd9da784c00f528d",
+      "handR.glb": "96f90a639443897ff63aa746022d25fa6b0dff4858b09dd898431e3c70763cde",
+      "waist.glb": "933ab3940ce19c248b25eff20e924991129c2d323c2643a5b96f056ec613d10f",
+      "thigh.glb": "9f6c95b216de846da253ef99fc0b57da41b1cb5940c7ab45a9fef904bf94e298",
+      "shin.glb": "29f1c1a36578f1172430c8f1af47e36a33597e49cea2c2eed00f325b7aba6959",
+      "feet.glb": "b9a92829ebccf9956b63e1b3db7ea657eedb7796e6eab4b853a1754b33479f15",
+      "back.glb": "a63b317c00f76909ccfb1b636cae68972255fe5af7da37839c0ea1fe5623c97d",
+      "jets.glb": "a11f7116dc3266e6ccf4760c93b2189363f077b0e5d7d441b74bbccc51a6070d",
+      "recipe.json": "9e32d6b7566fea353d27e1feaa9b98039f30e9c4c0932315b1b020be9fe180b1"
+    }
+  }
+]

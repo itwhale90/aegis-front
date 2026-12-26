@@ -191,7 +191,7 @@ func sync_field():
 				model.scale=Vector3.ONE*profile.scale
 				var mixer:AnimationPlayer=model.find_children("*","AnimationPlayer",true,false)[0]
 				mixer.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-				rigs[id]=Rig.new(actor,mixer,profile,fight.catalog.actions[profile.action])
+				rigs[id]=fight.create_rig(actor,mixer,profile)
 				if not review or "--unbatched" not in OS.get_cmdline_user_args():
 					preload("res://armor.gd").batch(actor,rigs[id],u.model)
 			else:
@@ -249,7 +249,7 @@ func _process(delta):
 			if not Rect2(-100,-100,1640,1010).has_point(location):continue
 			var u:Dictionary=state.units[id]
 			if (tick+int(id.hash()%5))%(4 if yard.economy or distance>75 else 2)==0:rigs[id].hover(clock+float(id.hash()%100)*.13)
-			if u.guarding and rigs[id] is Rig and rigs[id].profile.has("guard"):
+			if (u.guarding or u.get("bladeGuard",false)) and rigs[id] is Rig and rigs[id].profile.has("guard"):
 				var guard:Dictionary=rigs[id].profile.guard
 				rigs[id].seek(guard.clip,guard.peak)
 			units[id].position.y=yard.point(u).y+.31+.046*sin(clock*3+float(id.hash()%100))
@@ -507,6 +507,10 @@ func submit(cmd:Dictionary):
 			for i in hangar.missions.size():
 				if hangar.missions[i].id==deployment.mode:
 					hangar.selected=i
+					# Keep the current match intact. Include new reserve slots on retry only.
+					var defaults:Array=hangar.missions[i].allies
+					if deployment.mode=="factory" and deployment.squad.size()<defaults.size():
+						deployment.squad.append_array(defaults.slice(deployment.squad.size()))
 					hangar.squads[deployment.mode]=deployment.squad.duplicate()
 					hangar.slot=0
 		page=0
@@ -552,7 +556,7 @@ func submit(cmd:Dictionary):
 	sound.stop_all()
 	busy=false
 	if (launching or state.selected!=previous) and state.units.has(state.selected):
-		page=int(state.units.values().filter(func(u):return u.team=="ally").find(unit())/7.)
+		page=floori(float(state.units.values().filter(func(u):return u.team=="ally").find(unit()))/hud.PAGE)
 		if not launching and not state.outcome and desired<default_distance*.85:
 			goal=yard.point(unit())*Vector3(1,0,1)
 	if packet.menu.is_empty() and not state.outcome:dialog="end"

@@ -1,6 +1,6 @@
 import {createMechRenderer,paintNames} from './mech-renderer.mjs';
 import {tempestRenderer,seconds} from './tempest-model.mjs';
-import {loadField,playStrike} from './package-field.mjs';
+import {loadField,playStrike,rangedPhase} from './package-field.mjs';
 import {packaged} from '../battle/roster.mjs';
 import {DIRS,chassis} from '../battle/data.mjs';
 import {dockBeamDirection} from '../battle/planning.mjs';
@@ -39,13 +39,14 @@ export function canStrike(unit){
  const model=packaged(unit);
  return enabled&&model?.strike&&rigs.has(model.id)&&action?.event.id===unit.id;
 }
-export async function playLance(unit,target,impact,release){
+export async function playLance(unit,target,impact,release,leadContact){
  const model=packaged(unit),heroRig=rigs.get(model.id);
- const motion=unit.moved&&model.movingStrike||model.strike;
+ const combo=action.event.bonus&&model.actions?.combo;
+ const motion=combo||unit.moved&&model.movingStrike||model.strike;
  await playStrike(heroRig.clips[motion],phase=>{
   action.strike={motion,target,phase};
   paint();
- },impact,release,action.speed);
+ },impact,release,action.speed,combo?leadContact:null);
 }
 let action=null,frame=0,shown,ui;
 const viewport=document.getElementById('map-viewport');
@@ -95,8 +96,24 @@ export async function deployGuard(unit){
  }
 }
 export function end(){action=null;reactions.clear();}
+export function prepareFire(id,windup,interval){
+ if(action?.event.id!==id||!enabled||reduced.matches)return;
+ const model=packaged(shown.units[id]);
+ const clip=rigs.get(model?.id)?.clips[model.actions?.[action.event.kind]??model.strike];
+ if(!clip?.shots)return;
+ action.start=performance.now();
+ action.ranged={shots:clip.shots,round:-1,windup,interval,recovery:action.event.kind==='beam'?740:300};
+ paint();
+ return true;
+}
 export function fire(id){
- if(action?.event.id===id)action.fire=performance.now();
+ if(action?.event.id!==id)return;
+ action.fire=performance.now();
+ if(action.ranged){
+  const r=action.ranged;
+  r.round=Math.min(r.round+1,r.shots.length-1);
+  paint();
+ }
 }
 export function mount(id){return enabled?mounts.get(id):null;}
 export function update(state,view){
@@ -205,6 +222,10 @@ function paint(){
     clip=1;
     t=moving ? .5 : (now-motion.started)/motion.duration;
     active=true;
+   }else if(current?.ranged){
+    clip=current.event.kind==='beam'?2:3;
+    t=rangedPhase(current,now);
+    active||=t<1;
    }else if(current?.fire!=null){
     clip=unit.type==='tempest'?2:3;
     t=Math.min(1,.22+(now-current.fire)*current.speed/840);

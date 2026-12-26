@@ -8,7 +8,7 @@ const BLUE = Color("63deff")
 const RED = Color("ff796b")
 const GOLD = Color("ffc856")
 const PANEL = Color("102134f2")
-const PAGE = 7
+const PAGE = 8
 const CARD_COUNT = 9
 const STANDARD = {
 	"line":{"name":"워든","role":"전열형","weapon":"5연사","loadout":"소총 5연사"},
@@ -45,13 +45,15 @@ func load_roster(catalog:Dictionary):
 	for key in catalog.models:
 		if roster.size()==3:roster.merge(STANDARD)
 		var model:Dictionary=catalog.models[key]
-		var weapon:String=catalog.actions[model.actions["default"]].title
+		var weapon:String=model.weapon if model.action=="tactical" else catalog.actions[model.actions["default"]].title
 		var role:String=catalog.traits[key].name
 		var loadout:=weapon
 		if model.actions.has("bonus"):
 			var bonus:Dictionary=catalog.actions[model.actions.bonus]
 			loadout+=" · "+("돌진" if bonus.motion=="pass" else bonus.title)
-		if model.has("guard"):loadout+=" · 방어"
+		if model.type=="shield":loadout+=" · 방어"
+		if model.type=="cannon":loadout+=" · 관통 빔"
+		if model.action=="tactical" and model.type=="scout":loadout+=" · 도약"
 		roster[key]={"name":model.name,"role":"전열형" if role=="기본형" else role,"weapon":weapon,"loadout":loadout}
 	roster.merge(STANDARD)
 
@@ -227,15 +229,17 @@ func title():
 
 func maps(m:Dictionary,team:Array):
 	label(40,146,390,"작전 목록",23,DIM)
+	var pitch:=minf(88.,468./missions.size())
 	for i in missions.size():
 		var item:Dictionary=missions[i]
-		var ry:=174+88*i
-		var r:=Rect2(38,ry,435,78)
+		var ry:=174+pitch*i
+		var r:=Rect2(38,ry,435,pitch-10)
 		hits["map/%d"%i]=r
 		box(r,i==selected)
-		label(55,ry+48,48,"%02d"%(i+1),23,GOLD if i==selected else DIM)
-		label(108,ry+48,263,item.name,24)
-		label(375,ry+47,88,"%d×%d"%[item.width,item.height],18,DIM,HORIZONTAL_ALIGNMENT_CENTER)
+		var baseline:=r.get_center().y+9
+		label(55,baseline,48,"%02d"%(i+1),23,GOLD if i==selected else DIM)
+		label(108,baseline,263,item.name,24)
+		label(375,baseline-1,88,"%d×%d"%[item.width,item.height],18,DIM,HORIZONTAL_ALIGNMENT_CENTER)
 	button("import",Rect2(38,648,435,71),"맵 파일 불러오기")
 	box(Rect2(502,129,900,523))
 	label(535,183,628,m.name,32)
@@ -287,13 +291,13 @@ func formation(m:Dictionary,team:Array):
 	for i in mini(PAGE,team.size()-first):
 		var n:=first+i
 		var id:String=team[n]
-		var ry:=155+i*74
-		var r:=Rect2(38,ry,356,66)
+		var ry:=155+i*65
+		var r:=Rect2(38,ry,356,59)
 		hits["slot/%d"%n]=r
 		box(r,n==slot)
-		label(55,ry+41,44,"%02d"%(n+1),20,GOLD if n==slot else DIM)
-		image_at(id,Rect2(100,ry+1,72,64))
-		label(187,ry+41,188,roster[id].name,23)
+		label(55,ry+37,44,"%02d"%(n+1),20,GOLD if n==slot else DIM)
+		image_at(id,Rect2(100,ry+1,72,57))
+		label(187,ry+37,188,roster[id].name,23)
 	if team.size()>PAGE:
 		if first>0:button("slot/%d"%(first-PAGE),Rect2(38,682,110,74),"이전")
 		var pages:=ceili(float(team.size())/PAGE)

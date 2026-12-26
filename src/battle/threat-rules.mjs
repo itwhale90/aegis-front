@@ -2,7 +2,7 @@ import {CLASSES,DIRS} from './data.mjs';
 import {alive,apply,shot,startSide,travelPlans,executeTrial} from './rules.mjs';
 
 import {intention,salvoOrder} from './orders.mjs';
-import {tactical} from './traits.mjs';
+import {tactical,prepareCombo} from './traits.mjs';
 
 // Direction is committed by the AI; damage still depends on the projected board.
 export function announcedBeams(s){
@@ -43,7 +43,8 @@ export function threatAt(s,id,to,type='move'){
   const positions=enemy.type==='shield'&&!tactical(view)?[{...enemy,path:[enemy],d:0,steps:[],moveType:'stay'}]:travelPlans(view,enemy.id);
   const options=[];
   for(const p of positions){
-   const board={...view,units:{...view.units,[enemy.id]:{...enemy,x:p.x,y:p.y,moved:!!p.steps.length,travel:p.moveType==='jump'?'jump':undefined}}};
+   const attacker=prepareCombo({...enemy,x:p.x,y:p.y,moved:!!p.steps.length,travel:p.moveType==='jump'?'jump':undefined},enemy);
+   const board={...view,units:{...view.units,[enemy.id]:attacker}};
    const hit=shot(board,enemy.id,id);if(hit?.id===id)options.push({origin:{x:p.x,y:p.y},path:p.path,d:p.d,steps:p.steps,moveType:p.moveType,damage:hit.damage});
   }
   if(!options.length)continue;

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "profile": "sword",
+  "scale": 0.012,
+  "weight": 1.08,
+  "span": 0.21,
+  "chest": [0,74,20],
+  "clips": {
+    "idle": "hover",
+    "move": "boost",
+    "hit": "hit",
+    "attack": "attack",
+    "combo": "combo"
+  },
+  "guard": {
+    "clip": "block",
+    "peak": 0.4,
+    "width": 22,
+    "height": 32,
+    "axis": [0,0,1]
+  },
+  "sockets": {
+    "jets": [
+      {"node":"nozzleL","axis":[0,-1,0]},
+      {"node":"nozzleR","axis":[0,-1,0]}
+    ]
+  },
+  "effects": {"jet":"ad82ff","impact":"bb83ff"},
+  "motion": {"approach":1.12,"jetPower":1.08,"cameraShake":0.88}
+}

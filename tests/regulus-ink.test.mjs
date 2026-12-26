@@ -10,6 +10,19 @@ function surface(){
  return {set,get,draw};
 }
 const ink=[9,6,21,255];
+test('표면 255개를 넘겨도 뒤쪽 장갑이 같은 번호의 앞쪽 장갑과 구별된다',()=>{
+ const draw=(low,alpha)=>{
+  const tones=Array(259).fill('crimson');
+  tones[3]=tones[256]='ivory';
+  const out=new Uint8ClampedArray(4);
+  paintPixels(new Uint8Array([low,140,110,alpha]),tones,out,1);
+  return [...out];
+ };
+ assert.deepEqual(draw(1,254),draw(3,255));
+ assert.deepEqual(draw(3,254),draw(255,255));
+ assert.notDeepEqual(draw(3,254),draw(3,255));
+ assert.equal(draw(0,0)[3],0);
+});
 test('선 굵기 · 외곽과 부품 선을 독립 조정하고 0에서 끄거나 기본값으로 복원한다',()=>{
  const {set,get,draw}=surface();
  for(let x=0;x<=4;x++)set(x,5,4);

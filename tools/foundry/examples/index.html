@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>체형별 조합 시안 · AEGIS FRONT</title>
+ <link rel="stylesheet" href="../studio.css">
+ <link rel="stylesheet" href="lineup.css">
+</head>
+<body>
+<header>
+ <div><a href="../index.html">← 기체 제작실</a><h1>체형별 조합 시안</h1></div>
+ <nav aria-label="비교 방식">
+  <a href="patterns.html">배색 8종 ↗</a>
+  <button id="compare" aria-pressed="false">원본과 비교</button>
+  <button id="paintCompare" aria-pressed="false">도색 비교</button>
+  <button id="fleet" aria-pressed="false">벨카 도색 통일</button>
+  <button id="unarmed" aria-pressed="false">비무장</button>
+ </nav>
+</header>
+<main>
+ <div id="cards"></div>
+ <p role="status" id="status">기체 조립 중…</p>
+ <fieldset id="controls" disabled>
+  <div class="row">
+   <button id="play" class="primary">정지</button>
+   <select id="motion" aria-label="동작">
+    <option value="hover">부유</option><option value="boost">가속 · 제동</option>
+    <option value="attack">공격</option><option value="hit">피격</option><option value="rest">중립</option>
+   </select>
+   <button id="peak">핵심 자세</button>
+   <input id="time" type="range" min="0" max="1000" value="250" aria-label="동작 진행률"><output id="phase"></output>
+  </div>
+  <div class="row">
+   <div class="angles"><button data-yaw="0">정면</button><button data-yaw="32">사선</button><button data-yaw="90">측면</button><button data-yaw="180">후면</button></div>
+   <label>회전<input id="yaw" type="range" min="-180" max="180" value="32"><output id="angle"></output></label>
+   <label>확대<input id="zoom" type="range" min="70" max="155" value="100"><output id="scale"></output></label>
+  </div>
+ </fieldset>
+</main>
+<template id="card">
+ <article>
+  <div class="title"><div><small></small><h2></h2></div><b></b></div>
+  <div class="models">
+   <figure hidden><canvas width="360" height="360"></canvas><figcaption></figcaption></figure>
+   <figure><canvas width="360" height="360"></canvas><figcaption></figcaption></figure>
+  </div>
+  <div class="details">
+   <div class="samples"><div class="old-accent" hidden></div><div class="accent"></div></div>
+   <dl></dl>
+   <div class="actions">
+    <div class="links old-links" hidden><a class="old-edit">기존 도색 열기 ↗</a><a class="old-file" download>기존 JSON ↓</a></div>
+    <div class="links"><a class="edit">제작실에서 열기 ↗</a><a class="file" download>설계 JSON ↓</a></div>
+   </div>
+  </div>
+ </article>
+</template>
+<script type="module" src="view.mjs"></script>
+</body>
+</html>

@@ -71,7 +71,7 @@ export async function playEffect(event,before,{
    audio.play({shot:'shot',melee:'swing',bash:'ram',beam:'beam'}[event.kind]);
    audio.schedule(()=>{
     if(event.kind==='beam'){for(const h of event.hits)soundImpact(h.id,h.damage,h.blocked);if(event.stop&&event.stop.kind!=='shield')audio.impact('blocked',{blocked:true});}
-    else{soundImpact(event.targetId,event.damage);if(event.collision?.targetId)soundImpact(event.collision.targetId,event.collision.damage);}
+    else{soundImpact(event.targetId,event.damage,event.parried);if(event.collision?.targetId)soundImpact(event.collision.targetId,event.collision.damage);}
    },60/speed);
   }
   delete host.dataset.kind;return;
@@ -82,6 +82,7 @@ export async function playEffect(event,before,{
  const fx=impactLayer(svg,worldRoot,settings,speed),{metrics}=fx;
  const enhanced=settings.enhanced,attacker=before.units[event.id],hero=hasAbility(attacker,'charge');
  const claw=event.kind==='melee'&&packaged(attacker)?.trail==='claw';
+ const sword=event.kind==='melee'&&hasAbility(attacker,'riposte');
  const rush=hero&&attacker.moved&&event.kind==='melee';
  const response=feedback?createHitFeedback({speed,before,actors,svg,kind:event.kind,onHealth,
   metrics:enhanced?metrics:null,react:enhanced?lancerView?.react:null,positionOf:unit=>{
@@ -91,22 +92,27 @@ export async function playEffect(event,before,{
  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms/speed));
  const impact=async(position,damage,angle,name='hit-spark',blocked=false,contact,caption)=>{
   const point=positionOf(position),target=Object.values(before.units).find(unit=>unit.x===position.x&&unit.y===position.y&&unit.hp>0);
+  if(event.parried&&!caption&&event.targetId===target?.id)blocked=true;
   const hit=target&&soundImpact(target.id,damage,blocked);
   const shielded=blocked||(target&&response?response.healthOf(target.id):target)?.shieldHp>0;
   const clip=shielded?'shield-block':name;
   const reaction=target&&response?.hit(target.id,damage,angle,{blocked});
   const center=target?{x:point.x,y:point.y+lift(target.type)}:point;
   const defeated=hit?.type==='defeat';
-  const tint=shielded?'#82eaff':claw?'#80ecff':hero?'#ffbc38':event.kind==='beam'?'#dbb6ff':'#ff9455';
+  const tint=shielded?'#82eaff':claw?'#80ecff':hero?'#ffbc38':sword?'#c6a3ff':event.kind==='beam'?'#dbb6ff':'#ff9455';
   if(!caption){
    if(event.kind==='bash')fx.technique('bash',contact||center,angle);
    if(claw&&contact)fx.claw(contact,angle);
+   if(sword&&contact){
+    const side=angle>90||angle< -90?-1:1;
+    fx.slash({x:contact.x-22*side,y:contact.y-26},{x:contact.x+22*side,y:contact.y+26},'#c6a3ff');
+   }
    if(event.kind==='melee'&&rush)fx.technique('lance',contact||center,angle);
    if(event.kind==='melee'&&!hero&&attacker.travel==='jump')fx.technique('leap',contact||center,angle);
    if(event.kind==='shot'&&event.slow)fx.technique('suppress',center,angle);
    if(blocked||event.protectedId)fx.technique('guard',contact||center);
   }
-  const heavy=rush||!!caption||event.kind==='bash'||hit?.type==='shield-break'||event.kind==='salvo'&&position.x===event.to.x&&position.y===event.to.y;
+  const heavy=rush||sword&&!!event.bonus||!!caption||event.kind==='bash'||hit?.type==='shield-break'||event.kind==='salvo'&&position.x===event.to.x&&position.y===event.to.y;
   fx.burst(contact||center,angle,tint,{heavy,finish:defeated,beam:event.kind==='beam'});
   const explosion=enhanced&&defeated?(async()=>{
    await pause(84);
@@ -285,6 +291,16 @@ export async function playEffect(event,before,{
       audio.play('ram',{gain:.7});
       fx.slash({x:from.x-dx*.38,y:from.y+lift(unit.type)-dy*.38},contact,'#ffd265');
      }
+    },index=>{
+     if(!enhanced||!sword)return;
+     if(index===0){
+      audio.play('ram',{gain:.65});
+      fx.burst(contact,angle,'#ffd785');
+     }else{
+      const sign=side==='W'?-1:1;
+      audio.play('swing',{gain:.75});
+      fx.slash({x:contact.x-sign*17,y:contact.y+21},{x:contact.x+sign*17,y:contact.y-21},'#ac79ff');
+     }
     });
    }else if(event.kind==='melee'||event.kind==='bash'){
     const bashing=event.kind==='bash';
@@ -307,7 +323,7 @@ export async function playEffect(event,before,{
     const contact=mountedPoint();
     if(rush)fx.slash(contactStart,targetBody,'#ffd265');
     lancerView?.fire(event.id);
-    if(!bashing&&!hero)fx.slash({x:contact.x-18,y:contact.y+24},{x:contact.x+18,y:contact.y-24},'#ffba30');
+    if(!bashing&&!hero&&!sword)fx.slash({x:contact.x-18,y:contact.y+24},{x:contact.x+18,y:contact.y-24},'#ffba30');
     const cut=bashing?null:pixelEffect(svg,'sword-slash',contact,{angle,scale:1.02*metrics.size,duration:345});
     await Promise.all([
      cut,resolveContact(contact,bashing),
@@ -320,7 +336,9 @@ export async function playEffect(event,before,{
      const rounds=unit.type==='line'?5:unit.type==='sniper'?1:2;
      const rate=unit.type==='line'?78:115;
      const tint=unit.type==='tempest'?'#6fffee':unit.type==='line'?'#ffc66e':'#dca3ff';
-     await pause(72);
+     const windup=72;
+     lancerView?.prepareFire?.(event.id,windup,rate);
+     await pause(windup);
      await Promise.all(Array.from({length:rounds},async(_,i)=>{
       const lastRound=i===rounds-1;
       if(i)await pause(i*rate+(enhanced&&lastRound?38:0));
@@ -345,13 +363,30 @@ export async function playEffect(event,before,{
        Promise.all([response?.hit(event.targetId,0,angle,{emphasize:false}),pixelEffect(svg,'hit-spark',aim,{angle,scale:.42*metrics.size,duration:135,end:7})])]);
      }));
     }else{
+     const chargeTime=265;
+     const tracked=lancerView?.prepareFire?.(event.id,chargeTime);
      host.dataset.stage='charge';
+     // A shoulder cannon can pivot while charging. Track the socket for
+     // both the charge and the beam, then project hits from the firing pose.
+     const followMuzzle=()=>{
+      if(!beamCarrier.isConnected)return;
+      const p=mountedPoint();beamCarrier.setAttribute('transform',`translate(${p.x-muzzle.x} ${p.y-muzzle.y})`);
+      beamFrame=requestAnimationFrame(followMuzzle);
+     };
+     if(tracked)Object.assign(muzzle,mountedPoint());
      fx.technique('charge',muzzle);
      audio.play('charge',{gain:.55});
-     await localEffect('spell-charge',{scale:.92,duration:265,start:3,end:23});
+     const charge={scale:.92,duration:chargeTime,start:3,end:23};
+     if(tracked){
+      beamCarrier=el('g');svg.append(beamCarrier);
+      followMuzzle();
+      await pixelEffect(beamCarrier,'spell-charge',muzzle,charge);
+      cancelAnimationFrame(beamFrame);beamCarrier.remove();
+     }else await localEffect('spell-charge',charge);
      if(last){
       host.dataset.stage='fire';
       lancerView?.fire(event.id);
+      if(tracked)Object.assign(muzzle,mountedPoint());
       if(recoil&&(!enhanced||settings.zoom))cancelKick=startBeamKick(worldRoot,svg,event,before,projection,speed);
       audio.play('beam');
       const [stepX,stepY]=DIRS[event.dir];
@@ -371,11 +406,6 @@ export async function playEffect(event,before,{
       const flare=localEffect('hit-spark',{angle,scale:.75,duration:210,end:9});
       beamCarrier=el('g');svg.append(beamCarrier);
       const beam=pixelEffect(beamCarrier,'arcane-beam',muzzle,{angle,scale,stretch:length/(168*scale),duration:380,clipBeam:true,fade:true});
-      const followMuzzle=()=>{
-       if(!beamCarrier.isConnected)return;
-       const p=mountedPoint();beamCarrier.setAttribute('transform',`translate(${p.x-muzzle.x} ${p.y-muzzle.y})`);
-       beamFrame=requestAnimationFrame(followMuzzle);
-      };
       followMuzzle();
       const bodyRecoil=actor&&animate(actor,[{transform:vector(0)},{transform:vector(-4),offset:.22},{transform:vector(0)}],310);
       await pause(75);

@@ -84,3 +84,59 @@ test('중복 장착점은 전체 경로로 지정한다',()=>{
  p.sockets.jets[0].node='Regulus_R1/hipL/extra';
  assert.ok(compileModel(mech,p,glb));
 });
+
+test('검방은 한 손에 검끝, 반대 손에만 방어면을 둔다',()=>{
+ const m=get('10-paladin'),p=JSON.parse(readFileSync(new URL(m.presentation,base(m.id))));
+ const glb=glbInfo(new URL(m.model,base(m.id)));
+ const {actions,sockets}=compileModel(m,p,glb);
+ assert.deepEqual(actions,{default:'sword',bonus:'flurry'});
+ const [sword,shield]=sockets.tips;
+ assert.equal(sword.node,m.rig.weapon);
+ assert.equal(Math.hypot(...sword.offset),m.rig.length);
+ assert.equal(sword.width,undefined);
+ assert.equal(shield.node,m.rig.secondary.weapon);
+ assert.deepEqual(shield.offset,m.rig.secondary.tip);
+ assert.equal(shield.width,p.guard.width);
+ assert.throws(()=>compileModel({...m,rig:{...m.rig,secondary:{...m.rig.secondary,hand:m.rig.hand}}},p,glb),/secondary.hand/);
+ delete p.clips.combo;
+ assert.throws(()=>compileModel(m,p,glb),/clips.combo/);
+});
+
+test('전장 공격은 소총과 어깨포, 단일 방패와 양팔 블레이드의 접점을 분리한다',async()=>{
+ const {flint,crag,swift,spire}=models;
+ for(const model of [flint,crag,swift,spire]){
+  assert.equal(model.action,'tactical');
+  assert.deepEqual(model.actions,{});
+  assert.equal(model.sockets.jets.length,2);
+  assert.equal(model.sockets.tips[0].node,model.rig.weapon);
+  assert.equal(Math.hypot(...model.sockets.tips[0].offset),model.rig.length);
+  const {clips}=await import(new URL('05-motion/motion.mjs',base(model.id)));
+  for(const [key,beats] of Object.entries(model.beats)){
+   const clip=clips[model.clips[key]];
+   assert.deepEqual(beats,clip.shots??[clip.peak]);
+  }
+  if(model.guard)assert.equal(model.guard.peak,clips[model.guard.clip].peak);
+ }
+ assert.equal(flint.beats.attack.length,5);
+ assert.equal(crag.sockets.tips.length,1);
+ assert.equal(crag.sockets.tips[0].side,'R');
+ assert.equal(crag.sockets.tips[0].width,crag.guard.width);
+ assert.equal(swift.sockets.tips[1].node,swift.rig.secondary.weapon);
+ assert.deepEqual(swift.sockets.tips[1].offset,swift.rig.secondary.tip);
+ assert.equal(swift.guard,undefined);
+ assert.equal(swift.passThrough,true);
+ assert.deepEqual(swift.beats.attack,[.5]);
+ const scout=get(swift.id),config=JSON.parse(readFileSync(new URL(scout.presentation,base(scout.id))));
+ const original=glbInfo(new URL(scout.model,base(scout.id)));
+ delete config.passThrough;
+ assert.equal(compileModel(scout,config,original).passThrough,undefined);
+ assert.throws(()=>compileModel(scout,{...config,passThrough:'false'},original),/passThrough/);
+ assert.deepEqual(spire.sockets.tips[1],{...spire.rig.trackedTips.beam,side:'R'});
+ const m=get(spire.id),p=JSON.parse(readFileSync(new URL(m.presentation,base(m.id))));
+ const glb=glbInfo(new URL(m.model,base(m.id)));
+ assert.throws(()=>compileModel(m,{...p,passThrough:true},glb),/passThrough/);
+ assert.throws(()=>compileModel(m,{...p,beats:{attack:[.5,.4]}},glb),/beats.attack/);
+ assert.throws(()=>compileModel({...m,rig:{...m.rig,trackedTips:{}}},p,glb),/trackedTips.beam.offset/);
+ delete p.clips.beam;
+ assert.throws(()=>compileModel(m,p,glb),/clips.beam/);
+});

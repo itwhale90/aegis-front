@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>배색 패턴 비교 · AEGIS FRONT</title>
+ <link rel="stylesheet" href="patterns.css">
+</head>
+<body>
+<header>
+ <div class="brand"><svg width="44" height="46" viewBox="0 0 44 46" fill="currentColor" aria-hidden="true"><path d="M2 6h37L25 20h-8l7-7H2zm0 10h11l8 8 8-8h10L21 34zm0 14h6l13 8 13-8h6L21 43z"/></svg>
+  <div><small>AEGIS FRONT　 /　 COLOR LAB</small><h1>배색 패턴 비교</h1></div>
+ </div>
+ <nav><a href="../index.html">← 기체 제작실</a><a id="classic" href="patterns.html">기존 01–08</a><a id="duo" href="patterns.html?set=duo">투톤 A–F</a><a href="index.html?paint=compare">도색 전후 비교 ↗</a></nav>
+</header>
+<div class="tools">
+ <div id="filter" role="group" aria-label="기체 선택"><button data-filter="all" aria-pressed="true">전체 24</button></div>
+ <div class="controls">
+  <div id="angles" role="group" aria-label="방향">
+   <button data-yaw="0">정면</button><button data-yaw="32" aria-pressed="true">사선</button><button data-yaw="-32">반대 사선</button><button data-yaw="90">측면</button><button data-yaw="153">후면</button>
+  </div>
+  <select id="pose" aria-label="자세"><option value="hover">부유</option><option value="boost">가속</option><option value="attack">공격</option><option value="rest">중립</option></select>
+  <button id="layout" aria-pressed="false">한눈에 보기</button>
+ </div>
+</div>
+<div id="meta"><span id="status" role="status">기체 불러오는 중…</span><span>기체 선택 시 원본과 확대 비교</span></div>
+<main id="grid" aria-busy="true"></main>
+<dialog id="detail" aria-labelledby="title">
+ <header><h2 id="title"></h2><button id="close" aria-label="닫기">✕</button></header>
+ <div id="pair">
+  <figure><canvas width="420" height="420"></canvas><figcaption><select id="reference" aria-label="왼쪽 기준 배색"><option value="01">01　기존 도색</option></select></figcaption></figure>
+  <figure><canvas width="420" height="420"></canvas><figcaption id="chosen"></figcaption></figure>
+ </div>
+ <footer><div class="steps"><button id="prev" aria-label="이전 패턴">←</button><select id="choice" aria-label="비교 패턴"></select><button id="next" aria-label="다음 패턴">→</button></div><a id="edit">제작실에서 열기 ↗</a></footer>
+</dialog>
+<script type="module" src="pattern-view.mjs"></script>
+</body>
+</html>

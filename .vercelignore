@@ -6,5 +6,7 @@ skillsets
 *.bat
 server.mjs
 test-output
+tools/foundry
+scripts/foundry*.mjs
 mechs/*/06-production
 godot

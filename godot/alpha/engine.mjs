@@ -37,11 +37,11 @@ function view(s){
  const surface=s.buildingHp||s.destroyedTanks?.length?tiles.map((r,y)=>r.map((_,x)=>terrain(x,y,s))):tiles;
  return {title:name,turn:s.turn,units,tiles:surface,heights,objective:s.objective,outcome:s.outcome,selected:s.selected,pending:s.pendingMove?.id??'',scenario:s.scenario};
 }
-function changesFor(a,b){
+function changesFor(a,b,event){
  const changes=[];
  for(const [id,v] of Object.entries(a.units)){
   const w=b.units[id];
-  if(w.hp!==v.hp||w.shieldHp!==v.shieldHp)changes.push({id,hp:v.hp,after:w.hp,shield:v.shieldHp??0,left:w.shieldHp??0});
+  if(w.hp!==v.hp||w.shieldHp!==v.shieldHp||event.parried&&id===event.targetId)changes.push({id,hp:v.hp,after:w.hp,shield:v.shieldHp??0,left:w.shieldHp??0});
  }
  return changes;
 }
@@ -49,13 +49,13 @@ function pack({before,state,events},snapshot){
  if(!events.length)return [];
  const a=snapshot(before),b=snapshot(state);
  return events.map(event=>{
-  const u=a.units[event.id],t=a.units[event.targetId],changes=changesFor(a,b);
+  const u=a.units[event.id],t=a.units[event.targetId],changes=changesFor(a,b,event);
   const f={before:a,after:b,event,changes};
   if(!t)return f;
   const w=b.units[t.id];
   const action=animation(u.model,event);
   if(action){
-   f.fight={action,attacker:u.model,defender:t.model,guard:!!t.guarding,
+   f.fight={action,attacker:u.model,defender:t.model,guard:!!(t.guarding||event.parried),
     before:t,after:w,cellBefore:point(t),cellAfter:point(w),event,
     ground:b.tiles[w.y][w.x],fatal:w.hp===0};
   }
@@ -80,7 +80,7 @@ function targets(s,u,mode){
    if(cmd.dir)beam.set(cmd.dir,r);
   }
   if(r.events.length){
-   const event=r.events[0],changes=changesFor(s,r.state);
+   const event=r.events[0],changes=changesFor(s,r.state,event);
    if(changes.some(h=>s.units[h.id].team!==u.team)||event.structures?.length){
     Object.assign(o,{cmd,changes,event,action:animation(modelKey(u),event)||mode});
    }

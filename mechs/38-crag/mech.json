@@ -1,0 +1,147 @@
+{
+  "id": "38-crag",
+  "name": "크래그",
+  "nameEn": "CRAG",
+  "role": "방어형 · 대형 방패",
+  "version": "V04",
+  "model": "04-model/model.glb",
+  "viewer": "05-motion/view.mjs",
+  "battle": {
+    "type": "shield",
+    "ability": "repair",
+    "trait": "장갑 복구",
+    "effect": "방어할 때 쉴드 1 회복(최대 2). 방어 중 받는 피해는 절반.",
+    "attack": "방패 밀치기",
+    "strike": "attack",
+    "actions": {
+      "shield": "block",
+      "block": "block"
+    }
+  },
+  "rig": {
+    "weapon": "shieldR",
+    "hand": "gripR",
+    "tip": [
+      0,
+      0,
+      1
+    ],
+    "length": 19,
+    "exhaust": [
+      "nozzleL",
+      "nozzleR"
+    ]
+  },
+  "images": [
+    {
+      "id": "main",
+      "label": "메인 일러스트",
+      "frame": "full",
+      "file": "01-reference/original.png",
+      "galleryCover": true
+    },
+    {
+      "id": "card",
+      "label": "기체 카드",
+      "frame": "card",
+      "file": "03-illustration/card.png",
+      "crop": [
+        102,
+        18,
+        964,
+        1205
+      ]
+    },
+    {
+      "id": "face",
+      "label": "얼굴",
+      "frame": "face",
+      "file": "03-illustration/portrait.png",
+      "crop": [
+        423,
+        158,
+        328,
+        328
+      ]
+    },
+    {
+      "id": "original",
+      "label": "최초 원화",
+      "frame": "full",
+      "file": "01-reference/original.png",
+      "alias": "main"
+    },
+    {
+      "id": "plan",
+      "label": "중립 설계",
+      "file": "02-blueprint/plan.svg",
+      "frame": "full"
+    },
+    {
+      "id": "final",
+      "label": "완성 도면",
+      "file": "02-blueprint/final.svg",
+      "frame": "full"
+    }
+  ],
+  "frames": [
+    {
+      "id": "full",
+      "label": "전신",
+      "yaw": 42,
+      "pitch": 6,
+      "span": 158,
+      "clipSpan": {
+        "attack": 198,
+        "boost": 200,
+        "brake": 202,
+        "accelerate": 208,
+        "down": 225,
+        "beam": 195,
+        "block": 165,
+        "hit": 224
+      }
+    },
+    {
+      "id": "card",
+      "label": "상반신",
+      "yaw": 28,
+      "pitch": 10,
+      "span": 109,
+      "focus": "waist",
+      "offset": [
+        0,
+        6,
+        0
+      ]
+    },
+    {
+      "id": "face",
+      "label": "얼굴",
+      "yaw": 35,
+      "pitch": 2,
+      "span": 43,
+      "focus": "neck",
+      "offset": [
+        0,
+        9,
+        4
+      ]
+    },
+    {
+      "id": "equipment",
+      "label": "대형 방패",
+      "yaw": 20,
+      "pitch": 9,
+      "span": 90,
+      "inspect": true,
+      "focus": "shieldR"
+    }
+  ],
+  "faction": "벨카 연방",
+  "presentation": "presentation.json",
+  "lineup": {
+    "palette": "05-motion/palette.mjs",
+    "special": "block"
+  }
+}

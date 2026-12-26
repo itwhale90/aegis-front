@@ -1,10 +1,12 @@
-import {CLASSES,SAVE_VERSION} from '../battle/data.mjs';
+import {CLASSES,SAVE_VERSION,chassis} from '../battle/data.mjs';
 
 export const TERRAIN={wreck:[[5,0],[5,1],[5,3],[5,5],[5,7],[5,8],[8,6]],cover:[[3,2],[3,6],[7,2],[8,4],[9,6]]};
 import {mechOf} from '../battle/roster.mjs';
-import {factoryMap,deployment,regulusSpawn,factoryModels} from './factory-map.mjs';
+import {factoryMap,buildMap,deployment,regulusSpawn,factoryModels,factoryReserves} from './factory-map.mjs';
+import {redCompanyDesign} from './red-company.mjs';
 export const MAPS={
  factory:factoryMap,
+ 'red-company':buildMap(redCompanyDesign()),
  legacy:{width:12,height:9,objective:{x:10,y:4},terrain:TERRAIN},
  elevation:{orbit:true,width:8,height:6,unitCount:7,objective:{x:7,y:0},terrain:{wreck:[],cover:[[1,2],[6,2]]},heights:[
   [0,0,0,0,1,2,3,4],
@@ -90,6 +92,24 @@ export function factoryBase(){
  return s;
 }
 
+export function deployDesign(d,mapId){
+ const s=factoryBase(),base=Object.values(s.units);
+ s.mapId=mapId;s.objective={x:d.objective.x,y:d.objective.y};
+ s.units=Object.fromEntries(Object.entries(d.positions).map(([id,{x,y,team,type,mech}])=>{
+  const model=base.find(u=>u.type===chassis(type)&&u.team==='ally'),side=team==='ally'?'E':'W';
+  const label=mech?mechOf({mech}).name:CLASSES[type].name;
+  const name=(team==='enemy'?'적 ':'')+label+(mapId==='custom'?' '+id.slice(1):'');
+  return [id,{...model,...(mech?{mech}:{}),type,hp:CLASSES[type].hp,id,x,y,team,facing:side,spriteSide:side,name}];
+ }));
+ s.selected=Object.values(s.units).find(u=>u.team==='ally').id;
+ return s;
+}
+export function redCompanyBattle(){
+ const s=deployDesign(redCompanyDesign(),'red-company');
+ s.log=['벨카 연방 · 적색 중대 — 북쪽 도로에서 관통 빔을 쏘고 남쪽 도로의 적 빔을 방패로 막으세요.'];
+ return s;
+}
+
 export function deployRegulus(s){
  const {id,x,y}=regulusSpawn;
  if(s.mapId!=='factory'||s.units[id]||s.outcome)return false;
@@ -115,5 +135,16 @@ export function factoryBattle(){
  }
  deployRegulus(s);
  s.selected=regulusSpawn.id;
+ return s;
+}
+
+export function factoryOperation(){
+ const s=factoryBattle();
+ for(const slot of factoryReserves){
+  const model=mechOf(slot);
+  if(!model)continue;
+  const base=Object.values(s.units).find(u=>u.team==='ally'&&u.type===chassis(model.type));
+  s.units[slot.id]={...base,...slot,name:model.name,type:model.type,hp:CLASSES[model.type].hp};
+ }
  return s;
 }

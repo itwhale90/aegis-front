@@ -1,3 +1,6 @@
+import {finishPanel} from './finish-panel.mjs';
+import {previewFinish} from '../../src/mechs/finish.mjs';
+
 const $=id=>document.getElementById(id);
 const id=new URLSearchParams(location.search).get('id');
 
@@ -190,6 +193,7 @@ function init(mech,modelURL,{clips,defaultLines,createView}){
  frameView(selected.dataset.frame);
  createView(canvas,modelURL).then(view=>{
   render=view;
+  finishPanel(mech.id,value=>{previewFinish(canvas,value);queue()});
   $('loading').hidden=true;
   document.querySelector('fieldset').disabled=false;
   play(playing);

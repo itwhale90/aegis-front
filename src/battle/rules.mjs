@@ -1,6 +1,6 @@
 import {buildingAt,solid,blocked,fireCost,walkRange,forcedStep,fuelBlast} from '../maps/industrial.mjs';
 import {hasAbility} from './roster.mjs';
-import {attackBonus,guard,hasTraits} from './traits.mjs';
+import {attackBonus,guard,hasTraits,prepareCombo} from './traits.mjs';
 import {MAX_TURN,DIRS,CLASSES,weaponFor} from './data.mjs';
 import {BUILDING_HP,terrain,key,mapOf,elevationAt} from '../maps/stages.mjs';
 export const alive=s=>Object.values(s.units).filter(u=>u.hp>0);
@@ -73,7 +73,8 @@ export function buildingShot(s,id,cell){
  const u=s.units[id];
  if(!u||u.withdraw||!cell||!buildingAt(s,cell.x,cell.y)||!inShotRange(s,u,cell))return null;
  const spec=CLASSES[u.type];
- return structureHit(s,cell,spec.shotDamage??spec.damage);
+ const bonus=hasAbility(u,'riposte')?attackBonus(s,u,cell):0;
+ return structureHit(s,cell,(spec.shotDamage??spec.damage)+bonus);
 }
 export function traceBeam(s,id,dir,{heightAt=(x,y)=>elevationAt(s,x,y)}={}){
  const u=s.units[id],d=DIRS[dir];if(!u||!d)return {cells:[],hits:[],stop:null};
@@ -122,7 +123,10 @@ export function shot(s,id,targetId){
  const bonus=attackBonus(s,u,t);
  let damage=(CLASSES[u.type].shotDamage??CLASSES[u.type].damage)+bonus;if(!weaponFor(u).attackKind&&terrain(t.x,t.y,s)==='cover')damage-=1;if(t.guarding)damage=Math.ceil(damage/2);
  damage=Math.max(1,damage);
+ const parried=hasTraits(s)&&t.bladeGuard&&hasAbility(t,'riposte');
+ if(parried)damage--;
  const hit={id:t.id,damage};
+ if(parried)hit.parried=true;
  if(bonus)hit.bonus=bonus;
  if(t!==aim)hit.protectedId=aim.id;
  if(hasTraits(s)&&u.type==='line')hit.slow=1;
@@ -180,6 +184,7 @@ export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
   events.push({kind:jump?'jump':'move',id:u.id,from:{x:u.x,y:u.y},to:{x:cmd.x,y:cmd.y},path});
   u.spriteSide=pathSpriteSides(u,Object.values(s.units),path).at(-1);
   const last=path.at(-1),previous=path.at(-2);faceToward(u,{x:u.x+last.x-previous.x,y:u.y+last.y-previous.y});u.x=cmd.x;u.y=cmd.y;u.moved=!(u.x===origin.x&&u.y===origin.y);u.guarding=false;if(u.type==='cannon')u.charged=false;
+  prepareCombo(u,origin);
   if(jump){
    u.moved=true;u.travel='jump';
    if(provisionalJump&&!enemy){
@@ -227,20 +232,25 @@ export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
    if(!hit)return {state:s,events:[]};
    const to={x:hit.x,y:hit.y};
    faceToward(u,to);u.spriteSide=spriteSide(u,to.x-u.x);
-   events.push({kind:weaponFor(u).attackKind??'shot',id:u.id,from:{x:u.x,y:u.y},to,damage:hit.damage,structures:[hit]});
+   events.push({kind:weaponFor(u).attackKind??'shot',id:u.id,from:{x:u.x,y:u.y},to,damage:hit.damage,structures:[hit],...(u.comboReady?{bonus:1}:{})});
    message=u.name+' 건물 공격';
   }else if(cmd.type==='attack'){
    const hit=shot(next,u.id,cmd.target);if(!hit)return {state:s,events:[]};
    const t=next.units[hit.id],to={x:t.x,y:t.y};
    u.spriteSide=t.x!==u.x?spriteSide(u,t.x-u.x):restingSpriteSide(u,Object.values(s.units));faceToward(u,t);
    Object.assign(t,healthAfterDamage(t,hit.damage));
+   if(hit.parried)delete t.bladeGuard;
+   if(hasTraits(next)&&hasAbility(u,'riposte'))u.bladeGuard=true;
    if(hit.slow&&t.hp>0)t.slow=Math.max(t.slow||0,hit.slow);
    if(hit.pushTo)Object.assign(t,hit.pushTo);
    const collisionTarget=next.units[hit.collision?.targetId];
    if(collisionTarget)Object.assign(collisionTarget,healthAfterDamage(collisionTarget,hit.collision.damage));
-   events.push({kind:weaponFor(u).attackKind??'shot',id:u.id,targetId:t.id,from:{x:u.x,y:u.y},to,damage:hit.damage,...(hit.protectedId?{protectedId:hit.protectedId}:{}),...(hit.slow?{slow:hit.slow}:{}),...(hit.bonus?{bonus:hit.bonus}:{}),...(hit.anchored?{anchored:true}:{}),...(hit.pushTo?{pushTo:hit.pushTo}:{}),...(hit.collision?{collision:hit.collision}:{})});
+   const {id:targetId,...result}=hit;
+   events.push({kind:weaponFor(u).attackKind??'shot',id:u.id,targetId,from:{x:u.x,y:u.y},to,...result});
    message=`${u.name} → ${t.name} −${hit.damage}${hit.pushTo?' · 1칸 밀침':''}${hit.collision?' · 충돌 포함':''}${collisionTarget?` / ${collisionTarget.name} −${hit.collision.damage}`:''}`;
    if(hit.anchored)message+=' · 밀치기 무효';
+   if(hit.parried)message+=' · 검방 연계 −1';
+   if(u.bladeGuard)message+=' · 검방 연계 준비';
    if(hit.protectedId)message+=' · '+next.units[hit.protectedId].name+' 보호';
    if(hit.slow&&t.hp>0)message+=' · 이동력 −1';
   }else if(cmd.type==='wait'){message=`${u.name} 대기`;}else return {state:s,events:[]};
@@ -250,6 +260,7 @@ export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
   }
   if(burn)message+=' · 화재 −'+burn;
   delete u.withdraw;
+  delete u.comboReady;
   u.acted=true;delete next.pendingMove;
   if(cmd.type==='attack'&&cmd.target!=null&&u.type==='scout'&&hasAbility(u,'skirmish')&&hasTraits(next)){
    u.withdraw=true;u.acted=false;
@@ -261,7 +272,7 @@ export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
 export function startSide(s,team){
  const n=structuredClone(s);n.phase=team==='ally'?'player':'enemy';
  delete n.pendingMove;
- for(const u of alive(n).filter(u=>u.team===team)){if(u.type==='cannon')u.charged=!u.moved;u.moved=false;u.acted=false;delete u.withdraw;delete u.travel;u.guarding=false;u.shield=null;}
+ for(const u of alive(n).filter(u=>u.team===team)){if(u.type==='cannon')u.charged=!u.moved;u.moved=false;u.acted=false;delete u.withdraw;delete u.travel;delete u.comboReady;delete u.bladeGuard;u.guarding=false;u.shield=null;}
  n.revision++;return n;
 }
 
@@ -269,7 +280,7 @@ export function startSide(s,team){
 export function moveBase(s,id){
  const u=s.units[id];if(!u)return s;
  if(s.pendingMove?.id!==id)return s;
- const n=structuredClone(s);Object.assign(n.units[id],n.pendingMove.origin,{moved:false});return n;
+ const n=structuredClone(s);Object.assign(n.units[id],n.pendingMove.origin,{moved:false});delete n.units[id].comboReady;return n;
 }
 export function moveOptions(s,id){
  const u=s.units[id];if(!u||u.withdraw||u.acted||u.hp<=0||u.travel==='jump'||(u.moved&&s.pendingMove?.id!==id))return [];
@@ -279,7 +290,7 @@ export function moveOptions(s,id){
 export function undoMove(s,id){
  if(s.outcome||s.phase!=='player'||s.pendingMove?.id!==id)return {state:s,events:[]};
  const n=structuredClone(s),p=n.pendingMove,u=n.units[id],from={x:u.x,y:u.y};
- Object.assign(u,p.origin,{moved:false});delete u.travel;delete n.pendingMove;n.revision++;
+ Object.assign(u,p.origin,{moved:false});delete u.travel;delete u.comboReady;delete n.pendingMove;n.revision++;
  n.log=[`${u.name} 이동 취소`,...n.log].slice(0,30);
  if(p.jump){
   const reverse=p.path.toReversed(),landing=reverse[1];

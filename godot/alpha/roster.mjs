@@ -31,6 +31,16 @@ export const roster = {
       "trail": "claw"
     }
   },
+  "paladin": {
+    "id": "10-paladin",
+    "name": "팔라딘",
+    "type": "line",
+    "actions": {
+      "default": "sword",
+      "bonus": "flurry"
+    },
+    "field": null
+  },
   "rampart": {
     "id": "18-rampart",
     "name": "램파트",
@@ -38,6 +48,34 @@ export const roster = {
     "actions": {
       "default": "bash"
     },
+    "field": null
+  },
+  "flint": {
+    "id": "37-flint",
+    "name": "플린트",
+    "type": "line",
+    "actions": {},
+    "field": null
+  },
+  "crag": {
+    "id": "38-crag",
+    "name": "크래그",
+    "type": "shield",
+    "actions": {},
+    "field": null
+  },
+  "swift": {
+    "id": "39-swift",
+    "name": "스위프트",
+    "type": "scout",
+    "actions": {},
+    "field": null
+  },
+  "spire": {
+    "id": "40-spire",
+    "name": "스파이어",
+    "type": "cannon",
+    "actions": {},
     "field": null
   }
 };

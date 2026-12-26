@@ -1,0 +1,38 @@
+{
+  "schema": 2,
+  "frame": "light",
+  "parts": {
+    "weapon": "lance",
+    "head": "fenrir@F23-01",
+    "chest": "falcon@V01",
+    "shoulderL": "swift@V05-01",
+    "shoulderR": "swift@V05-01",
+    "upperL": "swift@V05-01",
+    "upperR": "swift@V05-01",
+    "forearmL": "regulus@R15-01",
+    "forearmR": "regulus@R15-01",
+    "handL": "regulus@R15-01",
+    "handR": "regulus@R15-01",
+    "waist": "swift@V05-01",
+    "thigh": "fenrir@F23-01",
+    "shin": "swift@V05-01",
+    "feet": "fenrir@F23-01",
+    "back": "swift@V05-01",
+    "jets": "fenrir@F23-01"
+  },
+  "colors": {
+    "crimson": "#15c0b0",
+    "steel": "#204167",
+    "joint": "#263451",
+    "mask": "#0c1627",
+    "ivory": "#f2fcff",
+    "ion": "#ffad31",
+    "core": "#9afff6"
+  },
+  "mark": {
+    "id": "chevron",
+    "side": "both",
+    "color": "#ffac31",
+    "scale": 1.05
+  }
+}

@@ -4,6 +4,9 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
+    "foundry:split": "node scripts/foundry-split.mjs",
+    "foundry:build": "node scripts/foundry-build.mjs",
+    "foundry:alpha": "node scripts/verify-foundry-alpha.mjs --graphics",
     "test": "node --test tests/*.test.mjs",
     "mechs": "node scripts/build-mech-gallery.mjs && node scripts/prepare-presentation.mjs",
     "mech:new": "node scripts/new-mech.mjs",

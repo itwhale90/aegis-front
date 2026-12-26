@@ -1,0 +1,143 @@
+// Development-only SD-02 assembly. One body definition, independent skin and loadout.
+import {fields,validateFinish} from './core.mjs';
+import {pack} from './glb.mjs';
+import {paint,paletteFor} from './paint.mjs';
+import {validAssignments} from './paint-schemes.mjs';
+import {facetShell} from './faceted.mjs';
+import {patternRecipe,patternOf,defaultPattern} from './examples/patterns.mjs';
+import {slotOf} from './slots.mjs';
+import {loadFrames,donors} from './frames/core.mjs';
+import {shells} from './frames/shells.mjs';
+import {shieldFinish} from './imprint.mjs';
+import {plate} from './kits/plate.mjs';
+
+const weapons=[
+ ['none','비무장'],['lance','창 · 레귤루스'],['claws','클로 · 펜리르'],['twinShields','쌍방패 · 램파트'],
+ ['rifle','소총 · 플린트'],['shield','방패 · 크래그'],['blades','쌍날 · 스위프트'],['cannon','어깨포 · 스파이어']
+ // Variants can specify a different ID, an existing grip and a geometry
+ // factory (local weapon surfaces only). The motion still belongs to grip.
+].map(([id,label,grip=id,geometry])=>({id,label,grip,geometry}));
+const frameNames={light:'경량',standard:'표준',heavy:'중장'};
+const frames={full:{yaw:32,pitch:9,span:202},upper:{focus:'waist',offset:[0,9,0],span:119},face:{focus:'neck',offset:[0,7,0],span:61}};
+for(const side of ['L','R'])frames['hand'+side]={focus:'grip'+side,offset:[0,0,0],span:78};
+function check(ok,msg){if(!ok)throw Error(msg)}
+
+export async function loadStudio(){
+ const {library,bodies,mount,version}=await loadFrames({includeWeapons:true});
+ const {slots,groups,kits,marks,paints,liveries}=library;
+ const sources=[...kits,...library.units];
+ const keys=slots.map(s=>s.id);
+ const units=Object.entries(frameNames).map(([id,name])=>({
+  id,name,frame:name,version,frames,
+  recipe:{schema:2,frame:id,parts:Object.fromEntries(keys.map(s=>[s,s==='weapon'?'none':'base'])),
+   colors:{...liveries[0].colors},mark:{...library.units[0].recipe.mark}}
+ }));
+ const choices=new Map(keys.map(id=>[id,id==='weapon'?weapons:[
+  {id:'base',label:'체형 기본'},
+  ...sources.filter(d=>d.modules[id]).map(d=>({id:d.key,label:d.name+(d.chassis?' 원형':'')}))
+ ]]));
+ function options(r,id){
+  const items=choices.get(id);
+  check(items,'미등록 부위');
+  return items;
+ }
+ function validate(r){
+  const mapped=r!=null&&Object.hasOwn(r,'assignments');
+  const faceted=r?.panelStyle==='faceted';
+  check(fields(r,['schema','frame','parts','colors','mark',...(mapped?['assignments']:[]),...(faceted?['panelStyle']:[])])&&r.schema===2&&bodies.has(r.frame),'등록된 체형의 설계 파일을 선택하세요.');
+  if(mapped)check(validAssignments(r.assignments,keys),'장갑 배색 오류');
+  check(fields(r.parts,keys),'부품 목록 오류');
+  for(const {id,label} of slots)check(options(r,id).some(c=>c.id===r.parts[id]),'미등록 부품 · '+label);
+  validateFinish(r);
+  return r;
+ }
+ function fromLegacy(r){
+  const host=library.validate(r);
+  const frame=host.kind==='scout'?'light':host.kind==='shield'?'heavy':'standard';
+  const weapon=Object.keys(donors).find(k=>k!=='none'&&donors[k]===host.id);
+  const {parts,colors,mark}=structuredClone(r);
+  return validate({schema:2,frame,parts:{...parts,weapon},colors,mark});
+ }
+ function changeFrame(r,frame){
+  const next=validate({...structuredClone(r),frame});
+  const id=patternOf(r);
+  return id&&id!=='01'?patternRecipe(id,next):next;
+ }
+ function dress(r,ids,key){
+  const next=structuredClone(r);
+  for(const id of ids)next.parts[id]=key;
+  return validate(next);
+ }
+ function equip(r,id,key){
+  check(choices.has(id),'미등록 부위');
+  return dress(r,[id],key);
+ }
+ function groupChoices(r,id){
+  const group=groups.find(g=>g.id===id);
+  check(group,'미등록 부위');
+  const {members,label}=group;
+  const common=options(r,members[0]).filter(c=>members.every(s=>options(r,s).some(o=>o.id===c.id)));
+  const current=common.find(c=>members.every(s=>r.parts[s]===c.id))?.id??'';
+  return {members,label,choices:common,current,fixed:[]};
+ }
+ function equipGroup(r,id,key){return dress(r,groupChoices(r,id).members,key)}
+ function applyKit(r,id){
+  const kit=kits.find(k=>k.id===id);
+  check(kit,'등록되지 않은 외장');
+  return dress(r,Object.keys(kit.modules),kit.key);
+ }
+ function cannon(r){
+  function donor(id){
+   const d=sources.find(s=>s.key===r.parts[id]);
+   return d?.chassis?kits.find(k=>k.markKind===d.kind):d;
+  }
+  const lift=Math.max(...['head','shoulderL','back'].map(id=>donor(id)?.railLift?.[r.frame]??0));
+  const back=donor('back');
+  if(!back)return mount(r.frame,'cannon',lift,true);
+  // Large moving pods occupy the Spire elevator's original seat. Carry
+  // the trunnion on an overhead yoke from the spine, above their swept arc.
+  const clearance={
+   regulus:[15,14,23],fenrir:[25,18,28],paladin:[2,2,7],rampart:[16,15,26],
+   flint:[7,6,15],crag:[11,9,17],swift:[16,13,18],spire:[2,2,6]
+  };
+  const height=clearance[back.id][{light:0,standard:1,heavy:2}[r.frame]];
+  const fit=mount(r.frame,'cannon',Math.max(height,lift));
+  const node=fit.rig.nodes.find(n=>n.name==='cannon'),y=node.translation[1];
+  node.translation[2]-=19;
+  for(const a of fit.rig.animations)for(const ch of a.channels){
+   if(fit.rig.nodes[ch.target.node]!==node||ch.target.path!=='translation')continue;
+   const values=a.samplers[ch.sampler].output;
+   for(let j=2;j<values.length;j+=3)values[j]-=19;
+  }
+  const foot=fit.parts.find(p=>p.name==='Pack_Elevator');
+  fit.parts=fit.parts.filter(p=>!p.name.startsWith('Pack_Elevator')).map(p=>p.parent==='waist'?
+   {...p,positions:p.positions.map((v,i)=>i%3===2?v-19:v)}:p);
+  fit.parts.push({...foot,...plate([[-4,8],[-11,8],[-11,y-4],[-4,y-4]].map(([x,h])=>[x,h,-18]),[0,0,17],.09)},
+   {...foot,name:'Pack_ElevatorBridge',...plate([[-5,y-5],[-25,y-5],[-25,y+2],[-5,y+2]].map(([x,h])=>[x,h,-26]),[0,0,9],.1)});
+  return fit;
+ }
+ function build(r,{merge=true}={}){
+  const {frame,parts:{weapon}}=validate(r);
+  const {joints,parts:armor}=bodies.get(frame);
+  const {grip,geometry}=weapons.find(w=>w.id===weapon);
+  const fit=grip==='cannon'?cannon(r):mount(frame,grip,0,false,geometry);
+  const {rig,clips,hide=[]}=fit;
+  // A claw replaces the visible fist only. Its donor is still in the recipe.
+  const regions={};
+  const gear=shieldFinish(fit.parts,weapon,armor.find(p=>p.tone==='ivory'),r.mark);
+  const pieces=shells(library,frame,rig,armor,r).filter(p=>!hide.includes(slotOf(p))).concat(gear);
+  const parts=(r.panelStyle==='faceted'?pieces.flatMap(facetShell):pieces).map(p=>paint(p,r,regions));
+  const bytes=pack({...rig,parts},{merge,sceneOrder:true});
+  const info=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+new DataView(bytes.buffer).getUint32(12,true))));
+  return {bytes,info,clips,hide,regions,palette:paletteFor(r,parts),joints:structuredClone(joints),parts:parts.length,meshes:info.meshes.length};
+ }
+ function preset(search){
+  const old=library.units.find(u=>u.id===search.get('base'));
+  let r=old?fromLegacy(old.recipe):units[1].recipe;
+  if(search.has('frame'))r=changeFrame(r,search.get('frame'));
+  if(search.get('kit'))r=applyKit(r,search.get('kit'));
+  if(search.has('weapon'))r=equip(r,'weapon',search.get('weapon'));
+  return old?r:patternRecipe(defaultPattern,r);
+ }
+ return {units,kits,slots,groups,marks,paints,liveries,options,equip,groupChoices,equipGroup,applyKit,changeFrame,build,fromLegacy,preset};
+}

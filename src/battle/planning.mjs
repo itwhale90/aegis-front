@@ -1,6 +1,6 @@
 import {fireCost} from '../maps/industrial.mjs';
 import {intention,salvoOrder} from './orders.mjs';
-import {guard,tactical} from './traits.mjs';
+import {guard,tactical,prepareCombo} from './traits.mjs';
 import {DIRS} from './data.mjs';
 import {terrain,mapOf,key} from '../maps/stages.mjs';
 import {recipient,buildingShot,missilePlan,missileTarget,alive,directionTo,at,shot,inShotRange,traceBeam,moveOptions,moveBase,travelPlans,executeTrial,trialOptions,startSide} from './rules.mjs';
@@ -12,7 +12,8 @@ export function suggestAttack(s,id,targetId){
  const base=moveBase(s,id),options=moveOptions(s,id);
  if(!options.length)options.push({x:u.x,y:u.y,d:0,path:[{x:u.x,y:u.y}]});
  for(const p of options.sort((a,b)=>a.d-b.d||a.y-b.y||a.x-b.x)){
-  const projected={...base,units:{...base.units,[id]:{...base.units[id],x:p.x,y:p.y,moved:p.d>0}}};
+  const actor=prepareCombo({...base.units[id],x:p.x,y:p.y,moved:p.d>0},base.units[id]);
+  const projected={...base,units:{...base.units,[id]:actor}};
   const hit=shot(projected,id,targetId);if(hit)return {...p,hit};
  }return null;
 }

@@ -76,21 +76,48 @@ function matrix(models){
   design.positions={a1:{team:'ally',type:'line',x:3,y:6},e1:{team:'enemy',type:defender.type,mech:defender.id,x:4,y:6}};
   const p=dispatch(null,{op:'deploy',mode:'custom',design,squad:[a]});
   const aim=p.menu.attack.find(o=>o.cmd?.target==='e1');
-  assert.ok(aim,a+'/'+b+' requires a legal melee scenario');
+  assert.ok(aim,a+'/'+b+' requires a legal attack');
   const q=dispatch(p.raw,{op:'act',cmd:aim.cmd});
   assert.deepEqual(q.frames[0].changes,aim.changes);
   const f=q.frames[0].fight;
+  if(attacker.action==='tactical'){
+   assert.equal(f,undefined);
+   assert.equal(q.frames[0].event.kind,({shield:'bash',scout:'melee'})[attacker.type]??'shot');
+   assert.equal(q.state.units.a1.model,a);
+   assert.equal(q.state.units.e1.model,b);
+   continue;
+  }
   assert.equal(f.action,aim.action);
   assert.equal(f.attacker,a);
   assert.equal(f.defender,b);
   assert.equal(f.after.hp,q.raw.units.e1.hp);
   results[a+'/'+b]=f;
+  if(defender.action==='sword'||defender.action==='tactical'&&defender.guard){
+   const parry=structuredClone(p.raw);
+   if(defender.action==='sword')parry.units.e1.bladeGuard=true;
+   else parry.units.e1.guarding=true;
+   const guarded=dispatch(parry,{op:'act',cmd:aim.cmd}).frames[0].fight;
+   assert.equal(guarded.guard,true);
+   if(defender.action==='sword')assert.equal(guarded.event.parried,true);
+   results[a+'/'+b+'/guard']=guarded;
+  }
+  if(attacker.action==='sword'){
+   design.positions.a1.x=1;
+   const start=dispatch(null,{op:'deploy',mode:'custom',design,squad:[a]});
+   const {steps}=start.menu.moves.find(o=>o.x===3&&o.y===6);
+   const approach=dispatch(start.raw,{op:'move',steps});
+   const combo=approach.menu.attack.find(o=>o.cmd?.target==='e1');
+   const frame=dispatch(approach.raw,{op:'act',cmd:combo.cmd}).frames[0];
+   assert.equal(frame.fight.action,attacker.actions.bonus);
+   assert.deepEqual(frame.changes,combo.changes);
+   results[a+'/'+b+'/bonus']=frame.fight;
+  }
  }
  return {results,playlist:Object.keys(results)};
 }
 const engine=process.env.GODOT??resolve('godot/shared/runtime/Godot_v4.8-stable_win64_console.exe');
 function godot(tag,args){
- const r=spawnSync(engine,['--path',game,...args],{encoding:'utf8',timeout:180000,maxBuffer:16*1024*1024});
+ const r=spawnSync(engine,['--path',game,'--log-file',join(out,tag+'-godot.log'),...args],{encoding:'utf8',timeout:180000,maxBuffer:16*1024*1024});
  const log=r.stdout+'\n'+r.stderr;
  writeFileSync(join(out,tag+'.log'),log);
  if(r.error)throw r.error;
@@ -102,7 +129,11 @@ const fileName=join(game,'catalog.json');
 godot('import',['--headless','--import']);
 for(const [tag,models] of [['original',normal],['probe',expanded],['restored',normal]]){
  const plans=matrix(models);
- assert.equal(plans.playlist.length,Object.keys(models).length**2);
+ const entries=Object.values(models);
+ const duels=entries.filter(m=>m.action!=='tactical').length;
+ const swords=entries.filter(m=>m.action==='sword').length;
+ const guards=entries.filter(m=>m.action==='tactical'&&m.guard).length;
+ assert.equal(plans.playlist.length,duels*(entries.length+guards+swords)+swords*entries.length);
  const traits={...catalog.traits};
  if(models.probe)traits.probe=traits.regulus;
  writeFileSync(fileName,JSON.stringify({...catalog,models,traits}));
@@ -110,7 +141,7 @@ for(const [tag,models] of [['original',normal],['probe',expanded],['restored',no
  writeFileSync(input,JSON.stringify(plans));
  const render=shots&&tag==='probe';
  godot(tag,[...(render?['--resolution','960x540','--fixed-fps','60']:['--headless']),
-  '--script',resolve('godot/shared/check-poses.gd'),'--',input,join(out,tag+'.jsonl'),'--rewind',
+  '--script',resolve('godot/shared/check-poses.gd'),'--',input,join(out,tag+'.jsonl'),'--rewind','--alpha',
   ...(tag==='probe'?['--fallback','--formation']:[]),...(render?['--frames','--sockets']:[])]);
 }
 assert.ok(readFileSync(join(out,'original.jsonl')).equals(readFileSync(join(out,'restored.jsonl'))));

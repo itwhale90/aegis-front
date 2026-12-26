@@ -1,7 +1,8 @@
 // The editor, bundled missions and user imports share the same v2 terrain vocabulary.
 import {readDesign,checkTeams} from '../../src/maps/map-design.mjs';
-import {factoryBattle,MAPS} from '../../src/maps/stages.mjs';
-import {buildMap,legend} from '../../src/maps/factory-map.mjs';
+import {factoryBattle,factoryOperation,MAPS} from '../../src/maps/stages.mjs';
+import {redCompanyDesign} from '../../src/maps/red-company.mjs';
+import {buildMap,legend,factoryReserves} from '../../src/maps/factory-map.mjs';
 import {valid} from '../../src/battle/storage.mjs';
 import {CLASSES} from '../../src/battle/data.mjs';
 import {mechOf,registerTrial} from '../../src/battle/roster.mjs';
@@ -88,8 +89,12 @@ function draw({name,size:[w,h],objective:[x,y],marks,allies,enemies}){
 
 function factory(){
  const s=factoryBattle(),{name,tiles,heights,objective}=MAPS.factory;
- const positions=Object.fromEntries(Object.values(s.units).map(({id,x,y,team,type,mech})=>[id,{x,y,team,type,...(mech?{mech}:{})}]));
+ const slot=({x,y,team,type,mech})=>({x,y,team,type,...(mech?{mech}:{})});
+ const positions=Object.fromEntries(Object.values(s.units).map(u=>[u.id,slot(u)]));
+ // Retain the first seven squad IDs and order in existing save files.
  positions.a7={team:'ally',x:5,y:5,...profile('fenrir')};
+ const reserves=factoryOperation().units;
+ for(const {id} of factoryReserves)if(reserves[id])positions[id]=slot(reserves[id]);
  return readDesign({version:2,name,tiles,heights,objective,positions});
 }
 
@@ -97,11 +102,14 @@ const designs=new Map([['factory',factory()]]);
 // The original web save slot reserves a6 for Regulus and does not count Fenrir.
 // Validate the same terrain with flexible slots, without changing MAPS.factory.
 MAPS['alpha-factory']=buildMap(designs.get('factory'));
+const activeReserves=factoryReserves.filter(({id})=>designs.get('factory').positions[id]);
+MAPS['alpha-factory-legacy']={...MAPS['alpha-factory'],unitCount:MAPS['alpha-factory'].unitCount-activeReserves.length};
 for(const layout of layouts){
  const design=draw(layout);
  designs.set(layout.id,design);
  MAPS[layout.id]=buildMap(design);
 }
+designs.set('red-company',readDesign(redCompanyDesign()));
 
 function metadata(id,{name,tiles,heights,objective,positions}){
  const slots=Object.values(positions);
@@ -130,9 +138,13 @@ export function activate(raw,restore=false){
  if(!design)throw Error('저장된 전장을 찾을 수 없습니다.');
  if(raw.mapId==='custom')MAPS.custom=buildMap(design);
  if(restore){
-  const mapId=raw.mapId==='factory'?'alpha-factory':raw.mapId;
+  const legacy=raw.mapId==='factory'&&activeReserves.every(({id})=>!raw.units?.[id]);
+  const mapId=legacy?'alpha-factory-legacy':raw.mapId==='factory'?'alpha-factory':raw.mapId;
   if(!valid({...raw,mapId})||!Object.hasOwn(raw.units,raw.selected)||Object.values(raw.units).some(u=>!modelKey(u))||
-    Object.entries(design.positions).some(([id,p])=>raw.units[id]?.team!==p.team))
+    Object.entries(design.positions).some(([id,p])=>{
+     if(legacy&&activeReserves.some(slot=>slot.id===id))return false;
+     return raw.units[id]?.team!==p.team;
+    }))
    throw Error('저장된 전장과 기체 배치를 확인하세요.');
  }
 }
@@ -140,7 +152,7 @@ export function activate(raw,restore=false){
 export function deploy(mode='factory',squad,design){
  const d=mode==='custom'?importDesign(design):designs.get(mode);
  if(!d)throw Error('전장을 찾을 수 없습니다.');
- const s=factoryBattle();
+ const s=factoryOperation();
  const base=s.units;
  s.scenario=s.mapId=mode;
  s.objective={...d.objective};

@@ -19,7 +19,8 @@ test('화면과 내부 프레임의 스크립트·스타일 경로가 대소문�
   if(!/\.(html|mjs)$/.test(file))continue;
   // srcdoc inherits its containing page's base URL, not the module directory.
   for(const [,url] of read(file).matchAll(/(?:href|src)=["']([.\w/-]+\.(?:mjs|css))["']/g)){
-   assert.ok(files.has(posix.normalize(url)),file+' → '+url);
+   const base=file.endsWith('.html')?posix.dirname(file):'.';
+   assert.ok(files.has(posix.join(base,url)),file+' → '+url);
   }
  }
 });

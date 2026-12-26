@@ -1,8 +1,9 @@
 import {validMech,hasAbility} from './roster.mjs';
+import {comboReadyAt} from './traits.mjs';
 import {CLASSES,DIRS,SAVE_VERSION} from './data.mjs';
-import {BUILDING_HP,deployRegulus,factoryBattle as initial,terrain,MAPS} from '../maps/stages.mjs';
+import {BUILDING_HP,deployRegulus,factoryOperation,terrain,MAPS} from '../maps/stages.mjs';
 import {faceToward,spriteSide} from './rules.mjs';
-import {deployment,regulusSpawn} from '../maps/factory-map.mjs';
+import {deployment,regulusSpawn,factoryReserves} from '../maps/factory-map.mjs';
 export const FACTORY_BACKUP='aegis-front:backup:factory-before-regulus:v1';
 export const SAVE_KEY='aegis-front:v1';
 export const BACKUP_KEY='aegis-front:backup:rules-v1';
@@ -29,7 +30,8 @@ function validFormat(s,legacy){
  if(factory&&(!deployment.every(([id])=>s.units?.[id])||
   hero&&(hero.mech!==regulusSpawn.mech||hero.type!==regulusSpawn.type||hero.team!=='ally')))return false;
  const extraTempest=['elevation','wide'].includes(s?.mapId)&&s.units?.a5?.type==='tempest';
- const expected=factory&&!hero?deployment.length:(map.unitCount??9)+Number(extraTempest);
+ const reserves=factory?factoryReserves.filter(({id,mech})=>s.units[id]?.team==='ally'&&s.units[id].mech===mech):[];
+ const expected=factory?deployment.length+Number(!!hero)+reserves.length:(map.unitCount??9)+Number(extraTempest);
  if(!(s?.version===version&&s.phase==='player'&&Number.isInteger(s.turn)&&s.turn>0&&s.units&&Object.keys(s.units).length===expected))return false;
  if(!Object.entries(s.units).every(([id,u])=>validMech(u)&&id===u.id&&CLASSES[u.type]&&['ally','enemy'].includes(u.team)&&Number.isInteger(u.hp)&&u.hp>=0&&u.hp<=maxHp(u.type,version)&&(version<7||Number.isInteger(u.shieldHp)&&u.shieldHp>=0&&u.shieldHp<=(u.hp>0?(CLASSES[u.type].shieldHp??0):0))&&point(u,map)&&shield(u.shield)&&(version===1||DIRS[u.facing]&&typeof u.charged==='boolean'&&(!u.travel||u.travel==='jump'&&u.type==='scout'&&u.moved))&&(version<3||typeof u.guarding==='boolean')))return false;
  if(!Array.isArray(s.log)||!s.log.every(l=>typeof l==='string')||s.objective?.x!==map.objective.x||s.objective?.y!==map.objective.y)return false;
@@ -41,10 +43,15 @@ function validFormat(s,legacy){
   !Object.entries(s.fireOrders).every(([id,o])=>s.units[id]?.team==='enemy'&&o&&
    (s.units[id].type==='cannon'?Object.hasOwn(DIRS,o.dir):s.units[id].type==='tempest'&&point(o.center,map)))))return false;
  if(Object.values(s.units).some(u=>u.withdraw&&(u.type!=='scout'||!hasAbility(u,'skirmish')||u.acted||s.pendingMove?.id===u.id)))return false;
+ for(const u of Object.values(s.units)){
+  if(u.bladeGuard!==undefined&&(u.bladeGuard!==true||!hasAbility(u,'riposte')))return false;
+  if(u.comboReady!==undefined&&(u.comboReady!==true||!hasAbility(u,'riposte')||s.pendingMove?.id!==u.id))return false;
+ }
  if(s.pendingMove){
   const p=s.pendingMove,u=s.units[p.id];
   if(!u||u.team!=='ally'||u.hp<=0||u.acted||!u.moved||!point(p.origin,map)||!shield(p.origin.shield)||terrain(p.origin.x,p.origin.y,version<4?{mapId:'legacy'}:s)==='wreck')return false;
   if(version>=2&&(!DIRS[p.origin.facing]||typeof p.origin.charged!=='boolean'))return false;
+  if(!!u.comboReady!==comboReadyAt(u,p.origin))return false;
   if(p.jump!==undefined&&(p.jump!==true||version<7||u.travel!=='jump'||u.type!=='scout'))return false;
   if(!Array.isArray(p.path)||p.path.length<2||p.path.length>CLASSES[u.type].move+1+(p.jump?1:0)||!p.path.every(v=>point(v,map)))return false;
   if(p.path[0].x!==p.origin.x||p.path[0].y!==p.origin.y||p.path.at(-1).x!==u.x||p.path.at(-1).y!==u.y)return false;
@@ -56,7 +63,7 @@ function validFormat(s,legacy){
  }
  return true;
 }
-export function load(storage){try{
+export function load(storage,initial=factoryOperation){try{
  const raw=storage.getItem(SAVE_KEY);if(!raw)return {state:initial()};let s=JSON.parse(raw),note;
  if([1,2,3,4,5,6].includes(s.version)&&validFormat(s,s.version)){
   const sourceVersion=s.version,migrated=structuredClone(s);migrated.version=SAVE_VERSION;if(sourceVersion<4)migrated.mapId='legacy';

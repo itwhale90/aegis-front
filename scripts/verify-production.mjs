@@ -24,7 +24,7 @@ for(const id of ids){
  const cwd=mkdtempSync(join(out,id+'-')),dir=join(cwd,pkg),base=pathToFileURL(dir+'/');
  const tools=join(dir,'06-production');
  console.log(id,mech.version,'→',dir);
- for(const path of ['assets/three','src/mechs','scripts/humanoid-frame.py','scripts/humanoid-blockout.py',
+ for(const path of ['assets/three','src/mechs','scripts/humanoid-frame.py','scripts/humanoid-blockout.py','scripts/humanoid-plates.py','scripts/velka-frame.py',
   'scripts/final-plan.mjs','scripts/orthographic.mjs','scripts/bake-clips.mjs']){
   cpSync(join(root,path),join(cwd,path),{recursive:true});
  }

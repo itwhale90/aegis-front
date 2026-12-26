@@ -38,7 +38,7 @@ export function showTraits(panel,s,u,portrait){
  };
  if(hasTraits(s)){
   row('병종',role.trait,role.effect);
-  row('고유',mech.trait,mech.effect);
+  row('고유',mech.trait+(u.bladeGuard?' · 준비됨':''),mech.effect);
  }else row('훈련',role.name,stats.description);
  const link=panel.querySelector('a');
  link.hidden=!hero&&(u.type==='sniper'||u.type==='tempest');

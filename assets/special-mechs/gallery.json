@@ -177,6 +177,7 @@
       "preview": "mechs/09-fenrir/03-illustration/main-twin.png",
       "galleryCover": true,
       "version": "F23",
+      "palette": "05-motion/palette.mjs",
       "detailPage": "mech-viewer.html?id=09-fenrir",
       "category": "concept"
     },
@@ -184,18 +185,24 @@
       "id": "10-paladin",
       "number": 10,
       "name": "팔라딘",
-      "role": "검과 소형 방패",
+      "role": "검방 전열형",
       "variants": [
         {
-          "file": "assets/special-mechs/concepts/10-paladin.png",
+          "file": "mechs/10-paladin/01-reference/original.png",
           "kind": "concept",
-          "label": "디자인 시안",
+          "label": "기존 원화 · PNG",
           "width": 1254,
           "height": 1254,
           "metadata": null,
-          "bytes": 1429988
+          "bytes": 1429988,
+          "transparent": false
         }
       ],
+      "preview": "mechs/10-paladin/03-illustration/main.png",
+      "galleryCover": true,
+      "version": "P05",
+      "palette": "05-motion/palette.mjs",
+      "detailPage": "mech-viewer.html?id=10-paladin",
       "category": "concept"
     },
     {
@@ -344,6 +351,7 @@
       "preview": "mechs/18-rampart/03-illustration/main.png",
       "galleryCover": true,
       "version": "R21",
+      "palette": "05-motion/palette.mjs",
       "detailPage": "mech-viewer.html?id=18-rampart",
       "category": "concept"
     },
@@ -742,6 +750,106 @@
         }
       ],
       "category": "base"
+    },
+    {
+      "id": "37-flint",
+      "number": 37,
+      "name": "플린트",
+      "role": "전열형 · 돌격소총",
+      "variants": [
+        {
+          "file": "mechs/37-flint/01-reference/original.png",
+          "kind": "concept",
+          "label": "최초 원화 · 투명 PNG",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 725471,
+          "transparent": true
+        }
+      ],
+      "preview": "mechs/37-flint/01-reference/original.png",
+      "galleryCover": true,
+      "faction": "벨카 연방",
+      "version": "V04",
+      "palette": "05-motion/palette.mjs",
+      "detailPage": "mech-viewer.html?id=37-flint",
+      "category": "concept"
+    },
+    {
+      "id": "38-crag",
+      "number": 38,
+      "name": "크래그",
+      "role": "방어형 · 대형 방패",
+      "variants": [
+        {
+          "file": "mechs/38-crag/01-reference/original.png",
+          "kind": "concept",
+          "label": "최초 원화 · 투명 PNG",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1376212,
+          "transparent": true
+        }
+      ],
+      "preview": "mechs/38-crag/01-reference/original.png",
+      "galleryCover": true,
+      "faction": "벨카 연방",
+      "version": "V04",
+      "palette": "05-motion/palette.mjs",
+      "detailPage": "mech-viewer.html?id=38-crag",
+      "category": "concept"
+    },
+    {
+      "id": "39-swift",
+      "number": 39,
+      "name": "스위프트",
+      "role": "기동형 · 양팔 블레이드",
+      "variants": [
+        {
+          "file": "mechs/39-swift/01-reference/original.png",
+          "kind": "concept",
+          "label": "최초 원화 · 투명 PNG",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 996342,
+          "transparent": true
+        }
+      ],
+      "preview": "mechs/39-swift/01-reference/original.png",
+      "galleryCover": true,
+      "faction": "벨카 연방",
+      "version": "V05",
+      "palette": "05-motion/palette.mjs",
+      "detailPage": "mech-viewer.html?id=39-swift",
+      "category": "concept"
+    },
+    {
+      "id": "40-spire",
+      "number": 40,
+      "name": "스파이어",
+      "role": "관통형 · 어깨 빔포",
+      "variants": [
+        {
+          "file": "mechs/40-spire/01-reference/original.png",
+          "kind": "concept",
+          "label": "최초 원화 · 투명 PNG",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 930197,
+          "transparent": true
+        }
+      ],
+      "preview": "mechs/40-spire/01-reference/original.png",
+      "galleryCover": true,
+      "faction": "벨카 연방",
+      "version": "V04",
+      "palette": "05-motion/palette.mjs",
+      "detailPage": "mech-viewer.html?id=40-spire",
+      "category": "concept"
     },
     {
       "id": "aurora",
@@ -1309,5 +1417,5 @@
       "category": "legacy"
     }
   ],
-  "imageCount": 80
+  "imageCount": 84
 }

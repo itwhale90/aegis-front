@@ -1,4 +1,6 @@
 import * as T from '../../assets/three/three.module.min.js';
+import {finishDefaults,finishPalette,canvasFinish} from './finish.mjs';
+import {surfaceMark,markShader} from './surface-mark.mjs';
 
 // Material ramps run from recessed shadow to the sunlit bevel.
 const ink=0x090615;
@@ -50,54 +52,71 @@ export function paint({o,gray}){
  return 'crimson';
 }
 
-// R = surface family, G = diffuse light, B = camera depth. No MSAA or
+// R = surface family (1..255), G = diffuse light, B = camera depth.
+// Alpha stores the inverted bank index for assemblies over 255 surfaces.
+// R stays nonzero on every foreground pixel. No MSAA or
 // color conversion here, since blended IDs would create false seams.
-export function inkPass(meshes,key,rim,polished=false,palette){
+export function inkPass(meshes,key,rim,polished=false,palette,mechId){
  const detailed=meshes.some(({o})=>o.name==='Armor_SpireFore');
  const finished=meshes.some(({o})=>o.name==='Lance_Head');
+ if(!mechId&&finished)mechId='05-regulus';
+ const base=finishDefaults(mechId),decorations=[];
+ let applied,activePalette=palette;
  const target=new T.WebGLRenderTarget(1,1);
  const surfaces=[null,'emblem','amber'],materials=new Map();
  const parts=meshes.map(entry=>{
   const {o}=entry,tone=finished&&o.name.includes('Visor')?'lens':paint(entry);
   const section=o.name.replace(/^\w+?_(Layer)?/,'').replace(/\d+$/,'');
-  const group=o.parent.name+':'+section+':'+tone;
+  const runs=o.userData.inkRuns;
+  const decal=base&&surfaceMark(mechId,o);
+  const stampIndex=palette?.badgeMeshes?.indexOf(o.name)??-1;
+  const stamp=stampIndex>=0;
+  if(decal)decorations.push(decal);
+  const group=runs||decal||stamp?o.uuid:o.parent.name+':'+section+':'+tone;
   if(!materials.has(group)){
    const id=surfaces.length;
    surfaces.push(tone);
+   if(runs){
+    // One material and draw, with distinct ink seams within a baked joint.
+    const offsets=new Uint8Array(o.geometry.attributes.position.count);
+    let at=0;
+    for(const [count,offset] of runs){
+     offsets.fill(offset,at,at+count);at+=count;
+     while(surfaces.length<=id+offset)surfaces.push(tone);
+    }
+    o.geometry.setAttribute('inkOffset',new T.BufferAttribute(offsets,1,true));
+   }
    materials.set(group,new T.ShaderMaterial({
     defines:{POLISH:polished?1:0,EYE:finished&&(section==='Visor'||section==='LensCore')?1:0,FINISH:finished?1:0,FORE:section==='SpireFore'?1:0,BAND:section==='SpireBand'?1:0,SHOULDER:section==='Escutcheon'?1:0,GRILLE:section==='Grille'?1:0},
-    uniforms:{bindPosition:{value:o.getWorldPosition(new T.Vector3())},id:{value:id/255},key:{value:key.position.clone().normalize()},rim:{value:rim.position.clone().normalize()}},
-    vertexShader:`uniform vec3 bindPosition;
+    uniforms:{...decal?.uniforms,bindPosition:{value:o.getWorldPosition(new T.Vector3())},id:{value:id/255},key:{value:key.position.clone().normalize()},rim:{value:rim.position.clone().normalize()}},
+    vertexShader:`${runs?'attribute float inkOffset; varying float partOffset;':''}
+      uniform vec3 bindPosition;
+      ${decal?'varying vec3 localPoint;':''}
       varying vec3 N,world;
       varying float depth;
       void main(){
+       ${runs?'partOffset=inkOffset;':''}
        vec4 p=modelViewMatrix*vec4(position,1.);
        depth=.5+(p.z+200.)/160.;
        N=normalMatrix*normal;
        // Rigid parts store vertices relative to their sockets. Keep decals on
        // the rest surface as the socket pitches or rotates in flight.
        world=bindPosition+position;
+       ${decal?'localPoint=position;':''}
        gl_Position=projectionMatrix*p;
       }`,
-    fragmentShader:`varying vec3 N,world;
+    fragmentShader:`${runs?'varying float partOffset;':''}
+      varying vec3 N,world;
       varying float depth;
       uniform float id;
       uniform vec3 key,rim;
-      #if SHOULDER
-      // The small feather follows the actual shoulder surface through rotation.
-      bool badge(vec2 uv){
-       const int rows[10]=int[10](2,6,14,110,108,60,118,60,24,8);
-       ivec2 cell=ivec2(floor(uv));
-       if(cell.x<0||cell.x>=8||cell.y<0||cell.y>=10)return false;
-       return (rows[cell.y] & (1<<cell.x))!=0;
-      }
-      #endif
+      ${decal?markShader:''}
       void main(){
        vec3 normal=normalize(N);
        float light=.23+.64*dot(normal,mat3(viewMatrix)*key)+.26*max(0.,dot(normal,mat3(viewMatrix)*rim));
        // A soft secondary light keeps rear-facing plates legible.
        light=max(light,.04+.53*max(0.,dot(normal,mat3(viewMatrix)*rim)));
-       float surface=id;
+       float surface=id${runs?'+partOffset':''};
        #if FINISH
        // Maintain the rim and a dark downward-facing facet at sprite scale.
        light=light*.94+.1*max(0.,dot(normal,mat3(viewMatrix)*vec3(0.,1.,0.)));
@@ -126,22 +145,31 @@ export function inkPass(meshes,key,rim,polished=false,palette){
        if(world.z< -25.7 && abs(abs(world.x)-28.)<3.25 && abs(world.y-98.5)<4.2 && slot<.89)surface=2./255.;
        #endif
        #if SHOULDER
-       vec2 uv=vec2(abs(world.x)-16.,88.6-world.y)/.91;
-       uv.x+=.42*(uv.y-4.);
-       if(world.z>6. && badge(uv))surface=1./255.;
-       light-=.17*smoothstep(0.,10.,uv.y);
+       light-=.17*smoothstep(0.,10.,(88.6-world.y)/.91);
        #endif
-       gl_FragColor=vec4(surface,clamp(light,0.,1.),depth,1.);
+       ${decal?'if(marked()){surface=1./255.;light=step(0.,badgeSeat.w);}':''}
+       ${stamp?'surface=1./255.;light='+(stampIndex/(palette.badge.length-1)).toFixed(8)+';':''}
+       ${surfaces.length>256?`
+       float bank=floor(surface-.5/255.);
+       gl_FragColor=vec4(surface-bank,clamp(light,0.,1.),depth,1.-bank/255.);`:
+       'gl_FragColor=vec4(surface,clamp(light,0.,1.),depth,1.);'}
       }`
    }));
   }
   return {o,material:materials.get(group)};
  });
- let pixels,image;
- return (renderer,scene,cam,ctx,n,lines)=>{
+ let pixels,image,expanded;
+ const draw=(renderer,scene,cam,ctx,n,lines)=>{
+  const finish=canvasFinish(ctx.canvas)??base;
+  if(base&&applied!==finish){
+   for(const decal of decorations)decal.update(finish.marks);
+   activePalette=finishPalette(palette??(polished?enamel:ramps),base,finish);
+   applied=finish;
+  }
   if(target.width!==n){
    target.setSize(n,n);
    pixels=new Uint8Array(n*n*4);
+   if(surfaces.length>256)expanded=new Uint16Array(pixels.length);
    image=ctx.createImageData(n,n);
   }
   const prev=renderer.getRenderTarget();
@@ -154,14 +182,25 @@ export function inkPass(meshes,key,rim,polished=false,palette){
    renderer.setRenderTarget(prev);
    for(const p of parts)p.o.material=p.saved;
   }
-  paintPixels(pixels,surfaces,image.data,n,detailed,finished,polished,lines,palette);
+  paintPixels(pixels,surfaces,image.data,n,detailed,finished,polished,lines,activePalette,expanded);
   ctx.putImageData(image,0,0);
  };
+ draw.dispose=()=>{
+  target.dispose();
+  for(const material of materials.values())material.dispose();
+ };
+ return draw;
 }
 
 // Input is bottom-up, output is top-down. At a depth break the line
 // belongs to the rear surface. Never paint over a light or insignia.
-export function paintPixels(p,surfaces,out,n,detailed=false,finished=false,polished=false,{outer,inner}=defaultLines,palette=polished?enamel:ramps){
+export function paintPixels(p,surfaces,out,n,detailed=false,finished=false,polished=false,{outer,inner}=defaultLines,palette=polished?enamel:ramps,expanded){
+ if(surfaces.length>256){
+  expanded??=new Uint16Array(p.length);
+  expanded.set(p);
+  for(let i=0;i<p.length;i+=4)if(p[i])expanded[i]+=(255-p[i+3])*255;
+  p=expanded;
+ }
  const radius=Math.max(2,inner),seam=inner*inner;
  out.fill(0);
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
@@ -201,7 +240,7 @@ export function paintPixels(p,surfaces,out,n,detailed=false,finished=false,polis
    }else if(d===1&&delta<-4&&(dy>0||dx<0))shine=1;
   }
   let color=ink;
-  if(id===1)color=0xffc45e;
+  if(id===1)color=palette.badge?.[Math.round(p[i+1]*(palette.badge.length-1)/255)]??0xffc45e;
   else if(!edge||emissive){
    // Cast a short shadow under overhanging plates, outside the ink itself.
    if(!emissive&&y+3<n){
@@ -225,12 +264,13 @@ export function paintPixels(p,surfaces,out,n,detailed=false,finished=false,polis
    const band=value<39?0:value<96?1:value<168?2:value<225?3:4;
    if(tone==='lens'){
     const intensity=p[i+1];
-    if(intensity<39)color=0x341021;
+    if(palette.lens)color=palette.lens[intensity<39?0:hotEdge?(intensity<74?1:2):intensity<60?2:intensity<130?3:4];
+    else if(intensity<39)color=0x341021;
     else if(hotEdge)color=intensity<74?0x701a24:0xdb540a;
     else color=intensity<60?0xb9370e:intensity<130?0xf17705:0xffaf10;
    }else if(polished&&tone==='amber'){
-    color=hotEdge?0xf17a0b:0xffdf54;
-   }else color=finished&&tone==='core'&&p[i+1]<120?0xffab12:palette[tone][band];
+    color=palette.hot?.[hotEdge?1:4]??(hotEdge?0xf17a0b:0xffdf54);
+   }else color=finished&&tone==='core'&&p[i+1]<120?(palette.hot?.[2]??0xffab12):palette[tone][band];
   }
   // Keep a dark outer silhouette. Tint interior linework near a light.
   if(polished&&!emissive&&id!==1){

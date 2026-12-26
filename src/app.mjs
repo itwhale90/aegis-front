@@ -6,7 +6,7 @@ import {buildingAt} from './maps/industrial.mjs';
 import {createCamera,snapAngle,turnAccumulator} from './camera/camera-motion.mjs';
 import {paintLights} from './render/team-lights.mjs';
 import {DIRS,CLASSES,chassis,attackName} from './battle/data.mjs';
-import {factoryBattle,terrain,wideBattle as wideInitial,flankDrill,relayBattle as elevationInitial,squadInitial,depthInitial,mapOf} from './maps/stages.mjs';
+import {factoryOperation,redCompanyBattle,terrain,wideBattle as wideInitial,flankDrill,relayBattle as elevationInitial,squadInitial,depthInitial,mapOf} from './maps/stages.mjs';
 import {boardProjection,clampTilt,DEFAULT_TILT} from './camera/board-projection.mjs';
 import {missilePlan,at,alive,shot,traceBeam,spriteSide,restingSpriteSide,apply,undoMove,canControl,executeTrial,trialOptions} from './battle/rules.mjs';
 import {approachPlan,cancelLevel,dockBeamDirection,canFireAt} from './battle/planning.mjs';
@@ -70,9 +70,10 @@ tiltSetting.addEventListener('change',()=>{
  try{storage.setItem(orbitTiltKey,String(tiltSetting.checked));}catch{/* keep the current session setting */}
 });
 const params=new URLSearchParams(location.search);
-const trial=params.get('field')==='trial';
-const squadField=['squad','paint'].includes(new URLSearchParams(location.search).get('field'));
-const lancerField=squadField||new URLSearchParams(location.search).get('field')==='lancer';
+const field=params.get('field');
+const trial=field==='trial';
+const squadField=['squad','paint'].includes(field);
+const lancerField=squadField||field==='lancer';
 const lancerView=await import('./mechs/lancer-field.mjs').catch(error=>{
  console.warn('3D 렌더러를 불러오지 못해 2D로 표시합니다.',error);
  return null;
@@ -97,12 +98,16 @@ function lancerInitial(){
  state.selected='a4';
  return state;
 }
-const depthField=new URLSearchParams(location.search).get('field')==='depth';
+const depthField=field==='depth';
+const redField=field==='red-company';
+$('red-company-link').hidden=redField;
+$('red-company-restart').hidden=!redField;
+$('flank-drill').hidden=redField;
 $('depth-field-link').hidden=depthField;
-$('return-to-operation').hidden=!(depthField||lancerField);
-$('operation-list').hidden=depthField||lancerField;
+$('return-to-operation').hidden=!(depthField||lancerField||redField);
+$('operation-list').hidden=depthField||lancerField||redField;
 const loaded=trial?await (await import('./battle/field-trial.mjs')).openTrial(params.get('draft')):lancerField?{state:lancerInitial()}:depthField?{state:depthInitial()}:(()=>{
- try{return openBattle(storage,new URLSearchParams(location.search).get('field'));}
+ try{return openBattle(storage,field);}
  catch{location.replace('map-editor.html');throw Error('테스트할 편집본이 없습니다.');}
 })();
 if(loaded.retry){
@@ -117,7 +122,7 @@ if(loaded.retry){
  $('return-to-operation').hidden=false;
 }
 function showResume(state){
- try{$('resume-other').hidden=trial||state.mapId!=='factory'||!battleSlot(storage,true).getItem(SAVE_KEY);}catch{}
+ try{$('resume-other').hidden=trial||state.mapId!=='factory'||!battleSlot(storage,'resume').getItem(SAVE_KEY);}catch{}
 }
 showResume(loaded.state);
 let s=prepareOrders(loaded.state),protectedSave=!!loaded.warning;
@@ -180,7 +185,7 @@ const camera=createCamera({ui,state:()=>s,viewport:$('map-viewport'),clampZoom,d
  if(!keyboardMoving&&!camera.active)persist();
 }});
 function notice(text,aim=false){$('notice').dataset.aim=String(aim);$('notice').textContent=text;$('notice').style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').style.display='none',4000);}
-function persist(){if(loaded.retry||lancerField||depthField||protectedSave||orbiting||camera.active)return;const v=$('map-viewport');if(!save(battleSlot(storage,s.mapId!=='factory'),s,{groundAim:ui.groundAim,dockWeapon:ui.dockWeapon,dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,allEnemyRanges:ui.allEnemyRanges,camera:{space:'padded',overview:ui.overview,previous:ui.previous,view:ui.view,rotation:ui.rotation,tilt:ui.tilt,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
+function persist(){if(loaded.retry||lancerField||depthField||protectedSave||orbiting||camera.active)return;const v=$('map-viewport');if(!save(battleSlot(storage,s.mapId),s,{groundAim:ui.groundAim,dockWeapon:ui.dockWeapon,dir:ui.dir,target:ui.target,aimLocked:ui.aimLocked,menu:ui.menu,allEnemyRanges:ui.allEnemyRanges,camera:{space:'padded',overview:ui.overview,previous:ui.previous,view:ui.view,rotation:ui.rotation,tilt:ui.tilt,cellSize:ui.cellSize,relayScale:s.mapId==='elevation',left:v.scrollLeft,top:v.scrollTop}}))notice('저장 공간에 접근할 수 없습니다. 새로고침 시 복원되지 않습니다.');}
 const depthControls=$('depth-scale-controls');
 if(depthField){
  const sliders={far:$('depth-far'),near:$('depth-near')};
@@ -496,10 +501,19 @@ function centerTrial(){
  v.scrollLeft=center('x',v.clientWidth)*k;
  v.scrollTop=(center('y',v.clientHeight-120)-24)*k;
 }
+function currentBattle(){
+ if(loaded.retry)return loaded.retry;
+ if(lancerField)return lancerInitial;
+ if(depthField)return depthInitial;
+ if(redField)return redCompanyBattle;
+ if(s.scenario==='flank')return flankDrill;
+ if(s.mapId==='factory')return factoryOperation;
+ return s.mapId==='wide'?wideInitial:elevationInitial;
+}
 function reset(factory=elevationInitial){
  if(ui.busy||!confirm('현재 전투를 끝내고 새 전투를 시작할까요?'))return;
  camera.settle();ui.dockWeapon=null;ui.draftMotion=null;ui.arrivalAt=0;s=prepareOrders(factory());
- if(!loaded.retry&&!depthField&&!lancerField){
+ if(!loaded.retry&&!depthField&&!lancerField&&!redField){
   const battleUrl=s.mapId==='factory'?'./':'?field=resume';
   history.replaceState(null,'',battleUrl);
   if(window.frameElement?.id==='battle-screen')parent.history.replaceState(null,'',battleUrl);
@@ -598,9 +612,9 @@ document.addEventListener('click',async e=>{
  if(b.id==='cancel-turn'){$('turn-dialog').close();return;}
  if(b.id==='confirm-turn'){$('turn-dialog').close();await endTurn();return;}
  if(b.id==='restart'){reset(wideInitial);return;}
- if(b.hasAttribute('data-new')){reset(loaded.retry?loaded.retry:lancerField?lancerInitial:depthField?depthInitial:s.scenario==='flank'?flankDrill:s.mapId==='factory'?factoryBattle:s.mapId==='wide'?wideInitial:elevationInitial);return;}
+ if(b.id==='red-company-restart'||b.hasAttribute('data-new')){reset(currentBattle());return;}
  if(b.id==='flank-drill'){reset(flankDrill);return;}
- if(b.id==='factory-stage'){reset(factoryBattle);return;}
+ if(b.id==='factory-stage'){reset(factoryOperation);return;}
  if(b.id==='elevation-stage'){reset(elevationInitial);return;}
  if(b.dataset.select){select(b.dataset.select);return;}
  if(b.id==='inspect-target'){const t=ui.target&&at(s,ui.target.x,ui.target.y);ui.inspect=t?.id;draw();return;}
