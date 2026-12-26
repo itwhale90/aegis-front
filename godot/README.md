@@ -14,7 +14,7 @@ Windows 64비트와 Node.js 20 이상을 권장한다. 최초 한 번 PowerShell
 | [V3.4](duel-v3/README.md) | [Run-V3.4.cmd](duel-v3/Run-V3.4.cmd) | 무장 접촉과 차단을 기체별로 비교. [기존 비교 이미지](duel-v3/Compare.html) |
 | [V4](duel-v4/README.md) | [Run-V4.cmd](duel-v4/Run-V4.cmd) | 본편 판정에서 생성한 시연 데이터, HP·실드, 타임라인, 생략과 배속 |
 | [V5](duel-v5/README.md) | [Run-V5.cmd](duel-v5/Run-V5.cmd) | 공중 콤보·지면 제동·돌파·차단과 결과 재생, 16개 사례 |
-| [V6](field-v6/README.md) | [Run-V6.cmd](field-v6/Run-V6.cmd) | 폐쇄된 군수 산업단지 16×12, 전술 화면과 근접 연출을 연결한 Windows 플레이 시안 |
+| [V6](field-v6/README.md) | [Run-V6.cmd](field-v6/Run-V6.cmd) | 폐쇄된 군수 산업단지 16×12, Windows 및 [V6 웹 플레이](https://aegis-front-v6.vercel.app/) |
 
 Godot 에디터로 작업할 때는 먼저 `node shared/prepare.mjs`로 전체 리소스를 준비한다. 비교판은 comparison/godot/project.godot, 대결은 각 duel-v*/game/project.godot을 연다. V6는 전용 실행기 또는 `node field-v6/prepare.mjs`로 준비한 뒤 field-v6/game/project.godot을 연다. 대결판 개별 준비는 `node shared/prepare.mjs duel-v3`처럼 폴더명을 전달한다. V3.4와 V4는 별개 실험이며 V3.4의 모든 연출이 V4에 반영된 상태는 아니다.
 

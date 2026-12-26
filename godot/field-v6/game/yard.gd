@@ -25,9 +25,9 @@ func _ready():
 	e.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color=Color("c4dbff")
 	e.ambient_light_energy=.49
-	e.tonemap_mode=Environment.TONE_MAPPER_ACES
+	e.tonemap_mode=Environment.TONE_MAPPER_LINEAR if OS.has_feature("web") else Environment.TONE_MAPPER_ACES
 	e.tonemap_exposure=.82
-	e.glow_enabled=true
+	e.glow_enabled=not OS.has_feature("web")
 	e.glow_intensity=.14
 	e.glow_bloom=.022
 	e.fog_enabled=true
@@ -67,7 +67,7 @@ func _ready():
 
 func box(p:Vector3,size:Vector3,color:String,lit:=false,yaw:=0.0):
 	if not batches.has(lit):batches[lit]=[]
-	batches[lit].append([Transform3D(Basis(Vector3.UP,yaw).scaled_local(size),p),Color(color).srgb_to_linear()])
+	batches[lit].append([Transform3D(Basis(Vector3.UP,yaw).scaled_local(size),p),Color(color) if OS.has_feature("web") else Color(color).srgb_to_linear()])
 
 func flush(parent:Node3D):
 	for lit in batches:

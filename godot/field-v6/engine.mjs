@@ -1,6 +1,5 @@
 // One self-contained request per committed command. Only this module touches
 // battle rules. GDScript can skip every frame without changing the result.
-import {readFileSync,writeFileSync} from 'node:fs';
 import {factoryBattle,mapOf,terrain,elevationAt} from '../../src/maps/stages.mjs';
 import {apply,alive,at,trialOptions,executeTrial,undoMove,directionTo} from '../../src/battle/rules.mjs';
 import {weaponRange} from '../../src/battle/planning.mjs';
@@ -112,7 +111,14 @@ export function dispatch(state,command){
  if(!ready(s.units[s.selected])||op==='end')s={...s,selected:queue[0]?.id??s.selected};
  return {raw:s,state:view(s),frames,menu:menu(s)};
 }
-if(process.argv[1] && process.argv[2] && process.argv[1].endsWith('engine.mjs')){
- const request=JSON.parse(readFileSync(process.argv[2],'utf8'));
- writeFileSync(process.argv[3],JSON.stringify(dispatch(request.raw,request.command)));
+export function dispatchJSON(payload){
+ const {raw,command}=JSON.parse(payload);
+ return JSON.stringify(dispatch(raw,command));
+}
+// Desktop only. Keep the filesystem dependency out of the browser import graph.
+if(typeof process!=='undefined' && process.argv?.[1]?.endsWith('engine.mjs') && process.argv[2]){
+ const filesystem='node:fs';
+ import(filesystem).then(({readFileSync,writeFileSync})=>{
+  writeFileSync(process.argv[3],dispatchJSON(readFileSync(process.argv[2],'utf8')));
+ });
 }

@@ -137,6 +137,7 @@ $aegis-mech-concepts 사격형과 방패형을 기본 이미지 한 장으로 �
 
 ## 기획과 협업
 
+- [에이전트 협업 가이드](<에이전트/00_개발 총괄.md>)에서 역할별 담당 범위, 작업 인계 예시와 최종 검수 절차를 확인할 수 있습니다.
 - [스토리 기획](STORY_DESIGN.md)과 [인물 후보](CHARACTER_CANDIDATES.md)에 검토 중인 설정을 보관합니다.
 - [AGENTS.md](AGENTS.md)는 협업 규칙, [LESSONS.md](LESSONS.md)는 작업에서 확인한 교훈입니다.
 - [UX 검토](UX_REVIEW.md)와 [타격감 검토](HIT_FEEL_REVIEW.md)에서 관련 설계 배경을 확인할 수 있습니다.

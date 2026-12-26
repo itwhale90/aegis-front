@@ -1,5 +1,25 @@
 # AEGIS FRONT · V6  |  폐쇄된 군수 산업단지
 
+[V6 웹 플레이](https://aegis-front-v6.vercel.app/) · 모바일은 세로로 접속해도 게임 화면이 가로로 표시된다. 휴대폰을 가로로 돌리면 진행 상태를 유지하며 화면에 맞춘다. 브라우저에서 별도 설치 없이 실행한다. 첫 실행은 엔진과 전장 파일을 내려받는다. 기본 배치에서 다시 시작하려면 **배치 변경 → 기본 배치**를 선택한다.
+
+## 모바일 조작
+
+- 상단 **전체화면**을 눌러 브라우저에 주소창 숨김을 요청한다. **화면 복귀**로 돌아갈 수 있다. 전체화면을 허용하지 않는 브라우저에서는 홈 화면에 추가해 실행하는 방법을 안내한다.
+- 두 손가락을 벌려 확대하고 모아 축소한다. 두 손가락을 함께 움직여 전장을 살펴볼 수 있다. 상단 **− / +**는 화면 중심 기준이고 **전체 보기**는 기본 시점을 복원한다.
+- 타일과 버튼은 손을 뗄 때 선택한다. 두 손가락이 한 번이라도 닿은 동안에는 기체 선택이나 공격을 확정하지 않는다.
+
+## 웹 빌드와 배포
+
+- Windows용 공용 Godot 4.8 설치 후 같은 버전의 공식 내보내기 템플릿 중 `web_nothreads_release.zip`을 `godot/shared/runtime/editor_data/export_templates/4.8.stable/`에 둔다. 저장소 전체와 Node.js 20 이상이 필요하다.
+- 이 폴더에서 PowerShell로 `.\Build-Web.ps1`을 실행한다. 첫 실행 시 esbuild를 테스트 폴더에 설치한다. [웹 빌드 검사](verify-web.mjs)는 브라우저용 번들에 선택·이동·공격·복원·적 턴 명령을 보내고 PC 판정과 비교한다.
+- 출력된 `test-output/v6-web/<빌드 ID>/site`만 정적 서버에서 제공한다. 로컬 서버에서는 `.wasm`의 MIME 형식을 `application/wasm`으로 설정한다.
+- 별도 배포 요청 시 해당 `site` 폴더로 이동해 `vercel link --project aegis-front-v6 --scope min-1b03 --yes`를 실행한다. 연결된 프로젝트가 `aegis-front-v6`인지 확인하고 그 폴더에서 `vercel deploy --local-config ./vercel.json --scope min-1b03 --prod`로 배포한다. 본편 루트 설정은 본편 전용이다. 이 테스트 프로젝트는 Git 자동 배포와 분리되어 있다.
+- 웹은 WebGL 2, 단일 스레드, Compatibility 렌더러를 사용한다. [브리지](web-bridge.mjs)가 브라우저에서 같은 판정을 처리한다. PC판과 조명·전환 표현이 다르며 진행 상황은 브라우저별로 저장한다.
+
+- 모바일 회귀 검사는 저장소 루트에서 `PLAYWRIGHT_PATH`를 Playwright의 `index.mjs` 경로로 지정하고 `node tests/browser-v6-landscape.mjs https://aegis-front-v6.vercel.app/`를 실행한다. 세로 접속 → 전체화면 진입과 복귀 → 버튼과 두 손가락 줌 → 펜리르 이동 → 가로 전환과 조준 → 세로에서 공격 확정 → 가로에서 복귀를 검사한다.
+
+## Windows 실행
+
 Windows용 플레이 시안. [Run-V6.cmd](Run-V6.cmd)를 더블클릭한다. 저장소 전체, Node.js 20 이상, [공용 Godot 4.8 설치](../README.md)가 필요하다. 첫 실행 때 에셋을 준비한다. 웹 서버와 별도 로그인이 필요 없다.
 
 ## 첫 전투
@@ -27,7 +47,7 @@ Windows용 플레이 시안. [Run-V6.cmd](Run-V6.cmd)를 더블클릭한다. 저
 
 ## 구현과 한계
 
-- [engine.mjs](engine.mjs)가 로컬 Node.js 프로세스로 웹 본편의 factoryBattle, apply, executeTrial, enemyTurn을 호출한다. 명령마다 복제한 상태를 입력으로 받아 프레임·피해·다음 메뉴를 돌려준다. Godot은 결과를 연출하며 피해를 다시 계산하지 않는다. 독립 배포용 순수 GDScript 이식은 후속 과제다.
+- [engine.mjs](engine.mjs)가 Windows에서는 로컬 Node.js 프로세스로 웹 본편의 factoryBattle, apply, executeTrial, enemyTurn을 호출한다. 명령마다 복제한 상태를 입력으로 받아 프레임·피해·다음 메뉴를 돌려준다. Godot은 결과를 연출하며 피해를 다시 계산하지 않는다. 독립 배포용 순수 GDScript 이식은 후속 과제다.
 - [prepare.mjs](prepare.mjs)가 V5의 리그·재생기·연출과 에셋을 V6에 준비한다. V5 스크립트는 내부 리소스 경로만 다시 지정한다. [standard.mjs](standard.mjs)는 웹 Three.js의 일반 기체 다섯 종을 부위별 정점·색·회전축으로 변환한다. V6의 3D 지형은 같은 맵 데이터로 새로 그린다.
 - 기본 배치에 시연용 펜리르를 추가했다. 전열형 기반 HP 6, 근접 1칸, 피해 2다. 웹 정식 등록이나 밸런스 변경은 없다. 근접 카메라는 레귤루스·펜리르·램파트의 기체 대상 공격에 쓰고 일반 기체 공격, 건물 공격과 광역기는 전술 화면에서 재생한다.
 - [field.gd](game/field.gd)에서 전장 좌표를 공격축으로 변환해 카메라를 연결한다. 연출 중 주변 기체와 전경 장애물을 일시적으로 숨기고 높이 차를 완화한다. 별도 타일 이동은 실제 결과가 있을 때만 반영한다.

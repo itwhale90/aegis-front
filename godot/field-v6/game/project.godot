@@ -12,4 +12,6 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
 [rendering]
 renderer/rendering_method="forward_plus"
+renderer/rendering_method.web="gl_compatibility"
+anti_aliasing/quality/msaa_3d.web=0
 anti_aliasing/quality/msaa_3d=2
