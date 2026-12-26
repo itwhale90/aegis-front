@@ -1,0 +1,10 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>리베르 발렌 · 도감 비교</title>
+<style>body{background:#10151e;color:#edf2fc;font:16px system-ui;margin:2vw auto;max-width:1500px;padding:0 2vw}header,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:20px}button{background:#243349;border:0;color:inherit;font:inherit;padding:9px 15px;border-radius:6px;cursor:pointer}button[aria-pressed=true]{background:#92ebdb;color:#102030}h1{font-size:22px}main{display:flex;gap:1%;justify-content:center}a{color:inherit;text-decoration:none;flex:1;min-width:0;max-width: min(33%,49vh);font-size:clamp(11px,1.4vw,21px)}img{width:100%;background:#17283c;border-radius:9px;display:block;margin-bottom:12px}small{font-size:75%;color:#91e4da;display:block;margin-bottom:5px;letter-spacing:.1em}</style>
+<header><h1>리베르 발렌　/　도감 비교</h1><nav><button>전체</button><button>A</button><button>B</button><button>C</button><button id="light">배경 전환</button></nav></header>
+<main></main><script>
+const cards=[['../../../portraits/04-pilot','기준','리아 벨로스'],['A','A','전투 본능'],['B','B','아버지의 눈매'],['C','C','무심한 관찰자'],['../../../portraits/02-father','기준','레온하르트 발렌']];
+const main=document.querySelector('main'),buttons=[...document.querySelectorAll('button')];
+main.innerHTML=cards.map(([file,id,name])=>'<a href="'+file+'.png"><img src="'+file+'.png" alt="'+name+'"><small>'+id+'</small>'+name+'</a>').join('');
+function show(i){[...main.children].forEach((a,n)=>a.hidden=!!(i&&n&&n<4&&n!==i));buttons.slice(0,4).forEach((b,j)=>b.setAttribute('aria-pressed',j===i))}
+buttons.slice(0,4).forEach((b,i)=>b.onclick=()=>show(i));let bright=false;buttons[4].onclick=()=>{bright=!bright;for(const img of document.images)img.style.background=bright?'#e3e7ee':'#17283c'};show(0)
+</script></html>
