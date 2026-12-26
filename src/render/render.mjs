@@ -7,7 +7,7 @@ import {trialLegs,projectFlight} from '../effects/trial-flight.mjs';
 import {renderFringe} from '../terrain/industrial-fringe.mjs';
 import {renderTerrain} from '../terrain/battle-terrain.mjs';
 import {rangeOutline} from './range-outline.mjs';
-import {packaged,artPath} from '../battle/roster.mjs';
+import {hasAbility,packaged,artPath} from '../battle/roster.mjs';
 import {CLASSES,chassis,DIRS,MAX_TURN,attackName} from '../battle/data.mjs';
 import {intactBuildings,terrain,mapOf,elevationAt,key} from '../maps/stages.mjs';
 import {executeTrial,alive,trialOptions,shot,canControl,beamDamage,healthAfterDamage,healthLabel,totalHealth} from '../battle/rules.mjs';
@@ -189,7 +189,7 @@ function command(s,ui,u,directHit){
   ${weapon('attack',attackName(u))}
   ${u.type==='tempest'?weapon('salvo',mech.skill):''}
   ${u.type==='cannon'?weapon('beam','관통 빔'):''}
-  ${u.type==='shield'?'<button data-context-mode="shield">방어<small>'+(hasTraits(s)&&u.shieldHp<CLASSES.shield.shieldHp?'쉴드 +1 · 피해 절반':'받는 피해 절반')+'</small></button>':''}
+  ${u.type==='shield'?'<button data-context-mode="shield">방어<small>'+(hasTraits(s)&&hasAbility(u,'repair')&&u.shieldHp<CLASSES.shield.shieldHp?'쉴드 +1 · 피해 절반':'받는 피해 절반')+'</small></button>':''}
   <button data-context-wait>대기</button>${pending?'<button id="undo-move">이동 취소</button>':''}
  </div></div>`;
 }

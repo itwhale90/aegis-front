@@ -50,7 +50,7 @@ export async function playLance(unit,target,impact,release){
 let action=null,frame=0,shown,ui;
 const viewport=document.getElementById('map-viewport');
 const idle=idleFrames((canvas,spec,yaw)=>{
- if(spec.modelId)return rigs.get(spec.modelId).draw(canvas,yaw,spec.pitch,'hover',0,null,spec.team);
+ if(spec.modelId)return rigs.get(spec.modelId).draw(canvas,yaw,spec.pitch,spec.pose,spec.phase,null,spec.team);
  return render(canvas,{...spec,yaw,clip:0,t:0,aiming:false});
 },()=>enabled&&ui&&!ui.busy&&!ui.cameraMoving&&!ui.pointerHeld&&!action&&
  (!ui.draftMotion||performance.now()>=ui.draftMotion.started+ui.draftMotion.duration));
@@ -74,8 +74,25 @@ const reactions=new Map();
 export function react(id,{type,duration,hold}){
  if(!enabled||reduced.matches)return;
  const speed=action?.speed??1;
- reactions.set(id,{motion:type==='defeat'?'down':'hit',start:performance.now()+hold/speed,ms:(duration-hold)/speed});
+ const victim=shown.units[id],event=action?.event;
+ const blocked=victim?.guarding||type==='blocked'||(event?.protectedId&&event.targetId===id)||
+  event?.hits?.some(h=>h.id===id&&h.blocked);
+ const block=blocked&&packaged(victim)?.actions?.block;
+ reactions.set(id,{motion:type==='defeat'?'down':block||'hit',start:performance.now()+hold/speed,ms:(duration-hold)/speed});
  paint();
+}
+export async function deployGuard(unit){
+ const motion=packaged(unit)?.actions?.shield;
+ if(!motion||!canStrike(unit)||reduced.matches)return;
+ const current=action,peak=rigs.get(unit.mech).clips[motion].peak;
+ const start=performance.now();
+ while(action===current){
+  const phase=Math.min(peak,(performance.now()-start)*current.speed/790);
+  current.strike={motion,phase};
+  paint();
+  if(phase===peak)break;
+  await new Promise(requestAnimationFrame);
+ }
 }
 export function end(){action=null;reactions.clear();}
 export function fire(id){
@@ -123,9 +140,11 @@ function drawUnit(sprite,unit,projection,clip,t,reaction){
  }
  const resting=!event&&!reaction&&!clip&&!aiming;
  if(resting&&projection.iso&&ui.cameraTurning)yaw=idleYaw(yaw);
- const signature=[reaction?.motion,unit.mech,strike?.motion,strike?.phase,paintLevel,unit.type,look,projection.iso,yaw,pitch,clip,t,unit.team,aiming].join('/');
+ const pose=unit.guarding&&hero?.actions?.shield||'hover';
+ const phase=pose==='hover'?0:heroRig.clips[pose].peak;
+ const signature=[pose,reaction?.motion,unit.mech,strike?.motion,strike?.phase,paintLevel,unit.type,look,projection.iso,yaw,pitch,clip,t,unit.team,aiming].join('/');
  let canvas=sprite.querySelector('canvas');
- const spec=resting&&{variant:[hero?.id??unit.type,unit.team,look,paintLevel,pitch].join('/'),
+ const spec=resting&&{pose,phase,variant:[pose,hero?.id??unit.type,unit.team,look,paintLevel,pitch].join('/'),
   type:unit.type,team:unit.team,look,paint:paintLevel,pitch,modelId:hero?.id};
  if(resting&&projection.iso&&!ui.cameraMoving&&!ui.busy&&!ui.pointerHeld&&look==='detail')idle.warm(spec);
  if(canvas?.dataset.pose===signature)return;
@@ -144,13 +163,13 @@ function drawUnit(sprite,unit,projection,clip,t,reaction){
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   ctx.clearRect(0,0,canvas.width,canvas.height);
   ctx.drawImage(source,0,0);
-  if(hero){canvas.dataset.motion='hover';canvas.style.transform='';}
+  if(hero){canvas.dataset.motion=pose;canvas.style.transform='';}
   point=entry.point;
  }else if(hero){
   const firing=event&&aiming&&clip>=2&&(hero.actions?.[event.kind]??hero.strike);
-  const motion=reaction?.motion??strike?.motion??(clip===1?'boost':firing||'hover');
+  const motion=reaction?.motion??strike?.motion??(clip===1?'boost':firing||pose);
   canvas.dataset.motion=motion;
-  point=heroRig.draw(canvas,yaw,pitch,motion,reaction?.phase??strike?.phase??Math.max(0,t),strike?.target,unit.team);
+  point=heroRig.draw(canvas,yaw,pitch,motion,reaction?.phase??strike?.phase??(motion===pose?phase:Math.max(0,t)),strike?.target,unit.team);
  }
  else point=render(canvas,{type:unit.type,team:unit.team,paint:paintLevel,look,yaw,pitch,clip,t,aiming,reaction});
  if(clip===1||!point){mounts.delete(unit.id);return;}
@@ -200,7 +219,10 @@ function paint(){
   let reaction;
   if(response&&!reduced.matches){
    t=Math.min(1,Math.max(0,(now-response.start)/response.ms));
-   reaction={motion:response.motion,phase:t};
+   // Keep the plates closed through the hit if guard was already raised.
+   const block=packaged(unit)?.actions?.block;
+   const phase=block&&response.motion===block?(unit.guarding ? .49+.19*t:.49+.51*t):t;
+   reaction={motion:response.motion,phase};
    if(t<1)active=true;
   }
   if(!current&&!clip&&!reaction&&unit.id!==shown.selected){

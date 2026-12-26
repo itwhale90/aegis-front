@@ -30,5 +30,59 @@ export const packages=[
     "main": "03-illustration/main.png",
     "face": "03-illustration/portrait.png",
     "original": "01-reference/original.png"
+  },
+  {
+    "type": "shield",
+    "ability": "anchor",
+    "trait": "불동의 요새",
+    "effect": "밀치기 공격의 직접 피해는 받지만 밀려나지 않는다. 방어 중 받는 피해는 절반.",
+    "attack": "실드 배시",
+    "strike": "attack",
+    "actions": {
+      "shield": "guard",
+      "block": "block"
+    },
+    "id": "18-rampart",
+    "name": "램파트",
+    "nameEn": "RAMPART",
+    "model": "04-model/model.glb",
+    "rig": {
+      "weapon": "shieldL",
+      "hand": "gripL",
+      "tip": [
+        0,
+        0,
+        1
+      ],
+      "length": 19.65,
+      "exhaust": [
+        "nozzleL",
+        "nozzleR"
+      ],
+      "secondary": {
+        "weapon": "shieldR",
+        "hand": "gripR",
+        "tip": [
+          2,
+          3,
+          19
+        ]
+      },
+      "trackedTip": {
+        "node": "shieldL",
+        "offset": [
+          -2,
+          3,
+          19.65
+        ]
+      },
+      "release": {
+        "clip": "down",
+        "start": 0.22
+      }
+    },
+    "main": "03-illustration/main.png",
+    "face": "03-illustration/portrait.png",
+    "original": "03-illustration/main.png"
   }
 ];

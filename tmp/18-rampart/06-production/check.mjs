@@ -7,8 +7,9 @@ import {sample,clips} from '../05-motion/motion.mjs';
 const file=p=>new URL('../'+p,import.meta.url);
 const read=p=>JSON.parse(readFileSync(file(p)));
 const mech=read('mech.json'),design=read('02-blueprint/design.json');
-const revision=process.argv.includes('--r06')?6:7;
-if(revision===6)mech.model='04-model/r06.glb';
+const previous=process.argv.find(arg=>/^--r(0[6-9]|1[013-9]|20)$/.test(arg));
+const revision=previous?Number(previous.slice(3)):Number(mech.study.modelRevision.slice(1));
+if(previous)mech.model='04-model/'+previous.slice(2)+'.glb';
 const {scene}=await loadGLB(file(mech.model)), baked=await loadGLB(file(mech.model));
 const at=n=>scene.getObjectByName(n);
 const info=measure(scene,mech);
@@ -34,8 +35,56 @@ for(const side of sides){
  assert(shield.position.length()<.001);
 }
 const plates=sides.map(side=>meshes.filter(o=>o.parent===at('shield'+side)));
+if(revision>=11){
+ for(const [i,parts] of plates.entries()){
+  const boxes=name=>parts.filter(p=>p.name.startsWith(name)).map(o=>new Box3().setFromObject(o,true));
+  const [handle]=boxes('Handle').filter(b=>b.max.x-b.min.x>10);
+  const grip=at('grip'+sides[i]).getWorldPosition(new V());
+  assert(handle.containsPoint(grip),'grip misses handle');
+  assert(boxes('AmberLine')[0].max.z<boxes('Face')[0].max.z,'lamp must sit below steel');
+  assert.equal(boxes('Hatch').length,4);
+  assert.equal(boxes('Jaw').length,2);
+  const size=new Box3().setFromObject(at('shield'+sides[i]),true).getSize(new V());
+  assert(Math.abs(size.x-design.shield.width)<.001&&Math.abs(size.y-design.shield.height)<.001);
+ }
+}
 // Check each plate component separately. The coupler passes under the chest.
 const chest=meshes.filter(o=>o.parent===at('waist')&&/^(Battery|GrilleTrim|Cell|Pectoral|Yoke|Headlight|SideBezel|Tow|Thorax)/.test(o.name));
+if(revision>=8){
+ const front=part=>new Box3().setFromObject(at(part),true).max.z;
+ const profile=['Battery','BeltCap','Gorget'].map(front);
+ assert(profile[0]>profile[2]&&profile[2]>profile[1],'chest, belt and apron must have distinct depths');
+ console.log('chest / belt / apron',profile.map(n=>n.toFixed(2)).join(' / '),'U');
+}
+if(revision>=9){
+ const eyes=meshes.filter(o=>o.parent===at('neck')&&o.name.startsWith('Visor'))
+  .map(o=>new Box3().setFromObject(o,true)).sort((a,b)=>a.min.x-b.min.x);
+ assert.equal(eyes.length,2);
+ const [l,r]=eyes,gap=r.min.x-l.max.x,width=r.max.x-r.min.x;
+ assert(Math.abs(l.max.x+r.min.x)<.001&&Math.abs(l.min.x+r.max.x)<.001);
+ assert(gap>=1.9&&gap<2.4&&width>=4&&width<5,'check frontal eye spacing and width');
+ console.log('single eye width / center gap',width.toFixed(2),gap.toFixed(2),'U');
+}
+if(revision>=20){
+ // Match left/right shells in neutral space, excluding asymmetric decals and hit effects.
+ for(const part of ['shoulder','elbow','wrist','hip','knee','ankle','jetMount','booster']){
+  const [l,r]=sides.map(side=>meshes.filter(o=>o.parent===at(part+side)).reduce((box,o)=>box.expandByObject(o,true),new Box3()));
+  assert(!l.isEmpty()&&!r.isEmpty(),part+' missing shell');
+  const mirrored=l.getCenter(new V());mirrored.x*=-1;
+  assert(mirrored.distanceTo(r.getCenter(new V()))<.01&&l.getSize(new V()).distanceTo(r.getSize(new V()))<.01,part+' shell asymmetry');
+ }
+}
+if(revision>=21){
+ const wraps=sides.map(side=>{
+  const cover=meshes.find(o=>o.parent===at('mantle'+side)&&o.name.startsWith('MantleWrap'));
+  assert.equal(cover?.material.name,'steel','missing blue shoulder wrap '+side);
+  const box=new Box3().setFromObject(cover,true);
+  assert(box.max.y>95&&box.min.y<81&&box.min.z<0&&box.max.z>0);
+  return box;
+ });
+ const [l,r]=wraps;
+ assert(l.getSize(new V()).distanceTo(r.getSize(new V()))<.01&&Math.abs(l.min.x+r.max.x)<.01);
+}
 const nodes=[];
 scene.traverse(o=>{if(!o.isMesh&&o.name&&o!==scene)nodes.push([o,baked.scene.getObjectByName(o.name)])});
 let worst=0,count=0;
@@ -58,6 +107,15 @@ for(const clip of baked.animations){
    worst=Math.max(worst,err);
   }
   const waist=at('waist').matrixWorld.clone().invert();
+  if(revision>=10&&id==='hover'){
+   for(const side of sides){
+    const shield=at('shield'+side),grip=at('grip'+side);
+    const up=new V(0,1,0).transformDirection(waist.clone().multiply(shield.matrixWorld));
+    const cant=(side==='L'?1:-1)*Math.atan2(up.x,up.y)*180/Math.PI;
+    assert(cant>11&&cant<16,'unexpected shield cant '+side+' '+cant);
+    assert(shield.getWorldPosition(new V()).distanceTo(grip.getWorldPosition(new V()))<.001);
+   }
+  }
   if(id==='guard'||id==='block'){
    const local=o=>o.geometry.boundingBox.clone().applyMatrix4(waist.clone().multiply(o.matrixWorld));
    const armor=chest.map(local);
@@ -83,15 +141,19 @@ for(const clip of baked.animations){
   }
   {
    const center=new V(0,61-32*pose.down,0);
+   // Tapered shield rails have no material at the lower outside box corners.
+   // Test all exported vertices against the same camera radius.
+   const v=new V();
    for(const o of meshes){
-    const box=o.geometry.boundingBox;
-    for(let mask=0;mask<8;mask++){
-     const v=new V(...['x','y','z'].map((k,bit)=>(mask&(1<<bit)?box.min:box.max)[k]));
-     reach=Math.max(reach,v.applyMatrix4(o.matrixWorld).distanceTo(center));
+    const vertices=o.geometry.attributes.position;
+    for(let k=0;k<vertices.count;k++){
+     v.fromBufferAttribute(vertices,k).applyMatrix4(o.matrixWorld);
+     reach=Math.max(reach,v.distanceToSquared(center));
     }
    }
   }
  }
+ reach=Math.sqrt(reach);
  const halfSpan=id==='down'?112.5:['hit','attack'].includes(id)?97:88;
  if(['guard','block'].includes(id)&&revision>=7){
   assert(Number.isFinite(clearance)&&clearance>0,id+' shield crosses chest envelope');

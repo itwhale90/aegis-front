@@ -246,9 +246,31 @@ export async function playEffect(event,before,{
    }
    return {x:from.x+mount.x,y:from.y+mount.y+lift(unit.type)};
   };
+  // Both the sprite lunge and the rigged bash resolve one push at contact.
+  const angle=Math.atan2(dy,dx)*180/Math.PI;
+  async function resolveContact(contact,bashing){
+    const collision=event.collision;
+    const bump=collision&&(async()=>{
+     await pause(85);
+     const blocker=before.units[collision.targetId];
+     const contact={x:(end.x+positionOf(collision).x)/2,y:(end.y+positionOf(collision).y)/2};
+     await Promise.all([
+      impact(event.to,collision.damage,angle,'blunt-hit',false,contact,`충돌 −${collision.damage}`),
+      blocker&&impact(blocker,collision.damage,angle,'hit-spark',false,undefined,`충돌 −${collision.damage}`)
+     ]);
+    })();
+    await Promise.all([
+     bump,impact(event.to,event.damage-(collision?.damage||0),angle,bashing?'blunt-hit':'hit-spark',false,contact),
+     event.pushTo&&pushTarget(actors,event,feedback?hitResponse(before.units[event.targetId],event.damage,{kind:event.kind}).hold:0,positionOf,animations,speed),
+    ]);
+  }
   let thrust,beamCarrier,beamFrame;
   try{
-   if(event.kind==='melee'&&actor&&lancerView?.canStrike?.(unit)){
+   if(event.kind==='bash'&&actor&&lancerView?.canStrike?.(unit)){
+    const contact={x:end.x-heading.x*8,y:end.y+lift(before.units[event.targetId]?.type??unit.type)-heading.y*8};
+    const target=new DOMPoint(contact.x,contact.y).matrixTransform(actor.getScreenCTM().inverse().multiply(svg.getScreenCTM()));
+    await lancerView.playLance(unit,target,()=>resolveContact(contact,true),()=>audio.play('ram'));
+   }else if(event.kind==='melee'&&actor&&lancerView?.canStrike?.(unit)){
     const reach=claw?Math.min(12,distance*.22):0;
     const contact={x:end.x-heading.x*reach,y:end.y-heading.y*reach+lift(before.units[event.targetId]?.type??unit.type)};
     const transform=actor.getScreenCTM().inverse().multiply(svg.getScreenCTM());
@@ -282,25 +304,13 @@ export async function playEffect(event,before,{
     }
     badge?.removeAttribute('visibility');
    thrust?.remove();
-    const angle=Math.atan2(dy,dx)*180/Math.PI;
     const contact=mountedPoint();
     if(rush)fx.slash(contactStart,targetBody,'#ffd265');
     lancerView?.fire(event.id);
     if(!bashing&&!hero)fx.slash({x:contact.x-18,y:contact.y+24},{x:contact.x+18,y:contact.y-24},'#ffba30');
     const cut=bashing?null:pixelEffect(svg,'sword-slash',contact,{angle,scale:1.02*metrics.size,duration:345});
-    const collision=event.collision;
-    const bump=collision&&(async()=>{
-     await pause(85);
-     const blocker=before.units[collision.targetId];
-     const contact={x:(end.x+positionOf(collision).x)/2,y:(end.y+positionOf(collision).y)/2};
-     await Promise.all([
-      impact(event.to,collision.damage,angle,'blunt-hit',false,contact,`충돌 −${collision.damage}`),
-      blocker&&impact(blocker,collision.damage,angle,'hit-spark',false,undefined,`충돌 −${collision.damage}`)
-     ]);
-    })();
     await Promise.all([
-     cut,bump,impact(event.to,event.damage-(collision?.damage||0),angle,bashing?'blunt-hit':'hit-spark',false,contact),
-     event.pushTo&&pushTarget(actors,event,feedback?hitResponse(before.units[event.targetId],event.damage,{kind:event.kind}).hold:0,positionOf,animations,speed),
+     cut,resolveContact(contact,bashing),
      actor&&animate(actor,[{transform:vector(reach)},{transform:vector(reach),offset:.2},{transform:vector(0)}],320)
     ]);
    }else{
@@ -404,7 +414,7 @@ export async function playEffect(event,before,{
   fx.technique('guard',contact);
   const brace=actor?.animate([{transform:'translate(0)'},{transform:'translate('+side*4+'px,2px)',offset:.28},{transform:'translate(0)'}],{duration:340/speed,easing:'ease-out'});
   await Promise.all([
-   brace?.finished.catch(()=>{}),guardWave(svg,center,side,true,animate),
+   lancerView?.deployGuard?.(unit),brace?.finished.catch(()=>{}),guardWave(svg,center,side,true,animate),
    pixelEffect(svg,'shield-block',contact,{angle:0,stretch:side,scale:.74,duration:310})
   ]);
  }

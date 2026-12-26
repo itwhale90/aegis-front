@@ -1,7 +1,8 @@
 import {CLASSES,SAVE_VERSION} from '../battle/data.mjs';
 
 export const TERRAIN={wreck:[[5,0],[5,1],[5,3],[5,5],[5,7],[5,8],[8,6]],cover:[[3,2],[3,6],[7,2],[8,4],[9,6]]};
-import {factoryMap,deployment,regulusSpawn} from './factory-map.mjs';
+import {mechOf} from '../battle/roster.mjs';
+import {factoryMap,deployment,regulusSpawn,factoryModels} from './factory-map.mjs';
 export const MAPS={
  factory:factoryMap,
  legacy:{width:12,height:9,objective:{x:10,y:4},terrain:TERRAIN},
@@ -107,6 +108,11 @@ export function deployRegulus(s){
 }
 export function factoryBattle(){
  const s=factoryBase();
+ for(const [id,mech] of Object.entries(factoryModels)){
+  const model=mechOf({mech});
+  if(model.type!==s.units[id].type)throw Error('Factory class mismatch '+id);
+  Object.assign(s.units[id],{mech,name:model.name});
+ }
  deployRegulus(s);
  s.selected=regulusSpawn.id;
  return s;

@@ -1,10 +1,56 @@
 # 18 램파트 · 쌍방패 방어형
 
+[R21 정식 패키지와 전장 검증](../../mechs/18-rampart/README.md) · 이 폴더는 제작 과정과 이전 시안을 보존한다.
+
 [원화 비교](review.html) · [중립 설정화 9종](overview.html) · [한 장으로 저장한 그림](02-blueprint/overview.png) · [이미지 생성 기록](06-production/prompts.md)
+
+## R21 · 파란 어깨 덧장갑
+
+[R20과 비교](model.html?view=shoulder) · [원화와 비교](model.html) · [동작 GLB](04-model/model.glb) · [Blender 원본](06-production/rampart.blend) · [완성 도면](02-blueprint/final.svg)
+
+흰 어깨판 바깥을 감싸는 파란 장갑을 좌우에 추가했다. 부위별 검수에서 어깨 장갑을 선택하면 파란 판과 흰 판의 단차를 확인할 수 있다.
+
+## R20 · 부위별 검수와 동작
+
+[R11과 최신 모델 동시 회전](model.html?view=compare) · [부위별 비교](../../mech-detail.html?draft=18-rampart) · [제작 기록](<06-production/부위별 검수.md>)
+
+[R20 GLB](04-model/r20.glb) · [중립 Blender](06-production/r20.blend) · [완성 도면](02-blueprint/r20.svg)
+
+R12는 원화 분석 문서다. 제작실의 왼쪽 메뉴에서 R11, R13~R19를 선택해 오른쪽 R20과 같은 시점과 동작으로 비교한다. R18부터 바뀐 색과 R19부터 바뀐 자세는 이전 모델에 적용하지 않는다.
+
+## R11 · 쌍방패
+
+[GLB](04-model/r11.glb) · [Blender](06-production/r11.blend) · [도면](02-blueprint/r11.svg)
+
+[방패 도면과 비교](model.html?view=shield) · [R10과 동기 회전](model.html?view=shield-compare)
+
+- [방패 제작 코드](06-production/shield.py)에서 성벽 모양의 상단, 단차가 있는 측판, 발광창을 둘러싼 청색 장갑, 후면 베어링과 손잡이를 제작한다. 도면의 열린 브래킷에 실제 파지점을 지나는 가로 손잡이를 추가했다. 방어 시 맞닿는 쪽에만 어두운 마감재를 댔다.
+- 방패 폭 32U, 높이 66U와 R10 동작을 유지했다. 양쪽 손잡이, 발광부의 깊이, 닫힌 방패의 0.7U 간격을 검사한다. 카메라 여유는 각 부품의 실제 꼭짓점까지 측정한다.
+- [R10 모델](04-model/r10.glb) · [R10 원본](06-production/r10.blend) · [R10 도면](02-blueprint/r10.svg)
+
+## R10 · 부유 자세와 투구 옆 홈
+
+- 부유 원화의 방패는 아래 끝이 양옆으로 벌어진다. 팔꿈치를 밖으로 두고, 손목과 손잡이 회전에 기울기를 나눴다. 몸통이 뜰 때 팔과 발이 약간 늦게 따라온다. 방어 전개 초반에는 손목부터 정렬한 뒤 방패를 닫는다.
+- 원화 A1에서 보이는 눈썹 장갑 끝의 꺾임과 어두운 안쪽 턱을 양쪽에 만들었다. 제작실은 전신 부유로 시작하며 얼굴 버튼으로 확대할 수 있다.
+- 왼쪽 R09와 오른쪽 R10을 같은 각도로 비교한다. 667px와 400px 화면에서 확인하고, 부유 145개 시점에서 양쪽 방패의 바깥 기울기와 손잡이 위치를 검사한다.
+- [R09 모델](04-model/r09.glb) · [R09 원본](06-production/r09.blend) · [R09 도면](02-blueprint/r09.svg)
+
+## R09 · 눈매와 투구
+
+- 중립 정면의 검은 미간과 부유 원화의 낮은 눈썹 장갑을 함께 기준으로 잡았다. 내보낸 모델을 정면에서 측정하면 한쪽 렌즈 폭은 4.64U, 양쪽 안쪽 끝 간격은 2.13U다. 이마 센서와 볼, 턱은 머리와 함께 움직이고 뒤쪽 고리와 상단 센서는 몸통에 고정했다.
+- R09 제작 당시에는 얼굴 확대로 시작했다. 왼쪽에서 중립 정면이나 방어 전개를 선택하면 자세와 각도가 바뀐다. R08을 선택하면 같은 각도와 동작으로 비교할 수 있다. 전신 버튼으로 전체 비율을 확인한다.
+- [R08 모델](04-model/r08.glb) · [R08 원본](06-production/r08.blend) · [R08 도면](02-blueprint/r08.svg)을 보존했다. 두 버전에서 28개 기준점과 1,044개 동작 시점을 대조했다. R09는 400px 화면 및 8방향 9동작의 효과 유무도 검수했다.
+
+## R08 · 흉갑과 허리 앞판
+
+- 부유 원화의 가슴, 허리 앞판 두 부분을 기준으로 잡았다. R07의 흉갑 중앙이 유독 돌출됐고 허리 앞판은 너무 뒤로 들어갔다. 흉갑 위쪽에서 아래쪽으로 경사를 주고 발광 그릴도 그 면에 맞췄다. 허리 앞판은 위가 넓고 아래가 좁은 입체 장갑으로 바꿨다.
+- 좌우 관절은 그대로 두고 중립 자세에서 흉갑 외장 끝, 허리 버클 상단 덮개, 골반 중앙 앞판의 Z 값을 각 24.84U, 18.50U, 20.50U로 정했다. 발광부는 별도다. 원화 한 장에서 확정할 수 없는 깊이는 조형 판단이다.
+- 667px 화면의 회전 46도, 기울기 7도와 90도 측면에서 확인했다. 쌍방패를 끄고 옆선을 대조한 뒤 측면 장갑 두께와 가슴 아래 고리의 돌출을 줄였다. 400px 화면과 전장 검수용 8방향 화면에서도 확인했다.
+- [R07 모델](04-model/r07.glb) · [R07 원본](06-production/r07.blend) · [R07 도면](02-blueprint/r07.svg)을 보존했다. 왼쪽에서 R07 또는 R06을 고르면 현재 모델과 동기 비교할 수 있다.
 
 ## R07 · 중장갑 측면 수정
 
-[동기 비교](model.html)에서 왼쪽은 R06, 오른쪽은 R07이다. 쌍방패를 끄면 같은 동작, 같은 각도에서 흉갑 아랫선과 허리의 깊이를 비교할 수 있다. 기존 [R06 블렌더](06-production/r06.blend), [R06 GLB](04-model/r06.glb), [R06 도면](02-blueprint/r06.svg)은 고정했다.
+[동기 비교](model.html)에서 왼쪽 R06, 오른쪽 R07을 고른다. 쌍방패를 끄면 같은 동작, 같은 각도에서 흉갑 아랫선과 허리의 깊이를 비교할 수 있다. 기존 [R06 블렌더](06-production/r06.blend), [R06 GLB](04-model/r06.glb), [R06 도면](02-blueprint/r06.svg)은 고정했다.
 
 - 28개 기준점, 중립 전고와 폭은 유지했다. 가슴 중앙 그릴 끝은 Z 21.7U에서 29.75U로 전진하고 복부의 중심은 Z 0에서 −3U로 들어갔다. 완성 도면의 전체 깊이는 54.35U에서 58.75U가 됐다. 정면과 기존 부유 그림에서 정확히 보이지 않는 장갑 단면은 추정했다.
 - 첫 시안에서 옆으로 튀어나온 가슴 아랫면이 수평으로 끝나 길이를 조금 줄이고 아래를 경사지게 깎았다. 골반 뒤에는 짧은 보조 장갑을 더했다. 부유 중 방패를 뒤로 당기고 무릎을 조금 더 굽혔다.
@@ -49,12 +95,16 @@
 
 ### 재생성
 
-프로젝트 루트에서 아래 명령을 순서대로 실행한다. 공용 3D 모듈과 Blender 4.5.3이 필요하다. 기본 경로 외에 설치한 경우 BLENDER 환경 변수에 실행 파일 경로를 지정한다. 빌드는 현재 [R07 GLB](04-model/model.glb)와 [Blender 원본](06-production/rampart.blend)을 다시 쓰므로 수동 수정본은 별도로 보관한다.
+프로젝트 루트에서 아래 명령을 순서대로 실행한다. 공용 3D 모듈과 Blender 4.5.3이 필요하다. 기본 경로 외에 설치한 경우 BLENDER 환경 변수에 실행 파일 경로를 지정한다. 빌드는 현재 [R21 GLB](04-model/model.glb)와 [Blender 원본](06-production/rampart.blend)을 다시 쓰므로 수동 수정본은 별도로 보관한다.
 
 ```powershell
 node tmp/18-rampart/06-production/plan.mjs
 node scripts/build-draft.mjs 18-rampart
 node tmp/18-rampart/06-production/check.mjs
 node tmp/18-rampart/06-production/check.mjs --r06
+node tmp/18-rampart/06-production/check.mjs --r07
+node tmp/18-rampart/06-production/check.mjs --r08
+node tmp/18-rampart/06-production/check.mjs --r09
+node tmp/18-rampart/06-production/check.mjs --r10
 npm.cmd test
 ```

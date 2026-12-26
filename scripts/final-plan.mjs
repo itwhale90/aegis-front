@@ -7,7 +7,7 @@ import {views,project,geometry} from './orthographic.mjs';
 
 const round=x=>+x.toFixed(4);
 const pos=o=>o.getWorldPosition(new Vector3()).toArray().map(round);
-export function measure(root,mech){
+export function measure(root,mech,pose){
  root.updateMatrixWorld(true);
  const joints={},nodes={};
  for(const [id,parent] of Object.entries(parents)){
@@ -18,7 +18,9 @@ export function measure(root,mech){
  }
  const {weapon,hand,tip,length,exhaust}=mech.rig;
  const mount=root.getObjectByName(weapon);
- if(!mount||mount.parent!==nodes[hand]||mount.position.length()>.01)throw Error('Weapon grip '+hand);
+ const release=mech.rig.release;
+ const released=release&&pose?.clip===release.clip&&pose.phase>release.start;
+ if(!mount||mount.parent!==nodes[hand]||(!released&&mount.position.length()>.01))throw Error('Weapon grip '+hand);
  const end=new Vector3(...tip).normalize().multiplyScalar(length);
  const at=mount.localToWorld(end.clone());
  const gap=pos(mount).map((v,i)=>v-joints[hand][i]);

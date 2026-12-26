@@ -127,6 +127,7 @@ export function shot(s,id,targetId){
  if(t!==aim)hit.protectedId=aim.id;
  if(hasTraits(s)&&u.type==='line')hit.slow=1;
  if(u.type==='shield'&&healthAfterDamage(t,damage).hp>0){
+  if(hasTraits(s)&&hasAbility(t,'anchor'))return {...hit,anchored:true};
   const x=t.x+(t.x-u.x),y=t.y+(t.y-u.y);
   if(!inside(x,y,s))return hit;
   const {extra,fatal,...result}=forcedStep(s,t,x,y,at(s,x,y));
@@ -237,8 +238,9 @@ export function apply(s,cmd,enemy=false,{heightAt,provisionalJump=false}={}){
    if(hit.pushTo)Object.assign(t,hit.pushTo);
    const collisionTarget=next.units[hit.collision?.targetId];
    if(collisionTarget)Object.assign(collisionTarget,healthAfterDamage(collisionTarget,hit.collision.damage));
-   events.push({kind:weaponFor(u).attackKind??'shot',id:u.id,targetId:t.id,from:{x:u.x,y:u.y},to,damage:hit.damage,...(hit.protectedId?{protectedId:hit.protectedId}:{}),...(hit.slow?{slow:hit.slow}:{}),...(hit.bonus?{bonus:hit.bonus}:{}),...(hit.pushTo?{pushTo:hit.pushTo}:{}),...(hit.collision?{collision:hit.collision}:{})});
+   events.push({kind:weaponFor(u).attackKind??'shot',id:u.id,targetId:t.id,from:{x:u.x,y:u.y},to,damage:hit.damage,...(hit.protectedId?{protectedId:hit.protectedId}:{}),...(hit.slow?{slow:hit.slow}:{}),...(hit.bonus?{bonus:hit.bonus}:{}),...(hit.anchored?{anchored:true}:{}),...(hit.pushTo?{pushTo:hit.pushTo}:{}),...(hit.collision?{collision:hit.collision}:{})});
    message=`${u.name} → ${t.name} −${hit.damage}${hit.pushTo?' · 1칸 밀침':''}${hit.collision?' · 충돌 포함':''}${collisionTarget?` / ${collisionTarget.name} −${hit.collision.damage}`:''}`;
+   if(hit.anchored)message+=' · 밀치기 무효';
    if(hit.protectedId)message+=' · '+next.units[hit.protectedId].name+' 보호';
    if(hit.slow&&t.hp>0)message+=' · 이동력 −1';
   }else if(cmd.type==='wait'){message=`${u.name} 대기`;}else return {state:s,events:[]};

@@ -1,0 +1,171 @@
+{
+  "system": "U",
+  "source": "03-illustration/front.png",
+  "front": {
+    "center": 627,
+    "crown": 298,
+    "sole": 1178
+  },
+  "anchors": {
+    "waist": [
+      0,
+      63,
+      0
+    ],
+    "neck": [
+      0,
+      83,
+      2
+    ],
+    "crown": [
+      0,
+      100,
+      1
+    ],
+    "crest": [
+      0,
+      108,
+      -9
+    ],
+    "shoulderL": [
+      -30,
+      86,
+      0
+    ],
+    "elbowL": [
+      -38,
+      68,
+      -12
+    ],
+    "wristL": [
+      -46,
+      54,
+      6
+    ],
+    "gripL": [
+      -46,
+      49,
+      6
+    ],
+    "boosterL": [
+      -27,
+      106,
+      -16
+    ],
+    "packTopL": [
+      -27,
+      124,
+      -16
+    ],
+    "hipL": [
+      -14,
+      51,
+      0
+    ],
+    "kneeL": [
+      -16,
+      28,
+      1
+    ],
+    "ankleL": [
+      -17,
+      12,
+      -2
+    ],
+    "toeL": [
+      -17,
+      0,
+      11
+    ],
+    "jetMountL": [
+      -23,
+      20,
+      -4
+    ],
+    "nozzleL": [
+      -26,
+      16,
+      -8
+    ],
+    "shoulderR": [
+      30,
+      86,
+      0
+    ],
+    "elbowR": [
+      38,
+      68,
+      -12
+    ],
+    "wristR": [
+      46,
+      54,
+      6
+    ],
+    "gripR": [
+      46,
+      49,
+      6
+    ],
+    "boosterR": [
+      27,
+      106,
+      -16
+    ],
+    "packTopR": [
+      27,
+      124,
+      -16
+    ],
+    "hipR": [
+      14,
+      51,
+      0
+    ],
+    "kneeR": [
+      16,
+      28,
+      1
+    ],
+    "ankleR": [
+      17,
+      12,
+      -2
+    ],
+    "toeR": [
+      17,
+      0,
+      11
+    ],
+    "jetMountR": [
+      23,
+      20,
+      -4
+    ],
+    "nozzleR": [
+      26,
+      16,
+      -8
+    ]
+  },
+  "shield": {
+    "center": [
+      48,
+      52,
+      20
+    ],
+    "width": 32,
+    "height": 66,
+    "depth": 10,
+    "guardGap": 0.7
+  },
+  "drum": {
+    "length": 42,
+    "radius": 12
+  },
+  "hull": {
+    "chest": 48,
+    "head": 30
+  },
+  "paired": "positive X is screen right. Mirror X for screen left."
+}

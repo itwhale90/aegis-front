@@ -258,7 +258,7 @@ async function present(result,before,speed=1){
     const direction=attack?(dx?spriteSide(attacker,dx):restingSpriteSide(attacker,Object.values(frame.before.units))):null;
     ui.attackFacing=direction?{id:event.id,direction}:null;
     lancerView?.begin(event,frame.before,speed);
-    ui.animLabel=event.kind==='melee'&&packaged(attacker)?attackName(attacker):LABELS[event.kind];ui.hiddenUnit=['move','jump'].includes(event.kind)?event.id:null;draw();
+    ui.animLabel=['melee','bash'].includes(event.kind)&&packaged(attacker)?attackName(attacker):LABELS[event.kind];ui.hiddenUnit=['move','jump'].includes(event.kind)?event.id:null;draw();
     await playEffect(event,frame.before,{speed,settings:battleImpact(),recoil:combatStyle.value!=='simple',lancerView,onCollapse:collapseTowers,projection:boardProjection(frame.before,ui.view,ui.rotation,ui.tilt),onHealth:(id,after)=>{ui.hitHealth[id]=after;}});
    }
    lancerView?.end();

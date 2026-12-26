@@ -1,5 +1,7 @@
 # 기체 제작실
 
+[18 램파트 R21 제작 기록](18-rampart/README.md) · [도감과 쌍방패 동작](http://127.0.0.1:4179/mech-viewer.html?id=18-rampart)
+
 [기체 도감](http://127.0.0.1:4179/mech-gallery.html) · [R15 완성 도면과 3D](http://127.0.0.1:4179/mech-viewer.html?id=05-regulus#final) · [8방향 검수](http://127.0.0.1:4179/mech-check.html?id=05-regulus) · [레귤루스 제작 기록](05-regulus/README.md)
 
 [제작 체크리스트](<../기획문서/09_신규 메카 제작과 전장 검수 체크리스트.md>)에서 원화의 특징과 병종을 먼저 정한다. 도감의 기존 번호를 유지하고 새 기체는 사용하지 않는 번호를 쓴다. 아래 NN-slug, 이름, 병종ID는 실제 값으로 바꾼다. 명령은 프로젝트 루트에서 실행한다.

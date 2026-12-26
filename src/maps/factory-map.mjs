@@ -22,6 +22,7 @@ const heights=[
  '0000122222210000',
  '0000122222210000'
 ];
+export const factoryModels={a1:'18-rampart'};
 const lead=mechOf({mech:'05-regulus'});
 export const regulusSpawn={id:'a6',mech:lead.id,type:lead.type,name:lead.name,x:4,y:7};
 export const deployment=[

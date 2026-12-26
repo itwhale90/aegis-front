@@ -331,15 +331,20 @@
       "role": "쌍방패 방어형",
       "variants": [
         {
-          "file": "assets/special-mechs/concepts/18-rampart.png",
+          "file": "mechs/18-rampart/01-reference/original.png",
           "kind": "concept",
-          "label": "디자인 시안",
+          "label": "기존 원화 · PNG",
           "width": 1254,
           "height": 1254,
           "metadata": null,
-          "bytes": 1632976
+          "bytes": 1632976,
+          "transparent": false
         }
       ],
+      "preview": "mechs/18-rampart/03-illustration/main.png",
+      "galleryCover": true,
+      "version": "R21",
+      "detailPage": "mech-viewer.html?id=18-rampart",
       "category": "concept"
     },
     {

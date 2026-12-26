@@ -20,6 +20,8 @@ export function scaffold(id,name,type,base=new URL('tmp/',root)){
   images:[['original','기존 원화','01-reference/original.png'],['main','메인','03-illustration/main.png'],['card','카드','03-illustration/card.png'],['face','얼굴','03-illustration/portrait.png'],['final','완성 도면','02-blueprint/final.svg']].map(([id,label,file])=>({id,label,file,frame:'full'})),
   frames:[{id:'full',label:'전신',yaw:35}]};
  write('mech.json',json(mech));
+ write('06-production/detail.json',json({reference:'final',previous:null,parts:[],notes:{}}));
+ write('06-production/부위별 검수.md',readFileSync(new URL('skillsets/aegis-mech-3d/references/inspection.md',root),'utf8'));
  write('02-blueprint/body.json',json({source:ref.id+' '+ref.version,ratios:bodyDefaults,anchors:ref.joints}));
  write('05-motion/motion.mjs',`import {clipSet} from '../../../src/mechs/humanoid.mjs';
 import {sampleBody} from '../../../src/mechs/standard-rig.mjs';
@@ -44,7 +46,7 @@ import runpy
 base = Path(__file__).resolve().parents[1]
 runpy.run_path(str(base.parents[1] / "scripts" / "humanoid-blockout.py"), init_globals={"base": base})
 `);
- write('README.md','# '+name+' · 제작 중\n\n체형은 02-blueprint/body.json, 무장·특성은 mech.json, 전용 자세는 05-motion/motion.mjs에서 수정한다. 기본 특성은 병종의 예시다. 확정 전에 전용 판정과 문구를 검수한다.\n');
+ write('README.md','# '+name+' · 제작 중\n\n[부위별 검수](../../mech-detail.html?draft='+id+') · [관찰 기록](<06-production/부위별 검수.md>)\n\n체형은 02-blueprint/body.json, 무장·특성은 mech.json, 전용 자세는 05-motion/motion.mjs에서 수정한다. 기본 특성은 병종의 예시다. 확정 전에 전용 판정과 문구를 검수한다.\n');
  prepareBody(dir);
  return dir;
 }

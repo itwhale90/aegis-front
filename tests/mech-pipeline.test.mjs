@@ -78,7 +78,7 @@ for(const {mech} of packages){
   for(const key of [...Object.keys(commonClips),battle.strike,battle.movingStrike,...Object.values(battle.actions??{})].filter(Boolean))assert.ok(clips[key]?.duration>0&&clips[key].peak>=0&&clips[key].peak<=1,key);
   for(const frame of mech.frames)if(frame.focus)assert.ok(scene.getObjectByName(frame.focus),frame.focus);
   const obj=name=>scene.getObjectByName(name);
-  const weapon=obj(rig.weapon),hand=obj(rig.hand);
+  const weapon=obj(rig.weapon);
   const direction=new Vector3(...rig.tip).normalize();
   const localTip=direction.clone().multiplyScalar(rig.length);
   let end=-Infinity;
@@ -98,9 +98,15 @@ for(const {mech} of packages){
    action.clampWhenFinished=true;action.play();
    for(const phase of [0,.18,clips[clip.name].peak,.72,1]){
     mixer.setTime(clip.duration*phase);
-    const {sockets}=measure(scene,mech);
+    const {sockets}=measure(scene,mech,{clip:clip.name,phase});
     assert.ok(sockets.exhaust.every(n=>n.position.every(Number.isFinite)));
-    assert.ok(weapon.getWorldPosition(new Vector3()).distanceTo(hand.getWorldPosition(new Vector3()))<.01);
+    const released=rig.release?.clip===clip.name&&phase>rig.release.start;
+    for(const socket of [rig,rig.secondary].filter(Boolean)){
+     const item=obj(socket.weapon),grip=obj(socket.hand);
+     assert.equal(item.parent,grip);
+     const gap=item.getWorldPosition(new Vector3()).distanceTo(grip.getWorldPosition(new Vector3()));
+     assert.ok(released?gap>.01:gap<.01,clip.name+' '+socket.weapon+' phase '+phase+' distance '+gap);
+    }
     assert.ok(new Vector3(...sockets.tip).distanceTo(weapon.localToWorld(localTip.clone()))<.001);
    }
    action.stop();

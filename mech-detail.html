@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>부위별 검수 · Aegis Front</title>
+<style>
+*{box-sizing:border-box}body{background:linear-gradient(135deg,#182942,#090e1a 60%) fixed;color:#e9f5ff;font:14px/1.55 system-ui;margin:0}main{max-width:1330px;margin:auto;padding:20px}
+header,nav,section{display:flex;gap:7px;align-items:center;flex-wrap:wrap}header{margin-bottom:16px}h1{font-size:21px;margin:0 auto 0 0}
+button,a{background:#182941;color:inherit;font:inherit;padding:7px 12px;border:1px solid #384d6c;border-radius:6px;text-decoration:none;cursor:pointer}a{color:#ffd282}button[aria-pressed=true]{background:#ffc263;color:#201501;border-color:transparent;font-weight:bold}
+#sheet{margin:14px 0;display:grid;grid-template-columns:1.1fr repeat(5,1fr);gap:7px}figure{background:radial-gradient(#192945,#0a1222);margin:0;border:1px solid #334664;border-radius:9px;overflow:hidden;min-width:0}figure.reference{grid-row:span 2;display:flex;flex-direction:column;justify-content:center;border-color:#ae8349}figcaption{padding:7px 10px;color:#c6dbf6;font-size:12px}canvas,.crop{width:100%;display:block;aspect-ratio:1;overflow:hidden;position:relative}canvas{image-rendering:pixelated}img{position:absolute;max-width:none}
+p{color:#b8cde8;max-width:74ch}#status{color:#ffcf87}section{margin-top:13px}label{padding:5px}
+#sheet.single figure.reference{grid-row:auto}
+@media(max-width:840px){main{padding:10px}#sheet{grid-template-columns:repeat(2,1fr)}figure.reference{grid-row:auto;grid-column:span 2}figure.reference .crop{max-width:220px;margin:auto}button,a{padding:6px 9px}figcaption{font-size:11px;padding:5px}}
+</style>
+<main><header><h1>부위별 검수</h1><a id="studio" hidden>제작실</a><a id="eight">8방향 검수 ↗</a></header>
+<nav aria-label="부위"></nav><section><label><input type="checkbox" id="ink" checked> 픽셀 외곽선</label><label><input type="checkbox" id="split" checked> 부품 분리</label><span id="status" role="status"></span></section><p id="note"></p><div id="sheet"></div></main>
+<script type="module" src="tools/detail-review.mjs"></script></html>

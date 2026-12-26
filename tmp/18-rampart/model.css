@@ -33,3 +33,6 @@ output{color:var(--gold);font:14px monospace}
 @media(max-width:990px){article>div{font-size:12px}button,select{padding:7px}.cards{gap:6px}}
 @media(max-width:830px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.plan{grid-row:2;grid-column:1/-1}.cards figure{height:45vw}.plan figure{height:56vw}.bar,nav{font-size:12px}nav{margin:0}.bar{gap:5px;padding:7px}article>div{min-height:56px}#pair{display:none}.cards:not(.duo) #pair{display:inline-block}.duo .viewer #pair{display:inline-block}}
 @media(max-width:600px){article>div{padding:5px;gap:3px;min-height:72px}nav{gap:11px}header{gap:9px}article>div a{width:100%;padding:5px}.viewer>div button{padding:4px}.cards figure{height:50vw}.plan>div{min-height:42px}.plan>div a{width:auto}.bar{margin-top:6px}#status{font-size:11px}input[type=range]{width:78px}}
+.source{container-type:size;overflow:hidden}
+#art.closeup{inset:50% auto auto 50%;width:calc(min(100cqw,100cqh) * var(--ratio));height:auto;transform:translate(var(--cx),var(--cy))}
+@media(max-width:600px){.viewer>div select{width:100%}}

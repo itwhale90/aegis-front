@@ -1,0 +1,212 @@
+{
+  "id": "18-rampart",
+  "version": "R21",
+  "axes": "+X screen right / +Y up / +Z forward (U)",
+  "joints": {
+    "waist": [
+      0,
+      63,
+      0
+    ],
+    "neck": [
+      0,
+      83,
+      2
+    ],
+    "crown": [
+      0,
+      100,
+      1
+    ],
+    "crest": [
+      0,
+      108,
+      -9
+    ],
+    "shoulderL": [
+      -30,
+      86,
+      0
+    ],
+    "elbowL": [
+      -38,
+      68,
+      -12
+    ],
+    "wristL": [
+      -46,
+      54,
+      6
+    ],
+    "gripL": [
+      -46,
+      49,
+      6
+    ],
+    "boosterL": [
+      -27,
+      106,
+      -16
+    ],
+    "packTopL": [
+      -27,
+      124,
+      -16
+    ],
+    "hipL": [
+      -14,
+      51,
+      0
+    ],
+    "kneeL": [
+      -16,
+      28,
+      1
+    ],
+    "ankleL": [
+      -17,
+      12,
+      -2
+    ],
+    "toeL": [
+      -17,
+      0,
+      11
+    ],
+    "jetMountL": [
+      -23,
+      20,
+      -4
+    ],
+    "nozzleL": [
+      -26,
+      16,
+      -8
+    ],
+    "shoulderR": [
+      30,
+      86,
+      0
+    ],
+    "elbowR": [
+      38,
+      68,
+      -12
+    ],
+    "wristR": [
+      46,
+      54,
+      6
+    ],
+    "gripR": [
+      46,
+      49,
+      6
+    ],
+    "boosterR": [
+      27,
+      106,
+      -16
+    ],
+    "packTopR": [
+      27,
+      124,
+      -16
+    ],
+    "hipR": [
+      14,
+      51,
+      0
+    ],
+    "kneeR": [
+      16,
+      28,
+      1
+    ],
+    "ankleR": [
+      17,
+      12,
+      -2
+    ],
+    "toeR": [
+      17,
+      0,
+      11
+    ],
+    "jetMountR": [
+      23,
+      20,
+      -4
+    ],
+    "nozzleR": [
+      26,
+      16,
+      -8
+    ]
+  },
+  "sockets": {
+    "weapon": "shieldL",
+    "hand": "gripL",
+    "origin": [
+      -46,
+      49,
+      6
+    ],
+    "gripGap": 0,
+    "tip": [
+      -46,
+      49,
+      25.65
+    ],
+    "exhaust": [
+      {
+        "key": "nozzleL",
+        "position": [
+          -26,
+          16,
+          -8
+        ]
+      },
+      {
+        "key": "nozzleR",
+        "position": [
+          26,
+          16,
+          -8
+        ]
+      }
+    ]
+  },
+  "bounds": {
+    "FRONT": {
+      "width": 128,
+      "height": 124
+    },
+    "LEFT": {
+      "width": 54.65,
+      "height": 124
+    },
+    "BACK": {
+      "width": 128,
+      "height": 124
+    },
+    "RIGHT": {
+      "width": 54.65,
+      "height": 124
+    },
+    "TOP": {
+      "width": 128,
+      "height": 54.65
+    }
+  },
+  "field": {
+    "size": 200,
+    "span": 364,
+    "centerY": 58,
+    "lines": {
+      "outer": 1,
+      "inner": 1
+    }
+  },
+  "changes": {}
+}
