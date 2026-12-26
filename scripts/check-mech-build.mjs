@@ -2,6 +2,7 @@
 import {existsSync,mkdirSync,readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
+import {AnimationMixer,Vector3} from '../assets/three/three.module.min.js';
 import {scaffold} from './new-mech.mjs';
 import {buildDraft} from './build-draft.mjs';
 import {loadGLB} from './final-plan.mjs';
@@ -33,5 +34,16 @@ assert.ok(scene.getObjectByName('pauldronR').children.length);
 const {clips}=await import(new URL('05-motion/view.mjs',dir).href);
 assert.deepEqual(animations.map(a=>a.name),Object.keys(clips));
 assert.ok(animations.every(a=>a.tracks.length>0));
+// Check the exported D pose independently of the live rig sampler.
+const mixer=new AnimationMixer(scene);
+const hover=animations.find(a=>a.name==='hover');
+mixer.clipAction(hover).play();
+const position=name=>scene.getObjectByName(name).getWorldPosition(new Vector3());
+for(const phase of [0,.25,.5,.75]){
+ mixer.setTime(hover.duration*phase);
+ const gap=position('ankleR').sub(position('ankleL'));
+ assert.ok(Math.abs(gap.y)<1,`D hover ${phase} · ankle height gap ${gap.y}`);
+ assert.ok(gap.z>4&&gap.z<9,`D hover ${phase} · ankle stagger ${gap.z}`);
+}
 assert.ok(!readPackages().some(p=>p.mech.id===id));
 console.log('Blender OK · http://127.0.0.1:4179/mech-check.html?test='+id);

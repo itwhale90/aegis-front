@@ -3,6 +3,7 @@ import {loadLibrary} from '../core.mjs';
 import {loadWeapons,families} from '../weapons/index.mjs';
 import {pack,unpack} from '../glb.mjs';
 import {retarget} from './motion.mjs';
+import {bakeFlight} from '../flight/motion.mjs';
 import {slotOf} from '../slots.mjs';
 import {plate} from '../kits/plate.mjs';
 import {localLinks} from '../kits/limbs/fit.mjs';
@@ -102,6 +103,7 @@ export async function loadFrames({legacy=false,includeWeapons=false}={}){
  }
  function build(frame,weapon,{merge=false,kit='',arms,legs}={}){
   const {rig,parts:weapons,clips,hide=[]}=mount(frame,weapon,catalog.get(kit)?.railLift?.[frame],!!kit);
+  if(!legacy)bakeFlight(rig,frame);
   const {joints,parts:armor}=bodies.get(frame);
   const parts=suit(kit?refit(armor,frame,kit):armor,frame,rig,kit,arms,legs).filter(p=>!hide.includes(slotOf(p)));
   parts.push(...jets,...weapons);

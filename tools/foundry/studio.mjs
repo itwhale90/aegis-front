@@ -3,6 +3,7 @@ import {preview,framing} from './preview.mjs';
 import {fieldFrame} from '../../src/mechs/humanoid.mjs';
 import {loadLibrary} from './core.mjs';
 import {lineup,recipeFor} from './examples/lineup.mjs';
+import {defaultFlight} from '../../src/mechs/sd-flight.mjs';
 import {patterns,duos,patternRecipe,defaultPattern,patternOf} from './examples/patterns.mjs';
 import {paintPanel} from './paint-panel.mjs';
 import {repaint} from './paint-schemes.mjs';
@@ -444,7 +445,7 @@ async function apply(next,record=true){
    if(legacy)$('drawing').src=unit.art;
    set('role',legacy?unit.role:lib.options(next,'weapon').find(w=>w.id===next.parts.weapon).label);
    set('sourceCount',original.count+' meshes');
-   set('chassis',unit.frame+' 프레임');
+   set('chassis',unit.frame+' 프레임'+(legacy?'':' · '+defaultFlight+' 부유'));
    $('motion').replaceChildren(new Option('중립','rest'),...base.animations.map(({name})=>
     new Option(unit.clips[name]?.label??name,name)));
    $('view').disabled=false;

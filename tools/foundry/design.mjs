@@ -10,6 +10,9 @@ import {loadFrames,donors} from './frames/core.mjs';
 import {shells} from './frames/shells.mjs';
 import {shieldFinish} from './imprint.mjs';
 import {plate} from './kits/plate.mjs';
+import {bakeFlight} from './flight/motion.mjs';
+import {fitBoots} from './flight/boots.mjs';
+import {defaultFlight} from '../../src/mechs/sd-flight.mjs';
 
 const weapons=[
  ['none','비무장'],['lance','창 · 레귤루스'],['claws','클로 · 펜리르'],['twinShields','쌍방패 · 램파트'],
@@ -33,7 +36,7 @@ export async function loadStudio(){
    colors:{...liveries[0].colors},mark:{...library.units[0].recipe.mark}}
  }));
  const choices=new Map(keys.map(id=>[id,id==='weapon'?weapons:[
-  {id:'base',label:'체형 기본'},
+  {id:'base',label:id==='feet'?'체형 기본 · 비행 부츠':'체형 기본'},
   ...sources.filter(d=>d.modules[id]).map(d=>({id:d.key,label:d.name+(d.chassis?' 원형':'')}))
  ]]));
  function options(r,id){
@@ -116,17 +119,24 @@ export async function loadStudio(){
    {...foot,name:'Pack_ElevatorBridge',...plate([[-5,y-5],[-25,y-5],[-25,y+2],[-5,y+2]].map(([x,h])=>[x,h,-26]),[0,0,9],.1)});
   return fit;
  }
- function build(r,{merge=true}={}){
+ function build(r,{merge=true,flight:comparison}={}){
+  const flight=comparison===undefined?defaultFlight:comparison;
+  check(['A','B','C','D'].includes(flight),'미등록 비행 시안');
   const {frame,parts:{weapon}}=validate(r);
   const {joints,parts:armor}=bodies.get(frame);
   const {grip,geometry}=weapons.find(w=>w.id===weapon);
   const fit=grip==='cannon'?cannon(r):mount(frame,grip,0,false,geometry);
   const {rig,clips,hide=[]}=fit;
+  if(flight!=='A')bakeFlight(rig,frame,flight);
   // A claw replaces the visible fist only. Its donor is still in the recipe.
   const regions={};
   const gear=shieldFinish(fit.parts,weapon,armor.find(p=>p.tone==='ivory'),r.mark);
   const pieces=shells(library,frame,rig,armor,r).filter(p=>!hide.includes(slotOf(p))).concat(gear);
-  const parts=(r.panelStyle==='faceted'?pieces.flatMap(facetShell):pieces).map(p=>paint(p,r,regions));
+  // The comparison variants include their footwear. In production the
+  // flight pose follows the frame, even with a custom pair of feet.
+  const boots=comparison===undefined?r.parts.feet==='base':flight==='C'||flight==='D';
+  const surfaces=boots?fitBoots(pieces,frame,joints):pieces;
+  const parts=(r.panelStyle==='faceted'?surfaces.flatMap(facetShell):surfaces).map(p=>paint(p,r,regions));
   const bytes=pack({...rig,parts},{merge,sceneOrder:true});
   const info=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+new DataView(bytes.buffer).getUint32(12,true))));
   return {bytes,info,clips,hide,regions,palette:paletteFor(r,parts),joints:structuredClone(joints),parts:parts.length,meshes:info.meshes.length};

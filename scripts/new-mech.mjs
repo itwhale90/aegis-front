@@ -31,12 +31,14 @@ export function scaffold(id,name,type,base=new URL('tmp/',root),frame='standard'
 
 Blender 4.5.3과 Node 24에서 저장소 루트의 \`npm run mech:build -- ${id}\`로 초안을 만든다.
 기본형은 ${profiles.version} ${frame}이다. 관절은 02-blueprint/body.json, 장갑은 06-production/armor.py, 무장 조형은 06-production/build.py, 무장 설정은 mech.json, 동작은 05-motion/motion.mjs에서 수정한다.
+기본 비행 자세는 D다. \`sampleBody\` 다음에 \`applyFlightPose\`로 하체와 추진구를 맞추고 전용 무장 동작을 적용한다. 체형을 바꾸면 \`applyFlightPose\`의 체형도 함께 바꾼다.
 정식 등록 이후에는 \`node scripts/verify-production.mjs ${id}\`로 복사본의 \`02-blueprint/skeleton.json\`과 원본을 사용해 \`04-model/model.glb\`와 완성 도면을 재현한다.
 
 ## 연출 검수
 
 - [ ] \`presentation.json.example\`의 창 설정을 실제 무장 유형과 GLB 클립에 맞춘다. 초안의 공격 이름은 attack이다.
 - [ ] 중립과 부유에서 좌우 손, 추진구 위치와 방향, 무기 길이, 발바닥을 확인한다.
+- [ ] 부유할 때 두 발은 같은 높이에서 앞뒤로 살짝 엇갈리고, 가속과 제동 후 이 자세로 돌아오는지 확인한다.
 - [ ] 공격 접촉과 복귀를 효과를 켜고 끈 상태로 8방향에서 비교한다.
 - [ ] 검수한 설정만 \`presentation.json\`으로 옮겨 mech.json의 presentation에 파일명을 연결하고 enabled를 켠다.
 `);
@@ -45,9 +47,11 @@ Blender 4.5.3과 Node 24에서 저장소 루트의 \`npm run mech:build -- ${id}
  write('02-blueprint/body.json',json({source:profiles.version+' '+frame,frame,ratios:bodyDefaults,anchors:profiles[frame]}));
  write('05-motion/motion.mjs',`import {clipSet} from '../../../src/mechs/humanoid.mjs';
 import {sampleBody} from '../../../src/mechs/standard-rig.mjs';
+import {applyFlightPose} from '../../../src/mechs/sd-flight.mjs';
 export const clips=clipSet({attack:{label:'공격',duration:1.2,peak:.45}});
 export function sample(root,id,t){
  const state=sampleBody(root,id,t,clips[id].peak);
+ applyFlightPose(root,'${frame}',id,t);
  // Replace the weapon gesture here. Preserve the grip and use the same peak in battle.
  if(id==='attack')root.getObjectByName('shoulderL').rotation.x-=.28*state.aim;
  root.updateMatrixWorld(true);

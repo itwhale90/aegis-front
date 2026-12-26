@@ -32,6 +32,7 @@ npm run mech:build -- NN-slug
 - 병종은 line, shield, scout, cannon, tempest, sniper 중 하나다. tmp/NN-slug에 6개 하위 폴더와 설정, 모션, Blender 시작 파일이 생긴다. 같은 ID는 덮어쓰지 않는다. 초안은 도감과 배포 대상에서 빠진다.
 - Blender 4.5를 사용한다. BLENDER 환경 변수에 실행 파일을 지정하거나 test-output에 있는 로컬 Blender, PATH의 blender 순으로 찾는다. Node 24에서 확인했다.
 - [SD-02 비교실](http://127.0.0.1:4179/tools/foundry/frames/index.html)에서 경량(light), 표준(standard, 생략 시 기본), 중장(heavy)을 선택한다. 병종과 무장은 체형과 독립이다. [비율과 검수 기준](<../기획문서/16_무장과 독립된 공용 프레임 3종과 검수 기준.md>)을 따른다.
+- 세 체형의 기본 동작은 [D 수평 부유](../tools/foundry/flight/index.html?compare=CD&yaw=0)다. 생성한 초안의 `05-motion/motion.mjs`에서 `sampleBody` 다음에 `applyFlightPose`를 호출한다. 무장 전용 동작을 추가한 뒤 부유와 이동 시작·종료 시점의 하체가 이어지는지 확인한다.
 - 01-reference/original.png에 투명 원화를 둔다. 02-blueprint/body.json의 anchors는 선택한 체형의 중립 좌표 사본이다. ratios에서 관절 간격을 조절하고 장갑 실루엣은 06-production/armor.py에서 다듬는다. 모델 전체에 배율을 곱하지 않는다.
 - mech:build는 DRAFT 상태의 02-blueprint/skeleton.json, 06-production/blockout.glb, 04-model/model.glb와 완성 도면을 다시 쓴다. 편집용 원본은 별도 파일에 둔다. 수동 장갑 작업은 06-production/build.py에서 시작한다. 기본 도형은 관절과 무장 길이를 확인하는 용도다.
 - 새 초안은 관절 원본에서 02-blueprint/plan.svg를 자동 생성한다. http://127.0.0.1:4179/mech-lineup.html?draft=NN-slug 에서 정식 기체와 나란히 회전하고 기준선을 켠다. 전용 팔레트는 05-motion/palette.mjs에 두고 초안의 lineup.palette로 지정한다.

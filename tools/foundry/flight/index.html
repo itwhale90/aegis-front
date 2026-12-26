@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>비행 자세 비교 · AEGIS FRONT</title>
+ <link rel="stylesheet" href="flight.css">
+</head>
+<body>
+ <main>
+  <header>
+   <div><small>AEGIS FRONT　 /　 SD-02</small><h1>비행 자세 비교</h1></div>
+   <nav><a href="../examples/index.html">조합 시안</a><a id="studio" href="../index.html">기체 제작실 ↗</a></nav>
+  </header>
+  <fieldset disabled id="controls">
+   <div class="bar">
+    <div id="units" role="group" aria-label="기체"></div>
+    <select id="variants" aria-label="비교 시안">
+     <option value="ABCD">A–D 전체</option>
+     <option value="CD">C · D 비교</option>
+    </select>
+    <div id="focus" role="group" aria-label="화면">
+     <button value="full">전신</button><button value="legs">하체 확대</button><button value="field">전장 크기</button>
+    </div>
+   </div>
+   <div id="headings">
+    <h2><b>A</b>기존</h2><h2><b>B</b>자세 개선</h2><h2><b>C</b>발 장갑</h2><h2><b>D</b>수평 부유</h2>
+   </div>
+   <p role="status" id="status">기체 조립 중…</p>
+   <div id="stages"></div>
+   <div class="dock">
+   <section class="panel" aria-label="동작 제어">
+    <div class="bar">
+     <div id="clips" role="group" aria-label="동작">
+      <button value="rest">중립</button><button value="hover">부유</button><button value="boost">이동</button>
+      <button value="accelerate">가속</button><button value="brake">감속</button><button value="attack">공격</button>
+     </div>
+     <div class="options">
+      <label><input type="checkbox" id="jets" checked>부스터</label>
+      <label><input type="checkbox" id="bare">비무장</label>
+      <select aria-label="재생 속도" id="speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option></select>
+     </div>
+    </div>
+    <div class="bar">
+     <button id="play">일시 정지</button>
+     <input type="range" aria-label="동작 진행률" id="time" min="0" max="1000" value="250">
+     <output id="progress" for="time"></output><button id="peak">핵심 자세</button>
+    </div>
+   </section>
+   <section class="panel" aria-label="시점 제어">
+    <div class="bar">
+     <div id="views" role="group" aria-label="8방향"></div>
+     <div><button id="spin" aria-pressed="false">자동 회전</button><button id="reset">기본 시점</button></div>
+    </div>
+    <div class="bar axes">
+     <label>회전<input type="range" id="yaw" min="0" max="360" value="35"><output for="yaw"></output></label>
+     <label>기울기<input type="range" id="pitch" min="-25" max="65" value="9"><output for="pitch"></output></label>
+     <label>확대<input type="range" id="zoom" min="70" max="165" value="100"><output for="zoom"></output></label>
+    </div>
+   </section>
+   </div>
+  </fieldset>
+ </main>
+ <script type="module" src="flight.mjs"></script>
+</body>
+</html>

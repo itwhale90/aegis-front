@@ -17,6 +17,8 @@ try{
  const click=async s=>{await page.click(s);await ready()};
  await page.goto(url+'?frame=standard&kit=regulus&weapon=lance');
  await ready();
+ assert.equal(await page.inputValue('#motion'),'hover');
+ assert.match(await page.textContent('#chassis'),/D 부유/);
  const shots=async name=>page.screenshot({path:dir+name+'.png',fullPage:true});
  await shots('studio');
  const weapons=await page.locator('#part-weapon option').evaluateAll(list=>list.map(o=>o.value));

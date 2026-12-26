@@ -78,10 +78,14 @@ export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>f
   camera.lookAt(center);camera.updateMatrixWorld();
   Object.assign(camera,{left:-span/2,right:span/2,top:span/2,bottom:-span/2});
   camera.updateProjectionMatrix();
-  if(canvas.width!==size)canvas.width=canvas.height=size;
+  if(canvas.width!==size||canvas.height!==size)canvas.width=canvas.height=size;
   ink(renderer,scene,camera,canvas.getContext('2d'),size,small?fieldFrame.lines:{outer:3,inner:2});
  }
- return {draw,fit,measure,animations,count:meshes.length,dispose(){
+ function jointPosition(key,t,name){
+  sample(key,t);
+  return scene.getObjectByName(name).getWorldPosition(new T.Vector3());
+ }
+ return {draw,fit,measure,jointPosition,animations,count:meshes.length,dispose(){
   mixer.stopAllAction();mixer.uncacheRoot(scene);ink.dispose();
   for(const {o,gray} of meshes){o.geometry.dispose();gray.dispose()}
  }};
