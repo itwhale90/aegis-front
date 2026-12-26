@@ -1,0 +1,664 @@
+extends Node3D
+const Yard=preload("res://yard.gd")
+const Standard=preload("res://standard.gd")
+const Rig=preload("res://v5/rig.gd")
+const Fight=preload("res://fight.gd")
+const SPEED=[1.0,1.5,2.0,.5]
+var yard:=Yard.new()
+var fight:=Fight.new()
+var sound:=preload("res://v5/audio.gd").new()
+var cam:=Camera3D.new()
+var hud:=preload("res://overlay.gd").new()
+var packet:Dictionary
+var state:Dictionary
+var units:={}
+var rigs:={}
+var mode:="move"
+var aim:={}
+var busy:=false
+var skip:=false
+var dialog:=""
+var status:=""
+var angle:=.48
+var target_angle:=.48
+const MIN_DISTANCE:=18.0
+var max_distance:=64.
+var default_distance:=55.
+var distance:=55.0
+var desired:=55.0
+var focus:=Vector3.ZERO
+var goal:=Vector3.ZERO
+var clock:=0.0
+var rate:=0
+var cinematic:=true
+var fighting:=false
+var blend:=0.0
+var active:={}
+var fades:={}
+var third:=""
+var prior_height:={}
+var progress:=0.0
+var drag:=0.0
+var drag_distance:=0.
+var dim:=StandardMaterial3D.new()
+const SAVE="user://alpha-1.json"
+var director:=preload("res://tactical.gd").new()
+var hangar:=preload("res://hangar.gd").new()
+var transport:=preload("res://transport.gd").new()
+var saved:Dictionary={}
+var custom:Dictionary={}
+var deployment:Dictionary={}
+var quality:=0
+var low_seconds:=0.
+var page:=0
+var sample_start:=0
+var samples:=0
+var fps:=0
+var profile:=false
+var chooser:FileDialog
+var move_key:=""
+var hovered:=Vector2i(-1,-1)
+var inspector
+var review:="--review" in OS.get_cmdline_user_args()
+var tick:=0
+var web:=OS.has_feature("web")
+
+func _ready():
+	if web:
+		Input.emulate_mouse_from_touch=false
+		get_viewport().size_changed.connect(clear_touch)
+		get_window().focus_exited.connect(clear_touch)
+	add_child(yard)
+	add_child(sound)
+	fight.sound=sound
+	add_child(fight)
+	fight.visible=false
+	add_child(cam)
+	cam.near=.05
+	cam.fov=32
+	cam.current=true
+	packet=fight.catalog.initial
+	dim.albedo_color=Color("526377")
+	var stored:=""
+	if not review:
+		if web:stored=JavaScriptBridge.get_interface("window").readAlpha()
+		elif FileAccess.file_exists(SAVE):stored=FileAccess.get_file_as_string(SAVE)
+	if not stored.is_empty():
+		var last=JSON.parse_string(stored)
+		if last is Dictionary and last.get("schema")==1 and last.get("raw") is Dictionary and last.get("deploy") is Dictionary:
+			saved=last
+	state=packet.state
+	hud.game=self
+	add_child(hud)
+	add_child(hangar)
+	hangar.setup(self,fight.catalog.missions,not saved.is_empty())
+	yard.hide()
+	hud.hide()
+	if web:choose_quality(0)
+	if review:
+		inspector=preload("res://review.gd").new()
+		inspector.call_deferred("run",self)
+
+func lobby():
+	busy=false
+	dialog=""
+	clear_aim()
+	hud.hide()
+	yard.hide()
+	hangar.open(not saved.is_empty() and not saved.raw.get("outcome"))
+	hangar.show_screen("maps")
+
+func deploy(id:String,squad:Array):
+	var cmd:={"op":"deploy","mode":id,"squad":squad}
+	if id=="custom":cmd.design=custom
+	submit(cmd)
+
+func resume_game():
+	if saved.is_empty():return
+	submit({"op":"restore"})
+
+func import_map():
+	if web:
+		JavaScriptBridge.get_interface("window").pickDesign()
+		return
+	if not chooser:
+		chooser=FileDialog.new()
+		add_child(chooser)
+		chooser.access=FileDialog.ACCESS_FILESYSTEM
+		chooser.file_mode=FileDialog.FILE_MODE_OPEN_FILE
+		chooser.filters=PackedStringArray(["*.json ; Alpha map"])
+		chooser.file_selected.connect(func(path):
+			var file:=FileAccess.open(path,FileAccess.READ)
+			if not file or file.get_length()>1048576:hangar.message("1MB 이하의 JSON 맵을 선택하세요.")
+			else:inspect_map(file.get_as_text()))
+	chooser.popup_centered_ratio(.78)
+
+func inspect_map(source:String):
+	var design=JSON.parse_string(source)
+	if not design is Dictionary:
+		hangar.message("맵 에디터에서 내보낸 JSON을 선택하세요.")
+		return
+	submit({"op":"inspect","design":design})
+
+func set_scale_3d(light:bool):
+	var viewport:=get_viewport()
+	viewport.scaling_3d_scale=.74 if light else 1.
+	viewport.msaa_3d=Viewport.MSAA_DISABLED if web or light else Viewport.MSAA_2X
+	yard.set_quality(light)
+
+func choose_quality(index:int):
+	quality=index
+	low_seconds=0
+	set_scale_3d(quality==2 or (quality==0 and web and get_window().size.x>1800))
+
+func measure():
+	var now:=Time.get_ticks_msec()
+	var frame_time:=(now-sample_start)*.001
+	samples+=1
+	if frame_time>=1.:
+		fps=roundi(samples/frame_time)
+		if quality==0 and not yard.economy and not fighting:
+			low_seconds=low_seconds+1. if fps<26 else 0.
+			if low_seconds>=3.:set_scale_3d(true)
+		if profile:print("ALPHA FPS ",fps," calls ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," eco ",yard.economy)
+		sample_start=now
+		samples=0
+
+func sync_field():
+	yard.build(state)
+	for id in units.keys():
+		if not state.units.has(id):
+			units[id].free()
+			units.erase(id)
+			rigs.erase(id)
+			fades.erase(id)
+	for id in state.units:
+		var u:Dictionary=state.units[id]
+		if units.has(id) and units[id].get_meta("model")!=u.model:
+			units[id].free()
+			units.erase(id)
+			rigs.erase(id)
+		if not units.has(id):
+			var actor:=Node3D.new()
+			yard.add_child(actor)
+			actor.set_meta("model",u.model)
+			units[id]=actor
+			if fight.models.has(u.model):
+				var profile:Dictionary=fight.catalog.models[u.model]
+				var model:Node3D=fight.models[u.model].instantiate()
+				actor.add_child(model)
+				model.scale=Vector3.ONE*profile.scale
+				var mixer:AnimationPlayer=model.find_children("*","AnimationPlayer",true,false)[0]
+				mixer.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+				rigs[id]=Rig.new(actor,mixer,profile,fight.catalog.actions[profile.action])
+				if not review or "--unbatched" not in OS.get_cmdline_user_args():
+					preload("res://armor.gd").batch(actor,rigs[id],u.model)
+			else:
+				rigs[id]=Standard.new(actor,u.model,u.team=="enemy")
+			fades[id]=actor.find_children("*","GeometryInstance3D",true,false)
+		var node:Node3D=units[id]
+		node.visible=u.hp>0
+		for mesh in fades[id]:
+			if not web:mesh.transparency=0.
+			mesh.material_override=dim if u.team=="ally" and u.acted else null
+		node.position=yard.point(u)+Vector3.UP*.31
+		node.rotation=Vector3(0,{"E":PI/2,"W":-PI/2,"N":PI,"S":0.0}.get(u.facing,PI/2 if u.team=="ally" else -PI/2),0)
+		node.scale=Vector3.ONE
+		rigs[id].hover(clock)
+
+func camera_lift(zoom:float)->float:
+	return .051*zoom*clampf((zoom-20.)/21.,0.,1.)
+
+func update_camera():
+	cam.position=focus+Vector3(sin(angle)*.746,.666,cos(angle)*.746)*distance
+	cam.look_at(focus)
+	cam.position-=cam.basis.y*camera_lift(distance)
+	cam.fov=32
+
+func _process(delta):
+	if hangar.visible:
+		if web and not busy:
+			var browser=JavaScriptBridge.get_interface("window")
+			var source=browser.mapResult
+			if source is String and not source.is_empty():
+				browser.mapResult=""
+				inspect_map(source)
+		return
+	measure()
+	clock+=delta
+	tick+=1
+	if not fighting:
+		var w:=1-exp(-delta*10)
+		angle=lerpf(angle,target_angle,w)
+		distance=lerpf(distance,desired,w)
+		if not busy:
+			var axis:=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
+			goal+=Vector3(axis.x,0,axis.y).rotated(Vector3.UP,angle)*delta*16
+			var limit:=Vector3(yard.width,0,yard.height)*1.125
+			goal=goal.clamp(-limit,limit)
+		focus=focus.lerp(goal,w)
+		update_camera()
+		director.camera(cam)
+		var projected:=PackedVector2Array()
+		for id in units:
+			if not units[id].visible:continue
+			var location:=cam.unproject_position(units[id].global_position)
+			projected.append(location)
+			if id==move_key or director.hits.has(id):continue
+			if not Rect2(-100,-100,1640,1010).has_point(location):continue
+			var u:Dictionary=state.units[id]
+			if (tick+int(id.hash()%5))%(4 if yard.economy or distance>75 else 2)==0:rigs[id].hover(clock+float(id.hash()%100)*.13)
+			if u.guarding and rigs[id] is Rig and u.model=="rampart":rigs[id].seek("block",.49)
+			units[id].position.y=yard.point(u).y+.31+.046*sin(clock*3+float(id.hash()%100))
+		for n in yard.blocks:
+			var top:=cam.unproject_position(n.global_position+Vector3.UP*2.2)
+			var low:=cam.unproject_position(n.global_position)
+			var blocked:=false
+			for xy in projected:
+				if absf(xy.x-low.x)<1700/distance and xy.y>top.y-500/distance and xy.y<low.y:
+					blocked=true
+					break
+			n.scale.y=lerpf(n.scale.y,.19 if blocked else 1.,w)
+	hud.queue_redraw()
+
+func pace()->float:return SPEED[rate]
+func dt()->float:return (1./30 if review else minf(.10,get_process_delta_time()))*pace()
+func unit()->Dictionary:return state.units[state.selected]
+func board_pos(p)->Vector2:return cam.unproject_position(yard.to_global(yard.point(p)))
+func reset_view():
+	goal=Vector3.ZERO
+	desired=default_distance
+	target_angle=angle+wrapf(.48-angle,-PI,PI)
+
+func poly(x:int,y:int)->PackedVector2Array:
+	var v:=PackedVector2Array()
+	var p:=yard.cell(x,y)
+	for d in [Vector3(-1,0,-1),Vector3(1,0,-1),Vector3(1,0,1),Vector3(-1,0,1)]:
+		v.append(cam.unproject_position(p+d*1.125))
+	return v
+
+func pick(cursor:Vector2)->Vector2i:
+	var closest:=INF
+	var result:=Vector2i(-1,-1)
+	for id in units:
+		if not units[id].visible:continue
+		var body:Vector3=units[id].global_position+Vector3.UP*.72
+		var d:=cam.unproject_position(body).distance_to(cursor)
+		if d<minf(closest,1060./distance):
+			closest=d
+			result=Vector2i(state.units[id].x,state.units[id].y)
+	if result.x>=0:return result
+	for y in yard.height:
+		for x in yard.width:
+			if Geometry2D.is_point_in_polygon(cursor,poly(x,y)):return Vector2i(x,y)
+	return result
+
+func action_at(tile:Vector2i)->Dictionary:
+	for p in packet.menu.get("attack" if mode=="move" else mode,[]):
+		if p.x==tile.x and p.y==tile.y and p.has("cmd"):return p
+	return {}
+
+func click_cell(tile:Vector2i):
+	if busy or dialog!="" or state.outcome or tile.x<0:return
+	var target:=action_at(tile)
+	if not target.is_empty():
+		if aim.get("cmd",{})==target.cmd:confirm_aim()
+		else:aim=target
+		return
+	for u in state.units.values():
+		if u.hp<=0 or tile!=Vector2i(u.x,u.y) or u.team!="ally":continue
+		if u.id!=state.selected and not u.acted:submit({"op":"select","id":u.id})
+		elif u.id==state.selected and state.pending==u.id and aim.is_empty() and mode=="move":submit({"op":"act","cmd":{"type":"wait"}})
+		else:clear_aim()
+		return
+	if mode=="move":
+		for p in packet.menu.get("moves",[]):
+			if tile==Vector2i(p.x,p.y):
+				submit({"op":"move","steps":p.steps})
+				return
+	if not aim.is_empty():clear_aim()
+
+func clear_aim():
+	mode="move"
+	aim={}
+	status=""
+
+func command(key:String):
+	if dialog!="" and key not in ["back","close","confirm","friendly","retry","lobby"]:return
+	if key=="speed":rate=(rate+1)%SPEED.size();sound.speed=pace();return
+	if key=="skip":skip=true;return
+	if busy:return
+	if key=="info":dialog="info";return
+	if key=="quality":choose_quality((quality+1)%3);return
+	if key=="lobby":lobby();return
+	if key=="retry":submit(deployment);return
+	if key=="prev":page=maxi(0,page-1);return
+	if key=="next":page+=1;return
+	if key=="close":dialog="";return
+	if key=="end" or key=="reset":dialog=key;return
+	if key=="friendly":submit({"op":"act","cmd":aim.cmd});return
+	if key=="confirm":submit({"op":"end"});return
+	if key=="back":
+		if dialog!="":
+			if dialog!="result":dialog=""
+		elif not aim.is_empty() or mode!="move":clear_aim()
+		elif state.pending!="":submit({"op":"undo"})
+		return
+	if dialog!="":return
+	if key=="camera":reset_view()
+	if key=="zoom_in" or key=="zoom_out":
+		desired=clampf(desired*(.8 if key=="zoom_in" else 1.25),MIN_DISTANCE,max_distance)
+		return
+	if key=="left":target_angle-=PI/4
+	if key=="right":target_angle+=PI/4
+	if key=="fx":cinematic=not cinematic
+	if key=="mute":sound.muted=not sound.muted;sound.stop_all()
+	if key.begins_with("pick/"):
+		var id:=key.get_slice("/",1)
+		if state.units[id].acted or state.units[id].hp<=0:return
+		if id!=state.selected:submit({"op":"select","id":id})
+		else:goal=yard.point(unit())*Vector3(1,0,1);desired=27
+	if packet.menu.is_empty():return
+	if key in ["attack","beam","salvo"]:
+		mode="move" if mode==key else key
+		aim={}
+	if key in ["wait","shield"]:submit({"op":"act","cmd":{"type":key}})
+	if key=="fire" and aim.has("cmd"):confirm_aim()
+
+# Touch commits on release only. A second contact cancels the whole tap.
+var contacts:Dictionary={}
+var tap_origin:=Vector2.ZERO
+var can_tap:=false
+var pinch_span:=0.0
+var pinch_distance:=0.0
+var pinch_anchor:=Vector3.ZERO
+
+func clear_touch():
+	contacts.clear()
+	can_tap=false
+	pinch_span=0.
+
+func ground_offset(cursor:Vector2,zoom:float)->Vector3:
+	# Offset from the camera focus to the point below the fingers on the ground.
+	var eye:=cam.basis.z*zoom-cam.basis.y*camera_lift(zoom)
+	var ray:=cam.project_ray_normal(cursor)
+	return (eye-ray*eye.y/minf(-.01,ray.y))*Vector3(1,0,1)
+
+func touch_input(e):
+	if e is InputEventScreenTouch:
+		if e.canceled:
+			clear_touch()
+			return
+		if not e.pressed:
+			if not contacts.has(e.index):return
+			contacts.erase(e.index)
+			var commit:bool=can_tap and contacts.is_empty() and e.position.distance_to(tap_origin)<22
+			can_tap=false
+			pinch_span=0.
+			if commit:activate_at(e.position)
+			return
+		contacts[e.index]=e.position
+		can_tap=contacts.size()==1
+		tap_origin=e.position
+		pinch_span=0.
+	elif contacts.has(e.index):
+		contacts[e.index]=e.position
+		if e.position.distance_to(tap_origin)>=22:can_tap=false
+	if hangar.visible or contacts.size()!=2 or busy or dialog!="":return
+	var points:=contacts.values()
+	var a:Vector2=points[0]
+	var b:Vector2=points[1]
+	var center:=(a+b)*.5
+	var span:=maxf(20.,a.distance_to(b))
+	if pinch_span==0.:
+		pinch_span=span
+		pinch_distance=distance
+		pinch_anchor=focus+ground_offset(center,distance)
+	else:
+		desired=clampf(pinch_distance*pinch_span/span,MIN_DISTANCE,max_distance)
+		goal=pinch_anchor-ground_offset(center,desired)
+
+func activate_at(pos:Vector2):
+	if hangar.visible:
+		if not busy:hangar.tap(pos)
+		return
+	for key in hud.hits:
+		if hud.hits[key].has_point(pos):command(key);return
+	if not busy and dialog=="":click_cell(pick(pos))
+
+func _input(e):
+	if chooser and chooser.visible:return
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_F3:
+		profile=not profile
+		return
+	if web and (e is InputEventScreenTouch or e is InputEventScreenDrag):
+		touch_input(e)
+		return
+	if hangar.visible:
+		if busy:return
+		if e is InputEventMouseButton and e.pressed:
+			if e.button_index==MOUSE_BUTTON_LEFT:activate_at(e.position)
+			if e.button_index==MOUSE_BUTTON_RIGHT:hangar.back()
+		if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_ESCAPE:hangar.back()
+		return
+	if e is InputEventKey and e.pressed and not e.echo:
+		var keys={KEY_Q:"left",KEY_E:"right",KEY_ESCAPE:"back",KEY_R:"reset",KEY_C:"camera",KEY_M:"mute",KEY_TAB:"speed",KEY_V:"fx",KEY_ENTER:"fire",KEY_SPACE:"skip" if busy else "wait"}
+		if e.keycode==KEY_F:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_WINDOWED else DisplayServer.WINDOW_MODE_WINDOWED)
+		if keys.has(e.keycode):command(keys[e.keycode])
+	if e is InputEventMouseMotion and not busy and dialog=="":
+		if e.button_mask&MOUSE_BUTTON_MASK_RIGHT:
+			drag_distance+=e.relative.length()
+			drag+=e.relative.x
+			if absf(drag)>49:target_angle+=sign(drag)*PI/4;drag=0
+		elif e.button_mask&MOUSE_BUTTON_MASK_MIDDLE:
+			goal-=Vector3(e.relative.x,0,e.relative.y*1.5).rotated(Vector3.UP,angle)*distance*.00072
+		else:hovered=pick(e.position)
+	if e is InputEventMouseButton and not e.pressed and e.button_index==MOUSE_BUTTON_RIGHT and drag_distance<5:command("back")
+	if e is InputEventMouseButton and e.pressed:
+		if e.button_index==MOUSE_BUTTON_LEFT:
+			activate_at(e.position)
+			return
+		if busy:return
+		if e.button_index==MOUSE_BUTTON_RIGHT:drag=0;drag_distance=0
+		if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+			var before:=desired
+			desired=clampf(desired*(.86 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.163),MIN_DISTANCE,max_distance)
+			var tile:=pick(e.position)
+			if tile.x>=0:goal=goal.lerp(yard.cell(tile.x,tile.y)*Vector3(1,0,1),1-desired/before)
+
+func submit(cmd:Dictionary):
+	if busy:return
+	busy=true
+	skip=false
+	dialog=""
+	clear_aim()
+	var raw:Dictionary=saved.raw if cmd.op=="restore" else packet.raw
+	var payload:=JSON.stringify({"raw":raw,"command":cmd,"compact":true},"",false)
+	var result:=await transport.send(get_tree(),fight.catalog.get("node",""),payload)
+	if result.is_empty() or result.has("error"):
+		status=result.get("error","전투 엔진 연결 실패")
+		if hangar.visible:hangar.message(status)
+		busy=false
+		return
+	if cmd.op=="inspect":
+		custom=cmd.design
+		hangar.imported(result.mission)
+		busy=false
+		return
+	if result.has("timeline"):
+		for snap in result.timeline:
+			snap.heights=result.state.heights
+			if not snap.has("tiles"):snap.tiles=result.state.tiles
+		for frame in result.frames:
+			frame.before=result.timeline[int(frame.before)]
+			frame.after=result.timeline[int(frame.after)]
+		result.erase("timeline")
+	var previous:String=state.selected
+	var launching:bool=cmd.op in ["deploy","restore","reset"]
+	if launching:
+		deployment=saved.deploy if cmd.op=="restore" else cmd.duplicate(true)
+		if deployment.has("design"):custom=deployment.design
+		if cmd.op=="restore":
+			if result.has("mission"):hangar.imported(result.mission)
+			for i in hangar.missions.size():
+				if hangar.missions[i].id==deployment.mode:
+					hangar.selected=i
+					hangar.squads[deployment.mode]=deployment.squad.duplicate()
+					hangar.slot=0
+		page=0
+		hovered=Vector2i(-1,-1)
+		# Keep the nearest corner above the action strip at the default azimuth.
+		var extent:=Vector2(result.state.tiles[0].size(),result.state.tiles.size())*1.125
+		var depth:=extent.dot(Vector2(sin(.48),cos(.48)))
+		default_distance=maxf(25.,maxf(3.11*depth,2.65*extent.x))
+		max_distance=default_distance*1.2
+		reset_view()
+		focus=goal
+		distance=desired
+		angle=target_angle
+		update_camera()
+		hangar.hide()
+		hud.show()
+		yard.show()
+		low_seconds=0.
+		fps=0
+		samples=0
+	saved={"schema":1,"raw":result.raw,"deploy":deployment}
+	if not review and web:
+		if not JavaScriptBridge.get_interface("window").writeAlpha(JSON.stringify(saved,"",false)):status="저장 공간을 확인하세요"
+	elif not review:
+		var save:=FileAccess.open(SAVE+".tmp",FileAccess.WRITE)
+		if save:
+			save.store_string(JSON.stringify(saved,"",false))
+			save.close()
+			if DirAccess.rename_absolute(ProjectSettings.globalize_path(SAVE+".tmp"),ProjectSettings.globalize_path(SAVE))!=OK:status="저장 실패"
+		else:status="저장 실패"
+	for frame in result.frames:
+		if skip:break
+		state=frame.before
+		sync_field()
+		active=frame
+		if frame.has("fight") and cinematic:await closeup(frame)
+		else:await director.play(self,frame)
+		active={}
+	packet=result
+	state=result.state
+	sync_field()
+	if launching:sample_start=Time.get_ticks_msec()
+	sound.stop_all()
+	busy=false
+	if (launching or state.selected!=previous) and state.units.has(state.selected):
+		page=int(state.units.values().filter(func(u):return u.team=="ally").find(unit())/7.)
+		if not launching and not state.outcome and desired<default_distance*.85:
+			goal=yard.point(unit())*Vector3(1,0,1)
+	if packet.menu.is_empty() and not state.outcome:dialog="end"
+	if state.outcome:dialog="result"
+	print("ALPHA ",cmd.op," map=",state.scenario," turn=",int(state.turn)," selected=",state.selected," frames=",result.frames.size()," skip=",skip)
+
+func _exit_tree():
+	transport.stop()
+	sound.stop_all()
+	for voice in sound.voices:voice.stream=null
+
+func closeup(frame:Dictionary):
+	var plan:Dictionary=frame.fight
+	var a:String=plan.event.id
+	var b:String=plan.event.targetId
+	var p:=yard.point(state.units[a])
+	var q:=yard.point(state.units[b])
+	var rot:=atan2(q.z-p.z,q.x-p.x)
+	var basis_map:=Basis(Vector3.UP,rot)
+	var anchor:=Vector3(1.125,0,0)-basis_map*q
+	yard.transform=Transform3D(basis_map,anchor)
+	var entry:Transform3D=yard.transform*cam.transform
+	var pivot:Vector3=entry.origin-entry.basis.z*distance
+	fighting=true
+	fight.origin=Vector3(-3.675,.31,0)
+	fight.home=Vector3(1.125,.31,0)
+	fight.configure(plan)
+	third=plan.event.get("collision",{}).get("targetId","")
+	prior_height.clear()
+	for n in yard.blocks.keys()+yard.props.keys():
+		prior_height[n]=n.scale.y
+	fight.visible=true
+	units[a].visible=false
+	units[b].visible=false
+	progress=0
+	await transit(entry,pivot,plan,false)
+	while not fight.player.done and not skip:
+		fight.tick(dt())
+		if third!="":
+			var age:float=fight.player.clock-fight.marks.back().time-.19
+			var hit:Node3D=units[third]
+			var recoil:=sin(PI*clampf(age/.63,0.,1.))
+			rigs[third].hover(clock)
+			rigs[third].defend(age,[{"time":0.,"pose":"thrust","power":1.}])
+			hit.position=yard.point(state.units[third])+Vector3.UP*.31+(q-p).normalized()*(.35*recoil-.52)
+			if frame.after.units[third].hp==0:hit.visible=age<.41
+		cam.transform=fight.cam.transform
+		progress=fight.player.clock/fight.move.duration
+		await get_tree().process_frame
+	await transit(entry,pivot,plan,true)
+	fight.clear_effects()
+	fight.visible=false
+	yard.transform=Transform3D.IDENTITY
+	for n in prior_height:n.scale.y=prior_height[n]
+	yard.factory.scale.y=1.
+	yard.factory.position.y=0.
+	third=""
+	blend=0
+	fighting=false
+	update_camera()
+
+func transit(entry:Transform3D,pivot:Vector3,plan:Dictionary,back:bool):
+	var exit_cam:Transform3D=fight.cam.transform
+	var center:=exit_cam.origin-exit_cam.basis.z*(exit_cam.origin-Vector3(0,1,0)).length()
+	var original:=entry.origin-pivot
+	var offset:=exit_cam.origin-center
+	var yaw:=atan2(original.x,original.z)
+	var target:=atan2(offset.x,offset.z)
+	var span:=absf(wrapf(target-yaw,-PI,PI))
+	var duration:=.47+.15*span
+	var elapsed:=0.
+	var init:=[fight.actors[0].transform,fight.actors[1].transform]
+	var dest:=[units[plan.event.id].global_transform,units[plan.event.targetId].global_transform]
+	if back:dest[1].origin=yard.to_global(yard.point(plan.after)+Vector3.UP*.31)
+	while elapsed<duration and not skip:
+		elapsed+=dt()
+		var t:=minf(elapsed/duration,1)
+		var k:=smoothstep(0.,1.,1.-t if back else t)
+		blend=k
+		var az:=lerp_angle(yaw,target,k)
+		var elevation:=lerpf(asin(original.normalized().y),asin(offset.normalized().y),k)+.21*sin(k*PI)*span
+		var radius:=exp(lerpf(log(original.length()),log(offset.length()),k))
+		var aim_at:=pivot.lerp(center,smoothstep(0.,.89,k))
+		cam.position=aim_at+Vector3(sin(az)*cos(elevation),sin(elevation),cos(az)*cos(elevation))*radius
+		cam.look_at(aim_at)
+		cam.fov=32.+k*2
+		for i in 2:fight.actors[i].transform=dest[i].interpolate_with(init[i],k)
+		for id in units:
+			var node:Node3D=units[id]
+			if id==third:
+				node.position=yard.point(state.units[id])+Vector3.UP*.31-yard.basis.inverse()*Vector3.RIGHT*(.52*k)
+				continue
+			var fade:=smoothstep(.18,.64,k)
+			if id!=plan.event.id and id!=plan.event.targetId and fade<1:
+				if web:
+					node.scale=Vector3.ONE*maxf(.001,1.-fade)
+				else:
+					for mesh in fades[id]:mesh.transparency=fade
+			node.visible=fade<.999 and id!=plan.event.id and id!=plan.event.targetId and state.units[id].hp>0
+		yard.factory.scale.y=lerpf(1.,.015,k)
+		yard.factory.position.y=(1.-yard.factory.scale.y)*yard.point(plan.before).y
+		for n in prior_height:
+			var pos:Vector3=n.global_position
+			var in_front:=absf(pos.x)<8.5 and pos.z>-.85 and pos.z<12.
+			var on_route:=absf(pos.x)<5.7 and absf(pos.z)<2.1
+			if in_front or on_route:n.scale.y=lerpf(prior_height[n],.002,k)
+		await get_tree().process_frame
+
+func confirm_aim():
+	if aim.changes.any(func(c):return state.units[c.id].team=="ally" and c.id!=state.selected):
+		dialog="friendly"
+	else:submit({"op":"act","cmd":aim.cmd})

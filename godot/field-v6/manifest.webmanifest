@@ -1,0 +1,9 @@
+{
+  "name": "AEGIS FRONT · V6",
+  "short_name": "AEGIS V6",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#040b14",
+  "theme_color": "#040b14"
+}

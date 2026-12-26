@@ -178,6 +178,16 @@ function library(){
  if(!Array.isArray(maps))throw Error('맵 목록을 읽지 못했습니다.');
  return maps.map(readDesign);
 }
+$('#export-map').onclick=()=>{
+ try{
+  checkDesign(d);checkTeams(d);
+  const file=new Blob([JSON.stringify(d)],{type:'application/json'});
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(file);link.download=d.name.trim()+'.json';
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  say('Alpha 전장 선택에서 이 JSON 파일을 불러올 수 있습니다.');
+ }catch(e){say(e.message);}
+};
 $('#save').onclick=()=>{
  try{
   d.name=d.name.trim();checkDesign(d);const maps=library(),index=maps.findIndex(m=>m.name===d.name);

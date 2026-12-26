@@ -21,6 +21,8 @@ var dialog:=""
 var status:=""
 var angle:=.48
 var target_angle:=.48
+const MIN_DISTANCE:=18.0
+const MAX_DISTANCE:=64.0
 var distance:=55.0
 var desired:=55.0
 var focus:=Vector3.ZERO
@@ -44,10 +46,15 @@ var hovered:=Vector2i(-1,-1)
 var inspector
 var review:="--review" in OS.get_cmdline_user_args()
 var tick:=0
-var directory:=OS.get_user_data_dir()+"/command-"+str(OS.get_process_id())
-var background:=Thread.new()
+var web:=OS.has_feature("web")
+var directory:="" if web else OS.get_user_data_dir()+"/command-"+str(OS.get_process_id())
+var background:Thread=null if web else Thread.new()
 
 func _ready():
+	if web:
+		Input.emulate_mouse_from_touch=false
+		get_viewport().size_changed.connect(clear_touch)
+		get_window().focus_exited.connect(clear_touch)
 	add_child(yard)
 	add_child(sound)
 	fight.sound=sound
@@ -101,17 +108,20 @@ func sync_field():
 		var node:Node3D=units[id]
 		node.visible=u.hp>0
 		for mesh in fades[id]:
-			mesh.transparency=0.
+			if not web:mesh.transparency=0.
 			mesh.material_override=dim if u.team=="ally" and u.acted else null
 		node.position=yard.point(u)+Vector3.UP*.31
 		node.rotation=Vector3(0,{"E":PI/2,"W":-PI/2,"N":PI,"S":0.0}.get(u.facing,PI/2 if u.team=="ally" else -PI/2),0)
 		node.scale=Vector3.ONE
 		rigs[id].hover(clock)
 
+func camera_lift(zoom:float)->float:
+	return 2.95*clampf((zoom-27.)/24.,0.,1.)
+
 func update_camera():
 	cam.position=focus+Vector3(sin(angle)*.746,.666,cos(angle)*.746)*distance
 	cam.look_at(focus)
-	cam.position-=cam.basis.y*2.95*clampf((distance-27.)/24.,0.,1.)
+	cam.position-=cam.basis.y*camera_lift(distance)
 	cam.fov=32
 
 func _process(delta):
@@ -227,6 +237,9 @@ func command(key:String):
 		return
 	if dialog!="":return
 	if key=="camera":reset_view()
+	if key=="zoom_in" or key=="zoom_out":
+		desired=clampf(desired*(.8 if key=="zoom_in" else 1.25),MIN_DISTANCE,MAX_DISTANCE)
+		return
 	if key=="left":target_angle-=PI/4
 	if key=="right":target_angle+=PI/4
 	if key=="fx":cinematic=not cinematic
@@ -243,7 +256,68 @@ func command(key:String):
 	if key in ["wait","shield"]:submit({"op":"act","cmd":{"type":key}})
 	if key=="fire" and aim.has("cmd"):confirm_aim()
 
+# Touch commits on release only. A second contact cancels the whole tap.
+var contacts:Dictionary={}
+var tap_origin:=Vector2.ZERO
+var can_tap:=false
+var pinch_span:=0.0
+var pinch_distance:=0.0
+var pinch_anchor:=Vector3.ZERO
+
+func clear_touch():
+	contacts.clear()
+	can_tap=false
+	pinch_span=0.
+
+func ground_offset(cursor:Vector2,zoom:float)->Vector3:
+	# Offset from the camera focus to the point below the fingers on the ground.
+	var eye:=cam.basis.z*zoom-cam.basis.y*camera_lift(zoom)
+	var ray:=cam.project_ray_normal(cursor)
+	return (eye-ray*eye.y/minf(-.01,ray.y))*Vector3(1,0,1)
+
+func touch_input(e):
+	if e is InputEventScreenTouch:
+		if e.canceled:
+			clear_touch()
+			return
+		if not e.pressed:
+			if not contacts.has(e.index):return
+			contacts.erase(e.index)
+			var commit:bool=can_tap and contacts.is_empty() and e.position.distance_to(tap_origin)<22
+			can_tap=false
+			pinch_span=0.
+			if commit:activate_at(e.position)
+			return
+		contacts[e.index]=e.position
+		can_tap=contacts.size()==1
+		tap_origin=e.position
+		pinch_span=0.
+	elif contacts.has(e.index):
+		contacts[e.index]=e.position
+		if e.position.distance_to(tap_origin)>=22:can_tap=false
+	if contacts.size()!=2 or busy or dialog!="":return
+	var points:=contacts.values()
+	var a:Vector2=points[0]
+	var b:Vector2=points[1]
+	var center:=(a+b)*.5
+	var span:=maxf(20.,a.distance_to(b))
+	if pinch_span==0.:
+		pinch_span=span
+		pinch_distance=distance
+		pinch_anchor=focus+ground_offset(center,distance)
+	else:
+		desired=clampf(pinch_distance*pinch_span/span,MIN_DISTANCE,MAX_DISTANCE)
+		goal=pinch_anchor-ground_offset(center,desired)
+
+func activate_at(pos:Vector2):
+	for key in hud.hits:
+		if hud.hits[key].has_point(pos):command(key);return
+	if not busy:click_cell(pick(pos))
+
 func _input(e):
+	if web and (e is InputEventScreenTouch or e is InputEventScreenDrag):
+		touch_input(e)
+		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		var keys={KEY_Q:"left",KEY_E:"right",KEY_ESCAPE:"back",KEY_R:"reset",KEY_C:"camera",KEY_M:"mute",KEY_TAB:"speed",KEY_V:"fx",KEY_ENTER:"fire",KEY_SPACE:"skip" if busy else "wait"}
 		if e.keycode==KEY_F:
@@ -260,14 +334,13 @@ func _input(e):
 	if e is InputEventMouseButton and not e.pressed and e.button_index==MOUSE_BUTTON_RIGHT and drag_distance<5:command("back")
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index==MOUSE_BUTTON_LEFT:
-			for key in hud.hits:
-				if hud.hits[key].has_point(e.position):command(key);return
-			if not busy:click_cell(pick(e.position))
+			activate_at(e.position)
+			return
 		if busy:return
 		if e.button_index==MOUSE_BUTTON_RIGHT:drag=0;drag_distance=0
 		if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			var before:=desired
-			desired=clampf(desired*(.86 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.163),18,64)
+			desired=clampf(desired*(.86 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.163),MIN_DISTANCE,MAX_DISTANCE)
 			var tile:=pick(e.position)
 			if tile.x>=0:goal=goal.lerp(yard.cell(tile.x,tile.y)*Vector3(1,0,1),1-desired/before)
 
@@ -285,16 +358,24 @@ func submit(cmd:Dictionary):
 	skip=false
 	dialog=""
 	clear_aim()
-	var file:=FileAccess.open(directory+".in",FileAccess.WRITE)
-	file.store_string(JSON.stringify({"raw":packet.raw,"command":cmd},"",false))
-	file.close()
-	background.start(request.bind(fight.catalog.node,ProjectSettings.globalize_path("res://").trim_suffix("/").get_base_dir()+"/engine.mjs",directory))
-	while background.is_alive():await get_tree().process_frame
-	var result:Dictionary=background.wait_to_finish()
-	for ext in [".in",".out"]:
-		if FileAccess.file_exists(directory+ext):DirAccess.remove_absolute(directory+ext)
+	var payload:=JSON.stringify({"raw":packet.raw,"command":cmd},"",false)
+	var result:Dictionary={}
+	if web:
+		var browser=JavaScriptBridge.get_interface("window")
+		if browser and browser.aegisDispatch!=null:
+			var response=JSON.parse_string(browser.aegisDispatch(payload))
+			if response is Dictionary:result=response
+	else:
+		var file:=FileAccess.open(directory+".in",FileAccess.WRITE)
+		file.store_string(payload)
+		file.close()
+		background.start(request.bind(fight.catalog.node,ProjectSettings.globalize_path("res://").trim_suffix("/").get_base_dir()+"/engine.mjs",directory))
+		while background.is_alive():await get_tree().process_frame
+		result=background.wait_to_finish()
+		for ext in [".in",".out"]:
+			if FileAccess.file_exists(directory+ext):DirAccess.remove_absolute(directory+ext)
 	if result.is_empty():
-		status="판정 오류  ·  Node.js 실행 환경을 확인하세요"
+		status="판정 오류  ·  페이지를 새로고침하세요" if web else "판정 오류  ·  Node.js 실행 환경을 확인하세요"
 		busy=false
 		return
 	var previous:String=state.selected
@@ -327,7 +408,7 @@ func submit(cmd:Dictionary):
 	print("V6 ",cmd.op," turn=",int(state.turn)," selected=",state.selected," frames=",result.frames.size()," skip=",skip)
 
 func _exit_tree():
-	if background.is_started():background.wait_to_finish()
+	if background and background.is_started():background.wait_to_finish()
 	sound.stop_all()
 	for voice in sound.voices:voice.stream=null
 
@@ -473,7 +554,10 @@ func transit(entry:Transform3D,pivot:Vector3,plan:Dictionary,back:bool):
 				continue
 			var fade:=smoothstep(.18,.64,k)
 			if id!=plan.event.id and id!=plan.event.targetId and fade<1:
-				for mesh in fades[id]:mesh.transparency=fade
+				if web:
+					node.scale=Vector3.ONE*maxf(.001,1.-fade)
+				else:
+					for mesh in fades[id]:mesh.transparency=fade
 			node.visible=fade<.999 and id!=plan.event.id and id!=plan.event.targetId and state.units[id].hp>0
 		yard.factory.scale.y=lerpf(1.,.015,k)
 		yard.factory.position.y=(1.-yard.factory.scale.y)*yard.point(plan.before).y

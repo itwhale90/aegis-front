@@ -185,8 +185,19 @@ func _draw():
 	draw_rect(Rect2(17,15,4,59),TEAL)
 	text(33,39,270,"폐쇄된 군수 산업단지",TEXT,18)
 	text(33,62,276,"거점 점령  /  적 전멸     ·     %02d / 10 턴"%int(s.turn),CYAN,14)
-	button("left",836,16,44,40,"↶")
-	button("right",884,16,44,40,"↷")
+	if g.web:
+		for side in [-1,1]:
+			var x:=550 if side<0 else 693
+			button("zoom_out" if side<0 else "zoom_in",x,15,74,57,"",CYAN)
+			draw_rect(Rect2(x+25,42,24,3),CYAN)
+			if side>0:draw_rect(Rect2(x+35.5,31.5,3,24),CYAN)
+		panel(624,15,69,57)
+		center(624,50,69,"%d%%"%roundi(5500./g.desired),TEXT,18)
+		button("left",794,16,64,40,"좌회전")
+		button("right",862,16,64,40,"우회전")
+	else:
+		button("left",836,16,44,40,"↶")
+		button("right",884,16,44,40,"↷")
 	button("camera",932,16,84,40,"전체 보기")
 	button("mute",1020,16,89,40,"소리 끔" if g.sound.muted else "소리 켬")
 	button("fx",1113,16,118,40,"근접 연출" if g.cinematic else "전술 연출",CYAN)

@@ -1,0 +1,23 @@
+body { background: #040b14; font: 600 15px system-ui, sans-serif; }
+#canvas { touch-action: none; }
+#status { background: radial-gradient(ellipse at 50% 80%, #12304b, #060e19 70%); }
+#status-splash { display: none; }
+#status:has(#status-progress[style*="block"])::before {
+  content: "AEGIS FRONT";
+  font: 900 clamp(26px, 6vw, 64px) system-ui, sans-serif;
+  letter-spacing: .16em;
+  padding-left: .16em;
+  color: #eefaff;
+}
+#status:has(#status-progress[style*="block"])::after {
+  content: "ALPHA   /   전술 작전실";
+  color: #6be5e3;
+  letter-spacing: .09em;
+  margin-top: 12px;
+}
+#status-progress {
+  accent-color: #62ead3;
+  width: min(56%, 400px);
+  height: 7px;
+  bottom: 23%;
+}
