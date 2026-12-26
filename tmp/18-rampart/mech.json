@@ -1,0 +1,99 @@
+{
+  "id": "18-rampart",
+  "name": "램파트",
+  "nameEn": "RAMPART",
+  "role": "쌍방패 방어형",
+  "version": "DRAFT",
+  "model": "04-model/model.glb",
+  "viewer": "05-motion/view.mjs",
+  "rig": {
+    "weapon": "shieldL",
+    "hand": "gripL",
+    "tip": [
+      -2,
+      3,
+      19
+    ],
+    "length": 19.33907960581372,
+    "exhaust": [
+      "nozzleL",
+      "nozzleR"
+    ],
+    "secondary": {
+      "weapon": "shieldR",
+      "hand": "gripR",
+      "tip": [
+        2,
+        3,
+        19
+      ]
+    }
+  },
+  "images": [
+    {
+      "id": "original",
+      "label": "기존 원화",
+      "file": "01-reference/original.png",
+      "frame": "full"
+    },
+    {
+      "id": "main",
+      "label": "기본 부유",
+      "file": "03-illustration/main.png",
+      "frame": "full"
+    },
+    {
+      "id": "guard",
+      "label": "방어 전개",
+      "file": "03-illustration/guard.png",
+      "frame": "full"
+    },
+    {
+      "id": "front",
+      "label": "중립 정면",
+      "file": "03-illustration/front.png",
+      "frame": "full"
+    },
+    {
+      "id": "profiles",
+      "label": "좌우와 후면",
+      "file": "02-blueprint/profiles.png",
+      "frame": "full"
+    },
+    {
+      "id": "overhead",
+      "label": "상면과 사선",
+      "file": "02-blueprint/overhead.png",
+      "frame": "full"
+    },
+    {
+      "id": "unmounted",
+      "label": "장비 분리",
+      "file": "02-blueprint/unmounted.png",
+      "frame": "full"
+    },
+    {
+      "id": "shield",
+      "label": "쌍방패",
+      "file": "02-blueprint/shield.png",
+      "frame": "full"
+    },
+    {
+      "id": "drum",
+      "label": "등 축전기",
+      "file": "02-blueprint/drum.png",
+      "frame": "full"
+    }
+  ],
+  "frames": [
+    {
+      "id": "full",
+      "label": "전신",
+      "yaw": 27,
+      "span": 188
+    }
+  ],
+  "study": {
+    "modelRevision": "R07"
+  }
+}

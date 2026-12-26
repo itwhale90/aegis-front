@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>18 램파트 · 설정화</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--amber:#ffc35c;--line:#32415c}
+body{margin:0;background:linear-gradient(120deg,#14203a,transparent 40%) fixed,#090f1b;color:#f1f3fc;font:15px/1.5 system-ui,"Malgun Gothic",sans-serif}
+main{width:min(1320px,96%);margin:0 auto;padding:clamp(12px,3vh,32px) 0}
+header,nav,footer,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header{margin-bottom:20px}
+b{background:var(--amber);color:#111727;font:italic 800 26px/48px monospace;width:55px;text-align:center;clip-path:polygon(12% 0,100% 0,88% 100%,0 100%)}
+h1{font-size:24px;margin:0}small{color:var(--amber);font:700 13px monospace;letter-spacing:.13em}
+a{color:inherit;text-decoration:none}
+header a,footer a{margin-left:auto;color:var(--amber)}
+nav{gap:5px;margin-bottom:14px}
+nav a,button{background:#17243a;border:1px solid var(--line);padding:9px 15px;border-radius:6px;font:inherit;font-weight:600;color:#d7e1f3;cursor:pointer}
+nav a:hover,button:hover{border-color:var(--amber)}
+[aria-current=page],[aria-pressed=true]{background:var(--amber);color:#131b2a;border-color:var(--amber)}
+nav a:nth-child(4),nav a:nth-child(7){margin-left:10px}
+section{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+article{min-width:0;border:1px solid var(--line);overflow:hidden;border-radius:10px;background:#10192b}
+.row{padding:10px 15px;font-weight:700;height:50px}
+.row a,.row button{margin-left:auto;font:13px monospace;color:#bdd1ed}
+.row button{padding:4px 8px}
+.row [aria-pressed=true]{color:#17243a}
+.tile{height:min(65vh,48vw,645px);display:grid;place-items:center;background:radial-gradient(#182543,#080d20);cursor:zoom-in;position:relative}
+.tile img{position:absolute;width:100%;height:100%;object-fit:contain}
+.tile.check:after{content:'';position:absolute;inset:0 50% 0 auto;width:1px;background:#7be9fd}
+.check #mirror{display:block;opacity:.50;transform:scaleX(-1)}
+.sheet{grid-template-columns:1fr}
+.sheet article:first-child,#mirror,[hidden]{display:none}
+.sheet .tile{height:min(69vh,64vw);background:#eff1f7}
+footer{padding:15px 3px;color:#bdcbe5;font-size:14px}
+@media(max-width:760px){
+nav{display:grid;grid-template-columns:repeat(4,1fr)}
+nav a:nth-child(n){text-align:center;font-size:13px;padding:9px 1px;margin:0}
+.row{height:44px;font-size:14px;padding:7px 10px}
+header{margin-bottom:12px}h1{font-size:20px}header a{font-size:12px}header{gap:6px}
+section{gap:8px}
+}
+@media(max-width:580px){
+section{grid-template-columns:1fr}.tile{height:min(92vw,57vh)}
+article:first-child{order:2}
+.sheet .tile{height:65vw}
+}
+</style>
+<main>
+<header><b>18</b><h1>램파트 <small>RAMPART</small></h1><a href="model.html">R07 제작실 ↗</a><a style="margin-left:0" href="overview.html">9면 모아보기 ↗</a><a style="margin-left:0" href="../../mech-gallery.html?q=램파트">기체 도감 ↗</a></header>
+<nav aria-label="설정화 선택"></nav>
+<section>
+<article><div class="row">도감 원화<a href="01-reference/original.png" target="_blank">원본 ↗</a></div><a class="tile" href="01-reference/original.png" target="_blank"><img src="01-reference/original.png" alt="램파트 도감 원화"></a></article>
+<article><div class="row"><span></span><button type="button" hidden aria-pressed="false">좌우 겹치기</button></div>
+<a class="tile" id="view" target="_blank"><img id="picture" alt=""><img id="mirror" alt="" src="03-illustration/front.png"></a></article>
+</section>
+<footer><span aria-live="polite"></span><a download>PNG 저장 ↓</a></footer>
+</main>
+<script>
+const el=s=>document.querySelector(s);
+const images=[{"id":"original","label":"기존 원화","file":"01-reference/original.png"},{"id":"main","label":"기본 부유","file":"03-illustration/main.png"},{"id":"guard","label":"방어 전개","file":"03-illustration/guard.png"},{"id":"front","label":"중립 정면","file":"03-illustration/front.png"},{"id":"profiles","label":"좌우와 후면","file":"02-blueprint/profiles.png"},{"id":"overhead","label":"상면과 사선","file":"02-blueprint/overhead.png"},{"id":"unmounted","label":"장비 분리","file":"02-blueprint/unmounted.png"},{"id":"shield","label":"쌍방패","file":"02-blueprint/shield.png"},{"id":"drum","label":"등 축전기","file":"02-blueprint/drum.png"}];
+if(location.protocol==='file:')document.querySelector('header a:last-child').hidden=true;
+const notes={
+ main:'사선 부유 · 등 원통과 하체 추진기의 위치를 확인하세요.',
+ guard:'방어 전개 · 두 방패가 만나는 선과 눈높이를 비교하세요.',
+ front:'중립 정면 · 좌우 겹치기를 켜면 정면을 반전해 원래 그림 위에 포갭니다.',
+ profiles:'왼쪽을 향한 측면 · 후면 · 오른쪽을 향한 측면',
+ overhead:'수직 상면과 중립 사선 · 차체 중심과 등 장비의 간격을 봅니다.',
+ unmounted:'방패 분리 · 등 장비 분리 · 본체 측면',
+ shield:'쌍방패 · 바깥면과 두께, 팔뚝에 고정하는 회전축 시안',
+ drum:'등 축전기 · 바깥쪽 발광 링과 안쪽 결합축 시안'
+};
+const links=images.slice(1).map(({id,label})=>{
+ const a=document.createElement('a');a.href='#'+id;a.textContent=label;el('nav').append(a);return a;
+});
+const flip=on=>{el('button').setAttribute('aria-pressed',String(on));el('#view').classList.toggle('check',on)};
+el('button').onclick=()=>flip(!el('#view').classList.contains('check'));
+function display(){
+ const item=images.slice(1).find(i=>i.id===location.hash.slice(1))||images[1];
+ const {file,id,label}=item;
+ links.forEach(a=>a.setAttribute('aria-current',a.hash==='#'+id?'page':'false'));
+ el('section').classList.toggle('sheet',file.startsWith('02-'));
+ el('button').hidden=id!=='front';flip(false);
+ el('.row span').textContent=label;
+ el('footer span').textContent=notes[id];
+ el('#picture').alt='램파트 '+label;
+ el('#view').href=el('footer a').href=el('#picture').src=file;
+ el('footer a').download='18-rampart-'+id+'.png';
+}
+addEventListener('hashchange',display);display();
+</script>
+</html>

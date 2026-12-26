@@ -1,0 +1,21 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>18 램파트 · 중장갑형 제작실</title>
+<link rel="stylesheet" href="model.css">
+<main>
+<header><b>18</b><h1>램파트 <small>RAMPART</small></h1>
+<nav><a href="review.html">원화 세트</a><a target="_blank" href="../../mech-check.html?draft=18-rampart">8방향 검수 ↗</a><a href="06-production/rampart.blend" download>R07 Blender ↓</a><a href="04-model/model.glb" download>R07 GLB ↓</a></nav></header>
+<section class="cards">
+<article><div><select id="ref" aria-label="비교 대상"><option value="r06">R06 · 기존</option><option value="main">부유 원화</option><option value="front">중립 정면</option><option value="guard">방어 전개</option><option value="original">기존 원화</option><option value="unmounted">장비 분리</option><option value="shield">쌍방패</option><option value="drum">등 축전기</option></select><a id="original" target="_blank">원본 ↗</a></div><figure><canvas id="previous" width="288" height="288" aria-label="R06 동기 회전"></canvas><img id="art" hidden alt="비교 원화"></figure></article>
+<article class="plan"><div><select id="blueprint" aria-label="도면"><option value="blueprint">설계 기준</option><option value="final" selected>R07 완성 도면</option><option value="r06">R06 완성 도면</option><option value="overview">중립 설정화</option></select><a id="sheet" target="_blank">확대 ↗</a></div><figure><a id="expand" target="_blank"><img id="doc" alt="설계도"></a></figure></article>
+<article class="viewer"><div><select id="rev" aria-label="제작 단계"><option value="1">R01 · 뼈대</option><option value="2">R02 · 본체</option><option value="3">R03 · 장비</option><option value="4">R04 · 세부 조형</option><option value="5">R05 · 픽셀</option><option value="6">R06 · 기존</option><option value="7" selected>R07 · 중장갑</option></select><button id="pair">도면 숨김</button></div>
+<figure><canvas width="288" height="288" aria-label="드래그로 회전"></canvas><output id="status">조형 불러오는 중</output></figure></article>
+</section>
+<div class="bar" id="motions"></div>
+<div class="bar"><button id="play">일시 정지</button><button id="peak">핵심 자세</button><input id="time" type="range" aria-label="동작 진행" min="0" max="1000" value="0"><output id="meter"></output>
+<label><input id="fx" type="checkbox" checked>효과</label><label><input id="shield" type="checkbox" checked>쌍방패</label><label><input id="drum" type="checkbox" checked>축전기</label>
+</div>
+<div class="bar"><button data-yaw="0">정면</button><button data-yaw="62" data-pitch="5">사선</button><button data-yaw="90">측면</button><button data-yaw="180">후면</button><button data-yaw="0" data-pitch="90">상면</button><button data-yaw="27" data-pitch="11">원화 각도</button>
+<button id="spin" aria-pressed="false">자동 회전</button><label>회전 <input id="yaw" step="0.01" type="range" min="-180" max="180" value="27"><output id="deg"></output></label><label>기울기 <input id="pitch" type="range" min="-35" max="90" value="11"></label>
+</div>
+<div class="bar"><select id="focus" aria-label="부위"><option value="">전신</option><option value="neck">얼굴</option><option value="shieldL">방패 단독</option><option value="boosterL">축전기 단독</option></select><label>확대 <input id="scale" type="range" min="70" max="185" value="100"></label><label>외곽선 <input id="outline" type="range" min="0" max="5" value="3"><output></output></label><label>부품 경계 <input id="inner" type="range" min="0" max="4" value="2"><output></output></label><button id="reset">기본 시점</button></div>
+</main><script type="module" src="model.mjs"></script></html>

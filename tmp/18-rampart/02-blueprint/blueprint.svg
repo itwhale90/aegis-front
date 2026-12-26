@@ -1,0 +1,255 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1840" height="1220" viewBox="0 0 1840 1220" font-family="system-ui,sans-serif"><rect width="100%" height="100%" fill="#091423"/>
+<text x="48" y="58" fill="#ffbf54" font-size="32" text-anchor="start">18   RAMPART     /     조형 기준도</text>
+<text x="1788" y="52" fill="#73daff" font-size="21" text-anchor="end">01    •    REST    /    100 U    /    +Y ↑    +Z 전방</text>
+<path d="M90 1030 L1390 1030" stroke="#1c3248" stroke-dasharray=""/>
+<path d="M90 995 L1390 995" stroke="#122438" stroke-dasharray=""/>
+<path d="M90 960 L1390 960" stroke="#1c3248" stroke-dasharray=""/>
+<path d="M90 925 L1390 925" stroke="#122438" stroke-dasharray=""/>
+<path d="M90 890 L1390 890" stroke="#1c3248" stroke-dasharray=""/>
+<path d="M90 855 L1390 855" stroke="#122438" stroke-dasharray=""/>
+<path d="M90 820 L1390 820" stroke="#1c3248" stroke-dasharray=""/>
+<path d="M90 785 L1390 785" stroke="#122438" stroke-dasharray=""/>
+<path d="M90 750 L1390 750" stroke="#1c3248" stroke-dasharray=""/>
+<path d="M90 715 L1390 715" stroke="#122438" stroke-dasharray=""/>
+<path d="M90 680 L1390 680" stroke="#1c3248" stroke-dasharray=""/>
+<path d="M90 645 L1390 645" stroke="#122438" stroke-dasharray=""/>
+<path d="M90 610 L1390 610" stroke="#1c3248" stroke-dasharray=""/>
+<path d="M90 575 L1390 575" stroke="#122438" stroke-dasharray=""/>
+<path d="M90 540 L1390 540" stroke="#1c3248" stroke-dasharray=""/>
+<path d="M90 505 L1390 505" stroke="#122438" stroke-dasharray=""/>
+<path d="M90 470 L1390 470" stroke="#1c3248" stroke-dasharray=""/>
+<path d="M90 435 L1390 435" stroke="#122438" stroke-dasharray=""/>
+<path d="M90 400 L1390 400" stroke="#1c3248" stroke-dasharray=""/>
+<path d="M90 365 L1390 365" stroke="#122438" stroke-dasharray=""/>
+<path d="M90 330 L1390 330" stroke="#1c3248" stroke-dasharray=""/>
+<path d="M90 295 L1390 295" stroke="#122438" stroke-dasharray=""/>
+<path d="M90 260 L1390 260" stroke="#1c3248" stroke-dasharray=""/>
+<path d="M90 225 L1390 225" stroke="#122438" stroke-dasharray=""/>
+<path d="M90 190 L1390 190" stroke="#1c3248" stroke-dasharray=""/>
+<path d="M90 155 L1390 155" stroke="#122438" stroke-dasharray=""/>
+<path d="M90 120 L1390 120" stroke="#1c3248" stroke-dasharray=""/>
+<path d="M90 1030 L1390 1030" stroke="#546988" stroke-dasharray="6 6"/>
+<text x="73" y="1036" fill="#73daff" font-size="18" text-anchor="end">0</text>
+<path d="M90 946 L1390 946" stroke="#546988" stroke-dasharray="6 6"/>
+<text x="73" y="952" fill="#73daff" font-size="18" text-anchor="end">12</text>
+<path d="M90 834 L1390 834" stroke="#546988" stroke-dasharray="6 6"/>
+<text x="73" y="840" fill="#73daff" font-size="18" text-anchor="end">28</text>
+<path d="M90 673 L1390 673" stroke="#546988" stroke-dasharray="6 6"/>
+<text x="73" y="679" fill="#73daff" font-size="18" text-anchor="end">51</text>
+<path d="M90 589 L1390 589" stroke="#546988" stroke-dasharray="6 6"/>
+<text x="73" y="595" fill="#73daff" font-size="18" text-anchor="end">63</text>
+<path d="M90 428 L1390 428" stroke="#546988" stroke-dasharray="6 6"/>
+<text x="73" y="434" fill="#73daff" font-size="18" text-anchor="end">86</text>
+<path d="M90 330 L1390 330" stroke="#546988" stroke-dasharray="6 6"/>
+<text x="73" y="336" fill="#73daff" font-size="18" text-anchor="end">100</text>
+<path d="M90 288 L1390 288" stroke="#546988" stroke-dasharray="6 6"/>
+<text x="73" y="294" fill="#73daff" font-size="18" text-anchor="end">106</text>
+<path d="M90 162 L1390 162" stroke="#546988" stroke-dasharray="6 6"/>
+<text x="73" y="168" fill="#73daff" font-size="18" text-anchor="end">124</text>
+<text x="555" y="110" fill="#73daff" font-size="20" text-anchor="middle">정면     ±X</text>
+<path d="M555 135 L555 1040" stroke="#ffbf54" stroke-dasharray="8 4"/>
+<rect x="450" y="330" rx="42" width="210" height="112" fill="#96afdd" fill-opacity=".095" stroke="#96afdd" stroke-width="2"/>
+<rect x="387" y="428" rx="42" width="336" height="154" fill="#96afdd" fill-opacity=".095" stroke="#96afdd" stroke-width="2"/>
+<rect x="439.5" y="592.5" rx="21" width="231" height="105" fill="#96afdd" fill-opacity=".095" stroke="#96afdd" stroke-width="2"/>
+<rect x="264.5" y="361.5" rx="42" width="161" height="119" fill="#96afdd" fill-opacity=".095" stroke="#96afdd" stroke-width="2"/>
+<rect x="390.5" y="662.5" rx="28" width="119" height="175" fill="#96afdd" fill-opacity=".095" stroke="#96afdd" stroke-width="2"/>
+<rect x="369.5" y="816.5" rx="28" width="133" height="147" fill="#96afdd" fill-opacity=".095" stroke="#96afdd" stroke-width="2"/>
+<rect x="362.5" y="946" rx="21" width="147" height="84" fill="#96afdd" fill-opacity=".095" stroke="#96afdd" stroke-width="2"/>
+<rect x="219" y="204" rx="21" width="294" height="168" fill="#ffbf54" fill-opacity=".095" stroke="#ffbf54" stroke-width="2"/>
+<rect x="313.5" y="162" rx="14" width="105" height="42" fill="#ffbf54" fill-opacity=".095" stroke="#ffbf54" stroke-width="2"/>
+<rect x="107" y="435" rx="14" width="224" height="462" fill="#ffbf54" fill-opacity=".095" stroke="#ffbf54" stroke-width="2"/>
+<path d="M233 687 L219 666" stroke="#ffbf54" stroke-dasharray=""/>
+<rect x="684.5" y="361.5" rx="42" width="161" height="119" fill="#96afdd" fill-opacity=".095" stroke="#96afdd" stroke-width="2"/>
+<rect x="600.5" y="662.5" rx="28" width="119" height="175" fill="#96afdd" fill-opacity=".095" stroke="#96afdd" stroke-width="2"/>
+<rect x="607.5" y="816.5" rx="28" width="133" height="147" fill="#96afdd" fill-opacity=".095" stroke="#96afdd" stroke-width="2"/>
+<rect x="600.5" y="946" rx="21" width="147" height="84" fill="#96afdd" fill-opacity=".095" stroke="#96afdd" stroke-width="2"/>
+<rect x="597" y="204" rx="21" width="294" height="168" fill="#ffbf54" fill-opacity=".095" stroke="#ffbf54" stroke-width="2"/>
+<rect x="691.5" y="162" rx="14" width="105" height="42" fill="#ffbf54" fill-opacity=".095" stroke="#ffbf54" stroke-width="2"/>
+<rect x="779" y="435" rx="14" width="224" height="462" fill="#ffbf54" fill-opacity=".095" stroke="#ffbf54" stroke-width="2"/>
+<path d="M877 687 L891 666" stroke="#ffbf54" stroke-dasharray=""/>
+<path d="M555 589 L555 449" stroke="#73daff" stroke-dasharray=""/>
+<path d="M555 449 L555 330" stroke="#73daff" stroke-dasharray=""/>
+<path d="M555 449 L555 274" stroke="#73daff" stroke-dasharray=""/>
+<path d="M555 589 L345 428" stroke="#73daff" stroke-dasharray=""/>
+<path d="M345 428 L289 554" stroke="#73daff" stroke-dasharray=""/>
+<path d="M289 554 L233 652" stroke="#73daff" stroke-dasharray=""/>
+<path d="M233 652 L233 687" stroke="#73daff" stroke-dasharray=""/>
+<path d="M555 589 L366 288" stroke="#73daff" stroke-dasharray=""/>
+<path d="M366 288 L366 162" stroke="#73daff" stroke-dasharray=""/>
+<path d="M457 673 L443 834" stroke="#73daff" stroke-dasharray=""/>
+<path d="M443 834 L436 946" stroke="#73daff" stroke-dasharray=""/>
+<path d="M436 946 L436 1030" stroke="#73daff" stroke-dasharray=""/>
+<path d="M457 673 L394 890" stroke="#73daff" stroke-dasharray=""/>
+<path d="M394 890 L373 918" stroke="#73daff" stroke-dasharray=""/>
+<path d="M555 589 L765 428" stroke="#73daff" stroke-dasharray=""/>
+<path d="M765 428 L821 554" stroke="#73daff" stroke-dasharray=""/>
+<path d="M821 554 L877 652" stroke="#73daff" stroke-dasharray=""/>
+<path d="M877 652 L877 687" stroke="#73daff" stroke-dasharray=""/>
+<path d="M555 589 L744 288" stroke="#73daff" stroke-dasharray=""/>
+<path d="M744 288 L744 162" stroke="#73daff" stroke-dasharray=""/>
+<path d="M653 673 L667 834" stroke="#73daff" stroke-dasharray=""/>
+<path d="M667 834 L674 946" stroke="#73daff" stroke-dasharray=""/>
+<path d="M674 946 L674 1030" stroke="#73daff" stroke-dasharray=""/>
+<path d="M653 673 L716 890" stroke="#73daff" stroke-dasharray=""/>
+<path d="M716 890 L737 918" stroke="#73daff" stroke-dasharray=""/>
+<circle cx="555" cy="589" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="555" cy="449" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="555" cy="330" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="555" cy="274" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="345" cy="428" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="289" cy="554" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="233" cy="652" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="233" cy="687" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="366" cy="288" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="366" cy="162" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="457" cy="673" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="443" cy="834" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="436" cy="946" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="436" cy="1030" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="394" cy="890" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="373" cy="918" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="765" cy="428" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="821" cy="554" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="877" cy="652" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="877" cy="687" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="744" cy="288" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="744" cy="162" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="653" cy="673" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="667" cy="834" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="674" cy="946" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="674" cy="1030" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="716" cy="890" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="737" cy="918" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<text x="1115" y="110" fill="#73daff" font-size="20" text-anchor="middle">측면     +Z →</text>
+<path d="M1115 135 L1115 1040" stroke="#ffbf54" stroke-dasharray="8 4"/>
+<rect x="1055.5" y="330" rx="42" width="161" height="112" fill="#96afdd" fill-opacity=".095" stroke="#96afdd" stroke-width="2"/>
+<rect x="985.5" y="428" rx="42" width="259" height="154" fill="#96afdd" fill-opacity=".095" stroke="#96afdd" stroke-width="2"/>
+<rect x="1027.5" y="592.5" rx="21" width="175" height="105" fill="#96afdd" fill-opacity=".095" stroke="#96afdd" stroke-width="2"/>
+<rect x="1041.5" y="361.5" rx="42" width="147" height="119" fill="#96afdd" fill-opacity=".095" stroke="#96afdd" stroke-width="2"/>
+<rect x="1052" y="662.5" rx="28" width="126" height="175" fill="#96afdd" fill-opacity=".095" stroke="#96afdd" stroke-width="2"/>
+<rect x="1031" y="816.5" rx="28" width="154" height="147" fill="#96afdd" fill-opacity=".095" stroke="#96afdd" stroke-width="2"/>
+<rect x="1034.5" y="946" rx="21" width="175" height="84" fill="#96afdd" fill-opacity=".095" stroke="#96afdd" stroke-width="2"/>
+<rect x="919" y="204" rx="84" width="168" height="168" fill="#ffbf54" fill-opacity=".095" stroke="#ffbf54" stroke-width="2"/>
+<rect x="964.5" y="162" rx="14" width="77" height="42" fill="#ffbf54" fill-opacity=".095" stroke="#ffbf54" stroke-width="2"/>
+<rect x="1220" y="435" rx="14" width="70" height="462" fill="#ffbf54" fill-opacity=".095" stroke="#ffbf54" stroke-width="2"/>
+<path d="M1157 687 L1255 666" stroke="#ffbf54" stroke-dasharray=""/>
+<path d="M1115 589 L1129 449" stroke="#73daff" stroke-dasharray=""/>
+<path d="M1129 449 L1122 330" stroke="#73daff" stroke-dasharray=""/>
+<path d="M1129 449 L1052 274" stroke="#73daff" stroke-dasharray=""/>
+<path d="M1115 589 L1115 428" stroke="#73daff" stroke-dasharray=""/>
+<path d="M1115 428 L1031 554" stroke="#73daff" stroke-dasharray=""/>
+<path d="M1031 554 L1157 652" stroke="#73daff" stroke-dasharray=""/>
+<path d="M1157 652 L1157 687" stroke="#73daff" stroke-dasharray=""/>
+<path d="M1115 589 L1003 288" stroke="#73daff" stroke-dasharray=""/>
+<path d="M1003 288 L1003 162" stroke="#73daff" stroke-dasharray=""/>
+<path d="M1115 673 L1122 834" stroke="#73daff" stroke-dasharray=""/>
+<path d="M1122 834 L1101 946" stroke="#73daff" stroke-dasharray=""/>
+<path d="M1101 946 L1192 1030" stroke="#73daff" stroke-dasharray=""/>
+<path d="M1115 673 L1087 890" stroke="#73daff" stroke-dasharray=""/>
+<path d="M1087 890 L1059 918" stroke="#73daff" stroke-dasharray=""/>
+<circle cx="1115" cy="589" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="1129" cy="449" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="1122" cy="330" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="1052" cy="274" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="1115" cy="428" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="1031" cy="554" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="1157" cy="652" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="1157" cy="687" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="1003" cy="288" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="1003" cy="162" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="1115" cy="673" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="1122" cy="834" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="1101" cy="946" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="1192" cy="1030" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="1087" cy="890" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<circle cx="1059" cy="918" r="4.7" fill="#07162a" stroke="#68f2ec" stroke-width="2.6"/>
+<text x="1420" y="126" fill="#ffbf54" font-size="21" text-anchor="start">중립 관절      X / Y / Z</text>
+<text x="1420" y="177" fill="#eef4ff" font-size="18" text-anchor="start">허리</text>
+<text x="1626" y="177" fill="#73daff" font-size="19" text-anchor="end">0</text>
+<text x="1705" y="177" fill="#73daff" font-size="19" text-anchor="end">63</text>
+<text x="1784" y="177" fill="#73daff" font-size="19" text-anchor="end">0</text>
+<path d="M1420 188 L1790 188" stroke="#344663" stroke-dasharray=""/>
+<text x="1420" y="218" fill="#eef4ff" font-size="18" text-anchor="start">목</text>
+<text x="1626" y="218" fill="#73daff" font-size="19" text-anchor="end">0</text>
+<text x="1705" y="218" fill="#73daff" font-size="19" text-anchor="end">83</text>
+<text x="1784" y="218" fill="#73daff" font-size="19" text-anchor="end">2</text>
+<path d="M1420 229 L1790 229" stroke="#344663" stroke-dasharray=""/>
+<text x="1420" y="259" fill="#eef4ff" font-size="18" text-anchor="start">투구 상단</text>
+<text x="1626" y="259" fill="#73daff" font-size="19" text-anchor="end">0</text>
+<text x="1705" y="259" fill="#73daff" font-size="19" text-anchor="end">100</text>
+<text x="1784" y="259" fill="#73daff" font-size="19" text-anchor="end">1</text>
+<path d="M1420 270 L1790 270" stroke="#344663" stroke-dasharray=""/>
+<text x="1420" y="300" fill="#eef4ff" font-size="18" text-anchor="start">상부 센서</text>
+<text x="1626" y="300" fill="#73daff" font-size="19" text-anchor="end">0</text>
+<text x="1705" y="300" fill="#73daff" font-size="19" text-anchor="end">108</text>
+<text x="1784" y="300" fill="#73daff" font-size="19" text-anchor="end">-9</text>
+<path d="M1420 311 L1790 311" stroke="#344663" stroke-dasharray=""/>
+<text x="1420" y="341" fill="#eef4ff" font-size="18" text-anchor="start">어깨</text>
+<text x="1626" y="341" fill="#73daff" font-size="19" text-anchor="end">30</text>
+<text x="1705" y="341" fill="#73daff" font-size="19" text-anchor="end">86</text>
+<text x="1784" y="341" fill="#73daff" font-size="19" text-anchor="end">0</text>
+<path d="M1420 352 L1790 352" stroke="#344663" stroke-dasharray=""/>
+<text x="1420" y="382" fill="#eef4ff" font-size="18" text-anchor="start">팔꿈치</text>
+<text x="1626" y="382" fill="#73daff" font-size="19" text-anchor="end">38</text>
+<text x="1705" y="382" fill="#73daff" font-size="19" text-anchor="end">68</text>
+<text x="1784" y="382" fill="#73daff" font-size="19" text-anchor="end">-12</text>
+<path d="M1420 393 L1790 393" stroke="#344663" stroke-dasharray=""/>
+<text x="1420" y="423" fill="#eef4ff" font-size="18" text-anchor="start">손목</text>
+<text x="1626" y="423" fill="#73daff" font-size="19" text-anchor="end">46</text>
+<text x="1705" y="423" fill="#73daff" font-size="19" text-anchor="end">54</text>
+<text x="1784" y="423" fill="#73daff" font-size="19" text-anchor="end">6</text>
+<path d="M1420 434 L1790 434" stroke="#344663" stroke-dasharray=""/>
+<text x="1420" y="464" fill="#eef4ff" font-size="18" text-anchor="start">손 중심</text>
+<text x="1626" y="464" fill="#73daff" font-size="19" text-anchor="end">46</text>
+<text x="1705" y="464" fill="#73daff" font-size="19" text-anchor="end">49</text>
+<text x="1784" y="464" fill="#73daff" font-size="19" text-anchor="end">6</text>
+<path d="M1420 475 L1790 475" stroke="#344663" stroke-dasharray=""/>
+<text x="1420" y="505" fill="#eef4ff" font-size="18" text-anchor="start">축전기</text>
+<text x="1626" y="505" fill="#73daff" font-size="19" text-anchor="end">27</text>
+<text x="1705" y="505" fill="#73daff" font-size="19" text-anchor="end">106</text>
+<text x="1784" y="505" fill="#73daff" font-size="19" text-anchor="end">-16</text>
+<path d="M1420 516 L1790 516" stroke="#344663" stroke-dasharray=""/>
+<text x="1420" y="546" fill="#eef4ff" font-size="18" text-anchor="start">손잡이</text>
+<text x="1626" y="546" fill="#73daff" font-size="19" text-anchor="end">27</text>
+<text x="1705" y="546" fill="#73daff" font-size="19" text-anchor="end">124</text>
+<text x="1784" y="546" fill="#73daff" font-size="19" text-anchor="end">-16</text>
+<path d="M1420 557 L1790 557" stroke="#344663" stroke-dasharray=""/>
+<text x="1420" y="587" fill="#eef4ff" font-size="18" text-anchor="start">고관절</text>
+<text x="1626" y="587" fill="#73daff" font-size="19" text-anchor="end">14</text>
+<text x="1705" y="587" fill="#73daff" font-size="19" text-anchor="end">51</text>
+<text x="1784" y="587" fill="#73daff" font-size="19" text-anchor="end">0</text>
+<path d="M1420 598 L1790 598" stroke="#344663" stroke-dasharray=""/>
+<text x="1420" y="628" fill="#eef4ff" font-size="18" text-anchor="start">무릎</text>
+<text x="1626" y="628" fill="#73daff" font-size="19" text-anchor="end">16</text>
+<text x="1705" y="628" fill="#73daff" font-size="19" text-anchor="end">28</text>
+<text x="1784" y="628" fill="#73daff" font-size="19" text-anchor="end">1</text>
+<path d="M1420 639 L1790 639" stroke="#344663" stroke-dasharray=""/>
+<text x="1420" y="669" fill="#eef4ff" font-size="18" text-anchor="start">발목</text>
+<text x="1626" y="669" fill="#73daff" font-size="19" text-anchor="end">17</text>
+<text x="1705" y="669" fill="#73daff" font-size="19" text-anchor="end">12</text>
+<text x="1784" y="669" fill="#73daff" font-size="19" text-anchor="end">-2</text>
+<path d="M1420 680 L1790 680" stroke="#344663" stroke-dasharray=""/>
+<text x="1420" y="710" fill="#eef4ff" font-size="18" text-anchor="start">발끝</text>
+<text x="1626" y="710" fill="#73daff" font-size="19" text-anchor="end">17</text>
+<text x="1705" y="710" fill="#73daff" font-size="19" text-anchor="end">0</text>
+<text x="1784" y="710" fill="#73daff" font-size="19" text-anchor="end">11</text>
+<path d="M1420 721 L1790 721" stroke="#344663" stroke-dasharray=""/>
+<text x="1420" y="751" fill="#eef4ff" font-size="18" text-anchor="start">추진기 축</text>
+<text x="1626" y="751" fill="#73daff" font-size="19" text-anchor="end">23</text>
+<text x="1705" y="751" fill="#73daff" font-size="19" text-anchor="end">20</text>
+<text x="1784" y="751" fill="#73daff" font-size="19" text-anchor="end">-4</text>
+<path d="M1420 762 L1790 762" stroke="#344663" stroke-dasharray=""/>
+<text x="1420" y="792" fill="#eef4ff" font-size="18" text-anchor="start">노즐</text>
+<text x="1626" y="792" fill="#73daff" font-size="19" text-anchor="end">26</text>
+<text x="1705" y="792" fill="#73daff" font-size="19" text-anchor="end">16</text>
+<text x="1784" y="792" fill="#73daff" font-size="19" text-anchor="end">-8</text>
+<path d="M1420 803 L1790 803" stroke="#344663" stroke-dasharray=""/>
+<text x="1420" y="877" fill="#ffbf54" font-size="20" text-anchor="start">장비 규격    /    U</text>
+<text x="1420" y="921" fill="#eef4ff" font-size="18" text-anchor="start">방패   32 × 66 × 10</text>
+<text x="1420" y="957" fill="#eef4ff" font-size="18" text-anchor="start">방패 중심   ±48 / 52 / 20</text>
+<text x="1420" y="993" fill="#eef4ff" font-size="18" text-anchor="start">축전기   Ø24 × 42</text>
+<text x="1420" y="1029" fill="#eef4ff" font-size="18" text-anchor="start">방어 시 중앙 간격   0.7</text>
+<path d="M46 1086 L1794 1086" stroke="#344663" stroke-dasharray=""/>
+<text x="48" y="1134" fill="#73daff" font-size="20" text-anchor="start">파랑   공용 관절축      /      흰색   본체 외장 기준      /      주황   장비 외곽과 중심선</text>
+<text x="48" y="1176" fill="#eef4ff" font-size="18" text-anchor="start">투구 상단부터 발바닥까지 100U. 좌우 장착점은 X만 반전한다. 가려진 깊이와 축 위치는 설계값이며, 완성 도면과 따로 비교한다.</text>
+</svg>
