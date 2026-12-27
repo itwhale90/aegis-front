@@ -49,6 +49,11 @@ function route(source){
  if(alias)return '/'+alias[1];
  return '/'+source.split('/').map(encodeURIComponent).join('/');
 }
+function kindOf(source){
+ if(source==='studio/index.html')return 'studio';
+ if(source.startsWith('godot/')&&source.endsWith('/web-index.html'))return 'template';
+ return 'page';
+}
 function valid(entry){
  return entry&&typeof entry.id==='string'&&/^[a-z0-9][a-z0-9-]*$/.test(entry.id)
   &&typeof entry.name==='string'&&entry.name.trim()&&categories.has(entry.category)
@@ -60,7 +65,7 @@ function valid(entry){
 }
 
 export async function pageCatalog(root,probe){
- const issues=[],pages=[],ids=new Set(),linked=new Set();
+ const issues=[],pages=[],ids=new Set(),destinations=new Set(),linked=new Set();
  const {html,docs,hasRegistry}=await discover(root,issues);
  const files=new Set(html);
  const aliases=new Map();
@@ -74,12 +79,13 @@ export async function pageCatalog(root,probe){
  function add(entry,registered){
   const {source}=entry;
   const url=route(source);
-  const kind=source.startsWith('godot/')&&source.endsWith('/web-index.html')?'template':'page';
+  const kind=kindOf(source);
   let health='unknown';
   if(!files.has(source)){
    health='missing';
    issues.push('파일 없음 · '+source);
-  }else if(aliases.get(url).length>1||(/^\/[a-z0-9-]+\.html$/.test(url)&&!source.includes('/'))){
+  }else if(aliases.get(url).length>1||(/^\/[a-z0-9-]+\.html$/.test(url)&&!source.includes('/'))||
+    (url==='/index.html'&&files.has('web/pages/index.html'))){
    health='conflict';
    issues.push('주소 충돌 · '+url+' · '+source);
   }else if(kind==='page'&&registered)health='ok';
@@ -95,14 +101,19 @@ export async function pageCatalog(root,probe){
  }catch{issues.push('등록 목록을 읽을 수 없습니다 · studio/pages.json')}
  for(const [index,entry] of registry.entries()){
   if(!valid(entry)){issues.push('잘못된 등록 정보 또는 주소 · '+(entry?.id||index+1));continue}
+  if(kindOf(entry.source)!=='page'){issues.push('등록할 수 없는 화면 · '+entry.source);continue}
   if(ids.has(entry.id)){issues.push('중복 ID · '+entry.id);continue}
   ids.add(entry.id);
+  // Different scene hashes and model queries are separate tabs, but the
+  // same exact destination cannot own two entries in the Studio URL map.
+  if(destinations.has(entry.url)){issues.push('중복 주소 · '+entry.url);continue}
+  destinations.add(entry.url);
   add(entry,true);
  }
  const extras=html.filter(source=>!linked.has(source));
  const titles=await Promise.all(extras.map(source=>titleOf(join(root,source))));
  for(const [i,source] of extras.entries()){
-  const status=/^(godot\/)?archive\//.test(source)?'archived':source.startsWith('tmp/')?'legacy':'draft';
+  const status=source==='studio/index.html'?'active':/^(godot\/)?archive\//.test(source)?'archived':source.startsWith('tmp/')?'legacy':'draft';
   const parts=source.split('/');
   const name=titles[i]||(parts.at(-1)==='index.html'&&parts.length>1?parts.at(-2):parts.at(-1).slice(0,-5));
   add({id:'file:'+source,name,source,url:route(source),category:'library',status,display:'external',tags:[]},false);

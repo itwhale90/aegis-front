@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,writeFile,unlink,rm,symlink} from 'node:fs/promises';
+import {mkdtemp,mkdir,readFile,writeFile,unlink,rm,symlink} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
 import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {pageCatalog} from '../../studio/page-catalog.mjs';
@@ -70,4 +71,46 @@ test('Alpha 2 and Alpha endpoints check independent service identities',async t=
  assert.equal(await available(alphaURL),false);
  assert.equal(await available('https://example.invalid/'),false);
  assert.equal(fetch.mock.callCount(),2);
+});
+
+test('Studio separates itself, templates and archive pages from new tools even on erroneous registration',async t=>{
+ const shell={...atlas,id:'studio',source:'studio/index.html',url:'/studio/'};
+ const template={...atlas,id:'godot',source:'godot/alpha2/web-index.html',url:'/godot/alpha2/web-index.html'};
+ const {root,add}=await fixture(t,[shell,template,atlas,{...atlas,id:'second'}]);
+ await Promise.all([shell.source,template.source,atlas.source,'tmp/old.html','archive/web-prototypes/old-study.html','tools/new.html'].map(p=>add(p)));
+ const probes=[];
+ const {pages,issues}=await pageCatalog(root,async p=>{probes.push(p);return true});
+ assert.deepEqual(probes,[atlas.url]);
+ assert.deepEqual(pages.filter(p=>p.registered).map(p=>p.id),['atlas']);
+ assert.equal(pages.find(p=>p.source===shell.source).kind,'studio');
+ assert.equal(pages.find(p=>p.source===template.source).kind,'template');
+ assert.deepEqual(pages.filter(p=>p.kind==='page'&&!p.registered&&p.status==='draft').map(p=>p.source),['tools/new.html']);
+ assert.equal(issues.filter(i=>i.includes('등록할 수 없는')).length,2);
+ assert.ok(issues.some(i=>i.includes('중복 주소')));
+});
+
+test('Studio flags archived index aliases shadowed by the live web root',async t=>{
+ const {root,add}=await fixture(t,[]);
+ await add('web/pages/index.html');
+ await add('archive/web-prototypes/index.html');
+ const {pages}=await pageCatalog(root);
+ assert.equal(pages.find(p=>p.url==='/index.html').health,'conflict');
+ assert.equal(pages.find(p=>p.url==='/').health,'unknown');
+});
+
+test('Studio production registry resolves local pages and keeps Heron motion comparisons in tabs',async()=>{
+ const root=fileURLToPath(new URL('../../',import.meta.url));
+ const registry=JSON.parse(await readFile(join(root,'studio/pages.json'),'utf8'));
+ const {pages,issues}=await pageCatalog(root);
+ const live=pages.filter(p=>p.registered);
+ assert.equal(live.length,registry.length,issues.join('\n'));
+ for(const p of live){
+  assert.equal(p.health,'ok',p.source);
+  assert.equal(p.kind,'page');
+ }
+ for(const filename of ['air','air-poses','idle']){
+  const page=live.find(p=>p.url==='/tools/foundry/frames/'+filename+'.html');
+  assert.equal(page?.category,'mecha');
+  assert.equal(page?.display,'embedded');
+ }
 });

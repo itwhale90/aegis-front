@@ -38,7 +38,7 @@ try{
  const url=new URL(await atlas.getAttribute('href'),origin);
  await page.click('a[href="tools/foundry/index.html"]');
  await page.waitForSelector('#export:enabled');
- assert.match(await page.textContent('#chassis'),/D 부유/);
+ assert.match(await page.textContent('#chassis'),/C 중장갑 대기 · B\+D\+B 부유 \/ C 도약/);
  for(const frame of ['light','standard','heavy']){
   await page.click('[data-frame="'+frame+'"]');
   await page.waitForSelector('#export:enabled');

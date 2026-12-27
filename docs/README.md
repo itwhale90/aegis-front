@@ -1,5 +1,7 @@
 # 개발과 검증 기록
 
+[Studio V1 개발·검증 기록](<검증/Studio V1.md>) · [실행](http://127.0.0.1:4179/studio/) · [운영툴 기획서](<../기획문서/05_UI/17_AEGIS FRONT STUDIO 통합 운영툴 기획서.md>)
+
 [프로젝트](../README.md) · [기획문서](../기획문서/README.md) · [기체 제작](../mechs/README.md) · [세계관 원본](../story/README.md)
 
 실행할 때는 [Godot Alpha 안내](../godot/alpha/README.md)를, 기체를 등록할 때는 [제작 가이드](../godot/alpha/MECH_GUIDE.md)를 먼저 확인한다. 아래 날짜는 폴더 정리 직전 `695a313` 기준으로 각 원본을 마지막으로 변경한 기록이다.

@@ -1,3 +1,4 @@
+import {previewFrame,previewTime} from '../../../web/src/preview-frames.mjs';
 import {WebGLRenderer,Vector3} from '../../../assets/three/three.module.min.js';
 import {loadStudio} from '../design.mjs';
 import {preview} from '../preview.mjs';
@@ -6,10 +7,10 @@ import {airStudy,beats} from './air-motion.mjs';
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const types=[
- ['original','기존','제작실 기본','현재 부유 이동'],
+ ['original','기존','이전 기본형','변경 전 부유 이동'],
  ['B','B','고속 돌입형','상체를 낮추고 양발로 역추진'],
  ['C','C','애니메이션형','몸통 회전과 엇갈린 무릎'],
- ['mix','B+D+B','조합형','B 급가속 · D 순항 · B 급제동']
+ ['mix','B+D+B','제작실 기본','B 급가속 · D 순항 · B 급제동']
 ];
 for(const key of ['frame','weapon','focus','speed','yaw','pitch','zoom']){
  const el=$(key),v=params.get(key);
@@ -20,7 +21,7 @@ let studio,renderer,last=0,auto=false,revision=0,duration=2.2;
 let time=beats[Number(params.get('beat'))-1]?.[1]??0,playing=!time;
 function play(value){
  playing=value;$('play').textContent=value?'일시 정지':'재생';
- last=performance.now();
+ last=previewTime();
 }
 function rotate(value){auto=value;$('auto').setAttribute('aria-pressed',auto)}
 function seek(value){
@@ -111,7 +112,7 @@ function loop(now){
   if(auto)$('yaw').value=((+$('yaw').value+dt*40+540)%360)-180;
   last=now;draw();
  }
- requestAnimationFrame(loop);
+ previewFrame(loop);
 }
 function fail(e){$('status').className='error';$('status').textContent=e.message;console.error(e)}
 async function build(){
@@ -133,7 +134,7 @@ async function build(){
   link.download=['heron',frame,weapon,id].join('-')+'.glb';
  }
  $('status').className='';$('status').textContent='동일 배율　·　'+duration.toFixed(2)+'초 동기화';
- last=performance.now();focus();grid.ariaBusy='false';
+ last=previewTime();focus();grid.ariaBusy='false';
 }
 for(const key of ['frame','weapon'])$(key).onchange=()=>build().catch(fail);
 $('focus').onchange=focus;
@@ -149,5 +150,5 @@ try{
  play(playing);
  renderer=new WebGLRenderer({alpha:true});
  studio=await loadStudio();
- await build();requestAnimationFrame(loop);
+ await build();previewFrame(loop);
 }catch(e){fail(e)}

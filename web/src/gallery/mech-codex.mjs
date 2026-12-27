@@ -1,4 +1,5 @@
 import {audio} from '../effects/audio.mjs';
+import {previewActive,previewFrame} from '../preview-frames.mjs';
 import {hoverSprite} from '../effects/boost.mjs';
 import {CLASSES} from '../../../core/battle/data.mjs';
 import {MAPS} from '../../../core/maps/stages.mjs';
@@ -141,6 +142,7 @@ for (const [type, mech] of Object.entries(CLASSES)) {
   const step = receiving || CLASSES[type].range === 1 ? 3 : 2;
   const movement = apply(from, {type: 'move', id, x: step, y: 0}, receiving);
   await approach(from, movement.events[0]);
+  if (!previewActive()) await new Promise(previewFrame);
   show(movement.state);
   if (selected !== pose) {
    await retreat(movement.state);
@@ -153,6 +155,7 @@ for (const [type, mech] of Object.entries(CLASSES)) {
   const result = apply(movement.state, command, receiving);
   if (result.events.length) await playEffect(result.events[0], movement.state, options);
   await pause(200);
+  if (!previewActive()) await new Promise(previewFrame);
   await retreat(result.state);
  }
 
@@ -161,6 +164,9 @@ for (const [type, mech] of Object.entries(CLASSES)) {
   playing = true;
   try {
    while (selected !== 'idle') {
+    // Finish the current effect, but never start another cycle behind a Studio tab.
+    if (!previewActive()) await new Promise(previewFrame);
+    if (selected === 'idle') break;
     await cycle(selected);
     show(initial);
     if (selected !== 'idle') await pause(680);
@@ -191,7 +197,11 @@ for (const [type, mech] of Object.entries(CLASSES)) {
  grid.append(card);
 }
 
-document.addEventListener('visibilitychange', () => { if (document.hidden) stopActive(); });
+window.addEventListener('previewvisibilitychange', () => audio.setVisible(previewActive() && !document.hidden));
+document.addEventListener('visibilitychange', () => {
+ audio.setVisible(previewActive() && !document.hidden);
+ if (document.hidden) stopActive();
+});
 const back = document.querySelector('#back-to-battle');
 if (document.referrer === back.href) {
  back.addEventListener('click', event => {

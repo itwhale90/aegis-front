@@ -1,3 +1,4 @@
+import {previewFrame,previewTime} from '../../../web/src/preview-frames.mjs';
 import {WebGLRenderer,Vector3} from '../../../assets/three/three.module.min.js';
 import {loadStudio} from '../design.mjs';
 import {preview,framing} from '../preview.mjs';
@@ -53,7 +54,7 @@ function loop(now){
   if(auto)$('yaw').value=((+$('yaw').value+dt*32+540)%360)-180;
   draw();dirty=false;last=now;
  }
- requestAnimationFrame(loop);
+ previewFrame(loop);
 }
 function interact(canvas){
  canvas.onpointerdown=e=>{
@@ -108,7 +109,7 @@ async function rebuild(){
   grid.classList.toggle('single',legs.length===1);grid.classList.toggle('pair',focus!=='all');
   grid.replaceChildren(fragment);$('viewport').scrollLeft=0;
   $('status').textContent='동일 배율　·　'+batch.length+'대 동기화';
-  dirty=false;last=performance.now();draw();ready=true;grid.setAttribute('aria-busy','false');
+  dirty=false;last=previewTime();draw();ready=true;grid.setAttribute('aria-busy','false');
  }catch(e){
   dispose(batch);
   if(ticket===revision){grid.setAttribute('aria-busy','false');fail(e)}
@@ -138,6 +139,6 @@ try{
  $('reset').onclick=()=>{
   rotate(false);$('yaw').value=36;$('pitch').value=6;$('zoom').value=100;dirty=true;state();
  };
- play(playing);requestAnimationFrame(loop);
+ play(playing);previewFrame(loop);
  await rebuild();
 }catch(e){fail(e)}

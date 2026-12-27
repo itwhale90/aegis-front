@@ -2,7 +2,7 @@ import http from 'node:http';
 import {readFile,readdir,realpath} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import {alphaURL,alpha2URL,available} from './studio/services.mjs';
+import {alphaURL,alpha2URL,available,studioHealth,studioPort,studioURL} from './studio/services.mjs';
 import {pageCatalog} from './studio/page-catalog.mjs';
 
 const root=await realpath(fileURLToPath(new URL('.',import.meta.url)));
@@ -35,7 +35,7 @@ function legacy(name){
 }
 async function checkPage(route){
  try{
-  const response=await fetch('http://127.0.0.1:4179'+route,{
+  const response=await fetch('http://127.0.0.1:'+studioPort+route,{
    method:'HEAD',redirect:'error',signal:AbortSignal.timeout(2500)
   });
   return response.ok&&response.headers.get('content-type')?.startsWith('text/html');
@@ -51,7 +51,7 @@ http.createServer(async(req,res)=>{
   if(redirect){res.writeHead(302,{Location:encodeURI(redirect)+url.search}).end();return}
   const file=pathname==='/'?'index.html':pathname==='/studio/'?'studio/index.html':pathname.slice(1);
   let body;
-  if(file==='studio/health.json')body=JSON.stringify({app:'aegis-front-studio'});
+  if(file==='studio/health.json')body=JSON.stringify(studioHealth);
   else if(file==='studio/alpha.json')body=JSON.stringify({ready:await available(alphaURL)});
   else if(file==='studio/alpha2.json')body=JSON.stringify({ready:await available(alpha2URL)});
   else if(file==='studio/pages.json')body=JSON.stringify(await pageCatalog(root,checkPage));
@@ -73,4 +73,4 @@ http.createServer(async(req,res)=>{
   }else body=await localFile(file);
   res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'}).end(body);
  }catch{res.writeHead(404).end('Not found')}
-}).listen(4179,'127.0.0.1',()=>console.log('Aegis Front: http://127.0.0.1:4179/studio/'));
+}).listen(studioPort,'127.0.0.1',()=>console.log('Aegis Front:',studioURL));

@@ -63,7 +63,7 @@ function jump(container,hash){
  target.animate([{background:'#415580'},{background:'transparent'}],{duration:1200});
 }
 
-export function createLibrary({docs,pages,openPage,openDoc,openAsset}){
+export function createLibrary({docs,pages,resolve,openPage,openDoc,openAsset}){
  const paths=new Set(docs);
  const cache=new Map(),abort=new AbortController();
  function read(path){
@@ -93,7 +93,7 @@ export function createLibrary({docs,pages,openPage,openDoc,openAsset}){
   if(/\.(png|jpg|jpeg|webp|svg|gif)$/i.test(next)){
    event.preventDefault();openAsset(a.pathname);return;
   }
-  const page=pages.find(p=>p.url===a.pathname+a.search+a.hash)
+  const page=pages.find(p=>p.url===a.pathname+a.search+a.hash)||resolve(a.pathname+a.search+a.hash)
    ||pages.find(p=>p.source===next&&p.url&&!a.search&&!a.hash&&!/[?#]/.test(p.url));
   if(page){event.preventDefault();openPage(page)}
  }

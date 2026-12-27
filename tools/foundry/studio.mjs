@@ -1,4 +1,4 @@
-import {previewFrame,previewTime,previewActive} from '../../web/src/preview-frames.mjs';
+import {previewFrame,cancelPreviewFrame,previewTime,previewActive} from '../../web/src/preview-frames.mjs';
 import * as T from '../../assets/three/three.module.min.js';
 import {preview,framing} from './preview.mjs';
 import {fieldFrame} from '../../web/src/mechs/humanoid.mjs';
@@ -23,7 +23,7 @@ const variant=pattern?':pattern:'+pattern.id:newPaint?':paint':rawPaint?':origin
 const storage='aegis-foundry:recipe:'+(legacy?'v1':example?'v2:'+example.id+variant:'v2'),history=[];
 const panel=paintPanel({modify,swatch,editor,notice,example});
 let lib,renderer,original,assembled,unit,recipe,built,reference;
-let playing=false,last=0,revision=0;
+let playing=false,last=0,revision=0,animation;
 const set=(id,value)=>$(id).textContent=value;
 const pressed=(button,on)=>button.setAttribute('aria-pressed',String(on));
 function notice(message,warn=false){
@@ -68,7 +68,7 @@ function animate(now){
   $('time').value=phase===null?(+$('time').value+Math.min(now-last,120)/length)%1000:phase*1000;
   last=now;draw();
  }
- previewFrame(animate);
+ animation=previewFrame(animate);
 }
 function syncSound(){
  const active=!!built?.clips?.[$('motion').value]?.cuts;
@@ -83,7 +83,8 @@ function play(on){
  if(on===playing)return;
  playing=on;set('play',playing?'정지':'재생');
  syncSound();
- if(playing){last=previewTime();previewFrame(animate)}
+ if(playing){last=previewTime();animation=previewFrame(animate)}
+ else cancelPreviewFrame(animation);
 }
 function home(){
  const pass=built?.clips?.[$('motion').value]?.cuts;

@@ -1,4 +1,4 @@
-import {previewFrame,previewTime} from '../../web/src/preview-frames.mjs';
+import {previewFrame,cancelPreviewFrame,previewTime} from '../../web/src/preview-frames.mjs';
 import * as T from '../../assets/three/three.module.min.js';
 import {GLTFLoader} from '../../assets/three/GLTFLoader.js';
 import {inkPass} from '../../web/src/mechs/pixel-ink.mjs';
@@ -138,7 +138,7 @@ async function start(){
  const all=await Promise.all(entries.map(e=>unit(e.id,e.id===draft?preview:null,e.palette)));
  let rows=all;
  $('state').textContent='';
- let last=0,peak=false,frameKey,span;
+ let last=0,peak=false,frameKey,span,animation;
  function draw(){
   const small=enabled($('small')),clip=$('clip').value,phase=$('t').value/1000;
   $('fleet').classList.toggle('field',small);
@@ -162,10 +162,10 @@ async function start(){
    $('t').value=(+$('t').value+Math.min(now-last,120)/duration)%1000;
    last=now;draw();
   }
-  previewFrame(loop);
+  animation=previewFrame(loop);
  }
- function pause(){toggle(play,false);play.textContent='재생'}
- play.onclick=()=>{if(enabled(play))return pause();peak=false;toggle(play,true);play.textContent='정지';last=previewTime();previewFrame(loop)};
+ function pause(){cancelPreviewFrame(animation);toggle(play,false);play.textContent='재생'}
+ play.onclick=()=>{if(enabled(play))return pause();peak=false;toggle(play,true);play.textContent='정지';last=previewTime();animation=previewFrame(loop)};
  $('peak').onclick=()=>{pause();peak=true;draw()};
  $('clip').onchange=()=>{if(!peak)$('t').value=0;draw()};
  $('t').oninput=()=>{pause();peak=false;draw()};
