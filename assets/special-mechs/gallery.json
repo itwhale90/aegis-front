@@ -852,6 +852,28 @@
       "category": "concept"
     },
     {
+      "id": "41-regulus-royal",
+      "number": 41,
+      "name": "레오니스",
+      "role": "기사단장 전용 중장갑 창술형",
+      "variants": [
+        {
+          "file": "mechs/41-regulus-royal/03-illustration/main.png",
+          "kind": "concept",
+          "label": "기존 원화 · 투명 PNG",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1353347,
+          "transparent": true
+        }
+      ],
+      "preview": "mechs/41-regulus-royal/03-illustration/main.png",
+      "version": "R15-R1",
+      "detailPage": "mech-viewer.html?id=41-regulus-royal",
+      "category": "concept"
+    },
+    {
       "id": "aurora",
       "number": null,
       "name": "오로라",
@@ -1417,5 +1439,5 @@
       "category": "legacy"
     }
   ],
-  "imageCount": 84
+  "imageCount": 85
 }

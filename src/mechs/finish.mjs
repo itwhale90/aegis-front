@@ -8,16 +8,18 @@ export const canvasFinish=canvas=>edits.get(canvas);
 export const channels={crimson:'주 장갑',steel:'주 장갑',ivory:'보조 장갑',gold:'금속 장식',ion:'센서',amber:'발광부',core:'발광 코어',joint:'프레임',mask:'관절'};
 const velka={crimson:'#f24148',steel:'#666274',ivory:'#ffefd4',ion:'#63ffd5',core:'#cbfff2',joint:'#554f64',mask:'#302c40'};
 const defaults={
+ '41-regulus-royal':{crimson:'#3455b8',ivory:'#f2f0e9',gold:'#e8bc60',amber:'#ffbf21',core:'#fff097',joint:'#544856',mask:'#292433'},
  '05-regulus':{crimson:'#b02b46',ivory:'#ffe2c9',gold:'#ffc75b',amber:'#ffbf21',core:'#fff097',joint:'#725062',mask:'#482439'},
  '09-fenrir':{steel:'#907b9d',ivory:'#dbcddb',ion:'#52e5ff',core:'#d6fbff',joint:'#62516f',mask:'#362844'},
  '10-paladin':{steel:'#6d5094',ivory:'#f9dfcd',gold:'#ffd57b',ion:'#ac6bff',core:'#fffaff',joint:'#58405d',mask:'#382c49'},
  '18-rampart':{steel:'#4a62ac',ivory:'#e9d2d0',gold:'#ffc52d',ion:'#0ceeff',amber:'#ffbf21',core:'#baffff',joint:'#645474',mask:'#3a334c'},
  '37-flint':velka,'38-crag':velka,'39-swift':velka,'40-spire':velka
 };
-export const emblems=Object.entries({feather:'깃털',bars:'사선 두 줄',chevron:'갈매기',star:'별',diamond:'마름모',none:'없음'}).map(([id,label])=>({id,label}));
+export const emblems=Object.entries({duchy:'수호의 검',feather:'깃털',bars:'사선 두 줄',chevron:'갈매기',star:'별',diamond:'마름모',none:'없음'}).map(([id,label])=>({id,label}));
 export function finishDefaults(id){
  if(!Object.hasOwn(defaults,id))return null;
  const mark={id:id==='05-regulus'?'feather':'none',color:defaults[id].crimson?'#ffc45e':'#363260',scale:1,x:0,y:0,rotation:0};
+ if(id==='41-regulus-royal')Object.assign(mark,{id:'duchy',color:'#e8bc60'});
  return {colors:{...defaults[id]},marks:{L:{...mark},R:{...mark}}};
 }
 

@@ -59,8 +59,15 @@ export function paint({o,gray}){
 export function inkPass(meshes,key,rim,polished=false,palette,mechId){
  const detailed=meshes.some(({o})=>o.name==='Armor_SpireFore');
  const finished=meshes.some(({o})=>o.name==='Lance_Head');
+ // The GLB carries gold geometry. Pixel views use editable shoulder masks instead.
+ if(meshes.some(({o})=>o.name.startsWith('Armor_DuchyMark_'))){
+  mechId='41-regulus-royal';
+  for(const {o} of meshes)if(o.name.startsWith('Armor_DuchyMark_'))o.material.visible=false;
+  meshes=meshes.filter(({o})=>!o.name.startsWith('Armor_DuchyMark_'));
+ }
  if(!mechId&&finished)mechId='05-regulus';
  const base=finishDefaults(mechId),decorations=[];
+ if(mechId==='41-regulus-royal')palette={...finishPalette(enamel,finishDefaults('05-regulus'),base),crimson:[0x141d42,0x1f367f,0x28449c,0x3455b8,0x7e97ff]};
  let applied,activePalette=palette;
  const target=new T.WebGLRenderTarget(1,1);
  const surfaces=[null,'emblem','amber'],materials=new Map();

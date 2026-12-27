@@ -22,11 +22,23 @@ h2{font-size:20px;margin:0}
 #poses [aria-pressed=true]{color:#8fe7df;border-color:currentColor}
 footer a{color:#8fe7df}footer button,header button{padding:6px 10px;font-size:14px}
 @media(max-width:680px){.viewer{display:block;margin:8px 0}#large{height:40dvh;margin-bottom:10px}#poses img{height:7dvh}dialog{padding:10px}#poses{gap:4px}footer{flex-wrap:wrap}nav button,nav label{font-size:14px;padding:8px}}
+
+#duchy{margin-top:36px;scroll-margin-top:130px}
+#duchy header{flex-wrap:wrap;margin-bottom:12px}
+#duchy a,.rankLink{color:#8fe7df}
+.rankLink{display:block;margin-top:6px;font-size:14px;font-weight:600}
+nav a{align-self:center;padding:6px 10px;color:#e8bc60}
 </style>
 <small>AEGIS FRONT　/　CAST 01</small><h1>초반 등장인물</h1>
 리베르를 선택하면 표정과 연령별 전신을 볼 수 있습니다. 다른 인물은 PNG 원본이 열립니다. 배경은 미리보기에만 적용됩니다.
-<nav><button>투명 격자</button><button>밝게</button><button>어둡게</button><label>내 배경 선택<input hidden type=file accept="image/*"></label></nav>
+<nav><button>투명 격자</button><button>밝게</button><button>어둡게</button><label>내 배경 선택<input hidden type=file accept="image/*"></label><a href="#duchy">공국 기사단 제복 ↓</a></nav>
 <main></main>
+<section id="duchy">
+<small>ARDEN　/　UNIFORMS</small>
+<header><h2>아르덴 공국 기사단 · 계급별 제복</h2><a href="../drafts/duchy/ranks.png" download>PNG 저장</a></header>
+<a href="../drafts/duchy/ranks.png"><img src="../drafts/duchy/ranks.png" alt="왼쪽부터 일반 기사, 상급 기사, 간부, 기사단장 레온하르트 발렌의 전신 제복"></a>
+로열 블루와 화이트를 기본으로 하고, 문장과 장식에 골드를 사용합니다.
+</section>
 <dialog aria-labelledby="title">
 <header><h2 id="title">리베르 발렌</h2><button id="close">닫기 ×</button></header>
 <div class="viewer">
@@ -38,6 +50,11 @@ footer a{color:#8fe7df}footer button,header button{padding:6px 10px;font-size:14
 <script>
 const people=['01-hero 리베르 발렌 · 주인공','02-father 레온하르트 발렌 · 공국 기사단장','03-mentor 헤르만 슈타인 · 스승','04-pilot 리아 벨로스 · 레지스탕스 파일럿','05-guardian 브루노 밀러 · 중장갑 파일럿','06-leader 엘레나 로젠 · 레지스탕스 지휘관','07-governor 빅토르 발트하임 · 총독','08-black-knight 발터 크로이츠 · 흑기사단장'];
 for(const v of people){let i=v.indexOf(' '),file=v.slice(0,i)+'.png',name=v.slice(i+1);document.querySelector('main').insertAdjacentHTML('beforeend','<a href="'+file+'"><img src="'+file+'" alt="'+name+'">'+name+'</a>')}
+const father=document.querySelector('main a[href="02-father.png"]');
+const card=document.createElement('div');
+father.replaceWith(card);
+card.append(father);
+card.insertAdjacentHTML('beforeend','<a class="rankLink" href="#duchy">기사단장 전신 · 제복 비교 ↓</a>');
 let url;
 function set(bg){document.body.style.setProperty('--bg',bg);document.body.style.setProperty('--size',bg?'cover':'24px 24px')}
 document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>set(['','#faf8f4','#122337'][i]));

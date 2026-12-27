@@ -13,3 +13,4 @@ export const seats={
  // R21: keep the marking below the amber marker and its recessed socket.
  '18-rampart':{mesh:/^Shoulder(?:\.?001)?$/,x:.25,y:-1.45,z:14.32,width:7.2,height:5.25,slopeX:-.11,slopeY:-.43}
 };
+seats['41-regulus-royal']=seats['05-regulus'];

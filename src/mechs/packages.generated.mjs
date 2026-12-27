@@ -273,5 +273,36 @@ export const packages=[
     "main": "01-reference/original.png",
     "face": "03-illustration/portrait.png",
     "original": "01-reference/original.png"
+  },
+  {
+    "type": "scout",
+    "ability": "charge",
+    "trait": "돌진 가속",
+    "effect": "찌르기 직전 창 방향으로 연속 직진한 거리가 1~2칸이면 피해 +1, 3칸 이상이면 +2.",
+    "attack": "창 찌르기",
+    "movingAttack": "돌진 공격",
+    "strike": "thrust",
+    "movingStrike": "rush",
+    "id": "41-regulus-royal",
+    "name": "레오니스",
+    "nameEn": "LEONIS",
+    "model": "04-model/regulus.glb",
+    "rig": {
+      "weapon": "lance",
+      "hand": "gripL",
+      "tip": [
+        0.78,
+        -0.34,
+        0.7
+      ],
+      "length": 92,
+      "exhaust": [
+        "nozzleL",
+        "nozzleR"
+      ]
+    },
+    "main": "03-illustration/main.png",
+    "face": "03-illustration/main.png",
+    "original": "03-illustration/main.png"
   }
 ];

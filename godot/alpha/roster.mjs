@@ -77,5 +77,15 @@ export const roster = {
     "type": "cannon",
     "actions": {},
     "field": null
+  },
+  "regulus-royal": {
+    "id": "41-regulus-royal",
+    "name": "레오니스",
+    "type": "scout",
+    "actions": {
+      "default": "thrust",
+      "bonus": "lance"
+    },
+    "field": null
   }
 };

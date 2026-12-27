@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>아르덴 공국 기사단</title>
+<style>body{margin:0;background:#17224b;color:white;text-align:center;font:1.25vw 'Malgun Gothic',sans-serif}main{display:flex}section{width:25%}div{background:#dfe1f4;position:relative;aspect-ratio:412.5/900;overflow:hidden}img{position:absolute;left:50%;width:auto}header{line-height:3.5vw;background:#3455b8;border-bottom:3px solid #e8bc60}a{display:block;color:white;padding:1em}</style>
+<main></main><a href="../08-black-knight/uniforms.html">제국 흑기사단 제복 보기</a>
+<script>
+for(const [name,x,y,h] of [['일반 기사',304,182,176],['상급 기사',622,223,167],['간부',947,173,183],['기사단장 · 레온하르트 발렌',1375,12,190]]){
+ const s=850*h/190/(862-y)
+ document.querySelector('main').insertAdjacentHTML('beforeend','<section><header>'+name+'</header><div><img alt="'+name+'" src="source.png" style="height:'+887*s/9+'%;bottom:'+(35-25*s)/9+'%;transform:translateX(-'+x/17.74+'%)"></div></section>')
+}
+</script>

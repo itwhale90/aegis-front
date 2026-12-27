@@ -38,7 +38,7 @@ description: "AEGIS FRONT 게임의 인물 일러스트를 승인된 4번 현대
 
 > Match the attached Style 04 character sheet. Modern military SF anime dialogue portrait. Precise tapered dark linework, mature natural proportions, clear age-specific jaw and eye shapes, three to four clean cel-shaded values, restrained gradients, simple grouped hair highlights, subtle skin warmth. Functional seams, distinct cloth, leather and metal, small controlled luminous accents. Soft neutral light. Avoid photorealism, painterly textures, ornate gacha rendering, glitter, dramatic rim light or glossy skin. A single isolated character, genuine transparent alpha.
 
-공국은 백색·남색·금색과 기사 문장, 저항군은 수선한 군복과 야전 장비, 제국은 흑색·적색·은색의 각진 구조, 친위대는 검은 외투와 절제된 금속 장식으로 구분한다. 계급과 장면에 맞게 조절한다.
+공국은 로열 블루와 화이트, 골드 강조색과 수호의 검 문장(art/characters/drafts/duchy/ranks.png 참조), 저항군은 수선한 군복과 야전 장비, 제국은 흑색·적색·은색의 각진 구조, 친위대는 검은 외투와 절제된 금속 장식으로 구분한다. 계급과 장면에 맞게 조절한다.
 
 ## 저장과 검수
 
