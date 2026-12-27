@@ -42,7 +42,7 @@ const {actions}=JSON.parse(readFileSync(v5+'studio.json'));
 Object.assign(actions,swordActions);
 const models=catalogOf(readPackages());
 if(readFileSync('roster.mjs','utf8').replaceAll('\r\n','\n')!==rosterSourceForAlpha(models))
- throw Error('Roster changed. Run Build-Rules.ps1 before preparing Alpha.');
+ throw Error('Roster changed. Run node build-rules.mjs before preparing Alpha.');
 for(const [key,def] of Object.entries(models)){
  for(const action of Object.values(def.actions))if(!actions[action])throw Error(def.id+' · missing timeline '+action);
  const path='../../mechs/'+def.id+'/';

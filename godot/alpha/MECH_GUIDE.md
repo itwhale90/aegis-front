@@ -36,7 +36,7 @@ npm.cmd run mech:build -- 90-pike
 
 ```powershell
 npm.cmd run mechs
-.\godot\alpha\Build-Rules.ps1
+node godot/alpha/build-rules.mjs
 node godot/alpha/prepare.mjs
 node godot/alpha/verify-alpha.mjs
 npm.cmd run mech:check

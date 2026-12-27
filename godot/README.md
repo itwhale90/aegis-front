@@ -6,11 +6,13 @@
 
 ## 실행
 
-Windows 64비트와 Node.js 20 이상을 권장한다. 최초 한 번 PowerShell에서 `.\shared\Install-Godot.ps1`을 실행한다. 공식 Godot 4.8 stable을 내려받아 해시를 확인한 후 shared/runtime에 설치한다. 이후 실행기를 더블클릭하면 해당 버전의 리소스를 준비하고 임포트한 뒤 창을 연다.
+**Alpha**는 Windows x64에서 [Run-Alpha.cmd](alpha/Run-Alpha.cmd)를 더블클릭한다. 처음에는 인터넷 연결이 필요하다. Node.js, Godot과 번들 도구를 자동으로 준비하므로 아래 설치 절차를 생략한다. [준비와 문제 해결](alpha/README.md#시작하기)
+
+**이전 실험 버전**은 Windows 64비트와 Node.js 20 이상을 권장한다. 최초 한 번 PowerShell에서 `.\shared\Install-Godot.ps1`을 실행한다. 공식 Godot 4.8 stable을 내려받아 해시를 확인한 후 shared/runtime에 설치한다. 이후 실행기를 더블클릭하면 해당 버전의 리소스를 준비하고 임포트한 뒤 창을 연다.
 
 | 버전 | 실행기 또는 소스 | 용도 |
 |---|---|---|
-| [Alpha](alpha/README.md) | [Run-Alpha.cmd](alpha/Run-Alpha.cmd) | 6개 병종과 14종 기체, 5개 전장, 웹 에디터 JSON 연동과 이어하기. Node.js 22.13 이상 권장 |
+| [Alpha](alpha/README.md) | [Run-Alpha.cmd](alpha/Run-Alpha.cmd) | 6개 병종과 14종 기체, 5개 전장, 웹 에디터 JSON 연동과 이어하기. 필요한 도구 자동 준비 |
 | 비교판 | [Run-Godot.cmd](comparison/Run-Godot.cmd) | 6×5 전장의 이동·공격·피격, Compatibility |
 | V1 | [synth.mjs](duel-v1/synth.mjs) | 초기 효과음 9개 생성. 인수인계본에 전투 장면은 없다. |
 | V2 | [Run-V2.cmd](duel-v2/Run-V2.cmd) | 레귤루스와 펜리르의 고정 공방, 총 5회 타격 |

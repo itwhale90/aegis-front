@@ -10,8 +10,19 @@
 
 GitHub main에 푸시하면 본편이 갱신된다. Alpha는 별도 프로젝트로, 배포 요청이 있을 때 웹 빌드의 site 폴더에서 aegis-front-alpha에 연결한 뒤 해당 폴더의 vercel.json을 지정해 배포한다.
 
-- Windows에서 [공용 Godot 4.8](../README.md)과 Node.js 22.13 이상을 준비한 후 [Run-Alpha.cmd](Run-Alpha.cmd)를 실행한다. 처음에 esbuild가 없으면 npm으로 설치한다. PC에서는 실행 중 규칙 처리용 Node.js 프로세스 하나를 유지한다.
-- 에디터에서 열 때는 이 폴더에서 PowerShell로 `.\Build-Rules.ps1`, `node prepare.mjs`를 순서대로 실행한 다음 [game/project.godot](game/project.godot)을 연다. 웹 규칙이나 기체 원본을 수정했다면 다시 준비한다.
+### Windows PC에서 바로 실행하기
+
+1. Windows 10/11 x64 환경에서 저장소 전체를 받거나 `git pull`로 갱신한다.
+2. [Run-Alpha.cmd](Run-Alpha.cmd)를 더블클릭한다. 첫 실행에는 도구 다운로드와 기체 임포트가 끝날 때까지 콘솔을 열어 둔다.
+
+설치된 Node.js 22.13 이상을 우선 사용한다. 없는 경우 공식 Node.js 24.24.0 실행 파일을 `alpha/runtime`에 준비한다. Godot 4.8은 `shared/runtime`, esbuild 0.25.12는 기존 개발용 캐시 또는 `alpha/runtime`을 사용한다. 내려받은 파일은 고정된 SHA-256과 대조한다. 준비된 도구는 오프라인에서도 재사용한다. PowerShell 실행 정책 변경, 관리자 권한, 별도의 npm 설치는 필요 없다. 실행할 때마다 현재 PC의 Node.js 경로와 최신 전투 규칙을 반영한다.
+
+- 첫 실행에 필요한 Windows 기본 도구는 curl.exe, tar.exe, certutil.exe, findstr.exe이다. 다운로드가 실패하면 콘솔에 표시된 주소와 폴더 쓰기 권한을 확인한다. 네트워크에서 nodejs.org, github.com과 릴리스 파일 호스트, registry.npmjs.org 접속이 허용되어야 한다. 검증에 실패한 파일은 실행하지 않는다.
+- 이 폴더의 명령 프롬프트에서 `Run-Alpha.cmd --check`를 실행하면 준비, 임포트, 전투 판정 대조와 프롤로그 자동 플레이를 창 없이 검사한다. `--review-story`는 같은 플레이를 그래픽 창에서 진행하고 `test-output/story-play`에 화면을 남긴다. 검사에서는 플레이어 저장을 변경하지 않는다. 임포트와 검사 로그는 `runtime/import.log`, `runtime/check.log`에 남는다.
+- Godot 에디터에서 열 때는 위 준비를 마친 뒤 [game/project.godot](game/project.godot)을 연다. 시스템 Node.js가 있으면 `node build-rules.mjs`, `node prepare.mjs`로 규칙과 리소스만 갱신할 수 있다.
+
+### 웹 빌드와 맵 가져오기
+
 - 브라우저판은 V6와 같은 위치에 Godot 4.8의 web_nothreads_release.zip 템플릿이 있어야 한다. 이 폴더에서 `.\Build-Web.ps1` 실행 후 `node serve-web.mjs`로 [로컬 플레이](http://127.0.0.1:4390/)를 연다. 서버는 이 PC에서만 접근할 수 있다. 테스트용 정적 파일은 저장소 루트의 test-output/alpha-web 아래 최신 빌드의 site에 들어간다. V6 및 본편의 배포와 별개다.
 - 사용자 맵은 본편 [맵 에디터](http://127.0.0.1:4179/map-editor.html)의 **맵 내보내기**에서 JSON으로 내려받는다. Alpha 전장 선택의 **맵 파일 불러오기**에서 선택하고 편성 후 출격한다. 크기는 각 축 4~40칸, 파일은 1MB 이하이며 아군과 적군이 모두 필요하다. 아군 위치와 수는 맵에서 정한다. Alpha 편성에서 출격 기종을 바꿔도 맵 파일은 유지된다.
 
