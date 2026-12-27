@@ -71,7 +71,7 @@ for(const {id:frame} of studio.units){
      origin.add(pos(id+s).applyQuaternion(rot));
      rot.multiply(rotation(id+s));
     }
-    near(rot.w,1);
+    near(Math.hypot(rot.x,rot.z),0);
     const roadZ=roadDistance(phase,wheelScale[frame])+origin.z;
     const delta=roadZ-lastZ[s];
     lastZ[s]=roadZ;
@@ -92,7 +92,8 @@ for(const {id:frame} of studio.units){
    }
   }
   const base=unpack(studio.build(studio.general(frame,'rifle')).bytes);
-  assert.deepEqual(animations.filter(a=>a!==clip).map(a=>a.name),[...base.animations.map(a=>a.name),'rollingShot']);
+  assert.ok(base.animations.some(a=>a.name==='airSpecial'));
+  assert.deepEqual(animations.filter(a=>a!==clip).map(a=>a.name),base.animations.filter(a=>a.name!=='airSpecial').map(a=>a.name));
   const boost=animations.find(a=>a.name==='boost');
   const guards=id==='roller2'?2:0;
   assert.deepEqual(boost.channels,clip.channels);
@@ -151,7 +152,7 @@ for(const frame of ['light','standard','heavy'])for(const {id,axles} of rollers)
    for(let i=0;i<count;i++){
     const t=i/(count-1);
     const rot=id=>new Quaternion().fromArray(keys[id+'/rotation'],4*i);
-    const waist=rot('waist');
+    const waist=rot('Hull').multiply(rot('waist'));
     const reach=side=>{
      const pos=new Vector3(),q=waist.clone();
      for(const joint of ['shoulder','elbow','wrist','grip']){
@@ -201,7 +202,7 @@ for(const frame of ['light','standard','heavy'])for(const {id,axles} of rollers)
        p.add(offset[bone+side].clone().applyQuaternion(q));
        q.multiply(rot(bone+side));
       }
-      near(q.w,1);
+      near(Math.hypot(q.x,q.z),0);
       for(const {id,radius} of axles){
        near(p.y+offset[id+side].y,radius*wheelScale[frame]);
        near(rot(id+side).length(),1);

@@ -83,7 +83,7 @@ export function rollerEffects(scene,clips,animations=[]){
  const rifle=node('weapon'),cannon=node('cannon'),twin=node('shieldL'),shield=node('shieldR'),blades=node('bladeR');
  const heavy=rifle&&clips?.beam?.muzzle&&heavyFlash(rifle,clips);
  const sweep=clips?.attack?.cuts&&bladeSweep(scene,clips.attack,animations.find(a=>a.name==='attack'));
- if(!grounded&&!heavy&&!sweep)return;
+ if(!grounded&&!heavy&&!sweep&&!clips?.rollingShot&&!(shield&&!twin))return;
  const sparks=[];
  function ray(parent,offset,size,angle,tone,trigger){
   const o=new Mesh(new OctahedronGeometry(),new MeshBasicMaterial());

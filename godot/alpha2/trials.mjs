@@ -51,3 +51,18 @@ export const sources={
  heronCannon:'../../production/parts/kits/heron-d/rd-02-cannon',
  heronBlades:'../../production/parts/kits/heron-d/rd-02-blades'
 };
+
+// Only the drive changes. Share the pilot art, weapon sockets, traits and
+// contact beats with the roller loadouts, including the right-edge flyby.
+export const airKits={
+ heronAir:{base:'heron',weapon:'rifle',id:'42-heron-air',name:'헤론 부유 소총'},
+ heronAirBlades:{base:'heronBlades',weapon:'blades',id:'42-heron-air-blades',name:'헤론 부유 쌍날'}
+};
+for(const [key,{base,id,name}] of Object.entries(airKits)){
+ const donor=trials[base];
+ trials[key]={
+  ...donor,id,name,file:'res://models/'+key+'.glb',motion:{drive:'air'},
+  clips:{...donor.clips,move:'boost',special:'airSpecial'},
+  sockets:{...donor.sockets,jets:['L','R'].map(side=>({node:'vernier'+side,axis:[0,-1,0]}))}
+ };
+}

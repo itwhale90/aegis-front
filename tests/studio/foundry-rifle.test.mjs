@@ -81,19 +81,16 @@ for(const frame of ['light','standard','heavy']){
   }
   assert.ok(sample('accelerate',1).q.angleTo(sample('brake',0).q)<.001);
  });
- test(frame+' · 기본 소총은 B에서 C로 전환하고 마지막 반동 후 B로 복귀',()=>{
+ test(frame+' · C 대기에서 소총의 정지 B와 이동 C로 전환하고 마지막 반동 후 복귀',()=>{
   const rig=unpack(baseline.bytes),sample=sampleRig(rig);
-  const low=unpack(studio.build(recipe,{rifle:'B'}).bytes);
-  const ready=sampleRig(low)('hover',0);
-  const firing=unpack(studio.build(recipe,{rifle:'C'}).bytes);
-  const contact=sampleRig(firing)('attack',.4).palm;
-  for(const id of ['hover','accelerate','boost','brake','hit'])assert.deepEqual(clip(rig,id),clip(low,id));
-  assert.deepEqual(clip(rig,'down'),clip(original,'down'));
-  const attack=clip(rig,'attack'),n=attack.samplers[0].input.length-1;
-  for(const t of [0,1]){
-   const pose=sample('attack',t);
-   assert.ok(pose.q.angleTo(ready.q)<.001&&pose.palm.distanceTo(ready.palm)<.001);
+  const ready=sample('hover',0);
+  const contact=new Vector3(...({light:[6.5,0,11],standard:[7,0,11],heavy:[7.6,-1,15]})[frame]);
+  assert.ok(ready.direction.y<-.15);
+  for(const id of ['boost','attack','rollingShot','hit'])for(const t of [0,1]){
+   const pose=sample(id,t);
+   assert.ok(pose.q.angleTo(ready.q)<.001&&pose.palm.distanceTo(ready.palm)<.001,id);
   }
+  const attack=clip(rig,'attack'),n=attack.samplers[0].input.length-1;
   for(let i=0;i<=2*n;i++){
    const t=i/(2*n),{direction,palm}=sample('attack',t);
    assert.ok(Math.abs(direction.x)<.004,'전환 중 총구 이탈 '+t);

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>헤론 부유 기동 비교 · AEGIS FRONT</title>
+<link rel="stylesheet" href="idle.css">
+<style>
+body{min-height:100vh}
+#grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+#grid article[hidden]{display:none}
+#grid article[data-id=mix]{--tone:#8ceac8;border-color:var(--tone)}
+#grid canvas{max-width:min(720px,58vh);touch-action:none}
+.title{display:flex;align-items:center;padding:0;justify-content:space-between}
+.title button{flex:1;text-align:left;padding:12px;background:none;border:none;white-space:normal;font-size:15px}
+.title a{padding:8px;color:var(--tone);font:12px Consolas,monospace}
+#beats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;flex:1}
+#beats button{padding:8px 2px}
+#beats button:not([aria-pressed=true]){background:#101e2e}
+#beats i{font:12px Consolas,monospace;margin-right:8px;opacity:.8}
+#play{width:92px;color:#001524;background:var(--a)}
+#time{min-width:100px}
+#secs{width:56px}
+#hint{color:var(--muted);font-size:12px;line-height:1.6}
+@media(max-width:850px){
+ #grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .title button{font-size:13px;padding:8px}.title span{min-height:0}
+ #beats i,.title a{display:none}
+ #grid canvas{max-width:32vh}
+}
+@media(max-width:520px){
+ .number,.title span{display:none}h1{font-size:16px}.title i{font-size:12px;margin-right:6px}
+ .links a,#beats button{font-size:11px}.links{min-width:72px}
+ #beats{gap:3px}.group button{padding:7px 3px}
+}
+</style>
+<main>
+<header><div class="number">42D</div><div><small>HERON　/　FLIGHT STUDY</small><h1>헤론 부유 기동 비교</h1></div>
+<div class="links"><a href="air-poses.html">2D 시안 ↗</a><a href="../index.html?kit=heron-d&weapon=rifle">기체 제작실 ↗</a></div></header>
+<div class="controls line">
+<select id="frame" aria-label="체형"><option value="light">경량</option><option value="standard" selected>표준</option><option value="heavy">중장</option></select>
+<select id="weapon" aria-label="무장"><option value="rifle">소총</option><option value="none">비무장</option></select>
+<select id="focus" aria-label="비교 대상"><option value="all">전체 비교</option><option value="B">기존 + B</option><option value="C">기존 + C</option><option value="mix">기존 + B·D·B</option></select>
+<label><input type="checkbox" id="jets" checked>부스터 분사</label>
+<span id="status" role="status">헤론 조립 중…</span>
+</div>
+<div class="camera" id="grid" aria-busy="true"></div>
+<section class="playbar">
+<div class="line"><div id="beats"></div></div>
+<div class="line">
+<button id="play">일시 정지</button><button id="replay" aria-label="처음부터 재생">↺</button>
+<input type="range" id="time" min="0" max="1000" value="0" aria-label="동작 진행">
+<output id="secs"></output>
+<select id="speed" aria-label="재생 속도"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+</div>
+</section>
+<section class="controls camera line">
+<div class="group"><button data-yaw="0">정면</button><button data-yaw="65">사선</button><button data-yaw="90">측면</button><button data-yaw="-90">반대편</button><button data-yaw="180">후면</button></div>
+<button id="auto" aria-pressed="false">자동 회전</button>
+<label>회전<input type="range" id="yaw" min="-180" max="180" value="65"><output id="angle"></output></label>
+<label>높이<input type="range" id="pitch" min="-40" max="85" value="6"><output id="tilt"></output></label>
+<label>확대<input type="range" id="zoom" min="65" max="175" value="100"><output id="size"></output></label>
+</section>
+<p id="hint">화면을 드래그하면 모든 기체가 함께 회전합니다. 시안 이름을 누르면 기존 모션과 두 대씩 비교하고, 동작을 누르면 해당 순간에 멈춥니다.</p>
+</main>
+<script type="module" src="air.mjs"></script>
+</html>

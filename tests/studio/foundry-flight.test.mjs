@@ -43,7 +43,7 @@ for(const id of ['zephyr','vesper','mammoth']){
   const base=studio.equip(recipe,'feet','base');
   for(const merge of [true,false]){
    const build=(r,flight)=>unpack(studio.build(r,{merge,flight}).bytes);
-   const d=build(recipe,'D'),custom=build(recipe);
+   const d=unpack(studio.build(recipe,{merge,idle:'C'}).bytes),custom=build(recipe);
    const basic=build(base);
    assert.deepEqual(basic.animations,d.animations);
    assert.deepEqual(custom.animations,d.animations);

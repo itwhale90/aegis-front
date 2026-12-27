@@ -3,7 +3,8 @@ import {readFileSync,writeFileSync,copyFileSync,mkdirSync,existsSync} from 'node
 import {fileURLToPath} from 'node:url';
 import {exportStandards} from './standard.mjs';
 import {profile} from './stages.mjs';
-import {trials,sources} from './trials.mjs';
+import {trials,sources,airKits} from './trials.mjs';
+import {fieldFlight} from '../../tools/foundry/frames/air-motion.mjs';
 import {mechOf,classTraits} from '../../core/battle/traits.mjs';
 import {start,dispatch,missions} from './engine.mjs';
 import {readPackages} from '../../scripts/mech/mech-packages.mjs';
@@ -84,13 +85,27 @@ const trialArt={
  heronBlades:'roen-rd-02-blades/v002',
  heronCannon:'roen-rd-02-cannon/v001'
 };
+// Build flying trials from the same foundry recipes for desktop and web.
+// Only the resulting GLBs enter the export, never the workstation modules.
+const {loadStudio}=await import('../../tools/foundry/design.mjs');
+const studio=await loadStudio();
 for(const [key,def] of Object.entries(trials)){
  if(Object.hasOwn(models,key))throw Error('Duplicate field trial '+key);
  models[key]=def;
- sync(sources[key]+'.glb','game/models/'+key+'.glb');
- const art=trialArt[key]?sdRoot+trialArt[key]+'/base.png':sources[key]+'-main.png';
+ const air=airKits[key],base=air?.base??key;
+ const target='game/models/'+key+'.glb';
+ if(air){
+  const recipe=studio.preset(new URLSearchParams({kit:'heron-d',frame:'standard',legs:'base',weapon:air.weapon}));
+  const {bytes,info,clips}=studio.build(recipe);
+  for(const name of Object.values(def.clips))if(!info.animations.some(a=>a.name===name))
+   throw Error(key+' · missing foundry clip '+name);
+  const beats=clips.attack.shots??clips.attack.cuts;
+  if(JSON.stringify(beats)!==JSON.stringify(def.beats.attack))throw Error(key+' · mismatched attack beats');
+  if(!existsSync(target)||!readFileSync(target).equals(bytes))writeFileSync(target,bytes);
+ }else sync(sources[base]+'.glb',target);
+ const art=trialArt[base]?sdRoot+trialArt[base]+'/base.png':sources[base]+'-main.png';
  sync(art,'game/art/'+key+'.png');
- const portrait=key==='heronCannon'||key==='heronBlades'?sources.heron:sources[key];
+ const portrait=base==='heronCannon'||base==='heronBlades'?sources.heron:sources[base];
  sync(portrait+'-face.png','game/models/'+key+'.png');
 }
 const traits={};
@@ -99,7 +114,7 @@ for(const key of [...Object.keys(classTraits),...Object.keys(models)]){
  const {name,trait,effect}=classTraits[def.type];
  traits[key]={name,trait,effect,unique:def.trait,extra:def.effect};
 }
-const catalog={models,actions,traits,missions:missions(),node:process.execPath,initial:dispatch(start(),{})};
+const catalog={models,actions,traits,flight:fieldFlight(),missions:missions(),node:process.execPath,initial:dispatch(start(),{})};
 writeFileSync('game/catalog.json',JSON.stringify(catalog));
 writeFileSync('game/standard.json',JSON.stringify(exportStandards()));
 console.log('Alpha ready',Object.keys(catalog.initial.state.units).length,'units');

@@ -13,7 +13,7 @@ import {spectra} from '../weapons/beam-blades.mjs';
 const $=id=>document.getElementById(id), all=selector=>[...document.querySelectorAll(selector)];
 const frames=['light','standard','heavy'];
 const canvases=all('canvas');
-const labels={dash:'롤러 대시',rest:'중립',hover:'부유',accelerate:'가속',brake:'제동',boost:'가속 · 제동',
+const labels={dash:'롤러 대시',rest:'중립',hover:'부유',accelerate:'가속',brake:'제동',boost:'가속 · 제동',airSpecial:'기동형 도약 · C',
  attack:'공격',rollingShot:'C · 이동 사격',rush:'돌진',guard:'방어 전개',block:'특수 · 차단',beam:'특수 · 관통 빔',hit:'피격',down:'격파'};
 const references=[
  {id:'05-regulus',props:['lance','boosterL','boosterR']},
@@ -30,7 +30,7 @@ let weapon='none',mode='frames',legacy=false,kit='',arms='auto',legs='auto';
 // combined boost clip, so use the corresponding half for each isolated phase.
 function equivalent(id,key,t){
  if(key==='rollingShot'&&references.some(r=>r.id===id))key='attack';
- if(key==='dash'&&references.some(r=>r.id===id))key='boost';
+ if(['dash','airSpecial'].includes(key)&&references.some(r=>r.id===id))key='boost';
  if(id==='05-regulus'){
   if(key==='accelerate')return ['boost',t*.5];
   if(key==='brake')return ['boost',.5+t*.5];
@@ -90,12 +90,12 @@ async function prepare(spec){
    center.z=bladeCenter-roller.sweep.surge(phase);
   }else if(spec.clips?.beam?.muzzle&&focus==='full'&&!$('mini').checked){
    center.z=cannonCenter(clip,spec.clips.dash);
-  }else if(roller?.floor&&focus==='full'&&!$('mini').checked){
+  }else if(roller&&focus==='full'&&!$('mini').checked){
    // Keep the same lens through the whole dash, with room for the muzzle.
-   if(['dash','boost','accelerate','brake'].includes(clip)){
+   if(roller.floor&&['dash','boost','accelerate','brake'].includes(clip)){
     center.z=({rifle:32,spire:35,shield:13})[weapon]??0;
    }else if(['attack','rollingShot','rush','beam'].includes(clip)){
-    if(weapon==='rifle'||weapon==='shield')center.z=26;
+    if(weapon==='rifle'||weapon==='shield')center.z=36;
     else center.z+=({spire:25,lance:43})[weapon]??20;
    }
   }
@@ -145,6 +145,7 @@ function draw(){
  const mini=$('mini').checked,t=+$('time').value/1000;
  const span=focus==='feet'?106:focus==='full'&&selected().clips?.beam?.muzzle?cannonSpan:
   focus==='full'&&selected().clips?.[$('motion').value]?.cuts?bladeSpan:
+  focus==='full'&&(weapon==='shield'||weapon==='rifle')&&['attack','rollingShot'].includes($('motion').value)?208:
   mode==='plates'?{full:weapon==='none'?143:186,upper:110,shoulder:43}[focus]:186;
  const radius=(mini?fieldFrame.span:span*100/+$('zoom').value)/2;
  Object.assign(camera,{left:-radius,right:radius,top:radius,bottom:-radius});
@@ -226,6 +227,10 @@ function dashZoom(){
  if(legs!=='roller2')return 139;
  return ({rifle:97,spire:86,lance:56,shield:82,twinShields:102,claws:96,blades:80})[weapon]??136;
 }
+function hasEffects(){
+ const {dash,beam,attack,rollingShot}=models[0].clips;
+ return !!(dash||beam?.muzzle||attack?.cuts||rollingShot||weapon==='shield');
+}
 function motionControls(){
  for(const id of ['play','peak','time'])$(id).disabled=$('motion').value==='rest';
 }
@@ -233,8 +238,7 @@ function motionControls(){
 // Use the same recipe as the workshop without changing archived SD-01/02 comparisons.
 function compareBuild(library,frame,weapon,kit,arms,legs){
  const custom=kit==='assembly';
- const useStudio=library===lib&&(['cannon','spire','shield','blades'].includes(weapon)||[kit,arms,legs].some(id=>id&&!lib.kits.some(k=>k.id===id)));
- if(!useStudio)return library.build(frame,weapon==='spire'?'cannon':weapon,{kit,arms,legs});
+ if(library!==lib)return library.build(frame,weapon==='spire'?'cannon':weapon,{kit,arms,legs});
  let recipe=custom?studio.equip(studio.changeFrame(assembly,frame),'weapon',weapon):
   kit?studio.preset(new URLSearchParams({frame,weapon,kit})):
   studio.equip(studio.units.find(u=>u.id===frame).recipe,'weapon',weapon);
@@ -290,7 +294,7 @@ async function update(nextWeapon,nextMode,nextLegacy=legacy){
   }
   mode=nextMode;
   $('feet').hidden=mode!=='frames'||!models[0].actions.has('dash');
-  $('effectsLabel').hidden=!models[0].actions.has('dash')&&!models[0].clips.beam?.muzzle&&!models[0].clips.attack?.cuts;
+  $('effectsLabel').hidden=!hasEffects();
   $('legacy').checked=legacy;
   if($('feet').hidden&&focus==='feet')framing('full');
   caption();busy(false);
@@ -400,7 +404,7 @@ try{
   const pose=requestedPose(params,models[0].clips);
   if([...$('motion').options].some(o=>o.value===pose)){
    $('motion').value=pose;motionControls();
-   if(models[0].clips.dash||models[0].clips.beam?.muzzle||models[0].clips.attack?.cuts)play(true);
+   if(hasEffects())play(true);
   }
   if($('motion').value==='dash'){$('zoom').value=dashZoom();play(true)}
   else if(models[0].clips.dash)$('zoom').value=({lance:68,spire:86})[weapon]??100;

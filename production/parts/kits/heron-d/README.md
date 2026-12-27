@@ -4,6 +4,20 @@
 
 ![동일 배율에서 부유하는 세 체형](frames.png)
 
+## 부유 기동 비교
+
+[3D 동시 재생](http://127.0.0.1:4179/tools/foundry/frames/air.html) · [순항 측면 비교](http://127.0.0.1:4179/tools/foundry/frames/air.html?beat=3&yaw=90&pitch=0) · [2D 시안](http://127.0.0.1:4179/tools/foundry/frames/air-poses.html)
+
+제작실 원본과 세 시안을 2.2초 주기로 맞췄다. B는 소총을 양손으로 받치고 상체를 낮춘 뒤 양발로 역추진한다. C는 급가속과 제동 때 보조 손을 뻗고 순항 때 다시 소총을 잡는다. B+D+B는 B와 같은 출발·제동 사이에 D의 비대칭 활공을 넣는다. 접힌 다리의 분사는 짧게 아래로 향한다.
+
+시선과 총구는 가슴 기울기와 분리한다. 다리와 발목은 순차적으로 따라오되 복귀 직전에 지연을 없애 대기 자세와 연결한다. 소총이 얼굴을 가리는지 정면과 반대 사선에서 확인하고, 측면에서는 발끝과 역추진 방향을 본다. 기동 구상에는 [아머드 코어 VI의 고속 접근과 사격](https://news.xbox.com/en-us/2023/08/24/five-things-you-should-know-armored-core-6-fires-of-rubicon/)과 [건담 익스트림 버서스의 부스트 대시](https://gundam-vs.jp/extreme/ac2ib/howto/rules/operation/)를 참고했다.
+
+[제작실 일반 이동](http://127.0.0.1:4179/tools/foundry/index.html?kit=heron-d&weapon=rifle&pose=boost&yaw=65) · [기동형 도약](http://127.0.0.1:4179/tools/foundry/index.html?kit=heron-d&weapon=blades&pose=airSpecial&yaw=-48) · [알파 2 전장 확인](../../../../godot/alpha2/README.md)
+
+`tools/foundry/frames/air-motion.mjs`가 부유형의 `boost`, `accelerate`, `brake`에 B+D+B를 적용하고 C를 `airSpecial`로 내보낸다. 제작실에서는 무장과 무관하게 두 동작을 검수할 수 있다. 실제 전장에서는 도약 명령이 발생한 구간에만 C를 쓴다. 소총과 중포의 손 위치는 각 무기의 손잡이를 기준으로 계산한다.
+
+기존 동작과 비교할 때는 `air:false`로 기본 동작 적용을 끈 뒤 시안별로 한 번씩만 계산한다. 원본 보존, 관절 회전, 파지와 복귀는 `node --test tests/studio/heron-air.test.mjs`로 검사한다.
+
 ## 국장판 비교
 
 [전신 비교](http://127.0.0.1:4179/tools/foundry/frames/index.html?kit=heron-d&mode=plates) · [국장판 확대](http://127.0.0.1:4179/tools/foundry/frames/index.html?kit=heron-d&mode=plates&focus=shoulder)
@@ -113,6 +127,26 @@ node --test tests/studio/foundry-heron.test.mjs
 | 돌진 | [건담 에볼루션의 하이페리온](https://news.xbox.com/en-us/2023/02/01/gundam-evolution-season-3-defencer/)의 전방 방호와 돌격, [아머드 코어 VI의 어설트 부스트](https://news.xbox.com/en-us/2023/08/24/five-things-you-should-know-armored-core-6-fires-of-rubicon/)의 근접 접근을 참고했다. 다음 시간값은 헤론용으로 설계했다. |
 | 타이밍 | 1.2초 동작의 첫 24%에 중심을 낮추고 방패를 닫는다. 50%에 수직으로 밀어붙이며 전장에서는 75 ms 멈춘다. 57%에 팔과 무릎이 충격을 받고 차축 제동 후 대기 자세로 돌아온다. |
 | 검증 | [체형 비교](../../../../tools/foundry/frames/index.html?kit=heron-d&legs=roller2&weapon=shield&pose=attack&yaw=90)에서 접지와 손목을 보고 Alpha 2에서 용광로 밀치기, 피해 1회, 방어 유지를 확인한다. |
+
+#### 헤론 대기 자세 비교
+
+[대기 자세 비교실](../../../../tools/foundry/frames/idle.html)에서 기존 자세와 A 경계, B 전투 준비, C 중장갑, D 출발 준비를 같은 시점으로 비교한다. 윗줄은 롤러, 아랫줄은 부유형이다. 제목을 누르면 기존 자세와 해당 시안만 남는다. 체형, 무장, RD-01과 RD-02를 전환할 수 있다.
+
+[건프라 자세 설명](https://www.sanyodo.co.jp/news/gds_gunpla_10)에서 팔과 다리의 하중 배분, 특정 사선에서만 맞아 보이는 자세의 한계를 참고했다. [스코프독의 차륜 구조 설명](https://hjweb.jp/article/1431136/)을 참고해 헤론에서는 바퀴가 접지한 채 무릎과 골반이 하중을 받도록 했다. 각도와 보폭은 헤론의 관절 길이를 기준으로 정했다.
+
+제작실과 공용 프레임 비교실의 경량·표준·중장은 C 중장갑 대기를 기본으로 쓴다. 장갑이나 체형 자체는 바뀌지 않는다. 이전 자세는 `{idle:'original'}`로 비교한다. 비행 D는 양발을 공중에 두는 하체 기준이다. 예전 비행·파지 비교실에서 시안을 명시하면 그 시점의 대기를 유지한다.
+
+대기에서 출발할 때 차축의 목표 위치를 먼저 보간한 뒤 무릎 각도를 푼다. 앞뒤 발 간격은 실제 굴러간 거리에 따라 좁혀야 뒷바퀴가 역회전하지 않는다. Godot의 접지 보정은 발끝이 바깥을 향한 각도를 남긴다. 중포의 양손은 몸통 좌표계에서 함께 계산하고 복귀 때 따로 보간하지 않는다.
+
+### 부유형 소총과 돌격 방패
+
+[아머드 코어 VI 안내](https://www.bandainamcoent.com/news/armored-core-6-fires-of-rubicon-beginners-guide)의 추진과 사격 동시 수행, [건담 에볼루션 하이페리온 소개](https://news.xbox.com/en-us/2023/02/01/gundam-evolution-season-3-defencer/)의 전방 방호와 돌입 설명을 참고했다. 자세와 시간은 헤론의 기존 롤러형 동작과 비행 하체에 맞췄다.
+
+- [정지 B](../../../../tools/foundry/index.html?kit=heron-d&weapon=rifle&pose=attack&yaw=-43)는 기존 부유 사격 하체를 유지한다. [이동 C](../../../../tools/foundry/index.html?kit=heron-d&weapon=rifle&pose=rollingShot&yaw=70)는 비행 가속과 감속을 사격 시간에 맞춰 재생한다. 골반 회전을 상쇄해 두 자세 모두 롤러형과 같은 세계 좌표계에서 양손과 조준선을 계산한다.
+- [방패 돌진](../../../../tools/foundry/index.html?kit=heron-d&weapon=shield&pose=attack&yaw=-62)은 방패를 먼저 닫고 가속한다. 접촉 후 팔꿈치를 접으며 하체를 앞으로 회수한다. 지면 마찰 효과는 롤러에만 표시한다.
+- 알파 2에 등록된 헤론은 소총·방패·중포·쌍날 모두 RD-02다. `node scripts/mech/build-heron-rd.mjs`로 네 파일을 함께 갱신한 뒤 `Run-Alpha2.cmd --check`로 확인한다.
+
+검사는 `node --test tests/studio/heron-idle.test.mjs`로 실행한다.
 
 #### 공용 광선 쌍날 · F 고속 통과 베기
 

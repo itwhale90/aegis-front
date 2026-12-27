@@ -73,9 +73,23 @@ func settle():
 		await frames(1)
 		if g.active.is_empty() or g.active.event.id!="a3":continue
 		var t:float=g.progress
-		var rig:Roller=g.rigs.a3
 		var actor:Node3D=g.units.a3
 		var kind:String=g.active.event.kind
+		if capture.begins_with("air-"):
+			var pilot=g.rigs.a3
+			if kind in ["move","jump"]:
+				var key:="airSpecial" if kind=="jump" else "boost"
+				check(pilot.mixer.assigned_animation==key,"flight clip "+key)
+				if t>.38 and t<.6:
+					sampled[capture+key]=true
+					check(actor.position.y>(1.5 if kind=="jump" else .4),"flight clearance "+key)
+					shot(capture+key)
+			elif kind=="shot":
+				check(pilot.mixer.assigned_animation=="rollingShot","air burst after move")
+			elif kind=="melee" and t>=.52:
+				g.command("skip")
+			continue
+		var rig:Roller=g.rigs.a3
 		if kind not in ["move","bash","shot","shield","beam","melee"]:continue
 		if kind!="move":
 			check(absf(actor.position.y-g.yard.point(g.state.units.a3).y-Roller.CLEARANCE)<.005,"grounded "+kind)
@@ -323,6 +337,31 @@ func run(host):
 			await shot("rd-blades-rest")
 		await press("wait")
 		check(g.state.units.a3.acted,"withdrawal completed")
+	for key in ["heronAir","heronAirBlades"]:
+		await press("reset")
+		await press("lobby")
+		await press("edit")
+		index=g.hangar.roster.keys().find(key)
+		check(index>=0,"hover roster "+key)
+		for page in range(1,1+index/g.hangar.CARD_COUNT):await press("page/"+str(page))
+		await press("slot/3")
+		await press("unit/"+str(index))
+		await press("deploy")
+		if g.hangar.confirm:await press("replace")
+		await press("pick/a3")
+		await press("pick/a3")
+		check(g.unit().model==key and g.lift("a3")>.24,"hover sortie "+key)
+		capture="air-"+key
+		var scout:bool=key=="heronAirBlades"
+		var x:=10 if scout else 7
+		await click(g.board_pos({"x":x,"y":6}))
+		check(sampled.has(capture+"boost") and sampled.has(capture+"airSpecial")==scout,"flight selection")
+		var offset:Vector3=g.units.a3.position-g.yard.cell(x,6)
+		check(Vector2(offset.x,offset.z).length()<.005 and absf(offset.y-.31)<=.0461,"settled at hover height")
+		await fire(11,6,"e1")
+		if scout:
+			for node in ["edgeR","edgeL"]:check(g.rigs.a3.joints[node].scale.z<.03,"blade off after skip")
+		capture=""
 	print("ROLLER REVIEW PASS ",checks)
 	g.get_tree().quit()
 

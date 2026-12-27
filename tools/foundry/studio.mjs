@@ -4,7 +4,6 @@ import {preview,framing} from './preview.mjs';
 import {fieldFrame} from '../../web/src/mechs/humanoid.mjs';
 import {loadLibrary} from './core.mjs';
 import {lineup,recipeFor} from './examples/lineup.mjs';
-import {defaultFlight} from '../../web/src/mechs/sd-flight.mjs';
 import {patterns,duos,patternRecipe,defaultPattern,patternOf} from './examples/patterns.mjs';
 import {paintPanel} from './paint-panel.mjs';
 import {repaint} from './paint-schemes.mjs';
@@ -37,7 +36,9 @@ function draw(){
  const key=$('motion').value,t=+$('time').value/1000;
  const frame=unit.frames[$('focus').value];
  const cutting=!frame.focus&&built.clips?.[key]?.cuts;
- const base=cutting?bladeSpan:!frame.focus&&built.clips?.[key]?.muzzle?cannonSpan:frame.clipSpan?.[key]??frame.span;
+ const air=!frame.focus&&built.clips?.airSpecial&&['boost','airSpecial','accelerate','brake'].includes(key);
+ const flightSpan=recipe.parts?.weapon==='cannon'?236:recipe.parts?.weapon==='lance'?209:187;
+ const base=air?flightSpan*(recipe.frame==='heavy'?1.12:1):cutting?bladeSpan:!frame.focus&&built.clips?.[key]?.muzzle?cannonSpan:frame.clipSpan?.[key]??frame.span;
  // SD comparisons always use the same scale, including weapon swaps.
  const size=!legacy||frame.focus?base:Math.max(base,original.fit(key,rad(pitch)),assembled.fit(key,rad(pitch)));
  const span=$('mini').checked?fieldFrame.span:size*100/zoom;
@@ -47,10 +48,11 @@ function draw(){
   // Same aim point for both shots. Per-frame bounds would follow the
   // barrel on recoil and leave the flash outside the side view.
   const burst=built.clips?.rollingShot&&['attack','rollingShot'].includes(key);
-  pan=cutting?new T.Vector3(0,0,bladeCenter):
+  pan=air?new T.Vector3(0,-3,recipe.parts.weapon==='cannon'?14:recipe.parts.weapon==='lance'?6:0):
+   cutting?new T.Vector3(0,0,bladeCenter):
    built.clips?.beam?.muzzle?new T.Vector3(0,0,cannonCenter(key,built.clips.dash)):
-   recipe.parts.weapon==='shield'&&built.clips?.dash&&key==='attack'?new T.Vector3(0,0,26):
-   burst?new T.Vector3(0,0,recipe.frame==='heavy'?30:22):
+   recipe.parts.weapon==='shield'&&key==='attack'?new T.Vector3(0,0,recipe.frame==='heavy'?40:34):
+   burst?new T.Vector3(0,0,recipe.frame==='heavy'?38:30):
    framing([[original,comparison,t],[assembled,key,t]],rad(yaw),rad(pitch),built.clips?.dash?span:base);
  }
  const args=[key,t,rad(yaw),rad(pitch),span,frame,pan];
@@ -527,9 +529,9 @@ async function apply(next,record=true){
    const rifle=!legacy&&next.parts.weapon==='rifle';
    const roller=!!result.clips?.dash;
    const heavy=!!unit.clips.beam?.muzzle;
-   $('jets').parentElement.lastChild.textContent=roller||heavy||result.clips?.attack?.cuts?'효과':'분사';
+   $('jets').parentElement.lastChild.textContent=roller||heavy||result.clips?.attack?.cuts||unit.clips.rollingShot||next.parts.weapon==='shield'?'효과':'분사';
    const grip=heavy?' · 양손 중포':unit.clips.rollingShot?' · 정지 B / 이동 C':rifle?' · 소총 B → C':'';
-   set('chassis',unit.frame+' 프레임'+(roller?' · 롤러 대시':legacy?'':' · '+defaultFlight+' 부유')+grip);
+   set('chassis',unit.frame+' 프레임'+(legacy?'':' · C 중장갑 대기'+(roller?' · 롤러 대시':' · B+D+B 부유 / C 도약'))+grip);
    const motions=fresh.animations.map(a=>a.name).filter(name=>name!=='rollingShot');
    if(unit.clips.rollingShot)motions.splice(motions.indexOf('attack')+1,0,'rollingShot');
    $('motion').replaceChildren(new Option('중립','rest'),...motions.map(name=>new Option(unit.clips[name]?.label??name,name)));

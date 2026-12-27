@@ -25,10 +25,6 @@ const BLADE_STOP:=.955
 
 func seek(id:String,t:float):
 	super.seek(id,t)
-	# Only attack has edge scale tracks. A clip change on skip or during
-	# rig fitting must also retract the blades.
-	if profile.get("passThrough",false) and id!=profile.clips.attack:
-		for spec in profile.sockets.tips:joints[spec.node].scale=Vector3.ONE*.001
 	# Imported tracks are reduced independently. Lock each wheelbase to
 	# the hull's road plane even between the short burst-recoil keys.
 	var hull:Node3D=joints.waist.get_parent()
@@ -39,7 +35,9 @@ func seek(id:String,t:float):
 		if not joint_origins.has(id_ankle):joint_origins[id_ankle]=ankle.position
 		ankle.position=joint_origins[id_ankle]
 		var chain:Transform3D=hull.transform*joints["hip"+side].transform*knee.transform
-		ankle.quaternion=chain.basis.get_rotation_quaternion().inverse()
+		# Level the truck without straightening the authored toe-out.
+		var forward:Vector3=chain.basis*ankle.basis.z
+		ankle.quaternion=chain.basis.get_rotation_quaternion().inverse()*Quaternion(Vector3.UP,atan2(forward.x,forward.z))
 		var drive:Node3D=joints["rollerDrive"+side]
 		var error:float=profile.motion.axles.rollerDrive-drive.position.y-(chain*ankle.position).y
 		ankle.position+=chain.basis.inverse()*(Vector3.UP*error)

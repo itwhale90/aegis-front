@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>헤론 부유 기동 시안 · AEGIS FRONT</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080f1c;color:#eef6ff;font:14px/1.45 system-ui,sans-serif;word-break:keep-all}
+main{width:min(1540px,100%);margin:auto;padding:16px clamp(10px,2.1vw,36px)}
+header,nav,.key{display:flex;align-items:center;gap:12px}
+h1{margin:0;font-size:clamp(19px,2vw,27px)}
+small{font:600 11px monospace;color:#70dafa;letter-spacing:.12em}
+header a{margin-left:auto}
+a{color:#97defa;text-decoration:none}
+nav{position:sticky;top:0;z-index:1;background:#080f1c;padding:12px 0;gap:6px}
+button,.key{color:inherit;background:#101d30;border:1px solid #29415c;border-radius:6px;cursor:pointer;font:inherit}
+button{padding:8px;flex:1;white-space:nowrap}
+button[aria-pressed=true]{background:#83e4fb;border-color:transparent;color:#061121;font-weight:bold}
+button:hover,.key:hover{border-color:#79dffc}
+#board{display:grid;gap:7px}
+article{display:grid;grid-template-columns:clamp(126px,14vw,190px) repeat(5,minmax(0,1fr));gap:2px;border-radius:8px;background:#18273b;padding:1px}
+.key{padding:14px;flex-direction:column;align-items:start;justify-content:center;gap:5px;border:1px solid transparent}
+.key b{font:italic 700 26px monospace;color:#77e0ff}
+.key span{font-weight:700;font-size:16px}
+.key em{font-style:normal;font-size:13px;color:#b6cae0}
+.cell{display:block;padding:0;border:0;border-radius:0;background:#030324;cursor:zoom-in}
+svg{width:100%;display:block}
+#board.focus{grid-template-columns:repeat(4,minmax(0,1fr))}
+.focus article{grid-template-columns:1fr;align-content:start}
+.focus .key{display:grid;grid-template-columns:auto 1fr;gap:3px 12px}
+.focus .key em{grid-column:1/-1}
+.focus .cell{cursor:zoom-out}
+footer{color:#9bafc7;padding-top:10px}
+@media(max-width:800px){main{padding:9px}nav{display:grid;grid-template-columns:repeat(3,1fr)}button{padding:6px;font-size:13px}article{grid-template-columns:repeat(5,minmax(0,1fr))}.key{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:start;padding:5px 8px;gap:8px}.key b{font-size:18px}.key span{font-size:14px}.key em{font-size:12px}#board.focus{grid-template-columns:1fr 1fr}.focus .key{min-height:73px}header a{font-size:12px}}
+@media(min-width:801px){nav{display:grid;grid-template-columns:clamp(126px,14vw,190px) repeat(5,minmax(0,1fr));gap:2px}}
+</style>
+<main>
+<header><div><small>42D　/　HERON　·　FLIGHT STUDY</small><h1>헤론 부유 기동 시안</h1></div><a href="air.html">3D 모션 비교 ↗</a><a href="run.html?weapon=rifle">기존 전장 이동 보기 ↗</a></header>
+<nav aria-label="동작별 비교"></nav>
+<div id="board"></div>
+<footer>동작을 선택하면 네 시안을 확대해 비교합니다. 시안 이름을 누르면 다섯 동작을 담은 원본이 열립니다.</footer>
+</main>
+<script>
+const phases=['전체 비교','가속 준비','급가속','순항','급제동','자세 복귀'];
+const studies=[
+ ['A','안정 비행형','완만한 기울기와 고른 양발',[0,445,874,1302,1732,2172]],
+ ['B','고속 돌입형','낮은 상체와 강한 역추진',[0,432,932,1360,1769,2172]],
+ ['C','애니메이션형','엇갈린 무릎과 크게 뻗는 팔',[0,420,890,1314,1771,2172]],
+ ['D','혼합형','양손 파지와 비대칭 활공',[0,443,875,1305,1730,2172]]
+];
+const nav=document.querySelector('nav'),board=document.querySelector('#board');
+function pick(n){location.hash=n?String(n):'all'}
+phases.forEach((phase,i)=>{
+ const button=document.createElement('button');
+ button.textContent=(i?'0'+i+'  ':'')+phase;
+ button.onclick=()=>pick(i);
+ nav.append(button);
+});
+function show(){
+ const focus=/^#[1-5]$/.test(location.hash)?Number(location.hash[1]):0;
+ board.replaceChildren();board.classList.toggle('focus',!!focus);
+ Array.from(nav.children).forEach((b,i)=>b.setAttribute('aria-pressed',i===focus));
+ for(const [id,name,note,edges] of studies){
+  const src='../../../art/concepts/parts/heron-flight/'+id+'.png';
+  const row=document.createElement('article');
+  row.innerHTML='<a class="key" href="'+src+'" target="_blank" rel="noopener"><b>'+id+'</b><span>'+name+' ↗</span><em>'+note+'</em></a>';
+  for(let n=1;n<phases.length;n++){
+   if(focus&&n!==focus)continue;
+   const button=document.createElement('button');
+   button.className='cell';button.onclick=()=>pick(focus?0:n);
+   button.setAttribute('aria-label',id+' '+phases[n]+(focus?' 전체로 돌아가기':' 확대'));
+   // Match the dividers on each original sheet, keeping the same drawing scale.
+   const x=edges[n-1]+3,w=edges[n]-x-3;
+   const slice=(left,top,width,height)=>'<svg x="'+((500-w)/2+left-x)+'" y="'+(top-126)+'" width="'+width+'" height="'+height+'" viewBox="'+[left,top,width,height].join(' ')+'" overflow="hidden"><image width="2172" height="724" href="'+src+'"/></svg>';
+   let art=slice(x,126,w,524);
+   if(id==='C'){
+    if(n===1)art+= '<rect x="428" y="368" width="32" height="51" fill="#030324"/>';
+    if(n===2)art+=slice(387,494,36,49)+'<rect x="458" y="392" width="26" height="66" fill="#030324"/>';
+    if(n===3)art+=slice(861,521,32,63);
+   }
+   button.innerHTML='<svg viewBox="0 0 500 524" aria-hidden="true">'+art+'</svg>';
+   row.append(button);
+  }
+  board.append(row);
+ }
+}
+window.onhashchange=show;show();
+</script>
+</html>

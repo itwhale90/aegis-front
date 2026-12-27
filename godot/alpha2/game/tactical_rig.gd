@@ -1,4 +1,13 @@
 extends "res://v5/rig.gd"
+
+func seek(id:String,t:float):
+	super.seek(id,t)
+	# Both airborne and roller Herons key the blade lengths only in attack.
+	# A skipped cut must extinguish even if its final key was never visited.
+	if profile.get("passThrough",false) and id!=profile.clips.attack:
+		for edge in ["edgeL","edgeR"]:
+			if joints.has(edge):joints[edge].scale=Vector3.ONE*.001
+
 # Field attacks use the authored GLB timeline. Close-ups can still target this
 # rig's chest or the two edges of the single guard plate.
 func target(hit:Dictionary)->Vector3:

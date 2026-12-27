@@ -2,6 +2,7 @@ import {Quaternion as Q,Vector3 as V} from '../../../assets/three/three.module.m
 import {wheelScale} from '../../../production/parts/kits/heron-d/roller.mjs';
 import {localLinks} from '../../../production/parts/kits/limbs/fit.mjs';
 import {solveLeg} from './dash.mjs';
+import {stances,stanceLoad} from './idle-motion.mjs';
 import {addFiringClips,rollerRifle} from './roller-rifle.mjs';
 import {rollerShield} from './roller-shield.mjs';
 import {bladeLoad} from '../weapons/beam-blades.mjs';
@@ -65,11 +66,13 @@ function motionSlice(clip,dash,start,end,duration){
  });
 }
 
-export function bakeRollerCombat(rig,frame,axles,grip,clips,rifle='hybrid'){
+export function bakeRollerCombat(rig,frame,axles,grip,clips,rifle='hybrid',braced=false){
  const links=localLinks(rig.nodes),scale=wheelScale[frame];
  const dash=rig.animations.find(c=>c.name==='dash');
  const rest=rig.animations.find(c=>c.name==='hover');
  const grounded=grip==='rifle'&&rifle==='hybrid';
+ const base=frame==='heavy'?.87:1;
+ const crouch=stances.C.drop+1.45*stanceLoad(grip==='heavyGun'?'cannon':grip);
  if(grounded)addFiringClips(rig,clips);
  const movement={boost:[0,1,'지상 기동'],accelerate:[0,.5,'롤러 가속'],brake:[.5,1,'롤러 제동']};
  clips.hover={...clips.hover,label:'지상 대기'};
@@ -119,7 +122,8 @@ export function bakeRollerCombat(rig,frame,axles,grip,clips,rifle='hybrid'){
    const t=time/input.at(-1);
    const {drop,split=0,spread=0,surge=0,roll=0,lean=0,road=0}=bash?bash(t,set):
     fire?fire(t,name==='rollingShot',set):weight(t,name,grip,clips[name],frame);
-   const sink=(1.9+drop)*(frame==='heavy'?.87:1);
+   const carry=braced&&(fire||bash||grip==='heavyGun'&&clips[name].shots);
+   const sink=(carry?crouch:1.9*base)+drop*base;
    const source=fire||bash?get('waist'):get('Hull').multiply(get('waist'));
    const torso=pitch(lean).multiply(source);
    const counter=torso.clone().invert().multiply(source);

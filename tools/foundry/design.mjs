@@ -1,4 +1,7 @@
 import {bakeRollerCombat} from './frames/roller-combat.mjs';
+import {bakeIdle} from './frames/idle-motion.mjs';
+import {connectStance} from './frames/stance.mjs';
+import {bakeAir} from './frames/air-motion.mjs';
 // Development-only SD-02 assembly. One body definition, independent skin and loadout.
 import {fields,validateFinish} from './core.mjs';
 import {pack} from './glb.mjs';
@@ -159,7 +162,9 @@ export async function loadStudio(loadedFrames){
    {...foot,name:'Pack_ElevatorBridge',...plate([[-5,y-5],[-25,y-5],[-25,y+2],[-5,y+2]].map(([x,h])=>[x,h,-26]),[0,0,9],.1)});
   return fit;
  }
- function build(r,{merge=true,flight:comparison,rifle,heronPlate='A'}={}){
+ function build(r,{merge=true,flight:comparison,rifle,heronPlate='A',idle,air=true}={}){
+  const current=comparison===undefined&&(!rifle||rifle==='hybrid');
+  idle??=current?'C':'original';
   const flight=comparison===undefined?defaultFlight:comparison;
   check(['A','B','C','D'].includes(flight),'미등록 비행 시안');
   const {frame,parts:{weapon}}=validate(r);
@@ -169,6 +174,9 @@ export async function loadStudio(loadedFrames){
   const fit=grip==='heavyGun'?mountHeavy(mount(frame,'rifle'),armor):
    grip==='cannon'?cannon(r):mount(frame,grip,0,false,geometry);
   const {rig,hide=[]}=fit;
+  // Hero weapons can reference shared donor channels. A second assembly
+  // must start with the original tracks, not the previous roller solve.
+  if(['claws','twinShields','lance'].includes(grip))rig.animations=structuredClone(rig.animations);
   const clips={...fit.clips};
   if(flight!=='A')bakeFlight(rig,frame,flight);
   const plasma=grip==='blades'?mountBlades(fit,clips,r.spectrum):null;
@@ -189,11 +197,17 @@ export async function loadStudio(loadedFrames){
    const trailing=roller.id==='roller2'&&r.parts.thigh===heron.key&&r.parts.shin===heron.key;
    if(trailing)pieces=fitTrailingLegs(rig,pieces,joints,frame,transform);
    clips.dash=bakeDash(rig,frame,roller.axles,trailing,grip);
-   bakeRollerCombat(rig,frame,roller.axles,grip,clips,rifle);
+   bakeRollerCombat(rig,frame,roller.axles,grip,clips,rifle,current&&idle==='C');
    if(trailing)bindKneeGuards(rig);
   }
   if(grip==='heavyGun')poseHeavy(rig,frame,!!roller);
   if(plasma)poseBlades(rig,!!roller);
+  // The old flight and grip studies compare their own unmodified takes.
+  if(idle!=='original'){
+   bakeIdle(rig,{idle,frame,weapon,rifle,roller});
+   if(current&&idle==='C')connectStance(rig,frame,roller,grip,clips);
+   if(air&&current&&idle==='C'&&!roller)bakeAir(rig,grip,clips);
+  }
   // The comparison variants include their footwear. In production the
   // flight pose follows the frame, even with a custom pair of feet.
   const boots=comparison===undefined?r.parts.feet==='base':flight==='C'||flight==='D';

@@ -17,6 +17,7 @@ export function rollerShield(rig,links,frame,beat){
  const rest={};
  for(const {target,sampler} of idle.channels)if(target.path==='rotation')
   rest[rig.nodes[target.node].name]=new Q().fromArray(idle.samplers[sampler].output);
+ rest.waist.premultiply(rest.Hull);
  const broad=frame==='heavy',size=broad?1.13:frame==='light'?.94:1;
  return (t,set)=>{
   const pulse=(a,b,c,d)=>ease((t-a)/(b-a))*(1-ease((t-c)/(d-c)));
@@ -48,6 +49,6 @@ export function rollerShield(rig,links,frame,beat){
   center.sub(arm.shoulder).clampLength(0,arm.max).add(arm.shoulder);
   const face=turn(-.095*wind+.105*drive*(1-strike)-.12*shock,.08*wind+.09*brake);
   arm.place(center,inv.multiply(face),mix);
-  return {drop,split:(broad?9:13)*stride,spread:6*stride,surge,roll};
+  return {drop,split:(broad?9:13)*stride,spread:6*stride,surge,roll,drive,wind,shock,brake};
  };
 }

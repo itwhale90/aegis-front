@@ -45,6 +45,7 @@ export function rollerRifle(rig,frame,links,shots){
  for(const {target,sampler} of idle.channels)if(target.path==='rotation'){
   base[rig.nodes[target.node].name]=new Q().fromArray(idle.samplers[sampler].output);
  }
+ base.waist.premultiply(base.Hull);
  const config=fit[frame];
  const handAxis=p=>p.waist.clone().multiply(p.shoulderL).multiply(p.elbowL).multiply(p.wristL);
  const carry=handAxis(base).multiply(base.gripL);
@@ -55,7 +56,9 @@ export function rollerRifle(rig,frame,links,shots){
   const brake=moving?pulse(t,.617,.784,.784,1):0;
   const impulse=delay=>Math.max(...shots.map((s,i)=>{
    const last=i===shots.length-1;
-   return (last?1.32:1)*pulse(t-delay,s,s+.027,s+.027,s+(last?.135:.088));
+   // Hold level through the first key at or after each muzzle flash.
+   const onset=Math.ceil(s*60)/60;
+   return (last?1.32:1)*pulse(t-delay,onset,s+.034,s+.043,s+(last?.135:.088));
   }));
   const kick=impulse(0),settle=impulse(.014);
   const lean=.228+.29*drive-.24*brake-.032*settle;
@@ -71,7 +74,7 @@ export function rollerRifle(rig,frame,links,shots){
   support.place(hand.clone().add(handle).add(seat),gun.clone().multiply(pitch(.1)),write);
   for(const [key,q] of Object.entries(pose)){
    // The support arm catches up before the first round and releases first.
-   const blend=key.endsWith('R')?pulse(t,.012,.181,.695,.947):ready;
+   const blend=key.endsWith('R')?pulse(t,.012,.181,.70,.947):ready;
    pose[key]=base[key].clone().slerp(q,blend);
   }
   // Interpolating each joint in isolation makes the muzzle arc sideways.

@@ -5,6 +5,8 @@ const Rig=preload("res://v5/rig.gd")
 const SwordRig=preload("res://sword_rig.gd")
 const TacticalRig=preload("res://tactical_rig.gd")
 const Roller=preload("res://roller_rig.gd")
+const AirRoute=preload("res://air_route.gd")
+var air:AirRoute
 const BladeSound=preload("res://blade_sound.gd")
 const GOLD=Color("ffbd54")
 const ICE=Color("59ecff")
@@ -90,11 +92,11 @@ func play(g,frame:Dictionary):
 	var clip:=""
 	# Use the actual order state, not the previous animation. Cancelling a
 	# route restores the stationary shot, including after a save/restore.
-	rolling_shot=style=="burst" and body is Roller and body.profile.clips.has("rollingShot") and frame.before.units[e.id].moved
+	rolling_shot=style=="burst" and body is TacticalRig and body.profile.clips.has("rollingShot") and frame.before.units[e.id].moved
 	if body is TacticalRig and attack:
 		var key:="beam" if style=="beam" else "attack"
 		clip=body.profile.clips.rollingShot if rolling_shot else body.profile.clips[key]
-		if rolling_shot:body.start_burst()
+		if rolling_shot and body is Roller:body.start_burst()
 		duration=body.duration(clip)
 		beats=body.profile.beats[key]
 		# A burst has several visual contacts but applies its single result once.
@@ -102,8 +104,10 @@ func play(g,frame:Dictionary):
 		# The blade crosses on the attack key. The target reacts later,
 		# once the roller has cleared it, without a second swing.
 		if blades:contact=body.profile.release
-	if moving:duration=.19+.14*(e.path.size()-1)+(.16 if style=="jump" else 0.)
 	if rolling:duration=body.start_run(g,actor,e.path,frame.after.units[e.id].facing)
+	elif moving and not first_steps:
+		air=AirRoute.new()
+		duration=air.start(g,actor,body,e,frame.after.units[e.id].facing)
 	var origin:=actor.position
 	target=g.yard.point(e.get("to",frame.before.units[e.id]))+Vector3.UP*.31
 	if style=="beam" and not e.cells.is_empty():target=g.yard.point(e.cells.back())+Vector3.UP*.31
@@ -178,7 +182,8 @@ func play(g,frame:Dictionary):
 		var t:=minf((elapsed-held)/duration,1.)
 		if held>0. and held<lock:t=lock_at
 		g.progress=t
-		if not rolling and not body is Roller:body.hover(g.clock)
+		if air:air.restore_waist(body)
+		if not body is Roller and not (air and air.native_clip):body.hover(g.clock)
 		if rolling:
 			body.roll(g,actor,t)
 		elif first_steps:
@@ -197,18 +202,8 @@ func play(g,frame:Dictionary):
 			if int(step_time)>steps_done:
 				steps_done+=1
 				g.sound.extra("impact1",-13,.71+.07*steps_done)
-		elif moving:
-			var q:float=smoothstep(0.,1.,t)*(e.path.size()-1)
-			var i:=mini(int(q),e.path.size()-2)
-			var a:Vector3=g.yard.point(e.path[i])
-			var b:Vector3=g.yard.point(e.path[i+1])
-			var arc:=sin(t*PI)
-			actor.position=a.lerp(b,q-i)+Vector3.UP*(g.lift(e.id)+arc*(1.8 if style=="jump" else .38))
-			actor.rotation.y=lerp_angle(actor.rotation.y,atan2(b.x-a.x,b.z-a.z),minf(1.,step*21))
-			if body is Rig:body.seek("boost",t)
-			else:body.flight(arc)
-			# Tactical rigs bake class-specific pitch and braking into boost.
-			actor.rotation.x=0.0 if body is TacticalRig else .24*arc-.14*sin(TAU*t)*arc
+		elif air:
+			air.fly(actor,body,t,g.lift(e.id))
 		else:
 			actor.rotation.y=lerp_angle(heading,yaw,smoothstep(0.,.18,t))
 			if t>turn_back and ground_fire:
@@ -253,7 +248,7 @@ func play(g,frame:Dictionary):
 						edge_traces.pop_front()
 				elif ram:
 					body.bash(g,actor,t,contact)
-				elif rolling_shot:
+				elif rolling_shot and body is Roller:
 					body.burst_trail(g,actor,t)
 				elif cannon and t>lock_at+.018:
 					# The GLB already drives both axles and the hull along the bore.
@@ -307,6 +302,8 @@ func play(g,frame:Dictionary):
 	pass_through=false
 	damage_clock.clear()
 	g.move_key=""
+	if air:air.restore_waist(body)
+	air=null
 	g.goal=home
 	g.desired=zoom
 	shake=Vector2.ZERO
@@ -368,6 +365,35 @@ func missile(hud,p:Vector2,q:Vector2,f:float,side:int):
 	hud.draw_line(tip,tip+axis*4.,GOLD,3.,true)
 
 func draw_jets(hud,cam:Camera3D,actor:Node3D,rig,t:float):
+	# Heron carries actual animated exhaust meshes. Other models use field FX.
+	if rig.profile.get("motion",{}).get("drive")=="air":return
+	if air:
+		var u:=air.phase
+		var load:=smoothstep(.06,.2,u)*(1.-smoothstep(.25,.44,u))
+		var stop:=smoothstep(.61,.77,u)*(1.-smoothstep(.81,.96,u))
+		var power:=smoothstep(.04,.18,u)*(1.-smoothstep(.8,.98,u))
+		if power<.01:return
+		var color:=Color(rig.profile.get("jet","59ecff"))
+		var points:Array=[]
+		for port in rig.ports:points.append(port.global_position)
+		if points.is_empty():
+			for i in 2:points.append(rig.foot(i)+Vector3.UP*.12)
+		var center:=cam.unproject_position(actor.global_position+Vector3.UP*.7)
+		var width:=clampf(center.distance_to(cam.unproject_position(actor.global_position+Vector3.UP*1.7))*.072,1.8,5.)
+		for origin:Vector3 in points:
+			# Flare out from the near foot. A narrow tapered stream prevents
+			# the opposite jet from drawing a line across the chassis.
+			var lateral:float=clampf((origin-actor.global_position).dot(actor.global_basis.x)*2.,-1.,1.)
+			var dir:=(-actor.global_basis.z*(1.-1.85*stop)-Vector3.UP*(.21+.56*stop)+actor.global_basis.x*lateral*.33).normalized()
+			var tail:=dir*air.strength*power*(.82+load*.66-.14*stop)
+			var start:=cam.unproject_position(origin)
+			var end:=cam.unproject_position(origin+tail)
+			if start.distance_squared_to(end)<1.:continue
+			if (end-start).dot(center-start)>0. and start.distance_to(center)<width*6.:continue
+			var side:=(end-start).orthogonal().normalized()*width
+			hud.draw_colored_polygon(PackedVector2Array([start-side,start+side,end]),Color(color,.75))
+			hud.draw_line(start,start.lerp(end,.63),WHITE,width*.6,true)
+		return
 	var length:=.45+1.25*sin(PI*t)
 	if rig is Rig:
 		if rig.ports.size()!=2 or rig.ports.any(func(port):return port.has_meta("exhaust_axis")):
@@ -509,7 +535,7 @@ func draw(hud,g):
 	var start:=cam.unproject_position(actor.position+Vector3.UP*.68)
 	var aim:=cam.unproject_position(target+Vector3.UP*.74)
 	var age:=t-contact
-	if rolling_shot:g.rigs[e.id].draw_run(hud,cam,actor)
+	if rolling_shot and g.rigs[e.id] is Roller:g.rigs[e.id].draw_run(hud,cam,actor)
 	if style in ["shot","beam"] and g.rigs[e.id] is Roller:
 		g.rigs[e.id].draw_run(hud,cam,actor,true)
 	if style=="bash" and g.rigs[e.id] is Roller:
@@ -526,7 +552,7 @@ func draw(hud,g):
 				hud.draw_line(tip-ray*(1.-f)*13.,tip,Color(GOLD,1.-f),2.2,true)
 	if style in ["move","jump"]:
 		if g.state.scenario=="ST-01-01" and g.state.phase=="clear":return
-		if g.rigs[e.id] is Roller:g.rigs[e.id].draw_run(hud,cam,actor)
+		if g.rigs[e.id] is Roller and not air:g.rigs[e.id].draw_run(hud,cam,actor)
 		else:draw_jets(hud,cam,actor,g.rigs[e.id],t)
 	elif style=="shield":
 		if g.rigs[e.id] is Roller:start=cam.unproject_position(g.rigs[e.id].contact_point())
