@@ -6,7 +6,7 @@ const dossier=(()=>{
   const art='../../art/', gallery='../../mech-viewer.html?id=41-regulus-royal#main';
   const royal='../../mechs/41-regulus-royal/', leonis=royal+'03-illustration/main.png';
   const ranks=art+'characters/drafts/duchy/ranks.png', child=art+'characters/drafts/01-hero/liber-E-age09-v01.png';
-  const cg=id=>art+'events/prologue/CG-'+id+'.png';
+  const cg=id=>art+'events/prologue/'+(id.startsWith('05')?'v02/':'')+'CG-'+id+'.png';
   const byId=id=>people.find(p=>p.id==='CH-'+String(id).padStart(3,'0'));
   const out=(href,label)=>`<a href="${href}" target="_blank" rel="noopener">${label} ↗</a>`;
   const bio=id=>castHref(byId(id))+'/bio';
@@ -33,11 +33,11 @@ const dossier=(()=>{
   };
   const scenes=[
     {id:'01',title:'격납고',image:'01',cast:[2,1],line:'리베르, 타보고 싶니?',who:'레온하르트',beat:'아버지의 손을 잡고 레오니스를 올려다보던 리베르가 아버지를 돌아본다. “정말요...? 저도 탈 수 있어요?” 레온하르트가 웃으며 고개를 끄덕인다.'},
-    {id:'02',title:'움직이는 손가락',image:'02',cs:'01',cast:[1,2],line:'그래. 약속하마.',who:'레온하르트',beat:'조종 장치에 청록색 불이 켜진다. 숫자 없는 동기화 게이지가 서서히 차오르자 레온하르트의 눈이 미세하게 커진다. 레오니스의 검지가 움직인다. 접속을 끊은 아버지는 웃으며 조종을 가르쳐 주겠다고 약속한 뒤 꺼진 계기판을 잠시 바라본다.'},
+    {id:'02',title:'조종석에서 한 약속',image:'02',cs:'01',cast:[1,2],line:'그래. 약속하마.',who:'레온하르트',beat:'조종 장치에 청록색 불이 켜진다. 숫자 없는 동기화 게이지가 서서히 차오르자 레온하르트의 눈이 미세하게 커진다. 접속을 끊은 아버지는 웃으며 “다음엔 조종하는 법을 가르쳐 주마.”라고 약속한 뒤 꺼진 계기판을 잠시 바라본다.'},
     {id:'03',title:'침공',ref:'flags',pending:'03',cast:[2],line:'수도 방어망은 어떻게 된 거야?!',who:'공국 기사',beat:'일주일 후, 로엔 공국 수도 하일렌. 제국군이 강하하고 본부와 연락이 끊긴다. 전열기와 방패기로 남문을 지키며 첫 대피조를 구한다. 열차를 세우려던 역무원의 경고가 철도 유선망을 따라 서부로 전해진다. 레온하르트는 마르타에게 지휘를 넘기고 루카스와 수도로 향한다.'},
     {id:'04',title:'기사단장 귀환',ref:'mech',cs:'02',cast:[2],line:'사람들부터 데려가게.',who:'레온하르트',beat:'방패 기사가 무너지는 보행교를 떠받친 순간 새 적기 세 대가 그를 겨눈다. 푸른 섬광이 첫 적기를 꿰뚫는다. 기사를 구한 뒤 레오니스의 등 뒤에서 전술 시점으로 올라간다.'},
     {id:'05',title:'친구에게 남긴 부탁',image:'04',cast:[2,3],line:'단장으로서가 아니라 친구로서 마지막 부탁이네.',who:'레온하르트',beat:'젖은 승강장. 친구의 어깨를 붙잡는 손과 수송차 엔진 소리만 남긴다. 헤르만은 다음 컷에서 아이의 손을 잡는 것으로 답한다.'},
-    {id:'06',title:'마지막 약속',pending:'05',ref:'promise',cast:[1,2],line:'그래. 돌아가면 꼭 가르쳐 주마.',who:'레온하르트',beat:'한쪽 무릎을 꿇은 아버지의 옷자락을 리베르가 붙든다. 조종을 가르쳐 주겠다는 약속을 남기고 레온하르트는 길목으로 돌아간다.'},
+    {id:'06',title:'마지막 약속',image:'05',cast:[1,2],line:'그래. 약속하마.',who:'레온하르트',beat:'“아직 할 일이 좀 남았구나.” 무릎을 꿇은 레온하르트와 리베르의 눈이 마주친다. “리베르. 레오니스 조종하는 법, 배워야지?” 약속을 되새긴 레온하르트가 아이의 머리에 손을 얹는다. 잠시 빗소리만 들린다.'},
     {id:'07',title:'내부의 배신',pending:'06',cs:'03',ref:'lock',cast:[2],line:'……외부 간섭? 기사단 내부에서……?',who:'레온하르트',beat:'대피 완료 직후 관리자 접속 경고가 뜬다. 잠금 순서는 보이되 배신자의 얼굴·음성·이름·계정·직책은 숨긴다. 피난 차량에 교신이 닿지 않는다.'},
     {id:'08',title:'검은 기사',pending:'07',cs:'04',ref:'walter',cast:[8,2],line:'레온하르트 발렌. 이런 상태로 만나게 될 줄은 몰랐군.',who:'발터 크로이츠',beat:'잔해를 밟는 구동음에서 견갑, 센서, 전신으로 올려다본다. 32세 발터의 얼굴과 이름을 플레이어에게 공개한다. 피난 중인 리베르는 그를 보지도, 교신을 듣지도 못한다.'},
     {id:'09',title:'최후',cs:'05·06',ref:'duel',cast:[2,8],beat:'남은 동력으로 창을 들어 첫 공격을 막는다. 발터의 일격이 흉부를 관통하고 센서가 꺼진다. 피난로 원경의 폭발로 마친다. 패배 화면이나 생존 암시는 없다.'},
@@ -143,6 +143,7 @@ const dossier=(()=>{
           <h2>${s.title}</h2><small>${note}</small>
           ${s.line?`<blockquote>“${s.line}”<cite>${s.who}</cite></blockquote>`:''}
           <p>${s.beat}</p>
+          ${s.id==="06"?`<div class="links"><a href="${cg("05A")}">승강장 ↗</a><a href="${cg("05")}">눈맞춤 ↗</a><a href="${cg("05C")}">작별 ↗</a></div>`:""}
           <div class="links">${s.cast.map(id=>`<a href="${bio(id)}">${byId(id).name} ↗</a>`).join('')}
           ${s.id==='03'?'<a href="#nation/empire">발테르 제국 ↗</a><a href="#nation/roen">로엔 공국 ↗</a>':''}
           </div>

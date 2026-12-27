@@ -23,6 +23,7 @@ var history:Array=[]
 var skipped:=false
 var scene:=""
 var index:=0
+var promise_hold:=0.
 var shots:Array=[]
 var line_ids:Array=[]
 var modal:=""
@@ -94,6 +95,7 @@ func _remember(id:String):
 		if history.size()>200:history.pop_front()
 
 func _begin():
+	promise_hold=0.
 	age=0.
 	revealed=0.
 	if not library.lines[line_ids[index]].text.is_empty():_remember(line_ids[index])
@@ -101,6 +103,8 @@ func _begin():
 	queue_redraw()
 
 func _finish():
+	promise_hold=0.
+	game.sound.bed.stop()
 	var done:=scene
 	scene=""
 	modal=""
@@ -113,6 +117,13 @@ func _advance():
 	if revealed<words.length():
 		revealed=words.length()
 		return
+	if line_ids[index]=="06_promise":
+		if promise_hold==0.:
+			promise_hold=.001
+			game.sound.extra("rain",-5.)
+			queue_redraw()
+			return
+		game.sound.bed.stop()
 	index+=1
 	if index>=line_ids.size():
 		_finish()
@@ -173,7 +184,8 @@ func _action(op:String):
 			if scene!="summary":modal="skip"
 		"next":
 			# A tap that completes the text must not also discard the gesture.
-			if shots[index].mode=="link" and age<3.32:
+			if shots[index].mode=="hailen":return
+			if shots[index].mode=="link" and age<3.55:
 				revealed=library.lines[line_ids[index]].text.length()
 				return
 			_advance()
@@ -197,7 +209,13 @@ func cutin(id:String):
 	queue_redraw()
 
 func _process(dt:float):
+	game.sound.bed.stream_paused=modal!="" or concealed
 	if modal!="" or concealed:return
+	if scene!="" and promise_hold>0.:
+		promise_hold+=dt
+		if promise_hold>=2.:_advance()
+		queue_redraw()
+		return
 	if scene!="":
 		var before:=shot_age
 		age+=dt
@@ -306,6 +324,9 @@ func _draw_garage(shot:Dictionary,active_line:Dictionary):
 			draw_texture_rect(image,frame,false,tint)
 
 func _draw_scene():
+	if promise_hold>0.:
+		draw_texture_rect(_image("CG-05C"),SCREEN,false)
+		return
 	var shot:Dictionary=shots[index]
 	var line:Dictionary=library.lines[line_ids[index]]
 	var who:String=library.speakers[line.speaker].name
@@ -323,6 +344,8 @@ func _draw_scene():
 			draw_rect(r,Color("ae6167"),false,2.)
 			draw_rect(Rect2(47,487,366,56),Color("0a0e19ed"))
 			_text(48,524,364,"흑기사  ·  "+library.speakers.black.name,27,PALE,HORIZONTAL_ALIGNMENT_CENTER)
+	elif shot.mode=="hailen":
+		_draw_hailen(words)
 	elif image:
 		draw_rect(SCREEN,INK)
 		var zoom:=lerpf(float(shot.get("zoom",1.)),float(shot.get("zoom",1.))+.055,smoothstep(0.,10.,shot_age))
@@ -354,7 +377,7 @@ func _draw_scene():
 	_button("auto",994,13,100,"자동",true,automatic)
 	_button("hide",1102,13,116,"창 숨김")
 	if scene!="summary":_button("skip",1226,13,170,"건너뛰기")
-	if shot.mode=="lock" or words.is_empty():return
+	if shot.mode in ["lock","hailen"] or words.is_empty():return
 	if shot.mode=="title":
 		var lines:=fragment.split("\n")
 		var center_y:=405-(lines.size()-1)*36
@@ -453,33 +476,36 @@ func _draw():
 		_button("confirm",732,442,198,"건너뛰기",true,true)
 
 func _draw_link():
-	# Unmarked glass instrument. Hide its endpoint as the panel blacks out.
-	var t:=smoothstep(.52,3.36,age)
-	if age<.52:return
-	var a:=1.-smoothstep(2.1,3.04,age)
-	draw_rect(Rect2(86,160,508,99),Color(.02,.08,.12,a*.85))
-	draw_rect(Rect2(117,199,446,19),Color(.17,.28,.33,a))
-	draw_rect(Rect2(117,199,446*t,19),Color(.20,.94,.97,a))
-	draw_circle(Vector2(117+446*t,208),16.,Color(.25,1.,1.,a*.4))
-	if age>=2.5:
-		# Mechanical response on the same instrument, pivoting on the index joint.
-		var blend:=smoothstep(2.5,2.85,age)*(1.-smoothstep(4.1,4.5,age))
-		if blend<=0.:return
-		draw_rect(Rect2(86,131,508,211),Color(.02,.08,.12,blend*.90))
-		var ink:=Color(ICE,blend)
-		var joint:=Vector2(409,226)
-		for i in 4:
-			var base:=joint+Vector2(0,24*i)
-			var turn:float=.245*smoothstep(2.9,3.18,age) if i==0 else -.035*i
-			var prev:=base
-			for part in 3:
-				var dir:=Vector2.LEFT.rotated(turn*(1.+.68*part))
-				var tip:=prev+dir*(75.-7.*part-4.*i)
-				draw_line(prev+dir*7.,tip-dir*7.,ink,12.,true)
-				draw_circle(tip,5.,ink)
-				prev=tip
-			draw_circle(base,7.,ink)
-			draw_line(base+Vector2.RIGHT*11.,base+Vector2.RIGHT*(107.-i*10.),Color(ICE,.5*blend),12.,true)
+	if age>=2.68:
+		var z:=1.+.065*smoothstep(2.68,4.35,age)
+		draw_texture_rect(_image("CG-02B"),Rect2(SCREEN.size*(1.-z)*.55,SCREEN.size*z),false)
+		return
+	if age<.28:return
+	var t:=smoothstep(.32,3.27,age)
+	var a:=smoothstep(.28,.53,age)
+	draw_rect(Rect2(80,182,538,130),Color(.015,.06,.095,.93*a))
+	draw_rect(Rect2(80,182,5,130),Color(ICE,a))
+	_text(112,231,430,"동기화율",26,Color(ICE,a))
+	for i in 32:
+		var power:=smoothstep(i-.7,i+.3,t*27.)
+		var r:=Rect2(113+15*i,253,12,27)
+		draw_rect(r.grow(5),Color(.12,1.,1.,.12*power*a))
+		draw_rect(r,Color(Color("243d4a").lerp(ICE,power),a))
+
+func _draw_hailen(words:String):
+	var reveal:=smoothstep(4.50,5.,age)
+	var zoom:=1.+.23*smoothstep(4.85,7.35,age)
+	draw_texture_rect(_image("CG-03A"),SCREEN,false)
+	draw_rect(SCREEN,Color(.012,.027,.08,.64*smoothstep(3.,4.72,age)))
+	var ship:=_image("CG-03B")
+	draw_texture_rect(ship,Rect2(SCREEN.size*(1.-zoom)*Vector2(.63,.14),SCREEN.size*zoom),false,Color(1,1,1,reveal))
+	var a:=smoothstep(.26,.77,age)*(1.-smoothstep(2.86,3.48,age))
+	if a>0. and not concealed:
+		var lines:=words.split("\n")
+		draw_rect(Rect2(0,569,530,143),Color(.012,.035,.08,.82*a))
+		draw_rect(Rect2(53,597,4,84),Color(GOLD,a))
+		_text(83,621,420,lines[0],24,Color(GOLD,a))
+		_text(82,675,440,lines[1],37,Color(PALE,a))
 
 func _draw_locks(labels:PackedStringArray):
 	var times:=[0.,1.1,2.4,4.]

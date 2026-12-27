@@ -3,10 +3,10 @@
     "intro": [
       {"mode":"cg","label":"로엔 공국   /   기사단 격납고","image":"CG-01","focus":[0.38,0.77],"inset":true,"sounds":[[0.15,"impact1",-30,1.5]],"lines":["01_ask","01_finger","01_seat"]},
       {"mode":"cg","label":"레오니스   /   조종석","image":"CG-02","focus":[0.32,0.85],"inset":true,"lines":["02_wave","02_me"]},
-      {"mode":"link","label":"레오니스   /   조종석","image":"CG-02","focus":[0.05,1],"zoom":1.83,"inset":true,"sounds":[[0.25,"weapon2",-22,1.64],[3.1,"impact2",-18,0.53]],"lines":["02_link"],"min":4.75},
+      {"mode":"link","label":"레오니스   /   조종석","image":"CG-02","focus":[0.05,1],"zoom":1.83,"inset":true,"sounds":[[0.32,"sync",-10,1]],"lines":["02_link"],"min":4.25},
       {"mode":"cg","label":"레오니스   /   조종석","image":"CG-02","focus":[0.79,0.15],"zoom":1.8,"lines":["02_worry","02_stop"]},
       {"mode":"cg","label":"레오니스   /   조종석","image":"CG-02","focus":[0.62,0.28],"lines":["02_mistake","02_reply","02_teach","02_promise","02_next"]},
-      {"mode":"title","label":"","sounds":[[0.01,"skid",-20,0.57],[1.2,"jet0",-24,1.11]],"lines":["03_week"]}
+      {"mode":"hailen","label":"","image":"CG-03A","sounds":[[0,"hailen",-6,1]],"seconds":7,"lines":["03_week"]}
     ],
     "west": [
       {"mode":"rail","label":"하일렌 중앙역   /   신호실","sounds":[[0.1,"impact1",-20,0.46],[0.7,"weapon2",-20,1.1],[1.43,"weapon2",-21,1.1],[2.14,"weapon2",-22,1.1]],"lines":["03_stop"]},
@@ -16,7 +16,9 @@
       {"mode":"portrait","label":"중앙역 앞 광장   /   근거리 교신","pair":["04_room","04_west"],"lines":["04_west","04_room","04_farewell"]},
       {"mode":"portrait","label":"역 동쪽   /   국내 차량 승강장","pair":["05_count","05_check"],"lines":["05_check","05_count"]},
       {"mode":"cg","label":"역 동쪽   /   국내 차량 승강장","image":"CG-04","focus":[0.54,0.45],"sounds":[[0.12,"jet0",-23,0.56]],"lines":["05_seat","05_people","05_return","05_child","05_request"]},
-      {"mode":"portrait","label":"승강장   /   출발 직전","pair":["06_stay","06_ask"],"lines":["06_ask","06_stay","06_teach","06_what","06_hand","06_promise","06_seat","06_go","06_here"]}
+      {"mode":"cg","label":"승강장   /   출발 직전","image":"CG-05A","focus":[0.5,0.26],"lines":["06_ask","06_stay","06_teach"]},
+      {"mode":"cg","label":"승강장   /   출발 직전","image":"CG-05","focus":[0.5,0.26],"lines":["06_what","06_hand","06_promise"]},
+      {"mode":"portrait","label":"승강장   /   출발 직전","pair":["06_stay","06_ask"],"lines":["06_seat","06_go","06_here"]}
     ],
     "ending": [
       {"mode":"live","label":"","live":true,"seconds":0,"lines":["07_west"]},

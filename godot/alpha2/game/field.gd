@@ -7,7 +7,7 @@ const Fight=preload("res://fight.gd")
 const SPEED=[1.0,1.5,2.0,.5]
 var yard:=Yard.new()
 var fight:=Fight.new()
-var sound:=preload("res://v5/audio.gd").new()
+var sound:=preload("res://cinema_audio.gd").new()
 var cam:=Camera3D.new()
 var hud:=preload("res://overlay.gd").new()
 var packet:Dictionary

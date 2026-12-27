@@ -85,10 +85,21 @@ func chapter():
 			await shot(id)
 			await frames(38)
 			continue
-		if not shots and id=="02_link":await frames(101)
+		if id=="03_week":
+			await frames(55)
+			await shot("hailen")
+			await frames(124)
+			await shot("fleet")
+			await frames(35)
+			await settle()
+			continue
+		if id=="02_link":
+			await frames(67)
+			await shot("gauge")
+		if not shots and id=="02_link":await frames(48)
 		if not shots and id=="09_duel":await frames(329)
-		if shots and id in ["02_link","03_stop","05_request","06_ask","07_lock","08_walk","08_answer","09_duel","10_father","11_years","11_lib","12_lift","12_repair","13_glove"] and not captured.has(id):
-			await frames({"02_link":100,"07_lock":96,"08_walk":104,"09_duel":76}.get(id,44))
+		if shots and id in ["02_link","03_stop","05_request","06_ask","06_what","06_promise","07_lock","08_walk","08_answer","09_duel","10_father","11_years","11_lib","12_lift","12_repair","13_glove"] and not captured.has(id):
+			await frames({"02_link":45,"07_lock":96,"08_walk":104,"09_duel":76}.get(id,44))
 			await shot(id)
 			if id=="09_duel":
 				await frames(131)
@@ -96,6 +107,10 @@ func chapter():
 				await frames(86)
 				await shot("final")
 		await advance()
+		if shots and id=="06_promise" and talk.promise_hold>0.:
+			await frames(28)
+			await shot("06_pat")
+			await frames(36)
 
 func run(host):
 	g=host
