@@ -9,7 +9,12 @@ small{color:#8fe7df;letter-spacing:.14em}h1{margin:.2em 0}nav{position:sticky;to
 <main></main>
 <script>
 const people=['01-hero 주인공','02-father 아버지 · 기사단장','03-mentor 스승 · 마지막 왕국 기사','04-pilot 레지스탕스 파일럿','05-guardian 중장갑 파일럿','06-leader 레지스탕스 지휘관','07-governor 총독','08-black-knight 흑기사'];
-for(const v of people){let i=v.indexOf(' '),file=v.slice(0,i)+'.png',name=v.slice(i+1);document.querySelector('main').insertAdjacentHTML('beforeend','<a href="'+file+'"><img src="'+file+'" alt="'+name+'">'+name+'</a>')}
+for(const v of people){
+ const i=v.indexOf(' '), id=v.slice(0,i), name=v.slice(i+1);
+ const folder=['03-mentor','07-governor','08-black-knight'].includes(id)?'drafts/original':'portraits';
+ const file=(id==='01-hero'?'':'../../../art/characters/'+folder+'/')+id+'.png';
+ document.querySelector('main').insertAdjacentHTML('beforeend','<a href="'+file+'"><img src="'+file+'" alt="'+name+'">'+name+'</a>');
+}
 let url;
 function set(bg){document.body.style.setProperty('--bg',bg);document.body.style.setProperty('--size',bg?'cover':'24px 24px')}
 document.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>set(['','#faf8f4','#122337'][i]));

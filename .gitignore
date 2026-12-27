@@ -1,4 +1,5 @@
 node_modules/
+/.local/
 test-output/
 /tmp/*/06-production/blockout.glb
 *.log

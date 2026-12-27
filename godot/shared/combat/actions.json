@@ -1,0 +1,107 @@
+{
+  "lance": {
+    "title": "돌진 강습",
+    "name": "LANCE BREAK",
+    "clip": "thrust",
+    "peak": 0.44,
+    "sfx": 0,
+    "duration": 3.36,
+    "camera": 5.65,
+    "hits": [
+      {
+        "time": 1.08,
+        "pose": "thrust",
+        "limb": "L",
+        "power": 1,
+        "stop": 0.117,
+        "pitch": 1
+      }
+    ],
+    "angle": 0.41,
+    "guardAngle": -0.54,
+    "motion": "pass"
+  },
+  "rend": {
+    "title": "클로 3연격",
+    "name": "WOLF CLAW",
+    "clip": "rend",
+    "peak": 0.47,
+    "sfx": 1,
+    "duration": 4.62,
+    "camera": 4.85,
+    "hits": [
+      {
+        "time": 1.08,
+        "pose": "sweep",
+        "limb": "R",
+        "power": 0.48,
+        "stop": 0.045,
+        "pitch": 1.18
+      },
+      {
+        "time": 1.61,
+        "pose": "rise",
+        "limb": "L",
+        "power": 0.66,
+        "stop": 0.06,
+        "pitch": 1.05
+      },
+      {
+        "time": 2.66,
+        "pose": "slam",
+        "limb": "both",
+        "power": 1.03,
+        "stop": 0.154,
+        "pitch": 0.86
+      }
+    ],
+    "angle": 0.23,
+    "guardAngle": -0.33,
+    "motion": "air",
+    "landing": 0.34
+  },
+  "bash": {
+    "title": "실드 배시",
+    "name": "SHIELD BASH",
+    "clip": "attack",
+    "peak": 0.46,
+    "sfx": 2,
+    "duration": 3.14,
+    "camera": 5.15,
+    "hits": [
+      {
+        "time": 1.12,
+        "pose": "bash",
+        "limb": "L",
+        "power": 1.18,
+        "stop": 0.145,
+        "pitch": 0.76
+      }
+    ],
+    "angle": 0.32,
+    "guardAngle": -0.28,
+    "motion": "skid"
+  },
+  "thrust": {
+    "title": "창 찌르기",
+    "name": "LANCE STRIKE",
+    "clip": "thrust",
+    "peak": 0.44,
+    "sfx": 0,
+    "duration": 2.72,
+    "camera": 5.65,
+    "hits": [
+      {
+        "time": 1.02,
+        "pose": "thrust",
+        "limb": "L",
+        "power": 0.82,
+        "stop": 0.117,
+        "pitch": 1
+      }
+    ],
+    "angle": 0.41,
+    "guardAngle": -0.54,
+    "motion": "thrust"
+  }
+}

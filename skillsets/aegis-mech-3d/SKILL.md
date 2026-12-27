@@ -5,6 +5,8 @@ description: "Aegis Front의 메카 원화로 인간형 공용 프레임과 Blen
 
 # 메카 제작
 
+[제작 환경](../../scripts/README.md)에서 Blender 경로와 검수 결과 보관 기준을 확인한다. 새 기체는 `tmp/<번호-이름>/`에 두고 정식 등록 후에도 제작 원본과 재생성 절차를 보존한다. 미확정 [원화 후보](../../art/concepts/README.md)와 [과거 조형 자료](../../archive/mech-studies/README.md)는 참고용이다. Alpha의 새 공용 연출은 `godot/shared/combat/`에서 다듬고 보관한 대결판과는 독립적으로 검증한다.
+
 신규 인간형은 `npm run mech:new -- NN-slug 이름 병종ID standard`에서 체형 인자로 light, standard, heavy 중 하나를 지정한다. SD-02의 28점과 장갑을 복사하고 체형 뒤에 무장 인자 rifle 또는 none을 지정할 수 있다. 생략하면 line은 rifle, 다른 병종은 none을 사용한다. 정면에서 뿔을 뺀 머리 폭은 견갑 외폭의 약 21~25%를 기준으로 하고, 측면에서 턱이 가슴 앞으로 나오지 않는지와 8방향에서 눈이 읽히는지 확인한다.
 
 소총형은 [공용 파지](../../src/mechs/sd-rifle.mjs)의 `sampleRifle`로 D 수평 부유와 B 하단 경계를 유지한다. 공격할 때만 C 양손 자세로 전환하고 마지막 반동 후 B로 복귀한다. 새 총열의 손잡이와 보조 손 접점을 확인하고 [비교실](../../tools/foundry/rifle/index.html?compare=hybrid&clip=attack&yaw=65)에서 측면과 상면을 검수한다. `node scripts/check-mech-build.mjs standard rifle`로 제작실과 Blender 초안의 관절을 비교한다.

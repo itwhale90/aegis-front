@@ -14,7 +14,7 @@
 
 ```powershell
 node scripts/warden-sockets.mjs
-& .\test-output\blender-4.5.3-windows-x64\blender.exe --background --factory-startup --python-exit-code 1 --python scripts/build-warden.py
+& .\.local\blender-4.5.3-windows-x64\blender.exe --background --factory-startup --python-exit-code 1 --python scripts/build-warden.py
 node --test tests/warden-finish.test.mjs
 ```
 
@@ -30,8 +30,8 @@ GLTFLoader.js 및 BufferGeometryUtils.js는 three@0.180.0에서 가져와 import
 
 ```powershell
 node scripts/warden-sockets.mjs
-& .\test-output\blender-4.5.3-windows-x64\blender.exe -b --factory-startup --python-exit-code 1 --python scripts/build-warden.py -- --variant-v
-& .\test-output\blender-4.5.3-windows-x64\blender.exe -b art/warden/source/warden-v.blend --python-exit-code 1 --python scripts/warden-drawing.py
+& .\.local\blender-4.5.3-windows-x64\blender.exe -b --factory-startup --python-exit-code 1 --python scripts/build-warden.py -- --variant-v
+& .\.local\blender-4.5.3-windows-x64\blender.exe -b art/warden/source/warden-v.blend --python-exit-code 1 --python scripts/warden-drawing.py
 node --test tests/warden-finish.test.mjs
 ```
 

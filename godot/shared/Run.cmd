@@ -7,8 +7,8 @@ if not exist "%engine%_console.exe" (
   pause
   exit /b 1
 )
-set "project=%~1\game"
-if "%~1"=="comparison" set "project=comparison\godot"
+set "project=archive\%~1\game"
+if "%~1"=="comparison" set "project=archive\comparison\godot"
 node shared\prepare.mjs "%~1" || (pause & exit /b 1)
 "%engine%_console.exe" --headless --path "%project%" --import || (pause & exit /b 1)
 start "" "%engine%.exe" --path "%project%"

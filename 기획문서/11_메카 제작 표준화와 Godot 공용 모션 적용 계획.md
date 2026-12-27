@@ -22,8 +22,8 @@
 | [제작실](../mechs/README.md), 기획문서 05·07·09·10 | 제작 순서, 뼈대, 검수, 병종 등록 규칙 |
 | [공용 뼈대](../src/mechs/humanoid.mjs), [소켓 검사](../scripts/mech-sockets.mjs) | R15 기준점 28개, 부모 관계, 기존 좌표 계산 |
 | [초안 생성](../scripts/new-mech.mjs), [초안 빌드](../scripts/build-draft.mjs), [패키지](../scripts/mech-packages.mjs) | 설정 생성, 초안과 등록본의 경계, 기존 검증 재사용 |
-| [V4 준비](../godot/duel-v4/prepare.mjs), [연출 설정](../godot/duel-v4/game/studio.json) | 현재 모델 목록, 공격 유형, 시연 판정과 재생 목록 |
-| [V4 실행 코드](../godot/duel-v4/game/) | rig.gd의 관절, stage.gd의 자세, playback.gd의 시간, combat_fx.gd·audio.gd의 효과, audit.gd의 검증 |
+| [V4 준비](../godot/archive/duel-v4/prepare.mjs), [연출 설정](../godot/archive/duel-v4/game/studio.json) | 현재 모델 목록, 공격 유형, 시연 판정과 재생 목록 |
+| [V4 실행 코드](../godot/archive/duel-v4/game/) | rig.gd의 관절, stage.gd의 자세, playback.gd의 시간, combat_fx.gd·audio.gd의 효과, audit.gd의 검증 |
 | [Godot 운영 가이드](../godot/README.md) | 엔진 준비, 공유 리소스, 실행 및 전체 검증 |
 
 데이터 흐름은 `mechs → Node 준비 스크립트 → 생성된 catalog.json과 모델 → Godot` 한 방향으로 유지한다. 생성물이나 Godot 재생 결과를 본편 데이터에 역으로 쓰지 않는다.

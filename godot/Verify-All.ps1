@@ -6,7 +6,7 @@ try {
     New-Item -ItemType Directory -Force review | Out-Null
     function Invoke-SceneCheck([string]$name, [string]$project, [string[]]$options, [string]$expected) {
         $log = "$PSScriptRoot/review/$name.log"
-        & $engine --path $project --log-file $log @options
+        & $engine --path "archive/$project" --log-file $log @options
         if ($LASTEXITCODE -or (Select-String -Quiet -Path $log -Pattern '^(SCRIPT )?ERROR:|Assertion failed')) {
             throw "$name failed. See $log"
         }
@@ -14,11 +14,11 @@ try {
             throw "$name incomplete. See $log"
         }
     }
-    Push-Location duel-v1
+    Push-Location archive/duel-v1
     try {
         node synth.mjs
         if ($LASTEXITCODE) { throw 'V1 generation failed' }
-        $files = @(Get-ChildItem ../shared/sfx/*.wav)
+        $files = @(Get-ChildItem ../../shared/sfx/*.wav)
         if ($files.Count -ne 9) { throw 'Expected 9 shared sounds' }
         foreach ($file in $files) {
             if ((Get-FileHash $file.FullName).Hash -ne (Get-FileHash "game/sfx/$($file.Name)").Hash) {
@@ -37,7 +37,7 @@ try {
     $matrix = @('--fixed-fps','30','--quit-after','2000','--','--matrix')
     Invoke-SceneCheck 'v34' 'duel-v3/game' $matrix '^MATRIX PASS 12 '
     Invoke-SceneCheck 'v34-clean' 'duel-v3/game' ($matrix + '--clean') '^MATRIX PASS 12 '
-    & ./duel-v4/Verify-V4.ps1
-    & "$PSScriptRoot/duel-v5/Verify-V5.ps1"
+    & ./archive/duel-v4/Verify-V4.ps1
+    & "$PSScriptRoot/archive/duel-v5/Verify-V5.ps1"
     Write-Output 'ALL PASS'
 } finally { Pop-Location }

@@ -1,6 +1,6 @@
 # AEGIS FRONT | Godot 개발 인수인계
 
-웹 본편과 Godot 실험은 같은 저장소에서 관리한다. 전술 게임의 기준은 웹 본편이다. 공용 전투 모션과 접점 검수는 V3.4, 판정 결과와 연출 재생은 V4를 참고한다. 두 시안의 장점을 합친 [V5](godot/duel-v5/README.md)에서 공중 콤보와 지면 제동을 검수한다. 실제 전장에서의 선택·이동·공격·적 턴은 [V6](godot/field-v6/README.md)에서 확인한다. [Godot Alpha](godot/alpha/README.md)는 V6와 분리된 플레이 빌드다. 전장·편성·조작·연출은 Godot에 두고 전투 판정과 맵 정의는 본편과 공유한다. 모바일 장시간 검증과 전면 이전 결정은 남아 있다.
+현재 플레이 빌드는 [Godot Alpha](godot/alpha/README.md)다. 공용 전투 연출은 [shared/combat](godot/shared/combat/)에서 관리하고, 전술 판정과 맵 정의는 웹과 공유한다. 이전 Godot 실험은 [archive](godot/archive/)에서 재현한다. 공용 전투 모션과 접점 검수는 V3.4, 판정 결과와 연출 재생은 V4를 참고한다. 두 시안의 장점을 합친 [V5](godot/archive/duel-v5/README.md)에서 공중 콤보와 지면 제동을 검수한다. 실제 전장에서의 선택·이동·공격·적 턴은 [V6](godot/archive/field-v6/README.md)에서 확인한다. 모바일 장시간 검증과 전면 이전 결정은 남아 있다.
 
 ## 1. 프로젝트 지도
 
@@ -9,16 +9,16 @@
 | 폴더 | 내용 |
 |---|---|
 | src, mechs | 웹 본편의 전술 판정, UI, 도감과 기체 원본 |
-| godot/comparison | 레귤루스 훈련 전장 6×5, PC 비교판 |
-| godot/duel-v1 | 인수인계본에 남은 효과음 생성기 |
-| godot/duel-v2 | 레귤루스와 펜리르의 고정 공방 |
-| godot/duel-v3 | V3.4 모션 실험실과 접점 비교 |
-| godot/duel-v4 | 3종의 공용 전투 연출과 결과 표시 |
-| godot/duel-v5 | V3.4의 접촉·추격·제동과 V4의 판정·재생을 결합한 독립 시안. 펜리르는 시연 수치 사용 |
-| godot/field-v6 | [V6 전장 시안](godot/field-v6/README.md). 웹 전투 규칙을 로컬 Node.js로 호출하고 Godot에서 산업단지와 전투를 재생 |
+| godot/archive/comparison | 레귤루스 훈련 전장 6×5, PC 비교판 |
+| godot/archive/duel-v1 | 인수인계본에 남은 효과음 생성기 |
+| godot/archive/duel-v2 | 레귤루스와 펜리르의 고정 공방 |
+| godot/archive/duel-v3 | V3.4 모션 실험실과 접점 비교 |
+| godot/archive/duel-v4 | 3종의 공용 전투 연출과 결과 표시 |
+| godot/archive/duel-v5 | V3.4의 접촉·추격·제동과 V4의 판정·재생을 결합한 독립 시안. 펜리르는 시연 수치 사용 |
+| godot/archive/field-v6 | [V6 전장 시안](godot/archive/field-v6/README.md). 웹 전투 규칙을 로컬 Node.js로 호출하고 Godot에서 산업단지와 전투를 재생 |
 | godot/alpha | V7~V12 통합. PC는 지속 실행되는 Node.js 프로세스, 웹은 Web Worker로 같은 전투 규칙을 실행한다. 전용 실행기와 웹 빌드 및 저장을 사용한다. |
-| godot/shared | 설치·실행 도구와 공용 효과음 |
-| godot/archive | 변경 전 인수인계 ZIP |
+| godot/shared | Alpha 공용 연출·동작, 폰트와 라이선스, 효과음, 설치·실행 도구 |
+| godot/archive | 비교판과 V1~V6, 인수인계 ZIP |
 
 ## 2. 게임 방향과 엔진 선택
 
@@ -30,13 +30,15 @@
 
 ## 3. 실행과 재현
 
-Windows에서 Node.js와 Godot 4.8 stable을 사용한다. 최초 한 번 godot/shared/Install-Godot.ps1을 실행한다. 이후 godot/duel-v3/Run-V3.4.cmd 또는 godot/duel-v4/Run-V4.cmd를 선택한다. 각 버전의 실행기가 리소스 준비와 최초 임포트를 담당한다.
+Alpha는 Windows x64에서 [Run-Alpha.cmd](godot/alpha/Run-Alpha.cmd)를 실행한다. 공용 연출은 Alpha 준비 시 자동으로 복사된다.
+
+과거 비교판은 Windows에서 Node.js와 Godot 4.8 stable을 사용한다. 엔진이 없으면 최초 한 번 godot/shared/Install-Godot.ps1을 실행한다. 이후 godot/archive/duel-v3/Run-V3.4.cmd 또는 godot/archive/duel-v4/Run-V4.cmd를 선택한다. 각 버전의 실행기가 리소스 준비와 최초 임포트를 담당한다.
 
 V2의 조작은 Space 일시 정지, R 처음부터, S 0.35배속, C 시점 전환, M 음소거, F 전체 화면, Esc 종료다. 과거 웹 비교 데모의 배포 파일은 [원본 ZIP](godot/archive/GODOT_HANDOFF.zip)에 포함되지 않았다.
 
 ## 4. 대결 V2 구현을 읽는 순서
 
-모든 경로는 godot/duel-v2/game 기준이다.
+모든 경로는 godot/archive/duel-v2/game 기준이다.
 
 1. project.godot → duel.tscn → duel.gd의 _ready(). 두 GLB를 0.012 배율로 인스턴스화한다. 모델 로컬 +Y가 위, +Z가 전방이다. 0번은 레귤루스, 1번은 펜리르다.
 2. rig.gd의 _init(), seek(), blend(). AnimationPlayer를 수동으로 샘플링하고 준비·공격·후속·가속·피격 자세를 저장한다. 매 프레임 hover를 기준으로 Transform3D를 보간한다. 오른손은 좌우 노드 교환과 X축 반사를 사용한다.
@@ -44,7 +46,7 @@ V2의 조작은 Space 일시 정지, R 처음부터, S 0.35배속, C 시점 전�
 4. duel.gd의 _process(). clock은 동작 시간, idx는 세 공방의 번호, beat는 다섯 타격의 번호, hits는 이미 발생한 타격 수다. 실제 시간표는 MARKS, STOP, POWER가 정한다. 남아 있는 TIMES와 NAMES는 V1 흔적이다. 수정 기준으로 쓰지 않는다.
 5. 접근과 후퇴는 루트 이동, 자세는 rig.gd, 마지막 오차는 미리 계산한 reach와 실제 tip()을 이용해 보정한다. freeze 동안 동작 시계는 멈추지만 파편·발광 감쇠·카메라 충격은 계속된다. C 고정 시점에서 기체가 과하게 미끄러지면 먼저 루트 보정량을 확인한다.
 6. combat_fx.gd는 ImmediateMesh로 노즐·무기 궤적, 섬광, 충격파, 파편을 그린다. deck.gd는 야간 플랫폼, 도시, 그림자, 안개, SSAO와 발광을 구성한다. 카메라와 명중 광원은 duel.gd에서 제어한다.
-7. sfx/에는 직접 합성한 WAV 9개가 있다. 원본 생성기는 godot/duel-v1/synth.mjs다. V2에서는 세트 번호 idx로 파일을 고르고 beat로 재생 중복을 막는다. 공격·충돌마다 음높이와 음량이 다르다. V1의 생성기는 상대 경로 game/sfx에 기록하므로 V1을 보존하려면 별도 작업 폴더에서 실행한다.
+7. sfx/에는 직접 합성한 WAV 9개가 있다. 원본 생성기는 godot/archive/duel-v1/synth.mjs다. V2에서는 세트 번호 idx로 파일을 고르고 beat로 재생 중복을 막는다. 공격·충돌마다 음높이와 음량이 다르다. V1의 생성기는 상대 경로 game/sfx에 기록하므로 V1을 보존하려면 별도 작업 폴더에서 실행한다.
 
 ### 자산과 기준점
 
@@ -71,7 +73,7 @@ V2의 조작은 Space 일시 정지, R 처음부터, S 0.35배속, C 시점 전�
 
 ## 5. 검증 방법과 해석
 
-저장소 루트에서 PowerShell로 `.\godot\Verify-All.ps1`을 실행한다. 이전 기록은 [비교판 검증 자료](godot/comparison/evidence/verification.json)와 원본 ZIP의 aegis-duel-v2/test.log에 보관했다.
+저장소 루트에서 PowerShell로 `.\godot\Verify-All.ps1`을 실행한다. 이전 기록은 [비교판 검증 자료](godot/archive/comparison/evidence/verification.json)와 원본 ZIP의 aegis-duel-v2/test.log에 보관했다.
 
 - V2의 기준 결과는 5회 접촉과 HP [4, 1]이다. 접촉 오차는 목표점과 무기 끝 사이의 거리다. 전체 장갑의 관통이나 자세의 자연스러움은 실제 화면에서 확인한다.
 - 비교판은 이동 3칸, 공격 2, 피격 1 후 [3,2], 본인 HP 5, 표적 HP 4다. 과거 웹 비교 결과는 이번 PC 실행 검증과 구분한다.
@@ -84,4 +86,4 @@ V2의 조작은 Space 일시 정지, R 처음부터, S 0.35배속, C 시점 전�
 3. 사격·방패 밀치기·빔을 추가한 작은 플레이 가능 전장에서 선택, 이동 미리보기, 공격 예측, 실드와 충돌, 적 턴까지 검증한다. 전체 본편 이전 여부는 이후 결정한다.
 4. 동일 해상도·동일 카메라·동일 효과 조건에서 8/16/32기와 64기 부하 상황의 프레임 시간, 드로우 콜, 메모리와 로딩을 비교한다. 새 기체 한 종을 등록하고 수정하는 시간도 기록한다.
 
-추가 자료는 [비교 기록](godot/comparison/COMPARISON.md)과 [Godot 웹 내보내기](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html), [AnimationTree](https://docs.godotengine.org/en/stable/tutorials/animation/animation_tree.html)를 참고한다. 초기 비교 문서와 최신 코드가 다르면 프로젝트별 실행 기록과 실제 소스를 우선한다.
+추가 자료는 [비교 기록](godot/archive/comparison/COMPARISON.md)과 [Godot 웹 내보내기](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html), [AnimationTree](https://docs.godotengine.org/en/stable/tutorials/animation/animation_tree.html)를 참고한다. 초기 비교 문서와 최신 코드가 다르면 프로젝트별 실행 기록과 실제 소스를 우선한다.

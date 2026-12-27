@@ -1,16 +1,15 @@
-import {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
+import {cpSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
-import {bakeModel} from './build-draft.mjs';
+import {bakeModel,blenderPath} from './build-draft.mjs';
 import {finalPlan} from './final-plan.mjs';
 
 // Repeat the original export in a fresh project tree with no tmp/ or published GLB.
 const root=fileURLToPath(new URL('../',import.meta.url));
 const out=join(root,'test-output/prod11');
-const local=join(root,'test-output/blender-4.5.3-windows-x64/blender.exe');
-const blender=process.env.BLENDER??(existsSync(local)?local:'blender');
+const blender=blenderPath();
 const sha=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
 const read=file=>JSON.parse(readFileSync(file));
 const packages=join(root,'mechs');

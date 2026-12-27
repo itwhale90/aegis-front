@@ -1,12 +1,12 @@
-// npm install --prefix test-output/lancer-tools three@0.180.0
+// npm install --prefix .local/lancer-tools three@0.180.0
 // node scripts/export-tempest.mjs
 // 11-tempest.png only shows a front 3/4 view. Rear vents, jet mounts and
 // launcher depth are inferred. +Z forward, +Y up. Effects live in the viewer.
 import {writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import * as T from '../assets/three/three.module.min.js';
-import {GLTFExporter} from '../test-output/lancer-tools/node_modules/three/examples/jsm/exporters/GLTFExporter.js';
-import {GLTFLoader} from '../test-output/lancer-tools/node_modules/three/examples/jsm/loaders/GLTFLoader.js';
+import {GLTFExporter} from '../.local/lancer-tools/node_modules/three/examples/jsm/exporters/GLTFExporter.js';
+import {GLTFLoader} from '../.local/lancer-tools/node_modules/three/examples/jsm/loaders/GLTFLoader.js';
 import {makeTempest,poseTempest,clips,seconds} from '../src/mechs/tempest-model.mjs';
 
 globalThis.FileReader=class {

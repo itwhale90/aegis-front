@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {mkdir} from 'node:fs/promises';
-process.env.PLAYWRIGHT_BROWSERS_PATH ||= 'test-output/pw';
+import './chromium-cache.mjs';
 process.env.PLAYWRIGHT_PATH ||= process.env.USERPROFILE+'/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
 const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_PATH).href);
 const out='test-output/story-play/';

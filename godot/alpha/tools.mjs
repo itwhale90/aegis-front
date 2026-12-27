@@ -68,7 +68,9 @@ export async function esbuild(){
  const name='esbuild-'+version+'.exe';
  const hash='cae1bbc86f4df800b01d99e28aea0a154b02243de6797e98f48a9b88a64a7be0';
  const exe=join(dir,name);
- for(const file of [exe,...['alpha','v6'].map(id=>resolve('../../test-output/'+id+'-tools/node_modules/@esbuild/win32-x64/esbuild.exe'))]){
+ const caches=['.local','test-output'].flatMap(base=>['alpha','v6'].map(id=>
+  resolve('../..',base,id+'-tools/node_modules/@esbuild/win32-x64/esbuild.exe')));
+ for(const file of [exe,...caches]){
   if(await matches(file,hash))return file;
  }
  await install(dir,{

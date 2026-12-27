@@ -31,4 +31,4 @@ npm run mechs
 npm test
 ```
 
-[제작 과정](<../../기획문서/08_도감 기체 비율과 레귤루스.md>) · [이전 시안과 모델](../../tmp/regulus/README.md) · [새 기체 등록](../README.md)
+[제작 과정](<../../기획문서/08_도감 기체 비율과 레귤루스.md>) · [이전 시안과 모델](../../archive/mech-studies/regulus/README.md) · [새 기체 등록](../README.md)

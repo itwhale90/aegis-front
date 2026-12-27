@@ -11,7 +11,7 @@ roles.forEach((r,i)=>{
 if(!solo)main.insertAdjacentHTML('beforeend','<h2>'+names[i]+'</h2><section></section>');
 keys.forEach((k,j)=>{
 if(solo&&j!==picks[i])return;
-const b=document.createElement('button'),file=j?r+'/'+r+'-'+k+'-v01.png':'../portraits/'+r+'.png';
+const b=document.createElement('button'),file='../../../art/characters/drafts/'+(j?r+'/'+r+'-'+k+'-v01.png':'original/'+r+'.png');
 b.innerHTML='<img src="'+file+'" alt="'+names[i]+' '+k+'">'+(solo?names[i]+' · '+k:k+(j?' · '+labels[i][j-1]:''));
 b.setAttribute('aria-pressed',!solo&&picks[i]===j);b.onclick=()=>{picks[i]=j;solo=false;draw()};main.lastElementChild.append(b)
 })});

@@ -1,6 +1,7 @@
 **/.godot/
 **/review/
 /shared/runtime/
+# Older checkouts may still have local imports at these original paths.
 /duel-v1/game/
 /comparison/godot/assets/
 /comparison/godot/data/
@@ -10,3 +11,12 @@
 /duel-v[234]/game/sfx/jet[012].wav
 /duel-v2/game/*.import
 /duel-v2/game/sfx/*.import
+/duel-v[45]/game/models/
+/duel-v[45]/game/catalog.json
+/duel-v[45]/game/sfx/
+/field-v6/game/models/
+/field-v6/game/sfx/
+/field-v6/game/catalog.json
+/field-v6/game/standard.json
+/field-v6/game/v5/
+/field-v6/game/font/

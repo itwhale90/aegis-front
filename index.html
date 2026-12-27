@@ -91,7 +91,10 @@
  <dialog id="game-menu" aria-labelledby="game-menu-title">
   <div class="dialog-heading"><h2 id="game-menu-title">작전 메뉴</h2><button id="close-game-menu">닫기</button></div>
   <a class="codex-menu-link" href="mech-gallery.html">전체 기체 이미지 도감 →</a>
+  <!-- local-only -->
   <a class="codex-menu-link" id="story-atlas-link" href="story/atlas/index.html" target="_blank" rel="noopener" hidden>세계관 기록실 · 제작진용 (스포일러) ↗</a>
+  <a class="codex-menu-link" href="tools/foundry/index.html">SD-02 기체 제작실 →</a>
+  <!-- /local-only -->
   <a class="codex-menu-link" href="impact-lab.html">타격 연출 비교 · 설정 →</a>
   <a class="codex-menu-link" href="flight-lab.html">확장 전장 · 비행 모션 비교 →</a>
   <a class="codex-menu-link" href="map-editor.html">맵 에디터 →</a>
@@ -116,13 +119,16 @@
   <a class="codex-menu-link" href="mech-codex.html">기체 도감 →</a>
   <details class="battle-log"><summary>작전 기록 <span id="latest"></span></summary><ol id="log"></ol></details>
   <details id="test-maps">
-   <summary>훈련 및 개발 시안</summary>
+   <summary>훈련<!-- local-only --> 및 개발 시안<!-- /local-only --></summary>
    <div class="test-links">
+    <button id="flank-drill">돌파 훈련</button>
+    <a href="?field=squad">4기 편대 3D 전투 시안</a>
+    <a href="?field=lancer">랜서 3D 전투 시안</a>
+    <!-- local-only -->
     <a href="terrain-lab.html?style=orbit">C2 · 8방향 보정 비교</a>
     <a href="terrain-lab.html?style=angles">C2 · 정면 시점 보정 비교</a>
     <a href="terrain-lab.html?style=ink">3D 전장 · 외곽선과 픽셀 비교</a>
     <a href="terrain-lab.html">산업단지 · A/B/C 그래픽 비교</a>
-    <button id="flank-drill">돌파 훈련</button>
     <a href="elevation-stage.html">고가 중계소 실험</a>
     <a href="paint-views.html">기체 도색 4종 비교</a>
     <a href="warden-finish.html">워든 · Blender 비교</a>
@@ -132,8 +138,6 @@
     <a href="frame-lab.html">인간형 프레임 제작실</a>
     <a href="warden-study.html">워든 3D · 설정화 비교</a>
     <a href="squad-views.html">4기 편대 · 4방향 비교</a>
-    <a href="?field=squad">4기 편대 3D 전투 시안</a>
-    <a href="?field=lancer">랜서 3D 전투 시안</a>
     <a href="lancer-3d.html">랜서 3D 시안</a>
     <a href="team-preview.html">피아 표시 비교</a>
     <a href="tactics-view-preview.html">전장 시점 비교</a>
@@ -143,6 +147,7 @@
     <a href="aegis-parts.html">부품 원화</a>
     <a href="aegis-new.html">부품 조립 비교</a>
     <a href="aegis-rig.html">공용 뼈대</a>
+    <!-- /local-only -->
    </div>
   </details>
  </dialog>

@@ -1,4 +1,12 @@
 tmp
+.local
+archive
+art/concepts
+story
+art/characters
+art/events
+art/factions
+art/warden
 dist
 tests
 skillsets

@@ -1,3 +1,4 @@
+import {finishReview} from './review-output.mjs';
 // Compare the stock and cooked Velka squad in Alpha without changing the game's
 // imports, player save, roster or review captures. Run after preparing Alpha.
 import assert from 'node:assert/strict';
@@ -107,3 +108,4 @@ if(graphics){
 }
 writeFileSync(join(out,'summary.json'),JSON.stringify({stock,assembled,captures},null,2)+'\n');
 console.log('PASS · stock and assembled Alpha gameplay checks');
+finishReview(out);

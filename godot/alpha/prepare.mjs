@@ -7,9 +7,9 @@ import {start,dispatch,missions} from './engine.mjs';
 import {readPackages} from '../../scripts/mech-packages.mjs';
 import {catalogOf,rosterSourceForAlpha} from '../../scripts/mech-presentation.mjs';
 import {swordActions} from './sword-actions.mjs';
+import {prepareCombat} from '../shared/resources.mjs';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
-const v5='../duel-v5/game/';
-for(const d of ['models','v5','sfx','font','art'])mkdirSync('game/'+d,{recursive:true});
+for(const d of ['models','art'])mkdirSync('game/'+d,{recursive:true});
 function sync(from,to){
  if(!existsSync(to)||!readFileSync(from).equals(readFileSync(to)))copyFileSync(from,to);
 }
@@ -28,17 +28,10 @@ for(const name of ['CG-01','CG-02','CG-04','CG-08'])
  sync('../../art/events/prologue/'+name+'.png','game/production/story/'+name+'.png');
 for(const name of ['02-father','01-hero','03-mentor','08-black-knight'])
  sync('../../art/characters/portraits/'+name+'.png','game/production/story/'+name+'.png');
-for(const name of ['NotoSansKR.ttf','OFL.txt'])sync('../duel-v3/game/'+name,'game/font/'+name);
-for(const name of ['pass','skid','crash'])sync('../duel-v3/game/sfx/'+name+'.wav','game/sfx/'+name+'.wav');
-for(const kind of ['jet','weapon','impact'])for(let i=0;i<3;i++)sync('../shared/sfx/'+kind+i+'.wav','game/sfx/'+kind+i+'.wav');
-// Import unmodified V5 dependencies into a private resource namespace. No V5 run required.
-for(const name of ['rig.gd','deck.gd','stage.gd','audio.gd','playback.gd','combat_fx.gd','impact.gd','dust.gdshader']){
- const source=readFileSync(v5+name,'utf8').replace(/res:\/\/(?=\w+\.gd)/g,'res://v5/');
- writeFileSync('game/v5/'+name,source);
-}
+prepareCombat(new URL('./game/',import.meta.url));
 sync('../../art/backdrops/hangar.png','game/art/hangar.png');
 for(const key of ['line','scout','shield','tempest','cannon'])sync('../../assets/roster/'+key+'.png','game/art/'+key+'.png');
-const {actions}=JSON.parse(readFileSync(v5+'studio.json'));
+const actions=JSON.parse(readFileSync('../shared/combat/actions.json'));
 Object.assign(actions,swordActions);
 const models=catalogOf(readPackages());
 if(readFileSync('roster.mjs','utf8').replaceAll('\r\n','\n')!==rosterSourceForAlpha(models))

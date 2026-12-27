@@ -77,9 +77,9 @@ npm.cmd run mech:rebuild
 npm.cmd test
 node --import ./tests/alpha-probe.mjs --test tests/alpha-rules.test.mjs
 .\godot\Verify-All.ps1
-.\godot\field-v6\Verify-V6.ps1
+.\godot\archive\field-v6\Verify-V6.ps1
 $engine = '.\godot\shared\runtime\Godot_v4.8-stable_win64_console.exe'
-& $engine --headless --path godot/duel-v5/game --script (Resolve-Path godot/shared/check-v5-baseline.gd)
+& $engine --headless --path godot/archive/duel-v5/game --script (Resolve-Path godot/shared/check-v5-baseline.gd)
 & $engine --headless --path godot/alpha/game --import
 & $engine --path godot/alpha/game --fixed-fps 30 -- --review
 & $engine --path godot/alpha/game -- --sockets

@@ -1,3 +1,4 @@
+import {finishReview} from './review-output.mjs';
 // node scripts/verify-frames-alpha.mjs [--frame=light|standard|heavy] [--graphics]
 // Run the unmodified Alpha review with four freshly built GLBs in a disposable project.
 import assert from 'node:assert/strict';
@@ -126,3 +127,4 @@ if(graphics){
 }
 writeFileSync(join(out,'summary.json'),JSON.stringify({models,checks:Number(pass[1]),orders,captures},null,2)+'\n');
 console.log(pass[0],orders.length,'red-company commands');
+finishReview(out);

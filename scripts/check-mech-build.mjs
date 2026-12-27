@@ -1,6 +1,5 @@
 // Local Blender smoke test. Never register the temporary model in the gallery.
 import {existsSync,mkdirSync,readFileSync} from 'node:fs';
-import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {AnimationMixer,Quaternion,Vector3} from '../assets/three/three.module.min.js';
 import {scaffold} from './new-mech.mjs';
@@ -15,8 +14,7 @@ const id='00-qa-'+Date.now();
 const [frame,weapon]=process.argv.slice(2);
 const dir=scaffold(id,'검수용 뼈대',weapon?'line':'scout',base,frame,weapon);
 assert.throws(()=>scaffold(id,'중복','line',base),/Existing/);
-const bundled=new URL('blender-4.5.3-windows-x64/blender.exe',base);
-await buildDraft(dir,process.env.BLENDER??(existsSync(bundled)?fileURLToPath(bundled):'blender'));
+await buildDraft(dir);
 const read=path=>JSON.parse(readFileSync(new URL(path,dir)));
 const review=read('06-production/detail.json');
 assert.ok(read('mech.json').images.some(i=>i.id===review.reference));

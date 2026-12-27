@@ -1,3 +1,4 @@
+import {finishReview} from './review-output.mjs';
 // Exercise the same registry, combat engine and Godot rigs without changing a shipping catalog.
 import {cpSync,readFileSync,writeFileSync,mkdirSync,mkdtempSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
@@ -21,9 +22,9 @@ for(const [version,expected] of [
  ['duel-v4','6bd0278d8529bb6809a3b2e3cc0c09254430e59eb5991cb80e1bc489475a4b9d'],
  ['duel-v5','711d3befa5c637bd84a250bfd6800237fec6ebbbcdf9a55dfee68bd3fca66796']
 ]){
- const build=spawnSync(process.execPath,['godot/'+version+'/prepare.mjs'],{encoding:'utf8'});
+ const build=spawnSync(process.execPath,['godot/archive/'+version+'/prepare.mjs'],{encoding:'utf8'});
  assert.equal(build.status,0,build.stderr);
- const {results,playlist,actions}=JSON.parse(readFileSync('godot/'+version+'/game/catalog.json'));
+ const {results,playlist,actions}=JSON.parse(readFileSync('godot/archive/'+version+'/game/catalog.json'));
  assert.equal(createHash('sha256').update(JSON.stringify({results,playlist,actions})).digest('hex'),expected,version);
  console.log(version,playlist.length,'baseline results and timelines OK');
 }
@@ -148,3 +149,4 @@ assert.ok(readFileSync(join(out,'original.jsonl')).equals(readFileSync(join(out,
 assert.ok(published.equals(readFileSync('godot/alpha/game/catalog.json')));
 assert.equal(readFileSync('godot/alpha/roster.mjs','utf8').replaceAll('\r\n','\n'),rosterSourceForAlpha(normal));
 console.log('PASS · isolated registration, contact, rewind, restore');
+finishReview(out);

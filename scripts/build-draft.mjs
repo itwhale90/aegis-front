@@ -5,7 +5,16 @@ import {prepareBody} from './new-mech.mjs';
 import {loadGLB,finalPlan} from './final-plan.mjs';
 import {bakeClips} from './bake-clips.mjs';
 
-export async function buildDraft(base,blender){
+export function blenderPath(){
+ if(process.env.BLENDER)return process.env.BLENDER;
+ for(const dir of ['.local','test-output']){
+  const exe=new URL('../'+dir+'/blender-4.5.3-windows-x64/blender.exe',import.meta.url);
+  if(existsSync(exe))return fileURLToPath(exe);
+ }
+ return 'blender';
+}
+
+export async function buildDraft(base,blender=blenderPath()){
  const mech=JSON.parse(readFileSync(new URL('mech.json',base)));
  if(mech.version!=='DRAFT'||mech.model!=='04-model/model.glb')throw Error('Only draft blockouts can be replaced');
  prepareBody(base);
@@ -25,7 +34,6 @@ export async function bakeModel(base,mech){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const id=process.argv[2];
  if(!/^\d{2,}-[a-z0-9-]+$/.test(id))throw Error('Invalid mech ID');
- const local=new URL('../test-output/blender-4.5.3-windows-x64/blender.exe',import.meta.url);
- await buildDraft(new URL('../tmp/'+id+'/',import.meta.url),process.env.BLENDER??(existsSync(local)?fileURLToPath(local):'blender'));
+ await buildDraft(new URL('../tmp/'+id+'/',import.meta.url));
  console.log('http://127.0.0.1:4179/mech-check.html?draft='+id);
 }

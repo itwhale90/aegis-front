@@ -4,6 +4,9 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
+    "build:web": "node scripts/build-vercel.mjs",
+    "test:public": "node tests/browser-public.mjs",
+    "test:browser": "node tests/browser-check.mjs",
     "foundry:split": "node scripts/foundry-split.mjs",
     "foundry:build": "node scripts/foundry-build.mjs",
     "foundry:alpha": "node scripts/verify-foundry-alpha.mjs --graphics",

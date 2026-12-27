@@ -1,9 +1,11 @@
 # AEGIS FRONT
 
-턴제 메카 SRPG입니다. 저장소 루트에서 `npm start`를 실행하면 웹 본편과 개발용 제작실이 함께 열립니다.
+턴제 메카 SRPG입니다. 현재 개발하는 **Godot Alpha**는 Windows에서 [Run-Alpha.cmd](godot/alpha/Run-Alpha.cmd)로 실행합니다. 기존 웹 전장과 제작 도구는 저장소 루트에서 `npm start`를 실행한 뒤 아래 링크로 엽니다.
 
 | 하려는 일 | 바로 가기 | 기준 파일 |
 | --- | --- | --- |
+| 프롤로그와 자유 작전 | [Alpha 실행 방법](godot/alpha/README.md) | [게임](godot/alpha/game/) · [공용 전투 연출](godot/shared/combat/) |
+| 인물·국가·연표·프롤로그 | [세계관 기록실](http://127.0.0.1:4179/story/atlas/index.html) | [제작진용 설정](story/README.md) · [게임 대사](godot/alpha/game/story/dialogue.ko.json) |
 | 전투와 맵 편집 | [웹 본편](http://127.0.0.1:4179/) · [맵 에디터](http://127.0.0.1:4179/map-editor.html) | [전투 규칙](src/battle/) · [맵 데이터](src/maps/) |
 | 체형·부품·도색 조립 | [SD-02 제작실](http://127.0.0.1:4179/tools/foundry/index.html) · [비교 시안 목록](tools/README.md) | [제작 기준](<기획문서/16_무장과 독립된 공용 프레임 3종과 검수 기준.md>) |
 | 원화·모델·동작 확인 | [기체 도감](http://127.0.0.1:4179/mech-gallery.html) · [벨카 4종](http://127.0.0.1:4179/mech-lineup.html?unit=velka) | [정식 기체](mechs/README.md) · [시안 보관함](tmp/README.md) |
@@ -32,7 +34,9 @@
 Node.js 20 이상에서 프로젝트 폴더를 열고 `npm start`를 실행합니다. 기본 주소는 [로컬 전투](http://127.0.0.1:4179/)입니다. 빌드나 외부 패키지 설치 없이 실행됩니다.
 
 - `npm test` — 전투 규칙, 저장 복원, 카메라 계산 등 `tests/*.test.mjs` 실행
-- `node tests/browser-check.mjs` — 기본 브라우저 회귀 검사. 로컬 서버를 실행하고 `PLAYWRIGHT_PATH`에 설치된 Playwright의 `index.mjs` 경로를 지정합니다. 브라우저 검사는 Playwright 전용 Chromium을 사용합니다.
+- `node tests/browser-check.mjs` — 로컬 서버를 켠 뒤 산업단지, 이전 저장, 제작실, 기록실, 도감, 에디터와 전투 조작을 검사합니다. 설치된 Playwright 모듈 또는 `PLAYWRIGHT_PATH`에 지정한 `index.mjs`와 전용 Chromium을 사용합니다. 전용 브라우저 캐시는 `PLAYWRIGHT_BROWSERS_PATH`, `.local/pw`, 이전 설치 경로, Playwright 기본값 순으로 찾습니다.
+- `godot\alpha\Run-Alpha.cmd --check` — Alpha 첫 실행, 전투 판정과 프롤로그를 검증합니다. `--review-story`는 그래픽 창에서 실행하고 검수 화면을 저장합니다.
+- `node scripts/build-vercel.mjs` — 웹 본편의 공개 목록으로 `dist/`를 다시 만듭니다. 이 폴더에는 원본이나 배포 연결 정보를 보관하지 마세요. `npm run test:public`으로 공개본을 검증합니다. Alpha 웹 빌드는 [별도 절차](godot/alpha/README.md)를 따릅니다.
 - `node tests/benchmark.mjs` — 전투 계산 성능 측정
 - 추가 검증과 과거 결과는 [VALIDATION.md](VALIDATION.md)에 기록합니다.
 
@@ -40,7 +44,9 @@ Node.js 20 이상에서 프로젝트 폴더를 열고 `npm start`를 실행합�
 
 검수와 빌드가 끝난 뒤 PowerShell에서 `./scripts/clean-reviews.ps1`로 정리할 목록과 용량을 확인합니다. `./scripts/clean-reviews.ps1 -Apply`를 실행하면 이전에 완료된 검수용 복사본과 웹 빌드를 삭제합니다. 최신 성공본은 검사 종류와 체형·무장 조합별로 유지합니다. Alpha의 `latest.txt`가 가리키는 빌드와 Vercel에 연결된 빌드도 보존합니다.
 
-`test-output/`에는 Blender, Playwright 전용 Chromium과 빌드 도구도 있습니다. 폴더 전체를 삭제하면 로컬 검증 도구를 다시 준비해야 합니다. [시안 보관함](tmp/README.md)은 별도로 버전 관리합니다.
+제작실과 공용 모션 검증 스크립트는 성공한 실행에서 만든 임시 게임 복사본만 자동 정리합니다. 화면, 로그, 요약과 실패한 실행은 보존합니다. 프로젝트를 재현하려면 실행 전에 `AEGIS_KEEP_REVIEW_PROJECT=1`을 지정합니다.
+
+로컬 도구는 `.local/`에 둡니다. 기존 설치는 [정리 및 검증 기준](scripts/README.md)을 참고하세요. `test-output/`에는 배포 연결 폴더, 품질 비교 기준과 검수용 사용자 데이터가 있으므로 통째로 삭제하지 않습니다. [작업 중인 시안](tmp/README.md)은 계속 Git으로 관리합니다.
 
 ## 전장과 도감
 
@@ -53,7 +59,7 @@ Node.js 20 이상에서 프로젝트 폴더를 열고 `npm start`를 실행합�
 | 광역 기동 시험장 | 22×16칸에 16기가 배치됩니다. 사선 보기에서 먼 기체와 가까운 기체의 크기를 조절할 수 있습니다. |
 | 기체 도감 | 기본 기체의 전투 연출과 특수 기체의 원화·3D 동작을 확인합니다. [램파트 쌍방패 보기](mech-viewer.html?id=18-rampart) |
 | 전체 기체 이미지 도감 | 기존 디자인 시안·투명 기본 이미지·이전 자세·부대 모음을 검색하고, 같은 기체의 이미지를 전환하거나 원본 PNG를 저장합니다. |
-| [전장 그래픽 비교](terrain-lab.html) | [산업단지 그래픽 기획](기획문서/03_산업단지%20타일과%20건물%20그래픽%20개선.md)의 A/B/C 시점을 함께 조절합니다. |
+| [전장 그래픽 비교](http://127.0.0.1:4179/terrain-lab.html) | [산업단지 그래픽 기획](기획문서/03_산업단지%20타일과%20건물%20그래픽%20개선.md)의 A/B/C 시점을 함께 조절합니다. |
 | [타격 연출 비교 · 설정](impact-lab.html) | 레귤루스의 창 찌르기·돌진·격파를 동시에 비교하고 확대와 진동, 충격파, 타격 정지, 반동, 이펙트 크기와 컷인을 조절합니다. 설정은 전투 진행과 별개로 저장됩니다. |
 | 훈련 및 개발 시안 | 돌파 훈련, 시점 비교, 타격 연출, 조명·부품 시안을 엽니다. |
 
@@ -67,7 +73,7 @@ Node.js 20 이상에서 프로젝트 폴더를 열고 `npm start`를 실행합�
 
 ## 프로젝트 폴더 안내
 
-기존 주소를 유지하기 위해 HTML은 프로젝트 최상위에 둡니다. 화면을 고친다면 해당 HTML의 `script`와 `link`에 연결된 파일부터 확인합니다.
+현재 웹 화면은 최상위에 두고 과거 시안은 보관함에 둡니다. 로컬 서버에서는 예전 주소와 쿼리로도 열 수 있습니다.
 
 | 작업 | 찾아갈 폴더 |
 | --- | --- |
@@ -82,7 +88,9 @@ Node.js 20 이상에서 프로젝트 폴더를 열고 `npm start`를 실행합�
 | 개별 기체 원화·도면·GLB·모션 | [mechs](mechs/README.md) |
 | 제작실·비교 시안과 공용 3D 상세 화면 | [tools](tools/README.md) |
 | 도감 목록·모델 내보내기·배포본 생성 | [scripts](scripts/) |
-| 이전 시안·로컬 검사 결과·배포용 복사본 | [tmp](tmp/README.md) · `test-output` · `dist` |
+| 기체 시안·디자인 후보 | [작업 및 비교본](tmp/README.md) · [원화 후보](art/concepts/README.md) |
+| 과거 실험 | [웹 시안](archive/web-prototypes/README.md) · [기체 연구](archive/mech-studies/README.md) · [Godot 이전 버전](godot/README.md) |
+| 로컬 도구·검수 결과·웹 공개본 | `.local/` · `test-output/` · `dist/` |
 
 실전과 시안이 같은 기능을 쓰면 구현은 `src`에 두고 시안에서 불러옵니다. 예를 들어 실전의 [기체 렌더러](src/mechs/mech-renderer.mjs)를 [도색 비교](tools/mechs/paint-views.mjs)에서도 사용합니다.
 
@@ -190,7 +198,7 @@ $aegis-mech-concepts 사격형과 방패형을 기본 이미지 한 장으로 �
 - 상세 규칙은 [게임용 제작 규칙](skillsets/aegis-mech-concepts/references/game-ready.md)에 있습니다.
 - [신규 25~36번 게임용 기본 이미지](assets/special-mechs/game-ready/batch-25-36.html)에서 12종의 투명 PNG와 전장 크기 비교를 볼 수 있습니다.
 - [전체 기체 이미지 도감](mech-gallery.html)에 기존 자료도 함께 모았습니다. 현재 62개 항목, 원본 이미지 79장을 등록했습니다. 새로운 이미지를 추가한 뒤 `node scripts/build-mech-gallery.mjs`를 실행하면 폴더에 있는 시안과 게임용 버전을 다시 수집합니다. 같은 기체의 이전 자세는 상세 보기에서 확인하며 게임에 자동 적용하지 않습니다.
-- [단일 이미지 공격 연출 시안](single-sprite-preview.html)에서 오로라의 5연사와 바스티온의 방패 밀치기를 각각 또는 동시에 재생할 수 있습니다. 확대/전장 크기, 반복 재생, 모션 줄이기를 비교합니다. 전장 작전 메뉴의 ‘훈련 및 개발 시안’에서도 열 수 있습니다.
+- [단일 이미지 공격 연출 시안](http://127.0.0.1:4179/single-sprite-preview.html)에서 오로라의 5연사와 바스티온의 방패 밀치기를 각각 또는 동시에 재생할 수 있습니다. 확대/전장 크기, 반복 재생, 모션 줄이기를 비교합니다. 전장 작전 메뉴의 ‘훈련 및 개발 시안’에서도 열 수 있습니다.
 
 - 3D 상세 화면이 있는 기체는 도감에서 바로 해당 화면으로 연결됩니다. 그 외 기체를 선택하면 부스터 이동과 무장별 공격을 재생합니다. 같은 기본 PNG 한 장을 고정하고 코드 이동·반동·추진 불꽃·잔상·PixelFX로 표현합니다. 등록된 `sprite.json`의 발사점·추진 위치를 읽으며, 정보가 없는 기체는 추정값을 쓰고 ‘무기 발사점 조정’으로 화면에서 수정할 수 있습니다(현재 페이지에서만 유지). 디자인 시안은 배경·문구를 보존하며 부대 모음 2장은 개별 동작 대상에서 제외합니다. 닫기·탭 숨김에서 연출을 정리하고 모션 줄이기와 정지를 제공합니다.
 

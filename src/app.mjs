@@ -592,7 +592,8 @@ document.addEventListener('click',async e=>{
  if(e.target.id==='regulus-info'||e.target.closest('#close-regulus')){$('regulus-info').close();return;}
  if(e.target.closest('#open-game-menu')){
    // 미공개 시나리오는 로컬 제작 서버에만 있다.
-   $('story-atlas-link').hidden=!['127.0.0.1','localhost','[::1]'].includes(location.hostname);
+   const atlas=$('story-atlas-link');
+   if(atlas)atlas.hidden=!['127.0.0.1','localhost','[::1]'].includes(location.hostname);
    $('game-menu').showModal();return;
  }
  if(e.target.closest('#close-game-menu')){$('game-menu').close();return;}

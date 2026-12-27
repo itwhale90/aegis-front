@@ -1,16 +1,61 @@
 import {packages} from './build-mech-gallery.mjs';
-import { cp, mkdir, readdir } from 'node:fs/promises';
+import {access,cp,lstat,mkdir,readFile,readdir,rm,writeFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
 
-await mkdir('dist', { recursive: true });
-for (const name of await readdir('.')) {
-  if (/\.(html|css)$/.test(name) || name === 'assets' || name === 'src') {
-    await cp(name, `dist/${name}`, { recursive: true });
+// Only publish runtime entry points. The local server also serves the atelier,
+// private story atlas and archived studies, independently of this list.
+const pages=[
+ 'index.html','map-editor.html','impact-lab.html','flight-lab.html',
+ 'mech-codex.html','mech-gallery.html','mech-lineup.html','mech-viewer.html',
+ 'mech-check.html','tempest-3d.html','assets/special-mechs/game-ready/soldier-sets.html'
+];
+const root=new URL('../',import.meta.url);
+const catalog='assets/special-mechs/gallery.json';
+const {entries}=JSON.parse(await readFile(new URL(catalog,root),'utf8'));
+const runtime=[
+ 'src','art/backdrops','assets/pixelfx','assets/roster','assets/three',catalog,
+ 'assets/mechs-retro.png','assets/mechs-retro-walk.png','assets/mechs-retro-attack.png',
+ 'assets/mechs-retro-boost.png','assets/mech-cannon-horizontal.png','assets/strider-amber-blade.png',
+ 'assets/tempest-idle.png','assets/tempest.glb','tools/mechs/tempest-view.mjs',
+ 'tools/motion/flight-lab.mjs','tools/motion/flight-study.mjs','tools/motion/flight-lab.css',
+ 'tools/mech-viewer/viewer.mjs','tools/mech-viewer/viewer.css','tools/mech-viewer/finish-panel.mjs',
+ 'tools/mech-viewer/check.mjs','tools/mech-viewer/lineup.mjs',
+ ...entries.flatMap(entry=>entry.variants.flatMap(v=>[v.file,v.metadata].filter(Boolean))),
+ // The comparison page loads joint coordinates separately from the final SVG.
+ ...packages.flatMap(({files,mech})=>[...files,'mechs/'+mech.id+'/02-blueprint/final.json'])
+];
+const dist=new URL('dist/',root);
+const out=new URL('dist',root);
+const previous=await lstat(out).catch(error=>{
+ if(error.code!=='ENOENT')throw error;
+});
+if(previous){
+ if(!previous.isDirectory()||(await readdir(out)).some(name=>['.vercel','.git'].includes(name))){
+  throw Error('Expected a disposable build directory at '+fileURLToPath(out));
+ }
+ await rm(out,{recursive:true});
+}
+await mkdir(dist);
+for(const file of new Set(runtime)){
+ const target=new URL(file,dist);
+ if(!target.href.startsWith(dist.href))throw Error('Outside web output: '+file);
+ await cp(new URL(file,root),target,{recursive:true,filter:source=>!source.endsWith('.html')});
+}
+for(const page of pages){
+ const html=(await readFile(new URL(page,root),'utf8'))
+  .replace(/<!-- local-only -->[\s\S]*?<!-- \/local-only -->/g,'');
+ if(html.includes('local-only'))throw Error('Unclosed local section in '+page);
+ await writeFile(new URL(page,dist),html);
+}
+// Fail the build if public navigation points to a private or retired file.
+for(const page of pages){
+ const url=new URL(page,dist);
+ for(const [,target] of (await readFile(url,'utf8')).matchAll(/(?:src|href)="([^"]+)"/g)){
+  const link=new URL(target,url);
+  if(link.protocol==='file:'){
+   if(!link.href.startsWith(dist.href))throw Error('Outside web output: '+target);
+   await access(link);
   }
+ }
 }
-
-await cp('art/backdrops', 'dist/art/backdrops', { recursive: true });
-await cp('tools', 'dist/tools', {recursive:true,filter:file=>!file.endsWith('.md')&&!/[\\/]foundry$/.test(file)});
-for(const {files} of packages){
-  for(const file of files)await cp(file,'dist/'+file);
-}
-await cp('art/warden', 'dist/art/warden', { recursive: true });
+console.log('Public web pages checked:',pages.length);
