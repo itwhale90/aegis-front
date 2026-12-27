@@ -17,7 +17,7 @@ const sizes={
  heavy:{hold:[-16,4,29],seat:30,palm:6.6}
 };
 
-function chain(links,side){
+function chain(links,side,pole=[.64,-1,-.55]){
  const [shoulder,upper,lower,cuff]=['shoulder','elbow','wrist','grip'].map(k=>links[k+side]);
  const sign=side==='L'?-1:1;
  const a=upper.length(),b=lower.length()+(side==='R'?cuff.length():0);
@@ -28,7 +28,7 @@ function chain(links,side){
   if(d>max+.01||d<=Math.abs(a-b))throw Error('소총 파지 거리 초과 · '+side+' '+d.toFixed(2));
   dir.normalize();
   const along=(a*a+d*d-b*b)/(2*d);
-  const bend=new V(sign*.64,-1,-.55);
+  const bend=new V(sign*pole[0],pole[1],pole[2]);
   bend.addScaledVector(dir,-bend.dot(dir)).normalize().multiplyScalar(Math.sqrt(a*a-along*along)).addScaledVector(dir,along);
   const reach=dir.multiplyScalar(d).sub(bend);
   const up=align(upper,bend),fore=align(lower,reach),wrist=align(cuff,handle??reach);
@@ -54,11 +54,12 @@ function constrain(grip,delta,left,right){
 
 // Aim from the trigger hand. Keeping the cuff below the breech prevents
 // the gauntlet from swallowing the stock when the barrel is depressed.
-const gripOffset=(left,gun)=>new V(0,.64,.77).normalize().multiplyScalar(left.cuff).applyQuaternion(gun);
+const gripOffset=(left,gun,handle=[0,.64,.77])=>new V(...handle).normalize().multiplyScalar(left.cuff).applyQuaternion(gun);
 
-export function rifleSolver(links,frame,variant=defaultRifle,shots=rifleClips.attack.shots){
+export function rifleSolver(links,frame,variant=defaultRifle,shots=rifleClips.attack.shots,carry){
  if(!['A','B','C','D',defaultRifle].includes(variant))throw Error('미등록 소총 파지 시안');
- const ctx={variant,shots,size:sizes[frame],left:chain(links,'L'),right:chain(links,'R')};
+ // Optional two-hand display pose. Keep the existing travel and attack poses independent.
+ const ctx={variant,shots,size:sizes[frame],carry,left:chain(links,'L',carry?.pole),right:chain(links,'R',carry?.pole)};
  return (id,t,read,write)=>pose(ctx,id,t,read,write);
 }
 
@@ -74,7 +75,7 @@ function pose(ctx,id,t,read,write){
  const hull=read('Hull'),old=read('waist'),head=old.clone().multiply(read('neck'));
  // Bring the support shoulder forward before extending the barrel.
  const lift=changing?pulse(t,0,.19,.71,1):aim;
- const swivel=two?lerp(changing?3:high?-13:-52,-71,lift):lerp(3,8,aim);
+ const swivel=two?lerp(ctx.carry?.swivel??(changing?3:high?-13:-52),-71,lift):lerp(3,8,aim);
  const waist=turn(1+speed*3-4*aim,swivel+flinch*8);
  write('waist',waist);
  const inv=waist.clone().invert();
@@ -82,17 +83,17 @@ function pose(ctx,id,t,read,write){
  hull.invert();
  const recoil=kick*(two?1.45:1.55);
  if(two){
-  const ready=turn((high?-11:8)+speed*3-brake*4+wave*.7-12*flinch,(high?82:84)+speed*2);
+  const ready=turn((ctx.carry?.pitch??(high?-11:8))+speed*3-brake*4+wave*.7-12*flinch,(ctx.carry?.yaw??(high?82:84))+speed*2,ctx.carry?.roll??0);
   // Interpolate toward the *final* shoulder line. Using the turning
   // waist a second time swings the barrel away mid-raise and snaps the elbow.
   const sight=turn(changing?1-4*aim:-3,-71).invert().multiply(hull).multiply(turn(-3.7*kick,0));
   const gun=changing?sight:ready.slerp(sight,aim);
-  const hand=new V(...size.hold);
+  const hand=new V(...(ctx.carry?.hold??size.hold));
   hand.y+=lerp((high?-1.5:1)+wave*.4+speed+brake,3,aim)+flinch*3;
   hand.z+=lerp(high?1:0,1,aim);
   hand.add(new V(0,0,-recoil).applyQuaternion(gun));
   const seat=new V(2.5,1.3-size.palm,size.seat).applyQuaternion(gun);
-  const handle=gripOffset(left,gun);
+  const handle=gripOffset(left,gun,ctx.carry?.handle);
   hand.sub(handle);
   constrain(hand,seat.clone().add(handle),left,right);
   const support=hand.clone().add(handle).add(seat);
@@ -112,7 +113,7 @@ function pose(ctx,id,t,read,write){
    // Keep the bore on the forward plane even as the torso swivels.
    gun.copy(inv).multiply(hull).multiply(turn(31*(1-reach)-3.7*kick,0));
   }
-  left.place(hand,gun,write,gripOffset(left,gun));
+  left.place(hand,gun,write,gripOffset(left,gun,ctx.carry?.handle));
   right.place(support,palm,write);
  }else{
   const pitch=lerp((low?31:4)+speed*12-brake*6+wave*.6,0,aim)-5*kick-19*flinch;

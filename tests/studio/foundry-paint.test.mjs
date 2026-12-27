@@ -6,10 +6,32 @@ import {slotOf} from '../../tools/foundry/slots.mjs';
 import {unpack} from '../../tools/foundry/glb.mjs';
 import {lineup} from '../../tools/foundry/examples/lineup.mjs';
 import {assign,applyBasic,repaint} from '../../tools/foundry/paint-schemes.mjs';
-import {editMark,markFor} from '../../tools/foundry/paint.mjs';
-import {heraldry} from '../../tools/foundry/heraldry.mjs';
+import {editMark,markFor,symbolTriangles} from '../../tools/foundry/paint.mjs';
+import {heraldry,roenHeraldry} from '../../tools/foundry/heraldry.mjs';
 
 const lib=await loadStudio();
+test('로엔 공국 A~F 및 레귤루스와 레오니스 · 도형 구멍, 좌우 견갑, 가슴, 쌍방패와 GLB 저장',()=>{
+ assert.equal(new Set(lib.marks.map(m=>m.id)).size,lib.marks.length);
+ assert.equal(roenHeraldry.map(m=>m.code).join(''),'ABCDEFRL');
+ assert.equal(roenHeraldry[6].id,'feather');
+ const r=lib.preset(new URLSearchParams('weapon=twinShields&kit=rampart'));
+ const area=path=>Math.abs(path.reduce((a,[x,y],i)=>{
+  const [u,v]=path[(i+1)%path.length];return a+x*v-y*u;
+ },0)/2);
+ for(const m of roenHeraldry){
+  const triangles=symbolTriangles({direct:true,badge:true},'L',m);
+  const projected=triangles.reduce((a,t)=>a+area(t)*256,0);
+  const outline=m.paths.reduce((a,p,i)=>a+(m.hole===i?-1:1)*area(p),0);
+  assert.ok(Math.abs(outline-projected)<1e-5,m.label+' 음각 보존');
+  editMark(r.mark,'both',{id:m.id,mode:'surface'});
+  editMark(r.mark,'chest',{id:m.id,mode:'plate'});
+  editMark(r.mark,'shieldBoth',{id:m.id,mode:'surface'});
+  const glb=lib.build(JSON.parse(JSON.stringify(r)));
+  const decals=unpack(glb.bytes).parts.filter(p=>p.name.startsWith('Insignia_'));
+  assert.equal(decals.length,5);
+  for(const p of decals)assert.ok(p.positions.length>0&&p.positions.every(Number.isFinite),m.label);
+ }
+});
 test('4개 국가 문양 8종 · 모든 흉갑의 직접 도색 및 문양판을 저장한다',()=>{
  assert.equal(new Set(heraldry.map(m=>m.id)).size,8);
  assert.equal(new Set(heraldry.map(m=>m.nation)).size,4);

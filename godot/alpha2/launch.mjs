@@ -17,7 +17,7 @@ function runGodot(engine,logName,args){
 
 const mode=process.argv[2]||'';
 try{
- if(!['','--check','--review-story'].includes(mode))throw Error('Usage: Run-Alpha.cmd [--check | --review-story]');
+ if(!['','--check','--review-story','--review-roller'].includes(mode))throw Error('Usage: Run-Alpha.cmd [--check | --review-story | --review-roller]');
  console.log('[1/4] Node.js '+process.version+' / Godot 4.8');
  const {gui,consoleExe}=await godot();
  console.log('[2/4] Building battle rules and assets');
@@ -29,11 +29,15 @@ try{
  if(mode){
   console.log('[4/4] Verifying Alpha');
   run(process.execPath,['verify-alpha.mjs']);
-  const story=mode==='--review-story';
-  const output=runGodot(consoleExe,'check',[...(story?['--resolution','1008x567']:['--headless']),
-   '--audio-driver','Dummy','--fixed-fps','30','--quit-after','9000','--','--review-story']);
-  if(!output.includes('STORY PASS'))throw Error('Playthrough did not finish. '+output.slice(-450));
-  console.log(output.trim().split('\n').at(-1));
+  const checks=mode==='--check'?['--review-story','--review-roller']:[mode];
+  for(const check of checks){
+   const roller=check==='--review-roller';
+   const display=mode==='--check'?['--headless']:['--resolution',roller?'1280x720':'1008x567'];
+   const output=runGodot(consoleExe,roller?'check-roller':'check',[...display,
+    '--audio-driver','Dummy','--fixed-fps','30','--quit-after','9000','--',check]);
+   if(!output.includes(roller?'ROLLER REVIEW PASS':'STORY PASS'))throw Error('Playthrough did not finish. '+output.slice(-450));
+   console.log(output.trim().split('\n').at(-1));
+  }
  }else{
   console.log('[4/4] Starting Aegis Front');
   const game=spawn(gui,['--path','game'],{detached:true,stdio:'ignore'});

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>42D 헤론 야전형 · D06 모델 검수</title>
+<link rel="stylesheet" href="model.css">
+</head>
+<body>
+<header>
+  <div><small>ROEN　/　HERON　·　D06</small><h1><b>42D</b>헤론 야전형</h1></div>
+  <nav><a href="index.html">← 설계 검토실</a><a href="../06-production/heron.blend" download="42-heron-d06.blend">Blender ↓</a><a href="../04-model/model.glb" download="42-heron-d06.glb">GLB ↓</a></nav>
+</header>
+<nav id="parts" aria-label="파츠 분리">
+  <button data-part="all" aria-pressed="true">조립</button>
+  <button data-part="arms">어깨 – 손</button>
+  <button data-part="torso">가슴 – 배</button>
+  <button data-part="legs">허벅지 – 발</button>
+  <select id="pair" hidden aria-label="좌우 표시"><option value="L">기체 오른쪽</option><option value="R">기체 왼쪽</option><option value="both">양쪽</option></select>
+  <a id="partFile" hidden download>파츠 GLB ↓</a>
+</nav>
+<main>
+  <figure>
+    <figcaption><span>2D</span><select id="ref" aria-label="비교 원화">
+      <option value="front">D05 정면</option><option value="side">D05 측면</option><option value="hover">D05 부유</option>
+    </select><a id="open" target="_blank" href="../01-reference/front-d05.png">원본 ↗</a></figcaption>
+    <a class="stage" id="art" href="../01-reference/front-d05.png" target="_blank"><img id="picture" alt="헤론 D05 정면" src="../01-reference/front-d05.png"></a>
+  </figure>
+  <figure>
+    <figcaption><span>3D</span><strong id="pose">D06 중립</strong><button id="reset">기본 시점</button></figcaption>
+    <div class="stage" id="turn"><canvas width="384" height="384" aria-label="헤론 D06 회전 모델"></canvas><span id="status" role="status">조형 불러오는 중…</span></div>
+  </figure>
+</main>
+<fieldset disabled id="controls">
+  <div class="panel">
+    <nav id="actions" aria-label="모션"></nav>
+    <div class="row">
+      <button id="play">재생</button><button id="peak">핵심 자세</button>
+      <input type="range" min="0" max="1000" value="0" id="timeline" aria-label="동작 진행률"><output id="time">0%</output>
+      <label><input type="checkbox" id="gun">소총</label><label><input type="checkbox" id="jet" checked>분사</label>
+    </div>
+  </div>
+  <div class="panel">
+    <nav id="views" aria-label="시점"></nav><button id="spin" aria-pressed="false">자동 회전</button>
+    <label>회전<input type="range" min="-180" max="180" id="yaw" value="0"><output>0°</output></label>
+    <label>높이<input type="range" min="-30" max="90" id="pitch" value="0"><output>0°</output></label>
+    <div class="row">
+      <select id="focus" aria-label="확대 부위"><option value="full">전신</option><option value="face">머리</option><option value="torso">견갑 · 흉갑</option><option value="waist">허리</option><option value="grip">파지</option><option value="leg">다리</option><option value="field">전장 크기</option></select>
+      <label>외곽선<input type="range" min="0" max="4" id="outer" value="2"><output>2px</output></label>
+      <label>부품 경계<input type="range" min="0" max="3" id="inner" value="2"><output>2px</output></label>
+    </div>
+  </div>
+  <details><summary>8방향 검수</summary><div id="turns"></div></details>
+</fieldset>
+<script type="module" src="model.mjs?v=D06"></script>
+</body>
+</html>

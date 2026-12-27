@@ -27,7 +27,7 @@ const profiles={
  standard:{arm:1,hand:1,leg:1,belt:1,foot:1},
  heavy:{arm:1.29,hand:1.24,leg:1.24,belt:1.35,foot:1.29}
 };
-function basis(parent,source,target,frame,id){
+export function basis(parent,source,target,frame,id){
  const side=parent.at(-1),link=parent.slice(0,-1),end=child[link]+side;
  const {arm,hand,leg,belt,foot}=profiles[frame];
  const offset=new Vector3();

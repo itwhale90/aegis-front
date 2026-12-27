@@ -59,7 +59,9 @@ output{color:var(--accent);letter-spacing:0;text-align:right;min-width:36px}
 #play{min-width:74px}
 #status{font-size:13px;margin-top:10px;color:var(--muted)}
 #status.error{color:#ffc383}
+header .group{flex-wrap:wrap}
 @media(max-width:980px){
+ header{flex-wrap:wrap}
  .setup{gap:12px}
  .camera{flex-wrap:wrap}
  .camera .group{flex-basis:100%}
@@ -100,4 +102,17 @@ output{color:var(--accent);letter-spacing:0;text-align:right;min-width:36px}
  .controls{gap:8px}
  #motion{min-width:0;flex:auto}
  #play{min-width:60px}
+}
+
+.studies figcaption{padding:6px 12px}
+.studies figcaption button{background:none;border:none;font-size:inherit;padding:5px 0}
+.studies figcaption small{color:var(--muted)}
+.studies footer{justify-content:center}
+.studies:has([data-focus]:not([data-focus=full])[aria-pressed=true]) figure::after{display:none}
+@media(max-width:540px){
+ .studies figcaption{padding:5px;flex-direction:row;align-items:center;flex-wrap:nowrap}
+ .studies figcaption small{display:none}
+ .studies footer{font-size:11px;text-align:center}
+ header .group button{padding-inline:6px}
+ #export{font-size:12px;padding-inline:6px}
 }

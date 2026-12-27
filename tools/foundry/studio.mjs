@@ -8,6 +8,7 @@ import {patterns,duos,patternRecipe,defaultPattern,patternOf} from './examples/p
 import {paintPanel} from './paint-panel.mjs';
 import {repaint} from './paint-schemes.mjs';
 import {markFor,editMark} from './paint.mjs';
+import {requestedPose} from './roller-fx.mjs';
 
 const $=id=>document.getElementById(id),rad=T.MathUtils.degToRad;
 const search=new URLSearchParams(location.search),legacy=search.get('legacy')==='1';
@@ -19,14 +20,14 @@ const rawPaint=example&&search.get('paint')==='original';
 const variant=pattern?':pattern:'+pattern.id:newPaint?':paint':rawPaint?':original':'';
 const storage='aegis-foundry:recipe:'+(legacy?'v1':example?'v2:'+example.id+variant:'v2'),history=[];
 const panel=paintPanel({modify,swatch,editor,notice,example});
-let lib,renderer,original,assembled,unit,recipe,built;
+let lib,renderer,original,assembled,unit,recipe,built,reference;
 let playing=false,last=0,revision=0;
 const set=(id,value)=>$(id).textContent=value;
 const pressed=(button,on)=>button.setAttribute('aria-pressed',String(on));
 function notice(message,warn=false){
  set('status',message);$('status').classList.toggle('warn',warn);
 }
-const model=(bytes,palette)=>preview(renderer,bytes,palette,{jetsOn:()=>$('jets').checked,mini:()=>$('mini').checked});
+const model=(bytes,palette,clips)=>preview(renderer,bytes,palette,{clips,jetsOn:()=>$('jets').checked,mini:()=>$('mini').checked});
 function draw(){
  if(!assembled)return;
  const yaw=+$('yaw').value,pitch=+$('pitch').value,zoom=+$('zoom').value;
@@ -36,12 +37,13 @@ function draw(){
  // SD comparisons always use the same scale, including weapon swaps.
  const size=!legacy||frame.focus?base:Math.max(base,original.fit(key,rad(pitch)),assembled.fit(key,rad(pitch)));
  const span=$('mini').checked?fieldFrame.span:size*100/zoom;
+ const comparison=key==='dash'&&!original.animations.some(a=>a.name==='dash')?'boost':key;
  let pan;
  if(!legacy&&!frame.focus&&!$('mini').checked){
-  pan=framing([[original,key,t],[assembled,key,t]],rad(yaw),rad(pitch),base);
+  pan=framing([[original,comparison,t],[assembled,key,t]],rad(yaw),rad(pitch),built.clips?.dash?span:base);
  }
  const args=[key,t,rad(yaw),rad(pitch),span,frame,pan];
- if(!$('before').hidden)original.draw($('before'),...args);
+ if(!$('before').hidden)original.draw($('before'),comparison,...args.slice(1));
  assembled.draw($('after'),...args);
  set('angle',yaw+'°');set('tilt',pitch+'°');set('scale',zoom+'%');set('phase',Math.round(t*100)+'%');
 }
@@ -152,6 +154,34 @@ function slotLabels(ids){
 let kitChoices=[];
 function setupKits(){
  $('kits').replaceChildren();
+ if(!legacy){
+  $('general').hidden=false;
+  $('plain').hidden=false;
+  $('plain').onclick=()=>modify(r=>lib.equip(patternRecipe(defaultPattern,unit.recipe),'weapon',r.parts.weapon));
+  $('roenFinish').onclick=()=>modify(lib.roenFinish);
+  $('roenFinish').title='장착한 부품은 유지하고 D06 도색과 양쪽 국장판 적용';
+  $('shoulderPlates').replaceChildren(...lib.shoulders.map(({key,label})=>{
+   const b=document.createElement('button');
+   b.textContent=label;b.dataset.plate=key;
+   b.onclick=()=>modify(r=>{
+    editMark(r.mark,'both',{mode:'plate'});
+    return lib.equipGroup(r,'shoulders',key);
+   });
+   return b;
+  }));
+  for(const {id,key,label} of lib.rollers){
+   $(id).title=label;
+   $(id).onclick=()=>modify(r=>lib.equipGroup(r,'legs',key));
+  }
+  $('sections').replaceChildren(...lib.generalSections.map(({id,label})=>{
+   const button=document.createElement('button');
+   button.dataset.section=id;
+   button.textContent=label;
+   button.title='헤론 D06 · '+label+' 장착';
+   button.onclick=()=>modify(r=>lib.generalPart(r,id));
+   return button;
+  }));
+ }
  kitChoices=lib.kits.map(({id,name,key})=>{
   // Only the legacy workshop limits sockets by equipped weapon.
   const {parts}=lib.applyKit(unit.recipe,id);
@@ -170,6 +200,19 @@ function setupKits(){
  });
 }
 function showKit(){
+ if(!legacy){
+  const plate=lib.shoulders.find(({key})=>['L','R'].every(s=>recipe.parts['shoulder'+s]===key));
+  const mounted=['L','R'].every(side=>markFor(recipe.mark,side).mode==='plate');
+  for(const b of $('shoulderPlates').children)pressed(b,mounted&&b.dataset.plate===plate?.key);
+  const lower=lib.groupChoices(recipe,'legs').current;
+  for(const {id,key} of lib.rollers)pressed($(id),lower===key);
+  $('legStudies').href='frames/legs.html?frame='+recipe.frame+'&plate='+(plate?.id??'A')+(recipe.parts.feet===lib.rollers[1].key?'&legs=roller2':'');
+  for(const [i,{members}] of lib.generalSections.entries()){
+   const button=$('sections').children[i];
+   button.disabled=members.every(id=>recipe.parts[id]===lib.generalKey);
+   pressed(button,button.disabled);
+  }
+ }
  let active,partial=false;
  for(const kit of kitChoices){
   const {button,key,slots}=kit;
@@ -194,7 +237,12 @@ function showKit(){
   const part=family(group.members);
   if(part!==upper)query.set(group.id,part?.id??'');
  }
- $('frames').href='frames/index.html'+(query.size?'?'+query:'');
+ // A D06 section spans several old controls. Preserve even asymmetric
+ // assemblies and custom paint in the local fragment, not on the server.
+ const mixed=!legacy&&Object.values(recipe.parts).some(key=>key.startsWith('heron-d@'))&&
+  JSON.stringify(recipe)!==JSON.stringify(lib.general(recipe.frame,recipe.parts.weapon));
+ $('frames').href='frames/index.html'+(query.size?'?'+query:'')+
+  (mixed?'#design='+encodeURIComponent(JSON.stringify(recipe)):'');
 }
 function groupedSlots(){
  const fixed=[];
@@ -205,7 +253,7 @@ function groupedSlots(){
   if(!current)choices.unshift({id:'',label:'개별 조합'});
   const row=select('slots','part-'+id,label,choices,current,(r,value)=>lib.equipGroup(r,id,value));
   if(!current)row.querySelector('option').disabled=true;
-  row.classList.toggle('changed',members.some(s=>recipe.parts[s]!==unit.recipe.parts[s]));
+  row.classList.toggle('changed',members.some(s=>recipe.parts[s]!==reference.parts[s]));
   fixed.push(...group.fixed);
  }
  if(fixed.length){
@@ -247,7 +295,7 @@ function editor(){
    if(pair)next=lib.equip(next,opposite,value);
    return next;
   });
-  row.classList.toggle('changed',unit.recipe.parts[id]!==recipe.parts[id]);
+  row.classList.toggle('changed',reference.parts[id]!==recipe.parts[id]);
  }
  if(legacy)manualPaint();
  else panel.render(recipe,lib,built.regions,manualPaint);
@@ -302,19 +350,20 @@ function nationGallery(selected,choose){
  for(const [nation,items] of Object.entries(Object.groupBy(symbols,m=>m.nation))){
   const group=document.createElement('div'),heading=document.createElement('span');
   group.className='nation-group';heading.textContent=nation;group.append(heading);
-  for(const {id,label,paths} of items){
+  if(items.length>2)group.classList.add('wide');
+  for(const {id,label,paths,code,short} of items){
    const button=document.createElement('button');
    button.type='button';button.dataset.emblem=id;
+   if(code)button.dataset.code=code;
    button.title=nation+' · '+label;button.setAttribute('aria-label',button.title);
    pressed(button,selected===id);
    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
    svg.setAttribute('viewBox','0 0 32 32');svg.setAttribute('aria-hidden','true');
-   for(const points of paths){
-    const polygon=document.createElementNS(svg.namespaceURI,'polygon');
-    polygon.setAttribute('points',points.map(pt=>pt.join(',')).join(' '));
-    svg.append(polygon);
-   }
-   button.append(svg,label);
+   const path=document.createElementNS(svg.namespaceURI,'path');
+   path.setAttribute('fill-rule','evenodd');
+   path.setAttribute('d',paths.map(points=>'M'+points.map(pt=>pt.join(',')).join('L')+'Z').join(''));
+   svg.append(path);
+   button.append(svg,short??label);
    button.onclick=()=>{if(selected!==id)choose(id)};
    group.append(button);
   }
@@ -416,16 +465,17 @@ async function apply(next,record=true){
  let fresh,base;
  try{
   const result=lib.build(next);
-  const switchUnit=unit!==ref||(!legacy&&next.parts.weapon!==recipe?.parts.weapon)||
+  const startDash=!!result.clips?.dash&&!built?.clips?.dash;
+  const switchUnit=unit!==ref||!!result.clips?.dash!==!!built?.clips?.dash||(!legacy&&next.parts.weapon!==recipe?.parts.weapon)||
    (newPaint&&JSON.stringify(next.parts)!==JSON.stringify(recipe.parts));
   const first=!unit,previous=$('motion').value;
-  fresh=await model(result.bytes,result.palette);
+  fresh=await model(result.bytes,result.palette,result.clips);
   if(switchUnit){
    if(legacy)base=await model(ref.bytes,lib.basePalette);
    else{
     const source=lib.build(newPaint?{...example.original,frame:next.frame,parts:next.parts}:
-     lib.equip(patternRecipe(defaultPattern,ref.recipe),'weapon',next.parts.weapon));
-    base=await model(source.bytes,source.palette);
+     lib.general(ref.id,next.parts.weapon));
+    base=await model(source.bytes,source.palette,source.clips);
     ref.clips=result.clips;
    }
   }
@@ -441,19 +491,28 @@ async function apply(next,record=true){
    original?.dispose();original=base;unit=ref;
    setupKits();
    for(const button of $('units').children)pressed(button,button.dataset.base===unit.id);
-   set('origin',newPaint?'기존 도색':unit.name+(legacy?' '+unit.version:' · 기본형'));
+   set('origin',newPaint?'기존 도색':unit.name+(legacy?' '+unit.version:' · D06 일반형'));
    if(legacy)$('drawing').src=unit.art;
    set('role',legacy?unit.role:lib.options(next,'weapon').find(w=>w.id===next.parts.weapon).label);
    set('sourceCount',original.count+' meshes');
    const rifle=!legacy&&next.parts.weapon==='rifle';
-   set('chassis',unit.frame+' 프레임'+(legacy?'':' · '+defaultFlight+' 부유')+(rifle?' · 소총 B → C':''));
-   $('motion').replaceChildren(new Option('중립','rest'),...base.animations.map(({name})=>
+   const roller=!!result.clips?.dash;
+   $('jets').parentElement.lastChild.textContent=roller?'효과':'분사';
+   set('chassis',unit.frame+' 프레임'+(roller?' · 롤러 대시':legacy?'':' · '+defaultFlight+' 부유')+(rifle?' · 소총 B → C':''));
+   $('motion').replaceChildren(new Option('중립','rest'),...fresh.animations.map(({name})=>
     new Option(unit.clips[name]?.label??name,name)));
    $('view').disabled=false;
-   if(legacy||first){
-    const demo=first&&rifle&&search.get('motion')==='attack';
-    $('motion').value=demo?'attack':'hover';selectClip();home();
-    if(demo)play(true);
+   const pose=first&&!legacy&&requestedPose(search,unit.clips);
+   if(startDash||pose){
+    $('motion').value=pose||'dash';selectClip();home();
+    if(roller){
+     $('yaw').value=$('motion').value==='dash'?62:44;
+     $('zoom').value=({none:137,lance:76,cannon:90})[next.parts.weapon]??100;
+    }
+    if(search.has('yaw')&&Number.isFinite(+search.get('yaw')))$('yaw').value=search.get('yaw');
+    play($('motion').value!=='rest');
+   }else if(legacy||first){
+    $('motion').value='hover';selectClip();home();
    }else if(previous==='rest'||Object.hasOwn(unit.clips,previous)){
     $('motion').value=previous;
    }else{
@@ -467,7 +526,8 @@ async function apply(next,record=true){
    const current=choices.find(p=>p.id===id);
    set('resultLabel',current?current.id+' · '+current.name:'편집 도색');
   }
-  const modified=lib.slots.filter(s=>unit.recipe.parts[s.id]!==recipe.parts[s.id]).length;
+  reference=legacy?unit.recipe:lib.general(unit.id,next.parts.weapon);
+  const modified=lib.slots.filter(s=>reference.parts[s.id]!==recipe.parts[s.id]).length;
   set('modelTag',modified?'+'+modified+' PARTS':'GLB');
   const scroll=$('editScroll').scrollTop;
   editor();$('editScroll').scrollTop=scroll;draw();
@@ -492,7 +552,7 @@ $('export').onclick=()=>{
  download(output.bytes,'model/gltf-binary',alpha?'alpha.glb':'glb');
 };
 $('save').onclick=()=>download(JSON.stringify(recipe,null,2)+'\n','application/json','json');
-$('reset').onclick=()=>apply(legacy?unit.recipe:patternRecipe(defaultPattern,unit.recipe)).catch(error);
+$('reset').onclick=()=>apply(legacy?unit.recipe:lib.general(unit.id,recipe.parts.weapon)).catch(error);
 $('undo').onclick=()=>{
  const last=history.pop();
  apply(last,false).catch(e=>{history.push(last);busy(false);error(e)});
@@ -514,6 +574,7 @@ async function start(){
   $('units').setAttribute('aria-label','체형 선택');
   $('focus').add(new Option('손 · L','handL'));
   $('focus').add(new Option('손 · R','handR'));
+  $('focus').add(new Option('발 · L','lower'));
   $('before').setAttribute('aria-label',newPaint?'기존 도색':'기본 체형과 선택 무장');
   if(newPaint){
    document.querySelector('[data-tab="colors"]').click();
@@ -531,7 +592,7 @@ async function start(){
    set('mode','내 제작실');$('mode').href='index.html';
    document.title=example.name+' · 기체 제작실';
   }
-  set('reset',example?'시안 복원':'체형 기본값');
+  set('reset',example?'시안 복원':'D06 복원');
  }else{
   $('mode').href='index.html';set('mode','SD-02 제작실');
  }
@@ -553,7 +614,7 @@ async function start(){
   if(legacy)image.src=u.art;
   else{
    button.dataset.frame=u.id;
-   const {bytes,palette}=lib.build(patternRecipe(defaultPattern,u.recipe)),preview=await model(bytes,palette);
+   const {bytes,palette}=lib.build(lib.general(u.id)),preview=await model(bytes,palette);
    const icon=document.createElement('canvas');
    preview.draw(icon,'hover',.25,rad(28),rad(9),149,u.frames.full);
    image.src=icon.toDataURL();preview.dispose();
@@ -582,6 +643,7 @@ async function start(){
   await apply(await res.json());
   return;
  }
+ if(!legacy&&!search.has('kit')&&lib.rollers.some(r=>r.id===search.get('legs')))search.set('kit','heron-d');
  const requested=search.get('base'),kit=lib.kits.find(k=>k.id===search.get('kit'));
  const preset=lib.units.find(u=>u.id===requested)??lib.units[0];
  if(!requested&&!kit&&!search.has('frame')&&!search.has('weapon')){
@@ -590,7 +652,8 @@ async function start(){
    if(last){await apply(JSON.parse(last));return}
   }catch(e){console.warn(e)}
  }
- if(!legacy)await apply(lib.preset(search));
+ if(!legacy&&!requested&&!kit&&!example)await apply(lib.general(search.get('frame')??'standard',search.get('weapon')??'none'));
+ else if(!legacy)await apply(lib.preset(search));
  else await apply(kit?lib.applyKit(preset.recipe,kit.id):preset.recipe);
 }
 start().catch(e=>{console.error(e);error(e)});

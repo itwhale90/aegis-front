@@ -1,22 +1,25 @@
 import {palette as basePalette} from '../../web/src/mechs/velka-palette.mjs';
 import {ShapeUtils,Vector2} from '../../assets/three/three.module.min.js';
-import {featherPaths} from '../../web/src/mechs/feather.mjs';
-import {heraldry} from './heraldry.mjs';
+import {heraldry,roenHeraldry} from './heraldry.mjs';
 import {slotOf} from './slots.mjs';
 import {armorTones,ceramic} from './paint-schemes.mjs';
 import {paints,liveries} from '../../web/src/mechs/liveries.mjs';
 export {basePalette,paints,liveries};
 export const marks=[{id:'bars',label:'사선 두 줄'},{id:'chevron',label:'갈매기'},{id:'star',label:'별'},
- {id:'feather',label:'레귤루스 깃털'},...heraldry,
+ ...roenHeraldry,...heraldry,
  ...['01','02','03','04'].map(n=>({id:'unit-'+n,label:'기체 번호 '+n})),{id:'none',label:'없음'}];
 const digits=[[7,5,5,5,7],[2,6,2,2,7],[7,1,7,4,7],[7,1,7,1,7],[5,5,7,1,1]];
 const defaults=liveries[0].colors;
-const triangulate=paths=>paths.flatMap(path=>{
- const points=path.map(([x,y])=>new Vector2(x/16-1,1-y/16));
- return ShapeUtils.triangulateShape(points,[]).map(face=>face.map(i=>points[i]));
+// The sword inside E and the centre star inside L expose the undercoat.
+// Give earcut an inner contour rather than drawing a second solid decal.
+const vertices=path=>path.map(([x,y])=>new Vector2(x/16-1,1-y/16));
+const triangulate=({paths,hole})=>paths.flatMap((path,i)=>{
+ if(i===hole)return [];
+ const outer=vertices(path),inner=i+1===hole?[vertices(paths[hole])]:[];
+ const points=outer.concat(...inner);
+ return ShapeUtils.triangulateShape(outer,inner).map(face=>face.map(j=>points[j]));
 });
-const feather=triangulate(featherPaths);
-const crests=new Map(heraldry.map(({id,paths})=>[id,triangulate(paths)]));
+const crests=new Map(marks.filter(m=>m.paths).map(m=>[m.id,triangulate(m)]));
 export const markZones=['chest','shield','shieldL','shieldR'];
 export function initialRecipe(unit,slots){
  return {schema:1,base:unit.id,parts:Object.fromEntries(slots.map(({id})=>[id,unit.key])),
@@ -113,14 +116,11 @@ export function symbolTriangles(unit,side,mark){
  const s=side==='L'?-1:1;
  const tris=[];
  if(crests.has(mark.id)){
-  const size=unit.direct ? 1 : unit.badge ? .79 : .9;
-  for(const face of crests.get(mark.id))tris.push(face.map(({x,y})=>[x*size,y*size]));
- }else if(mark.id==='feather'){
   // Front badges use world X. Flank markings use the same local Z on both sides.
-  const mirror=unit.badge?-s:1;
+  const mirror=unit.badge&&(mark.id==='feather'||mark.id==='crest-roen-white-wing')?-s:1;
   // Inset the quill to clear the tapered bottom of the badge at 115%.
-  const size=unit.direct ? 1 : unit.badge ? .79 : .91;
-  for(const face of feather)tris.push(face.map(({x,y})=>[mirror*x*size,y*size]));
+  const size=unit.direct ? 1 : unit.badge ? .79 : mark.id==='feather' ? .91 : .9;
+  for(const face of crests.get(mark.id))tris.push(face.map(({x,y})=>[mirror*x*size,y*size]));
  }else if(mark.id.startsWith('unit-')){
   // Viewed from either flank the number must read from left to right.
   [...mark.id.slice(-2)].forEach((n,i)=>digits[n].forEach((mask,j)=>{
@@ -164,7 +164,7 @@ function emblem(unit,side,template,mark){
    indices.push(indices.length);
   }
  }else for(const roof of [false,true]){
-  if(roof&&(mark.id==='feather'||crests.has(mark.id)))continue;
+  if(roof&&crests.has(mark.id))continue;
   const slope=(outer-8)/10;
   const q=1/Math.hypot(1,slope);
   for(const tri of tris)for(const [x,y] of tri){

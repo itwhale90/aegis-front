@@ -1,13 +1,18 @@
+import {bakeRollerCombat} from './frames/roller-combat.mjs';
 // Development-only SD-02 assembly. One body definition, independent skin and loadout.
 import {fields,validateFinish} from './core.mjs';
 import {pack} from './glb.mjs';
-import {paint,paletteFor} from './paint.mjs';
+import {rollerKey,rollers} from '../../production/parts/kits/heron-d/roller.mjs';
+import {bakeDash} from './frames/dash.mjs';
+import {plateStudies} from './frames/heron-plates.mjs';
+import {paint,paletteFor,editMark} from './paint.mjs';
 import {validAssignments} from './paint-schemes.mjs';
 import {facetShell} from './faceted.mjs';
 import {patternRecipe,patternOf,defaultPattern} from './examples/patterns.mjs';
 import {slotOf} from './slots.mjs';
 import {loadFrames,donors} from './frames/core.mjs';
-import {shells} from './frames/shells.mjs';
+import {loadHeron,fitTrailingLegs,bindKneeGuards,roenFinish,nativeRamps,generalSections} from './frames/heron.mjs';
+import {shells,transform} from './frames/shells.mjs';
 import {shieldFinish} from './imprint.mjs';
 import {plate} from '../../production/parts/kits/plate.mjs';
 import {bakeFlight} from './flight/motion.mjs';
@@ -22,14 +27,22 @@ const weapons=[
  // factory (local weapon surfaces only). The motion still belongs to grip.
 ].map(([id,label,grip=id,geometry])=>({id,label,grip,geometry}));
 const frameNames={light:'경량',standard:'표준',heavy:'중장'};
-const frames={full:{yaw:32,pitch:9,span:202},upper:{focus:'waist',offset:[0,9,0],span:119},face:{focus:'neck',offset:[0,7,0],span:61}};
+const frames={lower:{focus:'ankleL',offset:[0,7,0],span:62},full:{yaw:32,pitch:9,span:202},upper:{focus:'waist',offset:[0,9,0],span:119},face:{focus:'neck',offset:[0,7,0],span:61}};
 for(const side of ['L','R'])frames['hand'+side]={focus:'grip'+side,offset:[0,0,0],span:78};
 function check(ok,msg){if(!ok)throw Error(msg)}
 
-export async function loadStudio(){
- const {library,bodies,mount,version}=await loadFrames({includeWeapons:true});
+export async function loadStudio(loadedFrames){
+ const [{library:existing,bodies,mount,version},heron]=await Promise.all([
+  loadedFrames??loadFrames({includeWeapons:true}),loadHeron()
+ ]);
+ const shoulders=plateStudies.map(({id,name})=>({id,label:id+' · '+name,key:id==='A'?heron.key:heron.key+'-'+id}));
+ const {shoulderL,shoulderR,feet}=heron.modules;
+ const extras=shoulders.slice(1).map(({id,label,key})=>({...heron,key,plate:id,name:'헤론 '+label,modules:{shoulderL,shoulderR}}));
+ for(const roller of rollers)extras.push({...heron,key:roller.key,name:roller.label,roller,templates:Object.values(heron.modules).flat(),modules:{feet}});
+ const rollerFor=key=>rollers.find(r=>r.key===key);
+ const library={...existing,extras,kits:[heron,...existing.kits]};
  const {slots,groups,kits,marks,paints,liveries}=library;
- const sources=[...kits,...library.units];
+ const sources=[...kits,...extras,...library.units];
  const keys=slots.map(s=>s.id);
  const units=Object.entries(frameNames).map(([id,name])=>({
   id,name,frame:name,version,frames,
@@ -69,7 +82,10 @@ export async function loadStudio(){
  }
  function dress(r,ids,key){
   const next=structuredClone(r);
-  for(const id of ids)next.parts[id]=key;
+  for(const id of ids){
+   next.parts[id]=key;
+   if(id.startsWith('shoulder')&&extras.some(p=>p.plate&&p.key===key))editMark(next.mark,id.at(-1),{mode:'plate'});
+  }
   return validate(next);
  }
  function equip(r,id,key){
@@ -81,14 +97,29 @@ export async function loadStudio(){
   check(group,'미등록 부위');
   const {members,label}=group;
   const common=options(r,members[0]).filter(c=>members.every(s=>options(r,s).some(o=>o.id===c.id)));
-  const current=common.find(c=>members.every(s=>r.parts[s]===c.id))?.id??'';
+  if(id==='legs')common.push(...options(r,'feet').filter(c=>rollerFor(c.id)));
+  const rollerSet=id==='legs'&&rollerFor(r.parts.feet)&&['thigh','shin','jets'].every(slot=>r.parts[slot]===heron.key);
+  const current=rollerSet?r.parts.feet:common.find(c=>members.every(s=>r.parts[s]===c.id))?.id??'';
   return {members,label,choices:common,current,fixed:[]};
  }
- function equipGroup(r,id,key){return dress(r,groupChoices(r,id).members,key)}
+ function equipGroup(r,id,key){
+  if(id==='legs'&&rollerFor(key))return equip(generalPart(r,'legs'),'feet',key);
+  return dress(r,groupChoices(r,id).members,key);
+ }
  function applyKit(r,id){
   const kit=kits.find(k=>k.id===id);
   check(kit,'등록되지 않은 외장');
   return dress(r,Object.keys(kit.modules),kit.key);
+ }
+ function general(frame,weapon='none'){
+  const unit=units.find(u=>u.id===frame);
+  check(unit,'미등록 체형');
+  return roenFinish(equip(applyKit(unit.recipe,heron.id),'weapon',weapon));
+ }
+ function generalPart(r,id){
+  const section=generalSections.find(s=>s.id===id);
+  check(section,'미등록 일반형 모듈');
+  return dress(r,section.members,heron.key);
  }
  function cannon(r){
   function donor(id){
@@ -97,7 +128,7 @@ export async function loadStudio(){
   }
   const lift=Math.max(...['head','shoulderL','back'].map(id=>donor(id)?.railLift?.[r.frame]??0));
   const back=donor('back');
-  if(!back)return mount(r.frame,'cannon',lift,true);
+  if(!back||back===heron)return mount(r.frame,'cannon',lift,true);
   // Large moving pods occupy the Spire elevator's original seat. Carry
   // the trunnion on an overhead yoke from the spine, above their swept arc.
   const clearance={
@@ -120,14 +151,16 @@ export async function loadStudio(){
    {...foot,name:'Pack_ElevatorBridge',...plate([[-5,y-5],[-25,y-5],[-25,y+2],[-5,y+2]].map(([x,h])=>[x,h,-26]),[0,0,9],.1)});
   return fit;
  }
- function build(r,{merge=true,flight:comparison,rifle}={}){
+ function build(r,{merge=true,flight:comparison,rifle,heronPlate='A'}={}){
   const flight=comparison===undefined?defaultFlight:comparison;
   check(['A','B','C','D'].includes(flight),'미등록 비행 시안');
   const {frame,parts:{weapon}}=validate(r);
-  const {joints,parts:armor}=bodies.get(frame);
+  const {joints:anchors,parts:armor}=bodies.get(frame);
+  const joints=structuredClone(anchors);
   const {grip,geometry}=weapons.find(w=>w.id===weapon);
   const fit=grip==='cannon'?cannon(r):mount(frame,grip,0,false,geometry);
-  const {rig,clips,hide=[]}=fit;
+  const {rig,hide=[]}=fit;
+  const clips={...fit.clips};
   if(flight!=='A')bakeFlight(rig,frame,flight);
   if(grip!=='rifle')check(rifle===undefined||rifle==='original','소총 전용 자세');
   else if(rifle!=='original'){
@@ -136,7 +169,15 @@ export async function loadStudio(){
   // A claw replaces the visible fist only. Its donor is still in the recipe.
   const regions={};
   const gear=shieldFinish(fit.parts,weapon,armor.find(p=>p.tone==='ivory'),r.mark);
-  const pieces=shells(library,frame,rig,armor,r).filter(p=>!hide.includes(slotOf(p))).concat(gear);
+  let pieces=shells(library,frame,rig,armor,r,heronPlate).filter(p=>!hide.includes(slotOf(p))).concat(gear);
+  const roller=rollerFor(r.parts.feet);
+  if(roller){
+   const trailing=roller.id==='roller2'&&r.parts.thigh===heron.key&&r.parts.shin===heron.key;
+   if(trailing)pieces=fitTrailingLegs(rig,pieces,joints,frame,transform);
+   clips.dash=bakeDash(rig,frame,roller.axles,trailing,grip);
+   bakeRollerCombat(rig,frame,roller.axles,grip,clips);
+   if(trailing)bindKneeGuards(rig);
+  }
   // The comparison variants include their footwear. In production the
   // flight pose follows the frame, even with a custom pair of feet.
   const boots=comparison===undefined?r.parts.feet==='base':flight==='C'||flight==='D';
@@ -144,15 +185,22 @@ export async function loadStudio(){
   const parts=(r.panelStyle==='faceted'?surfaces.flatMap(facetShell):surfaces).map(p=>paint(p,r,regions));
   const bytes=pack({...rig,parts},{merge,sceneOrder:true});
   const info=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+new DataView(bytes.buffer).getUint32(12,true))));
-  return {bytes,info,clips,hide,regions,palette:paletteFor(r,parts),joints:structuredClone(joints),parts:parts.length,meshes:info.meshes.length};
+  return {bytes,info,clips,hide,regions,palette:nativeRamps(r,paletteFor(r,parts)),joints,parts:parts.length,meshes:info.meshes.length};
  }
  function preset(search){
   const old=library.units.find(u=>u.id===search.get('base'));
+  if(!old&&search.get('kit')===heron.id){
+   let r=general(search.get('frame')??'standard',search.get('weapon')??'none');
+   const plate=shoulders.find(p=>p.id===search.get('plate'));
+   if(plate)r=equipGroup(r,'shoulders',plate.key);
+   const roller=rollers.find(o=>o.id===search.get('legs'));
+   return roller?equipGroup(r,'legs',roller.key):r;
+  }
   let r=old?fromLegacy(old.recipe):units[1].recipe;
   if(search.has('frame'))r=changeFrame(r,search.get('frame'));
   if(search.get('kit'))r=applyKit(r,search.get('kit'));
   if(search.has('weapon'))r=equip(r,'weapon',search.get('weapon'));
   return old?r:patternRecipe(defaultPattern,r);
  }
- return {units,kits,slots,groups,marks,paints,liveries,options,equip,groupChoices,equipGroup,applyKit,changeFrame,build,fromLegacy,preset};
+ return {shoulders,rollerKey,rollers,generalKey:heron.key,general,generalPart,generalSections,roenFinish,units,kits,slots,groups,marks,paints,liveries,options,equip,groupChoices,equipGroup,applyKit,changeFrame,build,fromLegacy,preset};
 }

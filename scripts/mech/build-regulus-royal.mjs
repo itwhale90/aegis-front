@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {Color, ShapeUtils, Vector2, Vector3} from '../../assets/three/three.module.min.js';
 import {finishDefaults} from '../../web/src/mechs/finish.mjs';
 import {seats} from '../../web/src/mechs/finish-seats.mjs';
+import {duchyPaths} from '../../web/src/mechs/roen-marks.mjs';
 
 const root=new URL('../../',import.meta.url);
 const read=file=>readFileSync(new URL(file,root));
 const input=read('mechs/05-regulus/04-model/regulus.glb');
-const {duchy}=JSON.parse(read('art/factions/marks.json'));
 const size=input.readUInt32LE(12);
 const g=JSON.parse(input.subarray(20,20+size));
 const data=input.subarray(28+size);
@@ -41,7 +41,8 @@ function append(array,target,type){
 // Project the actual vector outlines onto each bevel, clipping triangles
 // to the shell so the decal follows the folds during shoulder motion.
 const seat=seats['05-regulus'];
-const paths=duchy.paths.map(path=>path.map(([x,y])=>new Vector2(
+// Leonis keeps its original ornate sword even when Roen changes the national mark.
+const paths=duchyPaths.map(path=>path.map(([x,y])=>new Vector2(
  seat.x+(x/32-.5)*seat.width,seat.y+(.5-y/32)*seat.height)));
 const shapes=[ [paths[0]], [paths[1]], paths.slice(2) ];
 const triangles=shapes.flatMap(([outer,...holes])=>{

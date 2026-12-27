@@ -3,6 +3,7 @@
 import {seats} from '../../web/src/mechs/finish-seats.mjs';
 import {markFor,symbolTriangles} from './paint.mjs';
 import {plate} from '../../production/parts/kits/plate.mjs';
+import {fitHeronInk} from './frames/heron-plates.mjs';
 
 const base={
  light:{mesh:/^(Mantle|Joint)\b/,x:1.4,y:3.5,width:6.5,height:6.1},
@@ -12,6 +13,7 @@ const base={
 const originals={regulus:'05-regulus',paladin:'10-paladin',fenrir:'09-fenrir',rampart:'18-rampart'};
 function seatFor(donor){
  if(donor.frameBase)return base[donor.frameBase];
+ if(donor.id==='heron-d')return {mesh:/^Cap\b/,flank:true,x:0,y:4.2,width:9,height:8.4};
  if(donor.chassis)return seats[donor.id];
  const seat=seats[originals[donor.id]];
  if(seat){
@@ -138,6 +140,7 @@ function fitBadge(tris,plateMesh,project,center){
 // or above it when the design has a continuous centre panel. These values
 // are local to the donor; a frame swap scales the ink with the same shell.
 const chestSeats={
+ 'heron-d':[/^Chest_Trim\b/,-9.6,14.9,5.25],
  light:[/^Breast$/,-10,12.8,5.7],
  standard:[/^(Breast|Trim)$/,-10.5,12.6,6.2],
  heavy:[/^(Breast|Catch)$/,-13.5,12.6,7.3],
@@ -155,7 +158,7 @@ const chestSeats={
  '39-swift':[/^Body_Lobe$/,-11.4,11.5,7.4],
  '40-spire':[/^Body_Lobe$/,-12.2,14.6,6.1]
 };
-const chestGraphics={falcon:'Mantle_Chevron',flint:'Plus_Chevron',swift:'Plus_Flash',crag:'Plus_Boss'};
+const chestGraphics={'heron-d':'Chest_Slots',falcon:'Mantle_Chevron',flint:'Plus_Chevron',swift:'Plus_Flash',crag:'Plus_Boss'};
 export function chestFinish(items,donor,ivory,mark){
  const m=markFor(mark,'chest');
  if(m.id==='none')return items;
@@ -184,14 +187,27 @@ export function shieldFinish(items,weapon,ivory,mark){
  return parts;
 }
 
+// D06 has a complete removable side plate. Project onto its enamel in
+// the plate's own 12° plane, so even small lettering keeps its aspect.
+const heronMount=/^(Backing|Badge_Rim|Badge_Enamel|Bolt(_Base|_Drive)?|Mount|Shoulder_Hinge|Shoulder_Lock)\b/;
+const toeIn=12*Math.PI/180;
+const heronPlate={mesh:/^Badge_Enamel/,flank:true,builtIn:true,tilt:toeIn,
+ x:8.8*Math.sin(toeIn),y:2.5,width:32*.267,height:32*.267};
 export function shoulderFinish(items,donor,side,ivory,mark){
  const m=markFor(mark,side);
+ const heron=donor.id==='heron-d';
  const plaque=m.mode==='plate'&&m.id!=='none';
  const parts=items.filter(p=>!/^Paul_Bars/.test(p.name)
+  &&(!heron||m.mode==='plate'||!heronMount.test(p.name))
   &&!(donor.frameBase&&/^(Stripe|Chevron|Signal)/.test(p.name))
   &&(plaque||!/_(Socket|Bezel|Enamel)[LR]$/.test(p.name)));
+ if(heron&&m.mode==='plate'){
+  const idx=parts.findIndex(p=>heronPlate.mesh.test(p.name));
+  if(idx<0)throw Error('D06 국장판 누락');
+  parts[idx]={...parts[idx],name:'Badge_Enamel'+side};
+ }
  if(m.id==='none')return parts;
- const seat=seatFor(donor);
+ const seat=heron&&plaque?heronPlate:seatFor(donor);
  const shells=parts.filter(p=>seat.mesh.test(p.name.replace(/^(regulus|fenrir|paladin|rampart)_/,'')));
  return applyStamp(parts,shells,seat,side,m,{...ivory,parent:'pauldron'+side},donor.badge);
 }
@@ -201,11 +217,12 @@ function applyStamp(parts,shells,seat,side,m,template,badge){
  const s=side.endsWith('L')?-1:1;
  const plaque=m.mode==='plate';
  const identity=(x,y,z)=>[x,y,z];
- const project=seat.flank?(x,y,z)=>[-s*z,y,s*x]:identity;
- const restore=seat.flank?(u,v,d)=>[s*d,v,-s*u]:identity;
+ const cos=Math.cos(seat.tilt??0),sin=Math.sin(seat.tilt??0);
+ const project=seat.flank?(x,y,z)=>[x*sin-s*z*cos,y,s*x*cos+z*sin]:identity;
+ const restore=seat.flank?(u,v,d)=>[u*sin+s*d*cos,v,-s*u*cos+d*sin]:identity;
  let cx=s*seat.x,cy=seat.y,w=seat.width/2,h=seat.height/2;
  let faces=shells.flatMap(p=>planes(p,project)),enamel;
- if(plaque){
+ if(plaque&&!seat.builtIn){
   if(badge){
    const [x,y,,size]=badge;
    cx=s*x;cy=y;w=h=size*.85;
@@ -223,7 +240,10 @@ function applyStamp(parts,shells,seat,side,m,template,badge){
  const tris=symbolTriangles({badge:true,direct:true},s<0?'L':'R',m).map(tri=>tri.map(([x,y])=>
   [cx+dx+w*m.scale*(c*x-t*y),cy+dy+h*m.scale*(t*x+c*y)]));
  if(enamel)fitBadge(tris,enamel,project,[cx+dx,cy+dy]);
+ const wingFit=seat.builtIn&&fitHeronInk(tris,s,cx,cy,dx,dy);
  const substrate=enamel??shells[0];
- parts.push(stamp({...template,name:'Insignia_'+side,imprint:true,undercoat:substrate.tone},tris,faces,restore));
+ const ink=stamp({...template,name:'Insignia_'+side,imprint:true,undercoat:substrate.tone},tris,faces,restore);
+ if(wingFit)ink.wingFit=wingFit;
+ parts.push(ink);
  return parts;
 }

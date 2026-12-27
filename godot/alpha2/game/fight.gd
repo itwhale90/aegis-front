@@ -15,6 +15,8 @@ var blade_samples:Array=[]
 func create_rig(root:Node3D,animation:AnimationPlayer,profile:Dictionary):
 	if profile.action=="tactical":
 		var clip:={"clip":profile.clips.attack,"peak":profile.beats.attack[0],"motion":"field"}
+		if profile.motion.get("drive")=="roller":
+			return preload("res://roller_rig.gd").new(root,animation,profile,clip)
 		return TacticalRig.new(root,animation,profile,clip)
 	var kind=SwordRig if profile.action=="sword" else Rig
 	return kind.new(root,animation,profile,catalog.actions[profile.action])

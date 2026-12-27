@@ -48,6 +48,7 @@ func load_roster(catalog:Dictionary):
 		var weapon:String=model.weapon if model.action=="tactical" else catalog.actions[model.actions["default"]].title
 		var role:String=catalog.traits[key].name
 		var loadout:=weapon
+		if model.motion.get("drive")=="roller":loadout+=" · 롤러 대시"
 		if model.actions.has("bonus"):
 			var bonus:Dictionary=catalog.actions[model.actions.bonus]
 			loadout+=" · "+("돌진" if bonus.motion=="pass" else bonus.title)

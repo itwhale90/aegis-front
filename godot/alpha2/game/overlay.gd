@@ -93,8 +93,17 @@ func render_field():
 		var u:Dictionary=s.units[id]
 		var team:=CYAN if u.team=="ally" else RED
 		var c:Color=DIM if u.acted and u.team=="ally" else team
-		var base:Vector2=g.cam.unproject_position(n.position-Vector3.UP*.27)
-		ring(base,840./g.distance,c)
+		var base:Vector2=g.cam.unproject_position(n.position+Vector3.UP*(.04-g.lift(id)))
+		if g.lift(id)<.1:
+			# Keep the center clear so the wheels stay visible against the road.
+			var r:float=1000./g.distance
+			for side in [-1,1]:
+				var arc:=PackedVector2Array()
+				for i in range(-4,5):
+					arc.append(base+Vector2(side*cos(.23*i),.46*sin(.23*i))*r)
+				draw_polyline(arc,Color(0,.03,.1,.64),3.5,true)
+				draw_polyline(arc,c,1.7,true)
+		else:ring(base,840./g.distance,c)
 		var pos:Vector2=g.cam.unproject_position(n.position+Vector3.UP*1.7)
 		panel(pos.x-18,pos.y-6,36,11,DARK)
 		bar(pos.x-16,pos.y-4,u,c,33)

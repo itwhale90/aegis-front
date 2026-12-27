@@ -1,0 +1,69 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#2b415f;--sub:#9fb4cc;--gold:#ffce69;--cyan:#69e5ff}
+body{margin:auto;max-width:1260px;padding:18px clamp(12px,2.5vw,34px);min-height:100dvh;color:#ecf5ff;background:radial-gradient(ellipse at 17% 0%,#122445,transparent 45%),#080e1b;font:14px/1.5 "Malgun Gothic",sans-serif}
+header,nav,figcaption,label,.panel,.row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header{justify-content:space-between;margin-bottom:14px}
+header nav{gap:16px}
+small{font:700 11px/1.5 monospace;letter-spacing:2px;color:var(--cyan)}
+h1{font-size:clamp(21px,2vw,30px);margin:3px 0;letter-spacing:-1px}
+h1 b{font:700 14px monospace;background:#354ebe;padding:5px 8px;vertical-align:middle;border-radius:4px;margin-right:10px;letter-spacing:0}
+a{color:#b7e6ff;text-decoration:none}
+a:hover{text-decoration:underline}
+main{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+figure,.panel{overflow:hidden;border:1px solid var(--line);background:#101b2c;margin:0;border-radius:9px;min-width:0}
+figcaption{padding:8px 14px;border-bottom:1px solid var(--line);min-height:52px}
+figcaption span{font:bold 15px monospace;color:var(--gold)}
+figcaption a,#reset{margin-left:auto}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+.stage{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;position:relative;background:#05061f}
+img,canvas{display:block;aspect-ratio:1;width:min(100%,56vh);height:auto;margin:auto}
+canvas{image-rendering:pixelated}
+#turn{background:radial-gradient(ellipse at 50% 52%,#1f324c,#090f20 78%);touch-action:none;cursor:grab}
+#turn:active{cursor:grabbing}
+#status{position:absolute;background:#0c1527ed;border-radius:6px;padding:5px}
+#parts{margin:0 0 10px;gap:5px}
+#parts [aria-pressed="true"]{background:#3262b8;color:white;border-color:#6094ef}
+#partFile{margin-left:auto;font-weight:700;color:var(--cyan)}
+#art{overflow:hidden}
+#picture{transform-origin:center}
+#status:empty{display:none}
+.panel{margin-top:10px;padding:10px 12px}
+.row{width:100%}
+button,select{font:inherit;font-weight:700;cursor:pointer;background:#142239;color:#bed1e7;border-radius:6px;padding:6px 11px;border:1px solid #344967}
+button:hover{border-color:var(--cyan);color:white}
+button[aria-pressed=true]{color:#06101e;background:var(--cyan);border-color:transparent}
+button:disabled,input:disabled{cursor:default;opacity:.48}
+input{accent-color:var(--gold);margin:0}
+label{gap:6px;white-space:nowrap}
+input[type=range]{width:100px;flex:1;min-width:65px}
+input[type=checkbox]{width:16px;height:16px}
+#timeline{flex:1}
+output{font:13px monospace;color:var(--gold);min-width:36px}
+summary{color:var(--sub);cursor:pointer;margin:12px 0}
+#turns{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+#turns button{padding:0 0 6px;font-size:12px}
+@media(max-width:820px){
+ body{padding:10px;font-size:12px}
+ .panel{padding:8px;margin-top:8px}
+ main,nav,.row,.panel,label{gap:5px}
+ button,select{padding:6px 7px}
+ figcaption{min-height:44px;gap:5px;padding:6px}
+ figcaption select{max-width:calc(100% - 27px);padding:4px}
+ figcaption span{font-size:12px}
+ figcaption a{display:none}
+ input[type=range]{width:76px}
+ #turns{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:490px){
+ #parts{gap:4px}
+ #parts select{max-width:100px}
+ #parts a{font-size:11px}
+ #parts button{flex:1;white-space:nowrap}
+ #parts:has(#pair:not([hidden])) button{min-width:21%}
+ #actions{display:grid;width:100%;grid-template-columns:repeat(4,1fr)}
+ #actions button:first-child{grid-column:span 2}
+ input[type=range]{width:54px;min-width:42px}
+ button,select{padding-inline:5px}
+ output{font-size:12px;min-width:28px}
+ header{margin-bottom:9px}
+}

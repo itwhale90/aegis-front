@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>전장 기동 비교 · 헤론 D06</title>
+ <link rel="stylesheet" href="run.css">
+</head>
+<body>
+<main>
+ <header>
+  <div class="brand">
+   <svg width="39" height="39" viewBox="0 0 44 44" fill="currentColor" aria-hidden="true"><path d="M2 6h37L25 20h-8l7-7H2zm0 10h11l8 8 8-8h10L21 34zm0 14h6l13 8 13-8h6L21 43z"/></svg>
+   <div><small>AEGIS FRONT　 /　 HERON D06</small><h1>전장 기동 비교</h1></div>
+  </div>
+  <nav><a id="parts" href="index.html?kit=heron-d&amp;legs=roller2&amp;pose=dash&amp;yaw=90">자세 비교 ↗</a><a id="studio" href="../index.html?kit=heron-d&amp;legs=roller2">기체 제작실 ↗</a></nav>
+ </header>
+ <fieldset id="lab" disabled>
+  <div class="top">
+   <strong>폐쇄된 군수 산업단지 <span> / 중앙 도로</span></strong>
+   <div class="setup">
+    <select id="frame" aria-label="헤론 체형"><option value="light">경량</option><option value="standard" selected>표준</option><option value="heavy">중장</option></select>
+    <select id="weapon" aria-label="무장"><option value="none">비무장</option><option value="rifle">소총</option></select>
+    <select id="length" aria-label="이동 거리"><option value="4">4칸</option><option value="7" selected>7칸</option><option value="10">10칸</option></select>
+   </div>
+   <div class="modes" role="group" aria-label="카메라">
+    <button data-camera="track" aria-pressed="true">추적</button><button data-camera="side" aria-pressed="false">측면</button><button data-camera="field" aria-pressed="false">전술 시점</button>
+   </div>
+  </div>
+  <section class="lanes" aria-label="동시 출발 비교">
+   <article>
+    <canvas aria-label="부유형 전장 이동"></canvas>
+    <div class="title"><b>부유형</b><small>D06</small></div>
+    <div class="timing"><span></span><output></output></div>
+    <div class="rail"><i></i></div>
+   </article>
+   <article>
+    <canvas aria-label="후륜형 전장 이동"></canvas>
+    <div class="title"><b>롤러 대시</b><small>RD-02</small></div>
+    <div class="timing"><span></span><output></output></div>
+    <div class="rail"><i></i></div>
+   </article>
+  </section>
+  <div class="console">
+   <div class="transport">
+    <button id="play">일시 정지</button><button id="restart">↺ 처음부터</button>
+    <input type="range" id="seek" min="0" value="0" max="1000" aria-label="두 기체의 재생 위치">
+    <output for="seek" id="clock"></output>
+    <select id="rate" aria-label="재생 속도"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+   </div>
+   <div class="tune">
+    <label>롤러 속도<input type="range" id="speed" min="80" max="160" step="5" value="125"><output id="mult" for="speed">125%</output></label>
+    <button id="sync" aria-pressed="false">동일 속도</button>
+    <label>이펙트<input type="range" id="fx" min="0" max="150" step="5" value="100"><output id="intensity" for="fx">100%</output></label>
+    <button id="clear" aria-pressed="false">효과 끄기</button>
+   </div>
+  </div>
+ </fieldset>
+ <div role="status" id="status">전장과 헤론 조립 중…</div>
+</main>
+<script type="module" src="run.mjs"></script>
+</body>
+</html>

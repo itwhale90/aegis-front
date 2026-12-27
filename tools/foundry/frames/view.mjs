@@ -1,14 +1,17 @@
+import {rollerEffects,requestedPose} from '../roller-fx.mjs';
 import * as T from '../../../assets/three/three.module.min.js';
 import {GLTFLoader} from '../../../assets/three/GLTFLoader.js';
 import {inkPass} from '../../../web/src/mechs/pixel-ink.mjs';
 import {fieldFrame} from '../../../web/src/mechs/humanoid.mjs';
 import {palette as rampart} from '../../../mechs/18-rampart/05-motion/palette.mjs';
 import {loadFrames} from './core.mjs';
+import {plateStudies} from './heron-plates.mjs';
+import {loadStudio} from '../design.mjs';
 
 const $=id=>document.getElementById(id), all=selector=>[...document.querySelectorAll(selector)];
 const frames=['light','standard','heavy'];
 const canvases=all('canvas');
-const labels={rest:'중립',hover:'부유',accelerate:'가속',brake:'제동',boost:'가속 · 제동',
+const labels={dash:'롤러 대시',rest:'중립',hover:'부유',accelerate:'가속',brake:'제동',boost:'가속 · 제동',
  attack:'공격',rush:'돌진',guard:'방어 전개',block:'특수 · 차단',beam:'특수 · 관통 빔',hit:'피격',down:'격파'};
 const references=[
  {id:'05-regulus',props:['lance','boosterL','boosterR']},
@@ -16,12 +19,14 @@ const references=[
 ];
 const camera=new T.OrthographicCamera(-1,1,1,-1,1,640);
 const loader=new GLTFLoader();
-let lib,legacyLib,renderer,originals,models,playing=false,lastTime,raf;
+let lib,legacyLib,studio,renderer,originals,models,playing=false,lastTime,raf;
+let assembly,studyFrame,studyIndex=0,focus='full';
 let weapon='none',mode='frames',legacy=false,kit='',arms='auto',legs='auto';
 
 // Preserve each original's native animation. The older lancer only has a
 // combined boost clip, so use the corresponding half for each isolated phase.
 function equivalent(id,key,t){
+ if(key==='dash'&&references.some(r=>r.id===id))key='boost';
  if(id==='05-regulus'){
   if(key==='accelerate')return ['boost',t*.5];
   if(key==='brake')return ['boost',.5+t*.5];
@@ -34,6 +39,7 @@ function equivalent(id,key,t){
 async function prepare(spec){
  const {bytes,id,palette}=spec;
  const {scene,animations}=await loader.parseAsync(bytes.slice().buffer,'');
+ const roller=rollerEffects(scene,spec.clips);
  const mixer=new T.AnimationMixer(scene);
  const pieces=[],plumes=[],equipment=[];
  scene.traverse(o=>{
@@ -45,6 +51,7 @@ async function prepare(spec){
  const position=name=>scene.getObjectByName(name).getWorldPosition(new T.Vector3());
  const width=position('shoulderL').distanceTo(position('shoulderR'));
  const knee=position('kneeL').y;
+ const seats=['pauldronL','pauldronR'].map(name=>scene.getObjectByName(name));
  const pelvis=scene.getObjectByName('hipL'),hip=position('hipL');
  const actions=new Map(animations.map(clip=>[clip.name,mixer.clipAction(clip)]));
  let current;
@@ -65,16 +72,39 @@ async function prepare(spec){
   }
   for(const o of equipment)o.visible=$('props').checked;
   for(const o of plumes)o.visible=key!=='rest';
+  roller?.animate(clip,phase,!$('mini').checked);
   const center=new T.Vector3(0,fieldFrame.centerY,0);
   // A long charge can move beyond the panel. Follow only the excess travel,
   // keeping the same spacing and scale for all three silhouettes.
   const travel=pelvis.getWorldPosition(new T.Vector3()).z-hip.z;
   center.z=travel-T.MathUtils.clamp(travel,-16,16);
   const y=T.MathUtils.degToRad(+$('yaw').value),p=T.MathUtils.degToRad(+$('pitch').value);
+  if(roller&&focus==='full'&&!$('mini').checked){
+   // Keep the same lens through the whole dash, with room for the muzzle.
+   if(['dash','boost','accelerate','brake'].includes(clip)){
+    center.z=({rifle:32,cannon:35,shield:13})[weapon]??0;
+   }else if(['attack','rush','beam'].includes(clip)){
+    center.z+=({rifle:19,cannon:25,lance:43})[weapon]??20;
+   }
+  }
+  if(mode==='plates'&&!$('mini').checked){
+   if(focus==='upper')center.copy(position('waist')).y+=7;
+   if(focus==='shoulder'){
+    const right=T.MathUtils.smoothstep(-Math.sin(y),0,.18);
+    center.set(-7,2,0).applyMatrix4(seats[0].matrixWorld);
+    center.lerp(new T.Vector3(7,2,0).applyMatrix4(seats[1].matrixWorld),right);
+   }
+  }
+  if(focus==='feet'&&!$('mini').checked){
+   center.copy(position('ankleL')).lerp(position('ankleR'),.5);
+   center.y+=6;
+   center.z-=5;
+  }
   camera.position.set(-Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p)).multiplyScalar(280).add(center);
   camera.lookAt(center);camera.updateMatrixWorld();
   if(canvas.width!==size||canvas.height!==size)canvas.width=canvas.height=size;
   ink(renderer,scene,camera,canvas.getContext('2d'),size,lines);
+  if(!$('mini').checked)roller?.floor(canvas,camera,clip,phase,true);
  }
  function dispose(){
   mixer.stopAllAction();mixer.uncacheRoot(scene);ink.dispose();
@@ -89,15 +119,16 @@ async function loadOriginal(spec){
  if(!response.ok)throw Error(name+' 원본 모델을 열 수 없습니다.');
  return prepare({...spec,name,tag:version,bytes:new Uint8Array(await response.arrayBuffer())});
 }
-const selected=()=>models[frames.indexOf($('frame').value)];
-const panels=()=>mode==='frames'?models:[originals[0],selected(),originals[1]];
+const selected=()=>models[mode==='plates'?studyIndex:frames.indexOf($('frame').value)];
+const panels=()=>mode==='reference'?[originals[0],selected(),originals[1]]:models;
 function pressed(selector,attr,value){
  for(const b of all(selector))b.setAttribute('aria-pressed',String(b.dataset[attr]===value));
 }
 function draw(){
  if(!models)return;
  const mini=$('mini').checked,t=+$('time').value/1000;
- const radius=(mini?fieldFrame.span:186*100/+$('zoom').value)/2;
+ const span=focus==='feet'?106:mode==='plates'?{full:weapon==='none'?143:186,upper:110,shoulder:43}[focus]:186;
+ const radius=(mini?fieldFrame.span:span*100/+$('zoom').value)/2;
  Object.assign(camera,{left:-radius,right:radius,top:radius,bottom:-radius});
  camera.updateProjectionMatrix();
  const lines=mini?fieldFrame.lines:{outer:3,inner:2};
@@ -109,12 +140,33 @@ function draw(){
  pressed('[data-yaw]','yaw',+$('pitch').value===elevation($('yaw').value)?$('yaw').value:'');
 }
 function caption(){
+ $('run').href='run.html?frame='+$('frame').value+'&weapon='+(weapon==='rifle'?'rifle':'none');
+ const study=mode==='plates';
+ $('plateFocus').hidden=!study;
+ $('legacyLabel').hidden=study;
+ $('outfit').hidden=study||legacy;
+ $('tools').classList.toggle('studies',study);
+ $('export').textContent=study?plateStudies[studyIndex].id+' · GLB 저장 ↓':'GLB 저장 ↓';
+ document.querySelector('h1').textContent=study?'헤론 D06 · 국장판':'공용 프레임 비교실';
  pressed('[data-mode]','mode',mode);
  pressed('[data-weapon]','weapon',weapon);
  $('equipment').hidden=mode!=='reference';
  panels().forEach(({name,tag,width,knee,id},i)=>{
   const panel=canvases[i].parentElement;
-  panel.classList.toggle('selected',id===$('frame').value);
+  panel.classList.toggle('selected',study?i===studyIndex:id===$('frame').value);
+  if(study){
+   const option=plateStudies[i];
+   const button=document.createElement('button');
+   button.textContent=option.id+' · '+option.name;
+   button.setAttribute('aria-pressed',String(i===studyIndex));
+   button.onclick=()=>{studyIndex=i;caption()};
+   const angle=document.createElement('small');angle.textContent=option.tag;
+   panel.querySelector('figcaption').replaceChildren(button,angle);
+   canvases[i].setAttribute('aria-label',option.name);
+   const info=panel.querySelector('footer');
+   info.textContent=option.note;info.title='이름이나 모델을 클릭해 저장할 안 선택';
+   return;
+  }
   canvases[i].setAttribute('aria-label',name);
   const code=document.createElement('small');code.textContent=tag;
   panel.querySelector('figcaption').replaceChildren(name,code);
@@ -148,8 +200,35 @@ function play(on){
  $('play').textContent=playing?'정지':'재생';
  if(playing){lastTime=performance.now();raf=requestAnimationFrame(tick)}
 }
+function dashZoom(){
+ if(legs!=='roller2')return 139;
+ return ({rifle:97,cannon:86,lance:56,shield:82,twinShields:102,claws:96,blades:80})[weapon]??136;
+}
 function motionControls(){
  for(const id of ['play','peak','time'])$(id).disabled=$('motion').value==='rest';
+}
+// Studio-only kits carry their own paint, shoulder marks and propulsion.
+// Use the same recipe as the workshop without changing archived SD-01/02 comparisons.
+function compareBuild(library,frame,weapon,kit,arms,legs){
+ const custom=kit==='assembly';
+ const useStudio=library===lib&&[kit,arms,legs].some(id=>id&&!lib.kits.some(k=>k.id===id));
+ if(!useStudio)return library.build(frame,weapon,{kit,arms,legs});
+ let recipe=custom?studio.equip(studio.changeFrame(assembly,frame),'weapon',weapon):
+  kit?studio.preset(new URLSearchParams({frame,weapon,kit})):
+  studio.equip(studio.units.find(u=>u.id===frame).recipe,'weapon',weapon);
+ for(const [group,id] of [['arms',arms],['legs',legs]]){
+  if(id===undefined)continue;
+  const roller=group==='legs'&&studio.rollers.find(o=>o.id===id);
+  if(roller){
+   recipe=studio.equipGroup(recipe,group,roller.key);
+   continue;
+  }
+  const donor=studio.kits.find(k=>k.id===id);
+  recipe=studio.equipGroup(recipe,group,donor?.key??'base');
+  // Calf-mounted nozzles must follow their legs even on a different torso.
+  if(group==='legs')recipe=studio.equip(recipe,'jets',donor?.modules.jets?donor.key:'base');
+ }
+ return studio.build(recipe);
 }
 async function update(nextWeapon,nextMode,nextLegacy=legacy){
  const resume=playing;
@@ -157,27 +236,38 @@ async function update(nextWeapon,nextMode,nextLegacy=legacy){
  busy(true,'모델 불러오는 중…');
  try{
   if(nextMode==='reference'&&!originals)originals=await Promise.all(references.map(loadOriginal));
+  if(nextMode==='plates'&&mode!=='plates'){
+   framing('full');angle(48);
+  }
   const nextKit=nextLegacy?'':$('armor').value;
   const nextArms=nextLegacy?'auto':$('arms').value,nextLegs=nextLegacy?'auto':$('legs').value;
-  if(!models||weapon!==nextWeapon||legacy!==nextLegacy||kit!==nextKit||arms!==nextArms||legs!==nextLegs){
+  const study=nextMode==='plates',frame=$('frame').value;
+  if(!models||study!==(mode==='plates')||(study&&studyFrame!==frame)||weapon!==nextWeapon||legacy!==nextLegacy||kit!==nextKit||arms!==nextArms||legs!==nextLegs){
    if(nextLegacy&&!legacyLib)legacyLib=await loadFrames({legacy:true,includeWeapons:true});
    const library=nextLegacy?legacyLib:lib;
    const previous=$('motion').value;
-   const group=await Promise.all(frames.map((id,i)=>prepare({
-    ...library.build(id,nextWeapon,{kit:nextKit,arms:nextArms==='auto'?undefined:nextArms,
-     legs:nextLegs==='auto'?undefined:nextLegs}),id,tag:id.toUpperCase(),name:$('frame').options[i].text
+   const group=study?await Promise.all(plateStudies.map(({id})=>prepare({
+    ...studio.build(studio.general(frame,nextWeapon),{heronPlate:id}),id
+   }))):await Promise.all(frames.map((id,i)=>prepare({
+    ...compareBuild(library,id,nextWeapon,nextKit,nextArms==='auto'?undefined:nextArms,
+     nextLegs==='auto'?undefined:nextLegs),id,tag:id.toUpperCase(),name:$('frame').options[i].text
    })));
+   const defaultDash=previous==='dash'&&focus==='full'&&+$('zoom').value===dashZoom();
    models?.forEach(model=>model.dispose());
    models=group;weapon=nextWeapon;legacy=nextLegacy;kit=nextKit;
    arms=nextArms;legs=nextLegs;
-   $('outfit').hidden=legacy;
-   const names=Object.keys(labels).filter(key=>key==='rest'||selected().actions.has(key));
-   $('motion').replaceChildren(...names.map(key=>new Option(selected().clips[key]?.label??labels[key],key)));
-   $('motion').value=names.includes(previous)?previous:'hover';
+   studyFrame=study?frame:null;
+   const names=Object.keys(labels).filter(key=>key==='rest'||models[0].actions.has(key));
+   $('motion').replaceChildren(...names.map(key=>new Option(models[0].clips[key]?.label??labels[key],key)));
+   $('motion').value=names.includes(previous)?previous:names.includes('dash')?'dash':'hover';
    if(previous!==$('motion').value)$('time').value=0;
+   if(defaultDash&&$('motion').value==='dash')$('zoom').value=dashZoom();
    motionControls();
   }
-  mode=nextMode;caption();busy(false);
+  mode=nextMode;
+  $('feet').hidden=mode!=='frames'||!models[0].actions.has('dash');
+  if($('feet').hidden&&focus==='feet')framing('full');
+  caption();busy(false);
  }catch(e){
   $('legacy').checked=legacy;
   if(!legacy){$('armor').value=kit;$('arms').value=arms;$('legs').value=legs}
@@ -189,7 +279,18 @@ for(const b of all('[data-mode]'))b.onclick=()=>update(weapon,b.dataset.mode);
 for(const b of all('[data-weapon]'))b.onclick=()=>update(b.dataset.weapon,mode);
 $('legacy').onchange=()=>update(weapon,mode,$('legacy').checked);
 $('armor').onchange=$('arms').onchange=$('legs').onchange=()=>update(weapon,mode);
-$('frame').onchange=caption;
+$('frame').onchange=()=>mode==='plates'?update(weapon,mode):caption();
+function framing(next){
+ focus=next;
+ $('feet').setAttribute('aria-pressed',focus==='feet');
+ pressed('[data-focus]','focus',focus);
+ $('mini').checked=$('zoom').disabled=false;
+ $('zoom').value=100;
+}
+for(const b of all('[data-focus]'))b.onclick=()=>{
+ framing(b.dataset.focus);
+ if(focus==='shoulder')angle(65);else draw();
+};
 $('motion').onchange=()=>{
  $('time').value=0;motionControls();play(playing);draw();
 };
@@ -205,8 +306,13 @@ function angle(yaw){
  $('yaw').value=yaw;$('pitch').value=elevation(yaw);draw();
 }
 for(const b of all('[data-yaw]'))b.onclick=()=>angle(b.dataset.yaw);
+$('feet').onclick=()=>{
+ framing(focus==='feet'?'full':'feet');
+ $('zoom').value=focus==='feet'?107:dashZoom();
+ draw();
+};
 $('home').onclick=()=>{
- $('mini').checked=$('zoom').disabled=false;$('zoom').value=100;angle(30);
+ framing('full');angle(mode==='plates'?48:30);
 };
 for(const canvas of canvases){
  canvas.onpointerdown=e=>{
@@ -223,6 +329,9 @@ for(const canvas of canvases){
    $('pitch').value=pitch+y;draw();
   };
   canvas.onpointerup=p=>{
+   if(!dragged&&mode==='plates'&&p.pointerId===e.pointerId){
+    studyIndex=canvases.indexOf(canvas);caption();
+   }
    if(!dragged&&mode==='frames'&&p.pointerId===e.pointerId){
     $('frame').value=frames[canvases.indexOf(canvas)];caption();
    }
@@ -233,28 +342,46 @@ for(const canvas of canvases){
 $('export').onclick=()=>{
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([selected().bytes],{type:'model/gltf-binary'}));
- a.download=[selected().id,kit,arms==='auto'?'':'arms-'+(arms||'base'),
+ a.download=mode==='plates'?'heron-d06-'+studyFrame+'-'+weapon+'-'+selected().id+'.glb':[selected().id,kit,arms==='auto'?'':'arms-'+(arms||'base'),
   legs==='auto'?'':'legs-'+(legs||'base'),weapon,legacy?'legacy':''].filter(Boolean).join('-')+'.glb';a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 };
 busy(true,'프레임 불러오는 중…');
 try{
  lib=await loadFrames({includeWeapons:true});
+ studio=await loadStudio(lib);
  renderer=new T.WebGLRenderer({alpha:true});
  const params=new URLSearchParams(location.search);
- for(const {id,name,limbs} of lib.kits){
-  $('armor').add(new Option(name,id,false,params.get('kit')===id));
-  if(limbs)for(const group of ['arms','legs'])$(group).add(new Option(name,id));
+ if(location.hash.startsWith('#design=')){
+  try{
+   assembly=JSON.parse(decodeURIComponent(location.hash.slice(8)));
+   studio.changeFrame(assembly,assembly.frame);
+   $('armor').add(new Option('제작실 조합','assembly',false,true));
+  }catch{throw Error('제작실에서 조합을 확인한 뒤 다시 열어 주세요.')}
  }
- for(const group of ['arms','legs'])if(params.has(group)&&[...$(group).options].some(o=>o.value===params.get(group)))$(group).value=params.get(group);
+ for(const {id,name,modules} of studio.kits){
+  $('armor').add(new Option(name,id,false,!assembly&&params.get('kit')===id));
+  for(const {id:group,members} of studio.groups){
+   if((group==='arms'||group==='legs')&&members.every(slot=>modules[slot]))$(group).add(new Option(name,id));
+  }
+ }
+ for(const {id,label} of studio.rollers)$('legs').add(new Option(label,id));
+ for(const group of ['arms','legs'])if(!assembly&&params.has(group)&&[...$(group).options].some(o=>o.value===params.get(group)))$(group).value=params.get(group);
  if(frames.includes(params.get('frame')))$('frame').value=params.get('frame');
  const initial=all('[data-weapon]').find(b=>b.dataset.weapon===params.get('weapon'));
- await update(initial?.dataset.weapon??weapon,params.get('mode')==='reference'?'reference':mode);
+ await update(initial?.dataset.weapon??weapon,['reference','plates'].includes(params.get('mode'))?params.get('mode'):mode);
  if(models){
-  if([...$('motion').options].some(o=>o.value===params.get('pose'))){
-   $('motion').value=params.get('pose');motionControls();
+  const pose=requestedPose(params,models[0].clips);
+  if([...$('motion').options].some(o=>o.value===pose)){
+   $('motion').value=pose;motionControls();
+   if(models[0].clips.dash)play(true);
   }
-  angle(all('[data-yaw]').find(b=>b.dataset.yaw===params.get('yaw'))?.dataset.yaw??30);
+  if($('motion').value==='dash'){$('zoom').value=dashZoom();play(true)}
+  else if(models[0].clips.dash)$('zoom').value=({lance:68,cannon:86})[weapon]??100;
+  if(!$('feet').hidden&&params.get('focus')==='feet')$('feet').click();
+  if(mode==='plates'&&['upper','shoulder'].includes(params.get('focus')))framing(params.get('focus'));
+  const initialYaw=mode==='plates'?(focus==='shoulder'?65:48):30;
+  angle(all('[data-yaw]').find(b=>b.dataset.yaw===params.get('yaw'))?.dataset.yaw??initialYaw);
  }
 }catch(e){
  console.error(e);busy(true,e.message,true);

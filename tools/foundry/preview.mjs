@@ -1,12 +1,14 @@
+import {rollerEffects} from './roller-fx.mjs';
 import * as T from '../../assets/three/three.module.min.js';
 import {GLTFLoader} from '../../assets/three/GLTFLoader.js';
 import {inkPass} from '../../web/src/mechs/pixel-ink.mjs';
 import {fieldFrame} from '../../web/src/mechs/humanoid.mjs';
 
-export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>false,resolution=320,effects}={}){
+export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>false,resolution=320,effects,clips,road=true,lines={outer:3,inner:2}}={}){
  const {scene,animations}=await new GLTFLoader().parseAsync(
   bytes instanceof ArrayBuffer?bytes:bytes.slice().buffer,'');
  const animate=effects?.(scene);
+ const roller=road?rollerEffects(scene,clips):null;
  const meshes=[];
  scene.traverse(o=>{
   if(!o.isMesh)return;
@@ -70,7 +72,10 @@ export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>f
   sample(key,t);
   animate?.(key,t);
   const small=mini(),size=small?fieldFrame.size:resolution;
-  for(const {o} of jets)o.visible=jetsOn();
+  const grounded=!!roller&&!small&&!frame.focus;
+  if(canvas.classList?.contains('grounded')!==grounded)canvas.classList?.toggle('grounded',grounded);
+  roller?.animate(key,t,jetsOn()&&!small);
+  for(const {o} of jets)o.visible=key!=='rest'&&jetsOn();
   const center=new T.Vector3(0,fieldFrame.centerY,0);
   if(pan)center.add(pan);
   // Follow the animated joint in each GLB, using the gallery's local offsets.
@@ -82,13 +87,14 @@ export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>f
   Object.assign(camera,{left:-span/2,right:span/2,top:span/2,bottom:-span/2});
   camera.updateProjectionMatrix();
   if(canvas.width!==size||canvas.height!==size)canvas.width=canvas.height=size;
-  ink(renderer,scene,camera,canvas.getContext('2d'),size,small?fieldFrame.lines:{outer:3,inner:2});
+  ink(renderer,scene,camera,canvas.getContext('2d'),size,small?fieldFrame.lines:lines);
+  if(!small&&!frame.focus)roller?.floor(canvas,camera,key,t,jetsOn());
  }
  function jointPosition(key,t,name){
   sample(key,t);
   return scene.getObjectByName(name).getWorldPosition(new T.Vector3());
  }
- return {draw,fit,measure,jointPosition,animations,count:meshes.length,dispose(){
+ return {draw,fit,measure,jointPosition,animations,count:body.length,dispose(){
   mixer.stopAllAction();mixer.uncacheRoot(scene);ink.dispose();
   for(const {o,gray} of meshes){o.geometry.dispose();gray.dispose()}
  }};

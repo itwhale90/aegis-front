@@ -1,3 +1,19 @@
+import {featherPaths} from '../../web/src/mechs/feather.mjs';
+import {roenMarks,duchyPaths} from '../../web/src/mechs/roen-marks.mjs';
+
+// Keep the original feather ID so old recipes select the same mirrored geometry.
+const nation='로엔 공국';
+export const roenHeraldry=[
+ ...roenMarks.map(([code,id,name,,paths])=>({
+  id:'crest-roen-'+id,nation,code,paths,
+  label:code+' · '+name+(code==='F'?' 국장':''),
+  short:code==='F'?'수호익 국장':name,
+  ...(code==='E'?{hole:1}:{})
+ })),
+ {id:'feather',nation,code:'R',label:'R · 백익기사단 깃털 (레귤루스)',short:'백익기사단',paths:featherPaths},
+ {id:'duchy',nation,code:'L',label:'L · 수호의 검 (레오니스)',short:'레오니스',paths:duchyPaths,hole:3}
+];
+
 // Workshop call signs for the four sample liveries, independent of story factions.
 // One ink per crest. Paths use the same 32×32 face as the Regulus feather.
 // Leave open channels between polygons so the armor itself forms the cutouts.

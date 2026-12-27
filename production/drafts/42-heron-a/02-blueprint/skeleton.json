@@ -1,0 +1,174 @@
+{
+  "parents": {
+    "waist": null,
+    "neck": "waist",
+    "crown": "neck",
+    "crest": "neck",
+    "shoulderL": "waist",
+    "elbowL": "shoulderL",
+    "wristL": "elbowL",
+    "gripL": "wristL",
+    "boosterL": "waist",
+    "packTopL": "boosterL",
+    "hipL": null,
+    "kneeL": "hipL",
+    "ankleL": "kneeL",
+    "toeL": "ankleL",
+    "jetMountL": "hipL",
+    "nozzleL": "jetMountL",
+    "shoulderR": "waist",
+    "elbowR": "shoulderR",
+    "wristR": "elbowR",
+    "gripR": "wristR",
+    "boosterR": "waist",
+    "packTopR": "boosterR",
+    "hipR": null,
+    "kneeR": "hipR",
+    "ankleR": "kneeR",
+    "toeR": "ankleR",
+    "jetMountR": "hipR",
+    "nozzleR": "jetMountR"
+  },
+  "joints": {
+    "waist": [
+      0,
+      66,
+      1
+    ],
+    "neck": [
+      0,
+      87,
+      0.6
+    ],
+    "crown": [
+      0,
+      100.5,
+      -1
+    ],
+    "crest": [
+      0,
+      115,
+      3
+    ],
+    "shoulderL": [
+      -25,
+      79.5,
+      -2
+    ],
+    "elbowL": [
+      -29,
+      68,
+      -6
+    ],
+    "wristL": [
+      -33,
+      54,
+      -3
+    ],
+    "gripL": [
+      -33.5,
+      49,
+      -1
+    ],
+    "boosterL": [
+      -28,
+      98,
+      -15
+    ],
+    "packTopL": [
+      -28,
+      115,
+      -15
+    ],
+    "hipL": [
+      -8.5,
+      57,
+      0
+    ],
+    "kneeL": [
+      -12,
+      24,
+      -2
+    ],
+    "ankleL": [
+      -15,
+      11,
+      -2
+    ],
+    "toeL": [
+      -16,
+      0,
+      10
+    ],
+    "jetMountL": [
+      -19,
+      41,
+      -9
+    ],
+    "nozzleL": [
+      -24,
+      28,
+      -16
+    ],
+    "shoulderR": [
+      25,
+      79.5,
+      -2
+    ],
+    "elbowR": [
+      29,
+      68,
+      -6
+    ],
+    "wristR": [
+      33,
+      54,
+      -3
+    ],
+    "gripR": [
+      33.5,
+      49,
+      -1
+    ],
+    "boosterR": [
+      28,
+      98,
+      -15
+    ],
+    "packTopR": [
+      28,
+      115,
+      -15
+    ],
+    "hipR": [
+      8.5,
+      57,
+      0
+    ],
+    "kneeR": [
+      12,
+      24,
+      -2
+    ],
+    "ankleR": [
+      15,
+      11,
+      -2
+    ],
+    "toeR": [
+      16,
+      0,
+      10
+    ],
+    "jetMountR": [
+      19,
+      41,
+      -9
+    ],
+    "nozzleR": [
+      24,
+      28,
+      -16
+    ]
+  }
+}

@@ -1,13 +1,16 @@
 // SD-02 owns all anchors. Donors contribute rigid surfaces in socket space,
 // never a skeleton, a weapon or an animation.
 import {Matrix3,Matrix4,Quaternion,Vector3} from '../../../assets/three/three.module.min.js';
+import {rollerBoots} from '../../../production/parts/kits/heron-d/roller.mjs';
+import {studyPlate} from './heron-plates.mjs';
+import {fitHeron} from './heron.mjs';
 import {slotOf} from '../slots.mjs';
 import {shoulderFinish,chestFinish} from '../imprint.mjs';
 import {localLinks} from '../../../production/parts/kits/limbs/fit.mjs';
 
 const fitKind={light:'scout',standard:'line',heavy:'shield'};
 const diagonal=([x,y,z])=>new Matrix3().set(x,0,0,0,y,0,0,0,z);
-function transform(parts,matrix,offset=new Vector3()){
+export function transform(parts,matrix,offset=new Vector3()){
  const normal=matrix.clone().invert().transpose(),v=new Vector3();
  return parts.map(p=>{
   const positions=p.positions.slice(),normals=p.normals.slice();
@@ -40,11 +43,11 @@ function propulsion(id,parts,source,links){
  return jets;
 }
 
-export function shells(library,frame,rig,armor,recipe){
+export function shells(library,frame,rig,armor,recipe,heronPlate='A'){
  const links=localLinks(rig.nodes),flint=library.units.find(u=>u.id==='37-flint');
  const source=localLinks(flint.chassis.nodes),base=Object.groupBy(armor,slotOf);
  const ivory=armor.find(p=>p.tone==='ivory');
- const donors=new Map([...library.units,...library.kits].map(d=>[d.key,d]));
+ const donors=new Map([...library.units,...library.kits,...(library.extras??[])].map(d=>[d.key,d]));
  const parts=[];
  for(const {id,label} of library.slots){
   if(id==='weapon')continue;
@@ -58,7 +61,12 @@ export function shells(library,frame,rig,armor,recipe){
   }
   const donor=donors.get(key),items=donor?.modules[id];
   if(!items)throw Error('미등록 부품 · '+label);
-  if(id==='back'||id==='jets'){
+  if(donor.id==='heron-d'){
+   const shaped=finish(items,donor);
+   const fitted=shoulder?studyPlate(shaped,id.at(-1),donor.plate??heronPlate):shaped;
+   const surfaces=fitHeron(donor,fitted,id,frame,links,rig,recipe.parts.weapon,transform);
+   parts.push(...(donor.roller?rollerBoots(rig,links,frame,surfaces,donor.templates,donor.roller):surfaces));
+  }else if(id==='back'||id==='jets'){
    parts.push(...propulsion(id,items,source,links));
   }else if(shoulder||id==='head'||id==='chest'){
    if(id==='chest')parts.push(...base.chest.filter(p=>/^(Spine|NeckSeal)/.test(p.name)));

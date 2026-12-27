@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>로엔 공국 문양 연구 · AEGIS FRONT</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;background:#080e19;color:#eff4ff;font:15px/1.4 "Malgun Gothic",sans-serif;max-width:1200px;padding:clamp(14px,2.5vw,30px);--ink:#f5c866;--plate:#244594}
+header,nav,.caption,.samples,.switch,.line{display:flex;align-items:center;justify-content:space-between}
+header{gap:12px;margin-bottom:20px;flex-wrap:wrap}
+h1{font-size:26px;letter-spacing:-1px;margin:4px 0 0}
+small,.code,.samples span,nav a{font:700 12px Consolas,monospace;letter-spacing:1px}
+small,.code{color:#f5c866}nav{gap:18px}
+a{color:#c4d2ee;text-decoration:none}a:hover{color:white;text-decoration:underline}
+button{font:inherit;color:inherit;background:none;cursor:pointer;border:0}
+button:focus-visible,a:focus-visible{outline:2px solid white;outline-offset:2px}
+.switch{background:#101c2e;border-radius:5px;padding:3px}
+.switch button{font-size:13px;padding:7px 13px;border-radius:3px;color:#abbcd6}
+.switch button[aria-pressed=true]{font-weight:bold;background:#2b405d;color:white}
+#list{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.tile{background:#111c2e;border:1px solid #293a53;border-radius:7px;padding:0;overflow:hidden;text-align:left}
+.tile:hover{border-color:#7f9ac5}
+.tile[aria-pressed=true]{outline:2px solid #ffd37d;outline-offset:0}
+.visual{display:grid;place-items:center;position:relative;isolation:isolate;
+background:radial-gradient(ellipse at 50% 100%,#ffffff16,transparent 75%),linear-gradient(125deg,#07142a20,transparent 36%,#01133551),var(--plate);
+height:clamp(120px,11vw,146px);color:var(--ink)}
+.visual:before,.visual:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.visual:before{background:repeating-linear-gradient(118deg,transparent 0 12px,#0000000a 12px 13px)}
+.visual:after{background:linear-gradient(125deg,#9bbdff0c 0 23%,transparent 23% 77%,#040e211a 77%)}
+.code{position:absolute;top:10px;left:12px;color:#fff;font-size:15px}
+.old{position:absolute;right:10px;top:10px;font-size:11px;color:white;background:#08112270;padding:2px 6px;border-radius:3px}
+.visual svg{width:clamp(82px,7.6vw,96px);filter:drop-shadow(0 1px 0 #06091027)}
+.caption{padding:10px 13px 4px;gap:5px;flex-wrap:wrap}
+.caption b{font-size:16px}
+.caption span{color:#b7c6db;font-size:12px}
+.samples{padding:5px 12px 10px;justify-content:space-around;gap:4px}
+.samples span{display:flex;gap:6px;align-items:center;font-size:11px;color:#8fa4c3;letter-spacing:0}
+canvas{image-rendering:pixelated}
+.line{margin:22px 0 11px;gap:10px;flex-wrap:wrap}
+h2{font-size:17px;margin:0}#selected{color:#f5c866;margin-left:12px}
+label{display:flex;gap:9px;align-items:center;color:#cfdbed;font-size:13px}
+input{width:118px;accent-color:#f5c866}
+output{min-width:32px}
+#plates{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+figure{margin:0;position:relative;overflow:hidden;border:1px solid #26374e;border-radius:7px;
+background:radial-gradient(ellipse at center,#213051,transparent),#0e1525}
+figure>svg{width:100%;height:clamp(172px,17vw,225px);display:block}
+figcaption{position:absolute;top:13px;left:14px;font-size:13px;font-weight:bold}
+figcaption small{display:block;margin-bottom:3px;font-size:11px;color:#91add3}
+footer{font-size:12px;color:#97abca;margin:11px 0}
+#save{font-size:13px;border-bottom:1px solid #587394}
+@media(max-width:920px){#list{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){#list,#plates{gap:8px}nav{width:100%;gap:6px}.caption{display:grid;padding:9px}.caption b{font-size:14px}.caption span{font-size:11px;min-height:16px}.samples{padding:0 3px 8px}.samples span{gap:2px}.visual svg{width:70px}.visual{height:110px}.code{left:8px;top:6px}.old{top:6px;right:6px}#plates{grid-template-columns:1fr}figure>svg{height:170px}figcaption{left:9px;font-size:11px}.line label{order:3;width:100%}input{flex:1}h1{font-size:22px}}
+</style>
+<header>
+<div><small>AEGIS FRONT &nbsp; / &nbsp; ROEN</small><h1>로엔 공국 문양 시안</h1></div>
+<nav><div class="switch"><button aria-pressed="true" data-color="#f5c866">금색</button><button aria-pressed="false" data-color="#fff7ec">백색</button></div>
+<div class="switch"><button aria-pressed="true" data-mode="vector">원형</button><button aria-pressed="false" data-mode="mask">32px 도색</button></div>
+<a href="units.html">기체 적용 ↗</a></nav>
+</header>
+<main>
+<div id="list"></div>
+<div class="line">
+<h2>장갑 적용 예시<span id="selected"></span></h2>
+<label>표면 각도 <input type="range" min="0" max="67" value="22"><output>22°</output></label>
+<a id="save" download>SVG 저장 ↓</a>
+</div>
+<div id="plates">
+<figure>
+<figcaption><small>42 HERON</small>헤론 견갑</figcaption>
+<svg viewBox="0 0 460 220" aria-label="헤론 견갑 도색 예시">
+<defs>
+<linearGradient id="blue" x2=".9" y2=".7"><stop stop-color="#708df4"/><stop offset=".46" stop-color="#3455b8"/><stop offset="1" stop-color="#192f78"/></linearGradient>
+<linearGradient id="white" x2=".78" y2=".8"><stop stop-color="#fff8e8"/><stop offset=".6" stop-color="#f0dfcf"/><stop offset="1" stop-color="#a895a2"/></linearGradient>
+</defs>
+<g stroke="#050919" stroke-width="6" stroke-linejoin="round">
+<path fill="#302b44" d="M124 199L157 86 296 32 365 119 359 192 286 214 268 246 143 242Z"/>
+<path fill="#534763" d="M266 120L319 86 346 124 341 179 297 203 259 188Z"/>
+<path fill="url(#white)" d="M106 169L147 106 306 66 326 144 285 179 253 211 168 189 132 192 116 201Z"/>
+<path stroke="none" fill="#b59ca0" d="M166 176L252 198 320 124 323 143 252 207 168 186 133 189 118 196 115 188Z"/>
+<path fill="url(#blue)" d="M98 164L115 120 151 70 194 39 236 26 299 45 335 81 344 134 311 128 244 182 164 157 125 154Z"/>
+<path stroke="none" fill="#7690f2" d="M105 154L120 120 154 73 197 42 236 30 295 48 304 58 235 39 199 51 155 83 123 128Z"/>
+<path stroke="none" fill="#142762" d="M242 178L306 117 311 79 332 83 340 129 310 124Z"/>
+<path stroke="#0f215a" stroke-width="4" fill="none" d="M297 47L315 78 311 125"/>
+<path stroke="#92b1ff" stroke-width="3" d="M157 75L195 47 211 42"/>
+</g>
+<g transform="translate(222 102) rotate(10)"><g class="stamp" transform="translate(-45 -45) scale(2.8125)"></g></g>
+</svg></figure>
+<figure><figcaption><small>44 KEEP</small>키프 방패</figcaption>
+<svg viewBox="0 0 460 220" aria-label="키프 방패 도색 예시">
+<g transform="translate(230 109) rotate(-7)">
+<g stroke="#04091a" stroke-width="5" stroke-linejoin="round">
+<path fill="#37324d" d="M-95 -47L-1 -96 100 -50 102 9 80 53 13 104 0 100 -72 45Z"/>
+<path fill="url(#white)" d="M-100 -53L-2 -102 96 -53 91 0 66 46 -2 99 -70 46 -95 0Z"/>
+<path fill="#283574" d="M-82 -44L-2 -83 78 -44 74 -4 53 34 -2 76 -57 34 -78 -4Z"/>
+<path fill="url(#blue)" stroke="none" d="M-79 -42L-2 -80 75 -42 71 -6 51 32 -2 73 -55 32 -75 -5Z"/>
+<path stroke="none" fill="#132c744d" d="M-2 -80L75 -42 71 -6 51 32 -2 73Z"/>
+<path fill="#f9e6cd" stroke-width="3" d="M-17 -98L-2 -104 13 -98 13 -86 -2 -77 -17 -86ZM-13 81L-2 72 9 81 7 94 -2 102 -11 94Z"/>
+<g stroke-width="2" fill="#736677"><circle cx="-2" cy="-92" r="4"/><circle cx="-2" cy="87" r="4"/><circle cx="-90" cy="-47" r="4"/><circle cx="86" cy="-47" r="4"/><circle cx="-63" cy="38" r="4"/><circle cx="59" cy="38" r="4"/></g>
+</g>
+<g transform="translate(-2 -6)"><g class="stamp" transform="translate(-54 -54) scale(3.375)"></g></g>
+</g>
+</svg></figure>
+</div>
+<footer>각 문양 아래는 12 · 20 · 32px 크기입니다. F는 로엔 국장, R은 백익기사단 문장입니다. R과 L은 기존 도감의 원본이며, 견갑과 방패는 부착 위치를 비교하기 위한 도식입니다.</footer>
+</main>
+<script src="marks.js"></script>
+<script>
+const $=q=>document.querySelector(q), all=q=>document.querySelectorAll(q);
+let active=5, ink='#f5c866', mode='vector';
+function shape(m){
+ if(mode==='vector')return m.paths.map(p=>'M'+p.map(pt=>pt.join(' ')).join('L')+'Z').join('');
+ let d='';
+ m.rows.forEach((row,y)=>{for(let x=0;x<32;x++)if(row&(1<<x))d+='M'+x+' '+y+'h1v1h-1Z'});
+ return d;
+}
+function badge(m){return '<path fill="'+ink+'" fill-rule="evenodd" d="'+shape(m)+'"/>'}
+const list=$('#list');
+marks.forEach((m,i)=>{
+ const tile=document.createElement('button');
+ const title={F:'공국 국장',R:'백익기사단',L:'기존'}[m.code];
+ tile.className='tile';
+ tile.innerHTML='<div class="visual"><span class="code">'+m.code+'</span>'+(title?'<span class="old">'+title+'</span>':'')+'<svg viewBox="0 0 32 32"></svg></div><div class="caption"><b>'+m.label+'</b><span>'+m.detail+'</span></div><div class="samples">'+[12,20,32].map(n=>'<span><canvas width="'+n+'" height="'+n+'"></canvas>'+n+'</span>').join('')+'</div>';
+ tile.onclick=()=>{active=i;select()};
+ list.appendChild(tile);
+});
+function select(){
+ const m=marks[active],angle=Number($('input').value);
+ all('.tile').forEach((b,i)=>b.setAttribute('aria-pressed',i===active));
+ $('#selected').textContent=m.code+' · '+m.label;
+ $('output').textContent=angle+'°';
+ all('.stamp').forEach((g,i)=>{
+   const rad=angle*Math.PI/180;
+   g.innerHTML='<g transform="translate(16 16) matrix('+Math.cos(rad)+' '+(Math.sin(rad)*(i?-.12:.12))+' 0 1 0 0) translate(-16 -16)">'+badge(m)+'</g>';
+ });
+ const a=$('#save');
+ a.download=m.code+'-'+m.id+'-'+mode+'.svg';
+ a.href='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="256" height="256">'+badge(m)+'</svg>');
+}
+function render(){
+ all('.tile').forEach((b,i)=>{
+   const m=marks[i];
+   b.querySelector('svg').innerHTML=badge(m);
+   b.querySelectorAll('canvas').forEach(c=>{
+     const ctx=c.getContext('2d'),n=c.width;
+     ctx.clearRect(0,0,n,n);
+     ctx.fillStyle=ink;
+     ctx.save();ctx.scale(n/32,n/32);ctx.fill(new Path2D(shape(m)),'evenodd');ctx.restore();
+   });
+ });
+ select();
+}
+all('.switch button').forEach(b=>b.onclick=()=>{
+ b.parentNode.querySelectorAll('button').forEach(t=>t.setAttribute('aria-pressed',t===b));
+ if(b.dataset.color)ink=b.dataset.color;else mode=b.dataset.mode;
+ render();
+});
+$('input').oninput=select;
+render();
+</script>
+</html>

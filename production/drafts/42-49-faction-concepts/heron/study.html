@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>헤론 A | 3D 조형실</title>
+<style>
+:root{color-scheme:dark;--gold:#ffcd73;--blue:#7edafa;--line:#304059}
+*{box-sizing:border-box}body{margin:0 auto;background:radial-gradient(ellipse at top left,#172942,transparent 50%),#080e19;color:#eaf4ff;max-width:1500px;padding:clamp(10px,2vw,30px);font:14px/1.5 'Malgun Gothic',sans-serif}
+header,nav,section,figcaption,label,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,figcaption,footer{justify-content:space-between}
+h1{font-size:24px;letter-spacing:-1px;margin:0}small{color:var(--blue);font:bold 12px Consolas,monospace;letter-spacing:1.8px}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}nav a{margin:0 5px}
+button,select{font:inherit;color:inherit;border:1px solid var(--line);background:#182335;border-radius:5px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--blue)}button[aria-pressed=true]{background:var(--blue);color:#091527;border-color:var(--blue);font-weight:bold}
+section{padding:11px 13px;margin:12px 0;background:#111c2d;border:1px solid var(--line);border-radius:8px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+figure{margin:0;border-radius:8px;background:#111c2d;border:1px solid var(--line);overflow:hidden;min-width:0}
+figcaption{padding:10px 14px}b{color:var(--gold);font-size:16px}
+figcaption select{font-weight:bold;color:var(--gold);padding:5px 8px;max-width:100%}
+figure[aria-busy=true] canvas{opacity:.45}
+.load-note{position:absolute;max-width:92%;background:#0c1527ed;border:1px solid var(--line);border-radius:5px;padding:6px 10px}
+.load-note:empty{display:none}
+.panes{display:grid;grid-template-columns:1fr 1fr}
+.panes>*{min-width:0;position:relative;display:grid;place-items:center;background-color:#05061f}
+.panes .turn{background:radial-gradient(ellipse at 50% 52%,#1e314c,transparent 76%),#090f1f;touch-action:none;cursor:grab}
+.turn:active{cursor:grabbing}
+.panes img,canvas{display:block;width:100%;height:auto;aspect-ratio:1}
+canvas{image-rendering:pixelated;max-height:65vh;object-fit:contain}
+.turn:before{content:'3D';position:absolute;left:10px;top:7px;font:700 12px monospace;color:#8da9c7}
+body.solo .panes{grid-template-columns:1fr}body.solo .art{display:none}
+footer{padding:9px 13px;gap:5px}footer a{font-size:13px;padding:3px}
+label{gap:4px}input{accent-color:var(--gold);width:110px}input[type=checkbox]{width:16px}
+label.grow{flex:auto}label.grow input{flex:1;min-width:60px}output{min-width:34px;color:var(--gold);font:13px monospace}
+#timeline{min-width:70px;width:auto;flex:1}#state{color:var(--blue);font-size:13px}
+#turns{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:8px}
+#turns button{padding:0;background:#101929;font-size:12px;color:#b9cce3}
+#turns canvas{width:100%}
+summary{cursor:pointer;color:#c1dcfa;margin:14px 0 6px}
+@media(max-width:1100px){main{grid-template-columns:1fr}body.solo main{grid-template-columns:1fr 1fr}#turns{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:680px){button,select{padding:6px 8px}section{gap:5px;margin:8px 0;padding:8px}h1{font-size:21px}footer{padding:5px}footer a{font-size:11px}figcaption{padding:6px 9px}b{font-size:14px}input{width:94px}body.solo figcaption nav{display:none}body{font-size:12px}main{gap:6px}}
+body.revision main{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.revision.solo main{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.revision .panes{grid-template-columns:1fr}
+body.revision .art{display:none}
+body.revision figcaption{min-height:54px}
+body.revision .picture{max-height:65vh;max-width:65vh;margin:auto}
+.reference .picture{background:#05061f;display:block;position:relative;aspect-ratio:1;overflow:hidden}
+.picture img{display:block;width:100%}
+body.solo .reference{display:none}
+body.crop .picture img{position:absolute;max-width:none;width:325%;left:-109%;top:-23%}
+body.crop .reference{align-self:start}
+#state{white-space:nowrap}#alignment[hidden]{display:none}
+@media(max-width:1100px){
+ body.revision figcaption{padding:6px 8px}
+ body.revision figcaption nav{font-size:12px;gap:3px}
+ body.revision figcaption nav a{margin:0 2px}
+ body.revision figcaption select{padding:5px;font-size:13px}
+}
+@media(max-width:940px){
+ body.revision main{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .reference{grid-column:1/-1;width:min(100%,320px);margin:auto}
+ body.revision footer{justify-content:space-around}
+}
+@media(max-width:620px){
+ body.revision figcaption{padding:6px;min-height:44px}
+ body.revision figcaption b{font-size:12px}
+ body.revision footer{gap:1px}
+ body.revision .reference{width:min(61%,260px)}
+}
+@media(max-width:620px), (min-width:681px) and (max-width:940px) and (orientation:landscape){
+ body.revision figcaption select{width:100%}
+ body.revision figcaption nav{display:flex;width:100%;justify-content:space-around}
+}
+@media(min-width:681px) and (max-width:940px) and (orientation:landscape){
+ body.revision:not(.solo) main{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ body.revision .reference{grid-column:auto;width:100%;margin:0}
+ body.revision figcaption{min-height:70px}
+ body.revision footer a{font-size:11px}
+ body.revision #actions{gap:4px;padding:6px}
+ body.revision #actions button{padding:5px 7px;font-size:12px}
+}
+</style>
+<header><div><small>ROEN　/　SD-02</small><h1 id="title">헤론 A　·　조형 비교</h1></div><nav><a id="mode" href="?compare=ac">A · C 비교</a><a href="index.html">원화 4종 ↗</a><span id="state">모델 준비 중…</span></nav></header>
+<section id="actions"></section>
+<main></main>
+<section>
+<button id="play">일시 정지</button><button id="peak">핵심 자세</button>
+<input type="range" min="0" max="1000" value="0" id="timeline" aria-label="동작 진행률"><output id="time"></output>
+<label id="alignment"><input type="checkbox" id="align" checked>전신 높이 맞춤</label>
+<label><input type="checkbox" id="original" checked>원화</label>
+<label><input type="checkbox" id="gun" checked>소총</label>
+<label><input type="checkbox" id="jet" checked>분사</label>
+<select id="focus" aria-label="확대 부위"><option value="full">전신</option><option value="face">머리</option><option value="torso">흉갑</option><option value="grip">파지</option><option value="leg">다리</option><option value="field">전장 크기</option></select>
+</section>
+<section><nav id="views"></nav><button id="spin" aria-pressed="false">자동 회전</button>
+<label class="grow">회전<input type="range" min="-180" max="180" id="yaw" value="28"><output></output></label>
+<label>높이<input type="range" min="-30" max="90" id="pitch" value="11"><output></output></label>
+<label>외곽<input type="range" min="0" max="4" id="outer" value="2"></label>
+<label>경계<input type="range" min="0" max="3" id="inner" value="2"></label>
+</section>
+<details><summary>8방향 검수 · 같은 동작과 배율로 두 기체 비교</summary><div id="turns"></div></details>
+<script type="module" src="study.mjs"></script>
+</html>

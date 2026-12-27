@@ -11,7 +11,7 @@ const dossier=(()=>{
   const out=(href,label)=>`<a href="${href}" target="_blank" rel="noopener">${label} ↗</a>`;
   const bio=id=>castHref(byId(id))+'/bio';
   const standards={
-    roen:{mark:'D · 수호의 검',colors:['#3455B8','#E8BC60','#F2F0E9'],equipment:'백색의 기사형 장갑과 로열 블루 견갑. 개인 전용기에 금색 수호의 검을 새긴다.',uniform:'기사단은 백색과 로열 블루에 금장을 두른다. 독립군은 구형 군복과 야전 점퍼를 수선해 쓴다.'},
+    roen:{mark:'F · 수호익',colors:['#3455B8','#E8BC60','#F2F0E9'],equipment:'백색의 기사형 장갑과 로열 블루 견갑. 공국 국장은 금색 수호익이며 백익기사단은 레귤루스의 깃털 문장을 쓴다.',uniform:'기사단은 백색과 로열 블루에 금장을 두른다. 독립군은 구형 군복과 야전 점퍼를 수선해 쓴다.'},
     empire:{mark:'D · 쌍두독수리',colors:['#1E2029','#FF5946','#A51F32'],equipment:'흑색과 적색의 중장갑 양산기와 무인기. 대량 생산한 표준 장비로 군단을 운용한다.',uniform:'제국군은 흑색·적색·은색의 각진 장비를 착용한다. 친위대는 검은 정복에 망토와 금속 장식을 더한다.'},
     serka:{mark:'D · 항로의 별',colors:['#06464D','#92F2D9','#CEDBE1'],equipment:'짙은 청록색과 은회색 장갑에 민트색 표식을 쓰는 현대식 군용 장비.',uniform:'계급별 제복과 전용기 배정은 미정이다.'},
     lumer:{mark:'E · 태양의 맹약',colors:['#432B21','#FFC558','#C99A60'],equipment:'사막색과 암갈색을 바탕으로 태양빛 금색을 쓰는 현장 개량 장비.',uniform:'계급별 제복과 전용기 배정은 미정이다.'}
@@ -96,7 +96,7 @@ const dossier=(()=>{
       </div></section>
       <div class="row"><h2>문양과 장비</h2><small>문양·배색 확정</small>${documentButton('world/03_국가와세력.md','국가 설정')}</div>
       <div class="uniform panel"><div><p>${f.equipment}</p><p>${f.uniform}</p>
-        <div class="links">${key==='roen'?out(art+'characters/drafts/duchy/uniforms.html','제복 시안'):''}${documentButton('guidelines/캐릭터아트가이드.md','복식 원문')}</div></div>
+        <div class="links">${key==='roen'?out(art+'factions/white-wing.svg','백익기사단 · R 깃털')+out(art+'characters/drafts/duchy/uniforms.html','제복 시안'):''}${documentButton('guidelines/캐릭터아트가이드.md','복식 원문')}</div></div>
         ${key==='roen'?`<a href="${ranks}" target="_blank" rel="noopener"><img src="${ranks}" alt="로엔 기사단 계급별 제복 원화 확대"></a>`:''}
       </div>
       <div class="row"><h2>소속 인물</h2><small>${roster.length}명 · 후보 포함</small><a href="#cast/${key}">관계도 ↗</a></div>

@@ -27,16 +27,23 @@ export function measure(root,mech,pose){
  const gap=pos(mount).map((v,i)=>v-joints[hand][i]);
  return {id:mech.id,version:mech.version,axes:'+X screen right / +Y up / +Z forward (U)',joints,
   sockets:{weapon,hand,origin:pos(mount),gripGap:round(Math.hypot(...gap)),tip:at.toArray().map(round),
-   exhaust:exhaust.map(key=>({key,position:pos(nodes[key])}))}};
+   exhaust:exhaust.map(key=>{
+    const outlet=nodes[key]??root.getObjectByName(key);
+    if(!outlet||outlet.isMesh)throw Error('Exhaust socket '+key);
+    return {key,position:pos(outlet)};
+   })}};
 }
 export async function loadGLB(url){
  return new GLTFLoader().parseAsync(Uint8Array.from(readFileSync(url)).buffer,'');
 }
-const marks=['neck','shoulderL','elbowL','gripL','hipL','kneeL','ankleL','boosterL','nozzleL'];
+const standardMarks=['neck','shoulderL','elbowL','gripL','hipL','kneeL','ankleL','boosterL','nozzleL'];
 export async function finalPlan(base){
  const mech=JSON.parse(readFileSync(new URL('mech.json',base)));
  const {scene}=await loadGLB(new URL(mech.model,base));
  const record=measure(scene,mech),tris=geometry(scene);
+ // Optional equipment sockets have their own positions outside the neutral frame.
+ const outlet=record.sockets.exhaust[0];
+ const marks=standardMarks.map(id=>id==='nozzleL'&&outlet&&!record.joints[outlet.key]?outlet.key:id);
  record.bounds={};
  record.field=fieldFrame;
  const skeleton=new URL('02-blueprint/skeleton.json',base);
@@ -68,7 +75,7 @@ export async function finalPlan(base){
    <image x="27" y="43" width="512" height="512" href="data:image/png;base64,${image}"/>`);
   if(name==='FRONT'||name==='LEFT'){
    marks.forEach((key,j)=>{
-    const [x,y]=pixel(record.joints[key]);
+    const [x,y]=pixel(record.joints[key]??outlet.position);
     parts.push(`<g transform="translate(${round(x+27)} ${round(y+43)})"><circle r="6" fill="#87ffeb" stroke="#041521" stroke-width="2"/><text x="8" y="-6" font-size="18" stroke="#031527" stroke-width="4" paint-order="stroke">${j+1}</text></g>`);
    });
   }
@@ -76,7 +83,7 @@ export async function finalPlan(base){
  }
  parts.push('<g transform="translate(1220 730)" font-size="21"><text fill="#83f1df">JOINTS</text><text x="230">X　　　 Y　　　 Z</text>');
  for(const [i,key] of [...marks,'tip'].entries()){
-  const p=record.joints[key]??record.sockets.tip;
+  const p=record.joints[key]??(key==='tip'?record.sockets.tip:outlet.position);
   parts.push(`<g transform="translate(0 ${45+i*42})"><text>${i+1} ${key}</text>`+p.map((v,j)=>`<text x="${284+j*112}" text-anchor="end">${v.toFixed(2)}</text>`).join('')+'</g>');
  }
  parts.push('</g></svg>');

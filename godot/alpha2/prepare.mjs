@@ -2,6 +2,7 @@ import {readFileSync,writeFileSync,copyFileSync,mkdirSync,existsSync} from 'node
 import {fileURLToPath} from 'node:url';
 import {exportStandards} from './standard.mjs';
 import {profile} from './stages.mjs';
+import {trials,sources} from './trials.mjs';
 import {mechOf,classTraits} from '../../core/battle/traits.mjs';
 import {start,dispatch,missions} from './engine.mjs';
 import {readPackages} from '../../scripts/mech/mech-packages.mjs';
@@ -70,6 +71,13 @@ for(const [key,def] of Object.entries(models)){
  sync(path+images.find(i=>i.id==='main').file,'game/art/'+key+'.png');
  sync(path+model,'game/models/'+key+'.glb');
  sync(path+images.find(i=>i.id==='face').file,'game/models/'+key+'.png');
+}
+for(const [key,def] of Object.entries(trials)){
+ if(Object.hasOwn(models,key))throw Error('Duplicate field trial '+key);
+ models[key]=def;
+ sync(sources[key]+'.glb','game/models/'+key+'.glb');
+ sync(sources[key]+'-main.png','game/art/'+key+'.png');
+ sync(sources[key]+'-face.png','game/models/'+key+'.png');
 }
 const traits={};
 for(const key of [...Object.keys(classTraits),...Object.keys(models)]){

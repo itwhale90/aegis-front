@@ -1,0 +1,97 @@
+{
+  "id": "42-heron-a",
+  "name": "헤론 A",
+  "nameEn": "HERON-A",
+  "role": "전열형 · 로엔 공국 소총병",
+  "version": "DRAFT",
+  "model": "04-model/model.glb",
+  "viewer": "05-motion/view.mjs",
+  "battle": {
+    "type": "line",
+    "ability": "precision",
+    "trait": "정밀 사격",
+    "effect": "제자리 사격 피해 +1.",
+    "attack": "소총 5연사",
+    "strike": "attack"
+  },
+  "rig": {
+    "weapon": "weapon",
+    "hand": "gripL",
+    "tip": [
+      0,
+      6,
+      53
+    ],
+    "length": 53.33854141237835,
+    "exhaust": [
+      "vernierL",
+      "vernierR"
+    ]
+  },
+  "images": [
+    {
+      "id": "original",
+      "label": "기존 원화",
+      "file": "01-reference/original.png",
+      "frame": "full"
+    },
+    {
+      "id": "plan",
+      "label": "중립 설계",
+      "file": "02-blueprint/plan.svg",
+      "frame": "full"
+    },
+    {
+      "id": "armor",
+      "label": "비무장 실측",
+      "file": "02-blueprint/armor.svg",
+      "frame": "full"
+    },
+    {
+      "id": "final",
+      "label": "완성 도면",
+      "file": "02-blueprint/final.svg",
+      "frame": "full"
+    }
+  ],
+  "frames": [
+    {
+      "id": "full",
+      "label": "전신",
+      "yaw": 32,
+      "span": 146,
+      "pitch": 10
+    },
+    {
+      "id": "upper",
+      "label": "상체",
+      "focus": "waist",
+      "offset": [
+        0,
+        11,
+        0
+      ],
+      "span": 98
+    },
+    {
+      "id": "face",
+      "label": "투구",
+      "focus": "neck",
+      "offset": [
+        0,
+        3,
+        0
+      ],
+      "span": 45
+    },
+    {
+      "id": "grip",
+      "label": "파지",
+      "focus": "gripL",
+      "span": 73
+    }
+  ],
+  "study": {
+    "modelRevision": "A10"
+  }
+}

@@ -15,6 +15,9 @@
   </div>
   <div class="group" role="group" aria-label="비교 방식">
    <button data-mode="frames" aria-pressed="true">체형 비교</button>
+   <a id="run" href="run.html" style="color:var(--accent);white-space:nowrap">전장 기동 ↗</a>
+   <a href="legs.html" style="color:var(--accent);white-space:nowrap">하체 6종 ↗</a>
+   <button data-mode="plates" aria-pressed="false">국장판 비교</button>
    <button data-mode="reference" aria-pressed="false">원본 비교</button>
   </div>
   <button id="export" class="primary" disabled>GLB 저장 ↓</button>
@@ -22,6 +25,11 @@
  <fieldset id="tools" disabled>
   <div class="bar setup">
    <label>프레임<select id="frame"><option value="light">경량</option><option value="standard" selected>표준</option><option value="heavy">중장</option></select></label>
+   <div class="group" id="plateFocus" role="group" aria-label="국장판 비교 구도" hidden>
+    <button data-focus="full" aria-pressed="true">전신</button>
+    <button data-focus="upper">상체</button>
+    <button data-focus="shoulder">국장판 확대</button>
+   </div>
    <div id="outfit">
     <label>상체<select id="armor" autocomplete="off"><option value="">기본</option></select></label>
     <label>팔 · 손<select id="arms" autocomplete="off"><option value="auto">세트 연동</option><option value="">기본</option></select></label>
@@ -38,7 +46,7 @@
     <button data-weapon="twinShields">쌍방패</button>
    </div>
    <label hidden id="equipment"><input id="props" type="checkbox">원본 장비</label>
-   <label><input id="legacy" type="checkbox" autocomplete="off">이전 체형</label>
+   <label id="legacyLabel"><input id="legacy" type="checkbox" autocomplete="off">이전 체형</label>
    <label><input id="mini" type="checkbox">전장 크기</label>
   </div>
   <section class="panels" aria-label="동일 배율 비교">
@@ -60,6 +68,7 @@
     <label>회전<input id="yaw" type="range" min="-180" max="180" value="30"><output for="yaw">30°</output></label>
     <label>기울기<input id="pitch" type="range" min="-45" max="89" value="6"><output for="pitch">6°</output></label>
     <label>확대<input id="zoom" type="range" min="45" max="230" value="100"><output for="zoom">100%</output></label>
+    <button id="feet" hidden aria-pressed="false">발 확대</button>
     <button id="home">기본 시점</button>
    </div>
   </div>

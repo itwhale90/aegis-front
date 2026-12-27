@@ -6,7 +6,9 @@ import {buildMap,legend,factoryReserves} from '../../core/maps/factory-map.mjs';
 import {valid} from '../../core/battle/storage.mjs';
 import {CLASSES} from '../../core/battle/data.mjs';
 import {mechOf,registerTrial} from '../../core/battle/roster.mjs';
-import {roster} from './roster.mjs';
+import {roster as packaged} from './roster.mjs';
+import {trials} from './trials.mjs';
+export const roster={...packaged,...trials};
 
 // Use the official rules whenever present. Alpha-only packages register locally
 // so the web editor, canonical package registry and existing saves stay untouched.
@@ -91,6 +93,9 @@ function factory(){
  const s=factoryBattle(),{name,tiles,heights,objective}=MAPS.factory;
  const slot=({x,y,team,type,mech})=>({x,y,team,type,...(mech?{mech}:{})});
  const positions=Object.fromEntries(Object.values(s.units).map(u=>[u.id,slot(u)]));
+ // Keep the same line slot and save schema. New sorties start on the central road.
+ positions.a1.x=3;
+ positions.a3={team:'ally',x:4,y:6,...profile('heron')};
  // Retain the first seven squad IDs and order in existing save files.
  positions.a7={team:'ally',x:5,y:5,...profile('fenrir')};
  const reserves=factoryOperation().units;
@@ -162,7 +167,7 @@ export function deploy(mode='factory',squad,design){
  if(squad!=null&&(!Array.isArray(squad)||squad.length!==count))throw Error('아군 배치 슬롯을 모두 채우세요.');
  for(const [id,{x,y,team,...model}] of Object.entries(d.positions)){
   const slot=team==='ally'&&squad?profile(squad[index++]):model;
-  if(mode==='factory'&&base[id]&&modelKey(slot)===modelKey(base[id])){
+  if(mode==='factory'&&base[id]&&base[id].x===x&&base[id].y===y&&modelKey(slot)===modelKey(base[id])){
    s.units[id]=base[id];
    continue;
   }

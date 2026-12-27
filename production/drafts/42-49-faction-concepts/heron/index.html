@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>헤론 일반기 · 로엔 공국</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:1440px;margin:auto;padding:clamp(12px,2vw,32px);background:#080d19;color:#eef5ff;font:14px/1.5 "Malgun Gothic",sans-serif}
+header,nav,figcaption,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+header{margin-bottom:18px}
+small{font:700 12px monospace;letter-spacing:1.5px;color:#e8bc60}
+h1{font-size:23px;margin:3px 0 0}
+nav{gap:4px;background:#121c30;border-radius:6px;padding:4px}
+button{font:inherit;font-weight:700;cursor:pointer;background:none;color:#adbedb;border:none;border-radius:4px;padding:9px 13px}
+button[aria-pressed=true]{background:#314877;color:white}
+a{color:#bcd4fc;text-decoration:none}a:hover{color:white}
+main{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+main.pair{grid-template-columns:repeat(2,minmax(0,1fr));max-width:1110px;margin:auto}
+figure{margin:0;overflow:hidden;background:#111d30;border:1px solid #2c3d59;border-radius:7px}
+figure a,img{display:block;width:100%}
+figure a:hover{outline:2px solid #ffd680;outline-offset:-2px}
+figcaption{padding:12px;gap:4px}
+b{font-size:16px;color:#f2f6ff}b i{font:700 16px monospace;color:#7de5ff;margin-right:9px}
+span{display:block;width:100%;font-size:13px;color:#bdcce1;word-break:keep-all}
+footer{margin-top:17px;color:#92a9cb}
+@media(max-width:1100px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){h1{font-size:20px}nav{width:100%}button{flex:1;padding:9px 4px}button:first-child{flex:2}main{gap:6px}figcaption{padding:8px}b,b i{font-size:14px}span,footer{font-size:12px}}
+</style>
+<header>
+<div><small>ROEN　 /　 42 HERON</small><h1>로엔 공국 · 전열형 일반기</h1></div>
+<nav aria-label="기존 헤론과 비교할 시안"><button aria-pressed="true">4안 전체</button><button aria-pressed="false" aria-label="기존 헤론과 A안 비교">A</button><button aria-pressed="false" aria-label="기존 헤론과 B안 비교">B</button><button aria-pressed="false" aria-label="기존 헤론과 C안 비교">C</button><button aria-pressed="false" aria-label="기존 헤론과 D안 비교">D</button></nav>
+</header>
+<main>
+<figure hidden>
+<a href="../42-heron-roen.png" target="_blank" rel="noopener"><img src="../42-heron-roen.png" alt="기존 헤론 원본 열기"></a>
+<figcaption><b><i>42</i>기존 헤론</b><span>챙이 넓은 투구와 둥근 견갑</span></figcaption>
+</figure>
+<figure>
+<a href="42A-heron.png" target="_blank" rel="noopener"><img src="42A-heron.png" alt="각형 투구 원본 열기"></a>
+<figcaption><b><i>A</i>각형 투구</b><span>낮은 바이저와 각진 겹견갑</span></figcaption>
+</figure>
+<figure>
+<a href="42B-heron.png" target="_blank" rel="noopener"><img src="42B-heron.png" alt="몸통 일체형 원본 열기"></a>
+<figcaption><b><i>B</i>몸통 일체형</b><span>흉부에 매립한 센서와 넓은 차체</span></figcaption>
+</figure>
+<figure>
+<a href="42C-heron.png" target="_blank" rel="noopener"><img src="42C-heron.png" alt="기사형 원본 열기"></a>
+<figcaption><b><i>C</i>기사형</b><span>쐐기형 투구와 날개처럼 겹친 장갑</span></figcaption>
+</figure>
+<figure>
+<a href="../../42-heron-d/01-reference/hover-d03.png" target="_blank" rel="noopener"><img src="../../42-heron-d/01-reference/hover-d03.png" alt="야전형 원본 열기"></a>
+<figcaption><b><i>D</i>야전형</b><span>단안 센서와 어깨 외측의 청색 국장판</span></figcaption>
+</figure>
+</main>
+<footer><a id="study" href="study.html">헤론 A 원화 · A01~A10 비교 ↗</a>　<a href="../../42-heron-d/02-blueprint/index.html">헤론 D 설계도 ↗</a>　<a href="../roen/units.html">← 기존 로엔 기체 4종</a> A~D를 선택하면 기존 헤론과 나란히 볼 수 있습니다.</footer>
+<script>
+if(location.protocol==='file:')document.querySelector('#study').href='http://127.0.0.1:4179/production/drafts/42-49-faction-concepts/heron/study.html';
+const buttons=document.querySelectorAll('nav button');
+buttons.forEach((button,i)=>button.onclick=()=>{
+ document.querySelector('main').classList.toggle('pair',i!==0);
+ document.querySelectorAll('figure').forEach((card,j)=>card.hidden=i===0?j===0:j!==0&&j!==i);
+ buttons.forEach(b=>b.setAttribute('aria-pressed',b===button));
+});
+</script>
+</html>

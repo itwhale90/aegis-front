@@ -35,11 +35,11 @@ export function slotOf({parent:p,name}){
   case 'shoulder':return 'upper'+side;
   case 'wrist': case 'elbow':return 'forearm'+side;
   case 'grip':return 'hand'+side;
-  case 'hip':return 'thigh';
-  case 'knee':return 'shin';
-  case 'ankle':return 'feet';
+  case 'kneeGuard':case 'hip':return 'thigh';
+  case 'knee':return /^(Calf(_Cowl)?|Jetpack_Bracket)(\.\d+)?$/.test(name)?'jets':'shin';
+  case 'rollerDrive':case 'rollerGuide':case 'ankle':return 'feet';
   case 'booster':return 'back';
-  case 'jetMount': case 'nozzle':return 'jets';
+  case 'vector': case 'vernier': case 'jetMount': case 'nozzle':return 'jets';
  }
  throw Error('미분류 부품 '+p+'/'+name);
 }

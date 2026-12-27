@@ -6,7 +6,7 @@ import {localLinks,fitLimbs} from '../../production/parts/kits/limbs/fit.mjs';
 const root=new URL('../../production/parts/library/',import.meta.url);
 const decoder=new TextDecoder();
 function check(ok,reason){if(!ok)throw Error(reason)}
-async function read(url,hash){
+export async function read(url,hash){
  let bytes;
  if(url.protocol==='file:'){
   const fs=await import('node:fs/promises');

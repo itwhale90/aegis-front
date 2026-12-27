@@ -17,6 +17,7 @@
   <a id="paintGallery" href="examples/index.html?paint=compare">도색 비교 ↗</a>
   <a href="examples/patterns.html">배색 8종 ↗</a>
   <a href="examples/patterns.html?set=duo">투톤 A–F ↗</a>
+  <a href="frames/run.html">전장 기동 비교 ↗</a>
   <a id="frames" href="frames/index.html">공용 프레임 비교실 →</a>
   <a id="mode" href="?legacy=1">구 제작실</a>
  </div>
@@ -81,8 +82,14 @@
    <div id="editScroll"><fieldset id="edit" disabled>
     <section id="parts">
      <div id="studies" hidden></div>
+     <div id="general" hidden>
+      <div class="kit-heading"><strong>일반형 · 헤론 D06</strong><button id="roenFinish">로엔 도색</button></div>
+      <div id="sections" role="group" aria-label="헤론 D06 모듈 장착"></div>
+      <div id="shoulderPlates" role="group" aria-label="어깨 국장판"></div>
+      <div class="kit-heading lowerLinks"><button id="roller">롤러 RD-01</button><button id="roller2">후륜 RD-02</button><a href="frames/legs.html" id="legStudies">하체 6종 비교 ↗</a></div>
+     </div>
      <div class="kits" role="group" aria-labelledby="kitLabel">
-      <div class="kit-heading"><strong id="kitLabel">외장 세트</strong><span id="kitName" aria-live="polite"></span></div>
+      <div class="kit-heading"><strong id="kitLabel">외장 세트</strong><button id="plain" hidden title="현재 무장을 유지하고 기존 SD-02 기본 외장과 배색 복원">이전 기본형</button><span id="kitName" aria-live="polite"></span></div>
       <div id="kits"></div>
      </div>
      <div class="adjust">

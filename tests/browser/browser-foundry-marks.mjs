@@ -44,7 +44,17 @@ try{
  assert.deepEqual(await download('export'),glb);
  const choose=async id=>{await page.click('[data-emblem=crest-'+id+']');await ready()};
  await select('markTarget','chest');
- assert.equal(await page.locator('[data-emblem]').count(),8);
+ assert.equal(await page.locator('[data-emblem]').count(),16);
+ assert.equal(await page.locator('[data-emblem=feather]').count(),1);
+ for(const code of 'ABCDEFRL'){
+  const chip=page.locator('[data-code="'+code+'"]');
+  await chip.click();await ready();
+  assert.equal(await page.inputValue('#markId'),await chip.getAttribute('data-emblem'));
+  assert.equal(await chip.getAttribute('aria-pressed'),'true');
+ }
+ await choose('roen-aegis-wing');
+ assert.equal(JSON.parse(await download('save')).mark.zones.chest.id,'crest-roen-aegis-wing');
+ await shot('roen-f');
  await choose('wingblade');await change('markRotation',-9);
  await select('markTarget','shield');
  await page.click('[data-equip=twinShields]');await ready();

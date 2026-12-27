@@ -9,6 +9,18 @@
 - **이어하기**는 마지막 대사나 확정한 전투 명령에서 재개한다. 완료 후에는 결과 화면을 다시 볼 수 있다. 처음부터 시작하면 확인을 거쳐 Alpha 2의 이야기 기록만 교체한다.
 - **자유 작전 선택**에서는 기존 전장과 편성 기능을 사용한다.
 
+## 헤론 RD · 롤러 대시
+
+자유 작전에서 **폐쇄된 군수 산업단지**를 새로 시작한다. 4번 기체 헤론 RD를 한 번 누르면 선택되고, 다시 누르면 카메라가 접근한다. 중앙 도로에서 오른쪽 네 칸으로 이동하면 후륜 가속과 제동을 볼 수 있다. 세 칸 전진하면 같은 도로의 적 관통기를 소총으로 공격할 수 있다. 상단의 속도 버튼으로 0.5배속도 가능하다.
+
+기존 세이브의 기체와 좌표는 그대로 유지한다. 새 기본 편성은 워든 자리에 헤론 RD를 넣고, 중앙 도로 앞줄에 헤론과 그 뒤에 램파트를 배치한다. 다른 자유 작전에서도 기체 편성에서 교체할 수 있다. 소총형은 전열형의 이동력 4칸, 제압 사격, 제자리 사격 피해 보너스를 유지한다.
+
+방패형은 **기체 편성 → 다음 → 헤론 실드**로 교체한다. 같은 전장에서 소총형과 방패형을 함께 편성할 수 있다. 4번에 헤론 실드를 배치한 경우 첫 턴에 도로를 따라 오른쪽 한 칸 이동하고 아래쪽 적을 향해 방패 돌진을 쓰면 용광로로 밀어낼 수 있다. 방어를 선택하면 바퀴를 앞뒤로 벌리고 방패를 전면에 고정한다.
+
+제작실에서 [소총 5연사](http://127.0.0.1:4179/tools/foundry/index.html?kit=heron-d&legs=roller2&frame=standard&weapon=rifle&pose=attack), [방패 돌진](http://127.0.0.1:4179/tools/foundry/index.html?kit=heron-d&legs=roller2&frame=standard&weapon=shield&pose=attack), [방어](http://127.0.0.1:4179/tools/foundry/index.html?kit=heron-d&legs=roller2&frame=standard&weapon=shield&pose=guard)를 개별 재생할 수 있다. 롤러 자세는 tools/foundry/frames/roller-combat.mjs에서 공용으로 제작한다. Alpha 2는 두 기체의 모델에 저장된 자세를 사용하고 전장 위의 이동량과 급제동 효과를 추가한다.
+
+저장 없이 자동으로 시연하려면 저장소 루트에서 `.\Run-Alpha2.cmd --review-roller`를 실행한다. 직진, 취소, 코너링, 이동 재지정, 5연사, 램파트의 부유 이동과 적 턴, 방패형 재편성, 용광로 밀치기와 방어를 재생한다. 전용 모델은 `node scripts/mech/build-heron-rd.mjs`로 재생성한다. 도감과 기존 Alpha의 등록 목록은 변경하지 않는다.
+
 ## 첫 출격 · 오늘 저녁은 내가 함
 
 D5로 두 걸음 물러나 들것이 나갈 길을 열고 G4에서 사선을 막는다. 지도 위 표시된 칸, 화면 오른쪽 아래의 이동·엄호 버튼, Enter 키 중 하나를 사용한다. 두 상황은 입력을 기다리며 턴을 소모하지 않는다.
@@ -46,6 +58,7 @@ PC는 Alpha 2 전용 Godot 사용자 폴더에 story-1.json과 alpha-1.json을 �
 ```powershell
 .\Run-Alpha2.cmd --check
 .\Run-Alpha2.cmd --review-story
+.\Run-Alpha2.cmd --review-roller
 node --test tests/godot/alpha2-sortie.test.mjs
 ```
 

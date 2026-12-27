@@ -1,0 +1,33 @@
+// Alpha 2 field tests. Kept separate from the generated roster and the web atlas.
+const heron={
+ action:'tactical',playable:true,scale:.016,color:'ffc15c',jet:'72e4ff',
+ motion:{drive:'roller',axles:{rollerDrive:6,rollerGuide:2.5}},
+ clips:{idle:'hover',move:'dash',attack:'attack',hit:'hit',down:'down'}
+};
+const sockets={
+ chest:{node:'waist',offset:[0,8,17]},jets:[],
+ feet:['L','R'].map(side=>({node:'ankle'+side,offset:[0,-11,0]}))
+};
+const plate={axis:[0,0,1],width:44,height:78};
+const front=[0,0,19];
+export const trials={
+ heron:{
+  ...heron,id:'42-heron-rd',name:'헤론 RD',type:'line',actions:{},
+  field:{ability:'precision',trait:'정밀 사격',effect:'이동하지 않고 소총으로 공격하면 피해 +1.'},
+  weapon:'소총 5연사',file:'res://models/heron.glb',weight:1,span:.2,
+  beats:{attack:[.22,.31,.40,.49,.58]},
+  sockets:{...sockets,tips:[{node:'weapon',offset:[0,6,48.35],side:'L'}]}
+ },
+ heronGuard:{
+  ...heron,id:'42-heron-guard',name:'헤론 실드',type:'shield',actions:{},
+  field:{ability:'repair',trait:'장갑 복구',effect:'방어할 때 쉴드 1 회복(최대 2). 방어 중 받는 피해는 절반.'},
+  weapon:'방패 돌진',file:'res://models/heronGuard.glb',weight:1.45,span:.24,
+  beats:{attack:[.5]},
+  sockets:{...sockets,tips:[{...plate,node:'shieldR',offset:front,side:'R'}]},
+  guard:{...plate,clip:'block',peak:.4,front}
+ }
+};
+export const sources={
+ heron:'../../production/parts/kits/heron-d/rd-02',
+ heronGuard:'../../production/parts/kits/heron-d/rd-02-guard'
+};

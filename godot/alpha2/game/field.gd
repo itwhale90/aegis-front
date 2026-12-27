@@ -2,6 +2,7 @@ extends Node3D
 const Yard=preload("res://yard.gd")
 const Standard=preload("res://standard.gd")
 const Rig=preload("res://v5/rig.gd")
+const Roller=preload("res://roller_rig.gd")
 const Fight=preload("res://fight.gd")
 const SPEED=[1.0,1.5,2.0,.5]
 var yard:=Yard.new()
@@ -61,7 +62,8 @@ var hovered:=Vector2i(-1,-1)
 var inspector
 var story:=preload("res://story/story_director.gd").new()
 var story_review:="--review-story" in OS.get_cmdline_user_args()
-var review:=story_review or "--review" in OS.get_cmdline_user_args()
+var roller_review:="--review-roller" in OS.get_cmdline_user_args()
+var review:=story_review or roller_review or "--review" in OS.get_cmdline_user_args()
 var tick:=0
 var web:=OS.has_feature("web")
 
@@ -100,7 +102,9 @@ func _ready():
 	hud.hide()
 	if web:choose_quality(0)
 	if review:
-		inspector=preload("res://story/run_review.gd").new() if story_review else preload("res://review.gd").new()
+		if story_review:inspector=preload("res://story/run_review.gd").new()
+		elif roller_review:inspector=preload("res://roller_review.gd").new()
+		else:inspector=preload("res://review.gd").new()
 		inspector.call_deferred("run",self)
 
 func lobby():
@@ -170,6 +174,9 @@ func measure():
 		sample_start=now
 		samples=0
 
+func lift(id:String)->float:
+	return Roller.CLEARANCE if rigs[id] is Roller else .31
+
 func sync_field():
 	yard.build(state)
 	yard.sync_cars(state)
@@ -208,7 +215,7 @@ func sync_field():
 		for mesh in fades[id]:
 			if not web:mesh.transparency=0.
 			mesh.material_override=dim if not story.running and u.team=="ally" and u.acted else null
-		node.position=yard.point(u)+Vector3.UP*.31
+		node.position=yard.point(u)+Vector3.UP*lift(id)
 		node.rotation=Vector3(0,{"E":PI/2,"W":-PI/2,"N":PI,"S":0.0}.get(u.facing,PI/2 if u.team=="ally" else -PI/2),0)
 		node.scale=Vector3.ONE
 		rigs[id].hover(clock)
@@ -266,7 +273,8 @@ func _process(delta):
 			if (u.guarding or u.get("bladeGuard",false)) and rigs[id] is Rig and rigs[id].profile.has("guard"):
 				var guard:Dictionary=rigs[id].profile.guard
 				rigs[id].seek(guard.clip,guard.peak)
-			units[id].position.y=yard.point(u).y+.31+.046*sin(clock*3+float(id.hash()%100))
+			if not rigs[id] is Roller:
+				units[id].position.y=yard.point(u).y+.31+.046*sin(clock*3+float(id.hash()%100))
 		for car in yard.cars.values():
 			if car.visible:projected.append(cam.unproject_position(car.position+Vector3.UP*.6))
 		for n in yard.blocks:
@@ -636,7 +644,7 @@ func closeup(frame:Dictionary):
 	var pivot:Vector3=entry.origin-entry.basis.z*distance
 	fighting=true
 	fight.origin=Vector3(-3.675,.31,0)
-	fight.home=Vector3(1.125,.31,0)
+	fight.home=Vector3(1.125,lift(b),0)
 	fight.configure(plan)
 	third=plan.event.get("collision",{}).get("targetId","")
 	prior_height.clear()
@@ -655,7 +663,7 @@ func closeup(frame:Dictionary):
 			var recoil:=sin(PI*clampf(age/.63,0.,1.))
 			rigs[third].hover(clock)
 			rigs[third].defend(age,[{"time":0.,"pose":"thrust","power":1.}])
-			hit.position=yard.point(state.units[third])+Vector3.UP*.31+(q-p).normalized()*(.35*recoil-.52)
+			hit.position=yard.point(state.units[third])+Vector3.UP*lift(third)+(q-p).normalized()*(.35*recoil-.52)
 			if frame.after.units[third].hp==0:hit.visible=age<.41
 		cam.transform=fight.cam.transform
 		progress=fight.player.clock/fight.move.duration
@@ -684,7 +692,7 @@ func transit(entry:Transform3D,pivot:Vector3,plan:Dictionary,back:bool):
 	var elapsed:=0.
 	var init:=[fight.actors[0].transform,fight.actors[1].transform]
 	var dest:=[units[plan.event.id].global_transform,units[plan.event.targetId].global_transform]
-	if back:dest[1].origin=yard.to_global(yard.point(plan.after)+Vector3.UP*.31)
+	if back:dest[1].origin=yard.to_global(yard.point(plan.after)+Vector3.UP*lift(plan.event.targetId))
 	while elapsed<duration and not skip:
 		elapsed+=dt()
 		var t:=minf(elapsed/duration,1)
@@ -701,7 +709,7 @@ func transit(entry:Transform3D,pivot:Vector3,plan:Dictionary,back:bool):
 		for id in units:
 			var node:Node3D=units[id]
 			if id==third:
-				node.position=yard.point(state.units[id])+Vector3.UP*.31-yard.basis.inverse()*Vector3.RIGHT*(.52*k)
+				node.position=yard.point(state.units[id])+Vector3.UP*lift(id)-yard.basis.inverse()*Vector3.RIGHT*(.52*k)
 				continue
 			var fade:=smoothstep(.18,.64,k)
 			if id!=plan.event.id and id!=plan.event.targetId and fade<1:

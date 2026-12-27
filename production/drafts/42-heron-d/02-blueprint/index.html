@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>42D 헤론 야전형 · D03 설계 검토</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#2b415f;--sub:#9fb4cc;--gold:#ffce69;--cyan:#69e5ff}
+body{margin:0;color:#ecf5ff;background:radial-gradient(ellipse at 17% 0%,#122445,transparent 45%),#080e1b;font:14px/1.5 "Malgun Gothic",sans-serif}
+main{max-width:1520px;margin:auto;padding:24px clamp(12px,3vw,48px) 36px}
+header,nav,figcaption,.tools,.pair,footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,nav,figcaption,footer{justify-content:space-between}
+header{margin-bottom:22px}
+.kicker{font:700 11px/1.5 monospace;letter-spacing:2px;color:var(--cyan)}
+h1{font-size:clamp(21px,2vw,30px);margin:3px 0;letter-spacing:-1px}
+h1 small{font:700 14px monospace;background:#354ebe;padding:5px 8px;vertical-align:middle;border-radius:4px;margin-right:10px;letter-spacing:0}
+a{color:#b7e6ff;text-decoration:none}
+a:hover{text-decoration:underline}
+button{font:inherit;font-weight:700;cursor:pointer;background:#101c30;color:#aec5dd;border-radius:6px;padding:8px 13px;border:1px solid #344967}
+button:hover{border-color:var(--cyan);color:white}
+button[aria-pressed=true]{color:#06101e;background:var(--cyan);border-color:transparent}
+#right[aria-pressed=true]{background:var(--gold)}
+#right{border-color:#937532}#left{border-color:#498ba1}
+nav{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.tools{gap:6px}
+#board{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+#board.full{grid-template-columns:1fr}
+.full .ref{display:none}
+figure{border:1px solid var(--line);background:#091323;margin:0;border-radius:9px;overflow:hidden;min-width:0}
+figcaption{padding:11px 14px;background:#121e32;font-weight:bold;border-bottom:1px solid var(--line)}
+figcaption a{font-size:12px;font-weight:normal}
+.ref>a, #sheet{height:auto;aspect-ratio:634/798;display:grid;place-items:center}
+img,svg{width:100%;height:100%;object-fit:contain;display:block;min-width:0;min-height:0}
+.ref>a{background:#060621;grid-template-rows:100%;grid-template-columns:100%;overflow:hidden}
+.ref img{width:auto;max-width:none;height:100%}
+.ref:first-child img{transform:translate(-5%,1%)}
+.ref:nth-child(2) img{transform:translateY(3.2%)}
+#sheet{grid-template-rows:100%}
+.full #sheet{height:auto;aspect-ratio:auto;display:block}
+.full svg{height:auto}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+aside{padding:14px 18px;border:1px solid var(--line);background:#101b2c;border-radius:9px}
+aside b{display:block;margin-bottom:5px;font-size:15px;color:var(--gold)}
+aside+aside b{color:var(--cyan)}
+aside span,footer{color:var(--sub);font-size:13px}
+footer{margin:14px 1px}summary{cursor:pointer;color:var(--sub)}
+svg.focus .gear{filter:brightness(.45)}
+svg.right .gear.right,svg.left .gear.left{opacity:1;filter:drop-shadow(0 0 5px var(--accent))}
+svg.right{--accent:#ffca52}svg.left{--accent:#37ddff}
+@media(max-width:940px){#board{grid-template-columns:1fr 1fr}#drawing{grid-column:1/-1}#sheet{height:auto;max-height:66vh;margin:auto}.ref>a{height:auto}.pair{grid-template-columns:1fr}button{font-size:13px;padding:7px 9px}figcaption{font-size:13px;padding:8px}figcaption a{font-size:11px}main{padding-top:14px}header{margin-bottom:12px}}
+@media(max-width:490px){#board{gap:6px;margin:10px 0}.ref figcaption a{display:none}#sheet{max-height:none}aside{font-size:13px;padding:10px}.tools{gap:5px}nav{gap:9px}#sections{display:grid;grid-template-columns:1fr 1fr;width:100%}header a{font-size:13px}}
+
+[hidden]{display:none!important}
+.version{font-size:13px;border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:#101c30}
+#studies{margin:16px 0}
+#profile-row,#angles,#compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#compare{grid-template-columns:repeat(2,minmax(0,1fr));margin:16px auto;max-width:1060px}
+.study a{display:block}
+.study>a{overflow:hidden;background:#060621;aspect-ratio:1;display:grid;place-items:center}
+.study img{height:100%;width:100%}
+.study.hover img{transform:translate(-3%, -4.8%) scale(1.10)}
+#mount{margin-top:12px}
+.explain{color:var(--sub);font-size:12px;font-weight:normal;margin-right:auto}
+.pair{align-items:stretch;word-break:keep-all}
+#mount img{height:auto;aspect-ratio:1500/530}
+figcaption em{font:700 13px monospace;color:var(--cyan);margin-right:8px}
+@media(max-width:760px){
+ #profile-row,#angles,#compare{gap:6px}
+ #studies{margin:10px 0}
+ .study figcaption a,#mount figcaption a{display:none}
+ .study figcaption{font-size:12px;padding:7px}
+ figcaption em{font-size:12px;margin-right:5px}
+ #mount{margin-top:7px}
+ #sections{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+ #sections button{font-size:12px;padding:8px 3px}
+}
+#profile{margin:16px 0}
+#profile-row figure>a{position:relative}
+#profile-row img,#tracing{transform:scale(1.18) translateY(-1.5%)}
+#tracing{position:absolute;inset:0;pointer-events:none}
+#profile label{display:flex;gap:12px;align-items:center;padding:12px 0;justify-content:flex-end;flex-wrap:wrap}
+#opacity{width:min(260px,40vw);accent-color:var(--cyan)}
+#profile p{margin:0;color:var(--sub);word-break:keep-all}
+@media(max-width:760px){#profile-row{grid-template-columns:1fr 1fr}#profile-row figure:last-child{grid-column:1/-1}#profile p{font-size:12px}}
+</style>
+<main>
+<header><div><div class="kicker">ROEN　/　HERON　·　<span id="version">D03</span></div><h1><small>42D</small>헤론 야전형</h1></div>
+<div class="tools"><a href="../../42-49-faction-concepts/heron/index.html">← 헤론 원화 4종</a><a class="version" href="model.html">D06 3D 보기 ↗</a><a class="version" id="switch" href="?version=D02">D02 보기</a><a id="vector" target="_blank">SVG 열기 ↗</a>　<a id="download" download>PNG 저장 ↓</a></div></header>
+<nav>
+<div class="tools" id="sections">
+<button data-view="angles" aria-pressed="true">시점별 원화</button>
+<button data-view="profile" aria-pressed="false">측면 검수</button>
+<button data-view="compare" aria-pressed="false">D02 비교</button>
+<button data-view="front" aria-pressed="false">정면 대조</button>
+<button data-view="all" aria-pressed="false">5면 설계도</button>
+<button data-view="body" aria-pressed="false">정면 · 양측면 · 후면</button>
+<button data-view="parts" aria-pressed="false">상면 · 소총 · 사양</button>
+</div>
+<div class="tools">
+<button id="right" aria-pressed="false">기체 오른쪽</button>
+<button id="left" aria-pressed="false">기체 왼쪽</button>
+<button id="joints" aria-pressed="false">관절축</button>
+</div>
+</nav>
+<section id="studies">
+<div id="angles"></div>
+<figure id="mount">
+<figcaption>국장판 투영 · 전방 12°　<span class="explain">판 너비 대비 투영 폭 · 몸통 가림 제외</span><a href="mounting-d03.svg" target="_blank">도면 확대 ↗</a></figcaption>
+<a href="mounting-d03.svg" target="_blank"><img alt="정면과 사선, 측면의 국장판 방향과 장착 구조" width="1500" height="530"></a>
+</figure>
+</section>
+<section id="profile" hidden>
+<div id="profile-row"></div>
+<label>도면 불투명도<input id="opacity" type="range" min="0" max="100" value="46"><output for="opacity" id="opacity-value">46%</output></label>
+<p>머리 앞뒤 길이 약 12 → 17 U　·　어깨 중심은 발목 바로 위에 두고, 팔꿈치만 뒤로 굽혔습니다.</p>
+</section>
+<div id="compare" hidden></div>
+<div id="board" hidden>
+<figure id="drawing"><figcaption><span id="title"></span><a id="enlarge" target="_blank">도면 확대 ↗</a></figcaption><div id="sheet"></div></figure>
+</div>
+<div class="pair">
+<aside><b>기체 오른쪽　·　정면에서 화면 왼쪽</b>볼트 4개의 청색 국장판과 금색 로엔 국장, 가슴 세로 슬롯 3개<br><span>오른손으로 소총 손잡이를 잡습니다. 탄창 파우치 2개는 오른쪽 허리에 둡니다.</span></aside>
+<aside><b>기체 왼쪽　·　정면에서 화면 오른쪽</b>볼트 4개의 청색 국장판과 금색 로엔 국장, 가슴 가로 슬롯 1개<br><span>왼손은 총열 아래를 받칩니다. <span id="mount-note">금색 국장은 바깥면에만 들어가며 안쪽은 어두운 고정 브래킷입니다.</span></span></aside>
+</div>
+<footer><span>머리 폭 14.2 U · 높이 9.6 U　/　본체 높이 100 U 기준　/　후면 및 깊이는 추정치</span><span>무릎 장갑 중심 36 U　·　공용 프레임 무릎축 24 U</span></footer>
+<details><summary>이전 D01 자료</summary>
+<p class="tools"><a href="../../42-49-faction-concepts/heron/42D-heron.png" target="_blank">부유 원화 ↗</a>　<a href="../01-reference/front-study.png" target="_blank">정면 설정화 ↗</a>　<a href="D01.svg" target="_blank">5면 설계도 ↗</a>　<a href="D01.png" download>PNG 저장 ↓</a></p></details>
+</main>
+<script type="module">
+const get = id => document.getElementById(id);
+const version = new URLSearchParams(location.search).get('version')==='D02'?'D02':'D03';
+const previous = version==='D02';
+const views = {
+  front: ['12 156 634 798','정면 치수도'],
+  all: ['0 0 1920 1410','5면 설계도'],
+  body: ['12 156 1896 798','동일 축척 · 좌우 비교'],
+  parts: ['12 976 1896 422','상면 및 소총 접점']
+};
+function art(model,angle,title,kind='study'){
+  const src='../01-reference/'+angle+'-'+model.toLowerCase()+'.png';
+  return '<figure class="'+kind+' '+angle+'"><figcaption><span>'+title+'</span><a href="'+src+'" target="_blank">확대 ↗</a></figcaption>'+
+    '<a href="'+src+'" target="_blank"><img src="'+src+'" alt="헤론 '+model+' '+title.replace(/<[^>]+>/g,' ')+'"></a></figure>';
+}
+async function start(){
+  document.title='42D 헤론 야전형 · '+version+' 설계 검토';
+  get('version').textContent=version;
+  const url=version+'.svg';
+  get('vector').href=get('enlarge').href=url;
+  get('download').href=version+'.png';
+  get('drawing').insertAdjacentHTML('beforebegin',
+    art(version,'hover',version+' · 부유 원화','ref')+
+    art(version,'front','무장 해제 · 정면 해석','ref'));
+  if(previous){
+    get('switch').href='?version=D03';
+    get('switch').textContent='D03 보기';
+    get('mount-note').textContent='양쪽 견갑은 같은 부품을 좌우 대칭으로 장착합니다.';
+    document.querySelector('[data-view=angles]').remove();
+    document.querySelector('[data-view=profile]').remove();
+    document.querySelector('[data-view=compare]').remove();
+    document.querySelector('[data-view=front]').textContent='원화 대조';
+    get('mount').remove();
+    get('studies').hidden=true;
+    get('board').hidden=false;
+  }else{
+    get('angles').innerHTML=art(version,'front','<em>01</em>정면')+
+      art(version,'hover','<em>02</em>사선')+art(version,'side','<em>03</em>측면');
+    get('profile-row').innerHTML=art(version,'side','첫 측면안').replaceAll('side-d03.png','side-d03-initial.png')+
+      art(version,'side','수정 측면안')+art(version,'side','설계도 겹쳐 보기');
+    document.querySelector('#mount img').src='mounting-d03.svg';
+    get('compare').innerHTML=art('D02','hover','D02 · 정면 장착')+
+      art('D03','hover','D03 · 외측 장착')+art('D02','front','D02 · 정면')+
+      art('D03','front','D03 · 정면');
+  }
+  let view=previous?'front':location.hash==='#profile'?'profile':'angles',focus='',joints=false,svg;
+  const buttons = [...document.querySelectorAll('[data-view]')];
+  function draw(){
+    get('profile').hidden=view!=='profile';
+    get('studies').hidden=view!=='angles';
+    get('compare').hidden=view!=='compare';
+    get('board').hidden=!views[view];
+    get('board').classList.toggle('full',view!=='front');
+    buttons.forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.view===view)));
+    for(const id of ['right','left']) get(id).setAttribute('aria-pressed',String(focus===id && !!views[view]));
+    get('joints').setAttribute('aria-pressed',String(joints && !!views[view] && view!=='parts'));
+    if(!views[view]) return;
+    get('title').textContent=version+' · '+views[view][1];
+    if(!svg) return;
+    svg.setAttribute('viewBox',views[view][0]);
+    svg.setAttribute('class',focus?'focus '+focus:'');
+    svg.querySelectorAll('.pivots').forEach(el=>el.style.display=joints?'inline':'none');
+  }
+  buttons.forEach(el=>el.onclick=()=>{
+    view=el.dataset.view;
+    if(!previous && location.protocol!=='file:')history.replaceState(null,'',location.pathname+location.search+(view==='profile'?'#profile':''));
+    if(!views[view]){focus='';joints=false}
+    if(view==='parts') joints=false;
+    draw();
+  });
+  for(const id of ['right','left']) get(id).onclick=()=>{
+    if(!views[view]) view='body';
+    focus=focus===id?'':id;
+    draw();
+  };
+  get('joints').onclick=()=>{
+    if(!views[view]||view==='parts') view='body';
+    joints=!joints;
+    draw();
+  };
+  draw();
+  if(location.protocol==='file:'){
+    const local='http://127.0.0.1:4179/production/drafts/42-heron-d/02-blueprint/index.html?version='+version;
+    get('sheet').innerHTML='<a href="'+local+'">서버에서 검토 도구 열기 ↗<img src="'+url+'" alt="헤론 설계도"></a>';
+    return;
+  }
+  const response = await fetch(url);
+  if(!response.ok) throw Error('도면을 열 수 없습니다.');
+  svg = new DOMParser().parseFromString(await response.text(),'image/svg+xml').documentElement;
+  get('sheet').replaceChildren(svg);
+  if(!previous){
+    // Same 100 U registration as the guide used to draw the revised right profile.
+    const trace=svg.cloneNode(false);
+    trace.setAttribute('viewBox','0 0 1254 1254');
+    trace.id='tracing';
+    trace.removeAttribute('width');
+    trace.removeAttribute('height');
+    const part=svg.querySelector('[data-view-part="R"]');
+    const outline=part.parentElement.cloneNode(true);
+    outline.setAttribute('transform','translate(627 152)');
+    outline.querySelector('.pivots').style.display='inline';
+    trace.append(outline);
+    get('profile-row').querySelector('figure:last-child > a').append(trace);
+    const opacity=get('opacity');
+    function blend(){
+      outline.querySelector('[data-view-part]').style.opacity=opacity.value/100;
+      get('opacity-value').value=opacity.value+'%';
+    }
+    opacity.oninput=blend;
+    blend();
+  }
+  svg.removeAttribute('width');
+  svg.removeAttribute('height');
+  draw();
+}
+start().catch(e=>{get('title').textContent=e.message});
+</script>
+</html>
