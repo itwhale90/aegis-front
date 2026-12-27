@@ -1,0 +1,36 @@
+{
+  "start": "intro",
+  "scenes": {
+    "intro": "ST-P00", "west": "ST-P01", "after": "ST-P02",
+    "ending": "workshop", "summary": "workshop",
+    "workshop": "ST-01-01", "rescue": "report"
+  },
+  "stages": {
+    "ST-P00": {"next":"west","distance":24,"crew":{
+      "S":{"pilot":"south-rifle","mech":"전열기","model":"line","role":"전열형"},
+      "K":{"pilot":"south-guard","mech":"방패기","model":"shield","role":"방어형"}
+    }},
+    "ST-P01": {"next":"after","distance":34,"crew":{
+      "R":{"pilot":"CH-002","mech":"레오니스","model":"regulus-royal","role":"기동형"},
+      "L":{"pilot":"lucas","mech":"램파트","model":"rampart","role":"방어형"}
+    }},
+    "ST-P02": {"next":"ending","distance":36,"crew":{
+      "R":{"pilot":"CH-002","mech":"레오니스","model":"regulus-royal","role":"기동형"}
+    }},
+    "ST-01-01": {
+      "next":"rescue", "distance":33.5,
+      "crew":{
+        "S":{"pilot":"CH-001","mech":"01 구형 유인기","role":"전열형","model":"line"},
+        "L":{"pilot":"CH-004","mech":"05 경량 순찰기","role":"기동형","model":"scout"},
+        "K":{"pilot":"CH-005","mech":"03 중장갑기","role":"방어형","model":"shield"}
+      },
+      "events":[
+        {"when":"deploy","radio":"sortie_start"},
+        {"when":"intercept","radio":"sortie_danger"},
+        {"when":"escape","radio":"sortie_escape"},
+        {"when":"turn","turn":2,"radio":"sortie_cover"},
+        {"when":"win","radio":"sortie_clear"}
+      ]
+    }
+  }
+}

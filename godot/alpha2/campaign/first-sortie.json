@@ -1,0 +1,37 @@
+{
+  "scenario": "ST-01-01",
+  "title": "오늘 저녁은 내가 함",
+  "turnLimit": 6,
+  "map": [
+    "dd=...=..dd",
+    "..=.d.=....",
+    "d.=...=.=.d",
+    "..=...=.=..",
+    "===========",
+    "..=.=...=..",
+    "..=========",
+    "d.===...=dd"
+  ],
+  "legend": {"d":"depot", "=":"road", ".":"plain"},
+  "goals": {
+    "clear": "정비대 옆으로 두 걸음 이동",
+    "intercept": "들것을 겨눈 사선을 가로막기",
+    "escape": "세 기 모두 집결선에 도착하거나 적 전멸"
+  },
+  "clear": {"x":3,"y":4},
+  "intercept": {"x":6,"y":3},
+  "stretcher": {"x":6,"y":4},
+  "exits": [{"x":0,"y":3},{"x":0,"y":4},{"x":0,"y":5},{"x":2,"y":7},{"x":3,"y":7},{"x":4,"y":7}],
+  "allies": [
+    {"id":"S","model":"line","x":5,"y":4,"facing":"W","max":3,"mobility":2,"shieldHp":0,"guard":1},
+    {"id":"L","model":"scout","x":8,"y":2,"facing":"W","max":4,"mobility":5,"shieldHp":0,"guard":0},
+    {"id":"K","model":"shield","x":4,"y":5,"facing":"N","max":5,"mobility":3,"shieldHp":2,"guard":2}
+  ],
+  "enemies": [
+    {"id":"e1","x":6,"y":0,"facing":"S"},
+    {"id":"e2","x":2,"y":1,"facing":"S"},
+    {"id":"e3","x":8,"y":6,"facing":"W"}
+  ],
+  "range":6,
+  "power":2
+}

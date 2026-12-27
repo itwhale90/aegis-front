@@ -1,0 +1,96 @@
+{
+  "scenes": {
+    "intro": [
+      {"mode":"cg","label":"로엔 공국   /   기사단 격납고","image":"CG-01","focus":[0.38,0.77],"inset":true,"sounds":[[0.15,"impact1",-30,1.5]],"lines":["01_ask","01_finger","01_seat"]},
+      {"mode":"cg","label":"레오니스   /   조종석","image":"CG-02","focus":[0.32,0.85],"inset":true,"lines":["02_wave","02_me"]},
+      {"mode":"link","label":"레오니스   /   조종석","image":"CG-02","focus":[0.05,1],"zoom":1.83,"inset":true,"sounds":[[0.25,"weapon2",-22,1.64],[3.1,"impact2",-18,0.53]],"lines":["02_link"],"min":4.75},
+      {"mode":"cg","label":"레오니스   /   조종석","image":"CG-02","focus":[0.79,0.15],"zoom":1.8,"lines":["02_worry","02_stop"]},
+      {"mode":"cg","label":"레오니스   /   조종석","image":"CG-02","focus":[0.62,0.28],"lines":["02_mistake","02_reply","02_teach","02_promise","02_next"]},
+      {"mode":"title","label":"","sounds":[[0.01,"skid",-20,0.57],[1.2,"jet0",-24,1.11]],"lines":["03_week"]}
+    ],
+    "west": [
+      {"mode":"rail","label":"하일렌 중앙역   /   신호실","sounds":[[0.1,"impact1",-20,0.46],[0.7,"weapon2",-20,1.1],[1.43,"weapon2",-21,1.1],[2.14,"weapon2",-22,1.1]],"lines":["03_stop"]},
+      {"mode":"rail","label":"서부 전선   /   40분 후","west":true,"lines":["03_west","03_go"]}
+    ],
+    "after": [
+      {"mode":"portrait","label":"중앙역 앞 광장   /   근거리 교신","pair":["04_room","04_west"],"lines":["04_west","04_room","04_farewell"]},
+      {"mode":"portrait","label":"역 동쪽   /   국내 차량 승강장","pair":["05_count","05_check"],"lines":["05_check","05_count"]},
+      {"mode":"cg","label":"역 동쪽   /   국내 차량 승강장","image":"CG-04","focus":[0.54,0.45],"sounds":[[0.12,"jet0",-23,0.56]],"lines":["05_seat","05_people","05_return","05_child","05_request"]},
+      {"mode":"portrait","label":"승강장   /   출발 직전","pair":["06_stay","06_ask"],"lines":["06_ask","06_stay","06_teach","06_what","06_hand","06_promise","06_seat","06_go","06_here"]}
+    ],
+    "ending": [
+      {"mode":"live","label":"","live":true,"seconds":0,"lines":["07_west"]},
+      {"mode":"lock","label":"","live":true,"seconds":6,"sounds":[[0.16,"weapon2",-21,1.12],[1.1,"impact2",-21,0.74],[2.4,"impact2",-21,0.62],[4,"impact2",-18,0.5]],"lines":["07_lock"]},
+      {"mode":"live","label":"","live":true,"seconds":0,"lines":["07_ours"]},
+      {"mode":"live","label":"","live":true,"seconds":6,"lines":["08_walk"]},
+      {"mode":"black","label":"","live":true,"seconds":0,"lines":["08_black"]},
+      {"mode":"black","label":"","live":true,"seconds":0,"lines":["08_answer"]},
+      {"mode":"live","label":"","live":true,"seconds":12,"lines":["09_duel"]},
+      {"mode":"window","label":"피난 차량","image":"CG-08","focus":[0.96,0.38],"sounds":[[1.04,"crash",-17,0.46]],"min":4.7,"lines":["10_father","10_friend","10_wait"]},
+      {"mode":"title","label":"","lines":["11_loss"]},
+      {"mode":"portrait","label":"그날 밤   /   임시 대피소","pair":["11_find","11_call"],"lines":["11_call","11_find","11_dead","11_leave","11_go","11_knight","11_why","11_alone"]},
+      {"mode":"shoes","label":"","seconds":6,"sounds":[[2,"impact1",-26,0.65],[2.66,"impact1",-26,0.61]],"lines":["11_shoes"]},
+      {"mode":"title","label":"","seconds":3,"sounds":[[1.85,"impact1",-17,1.17],[2.35,"impact1",-17,1.17]],"lines":["11_years"]},
+      {"mode":"portrait","label":"서부 산기슭   /   정비소","pair":["11_reply","11_lib"],"lines":["11_lib","11_loud","11_reply","11_dinner","11_all","11_try","11_last","11_brake"]},
+      {"mode":"title","label":"","seconds":3,"sounds":[[0,"skid",-9,0.91]],"lines":["11_title"]}
+    ],
+    "summary": [
+      {"mode":"title","label":"","lines":["summary"]}
+    ],
+    "workshop": [
+      {"mode":"garage","label":"제1부   /   정비소 앞 버스 차고","pair":["12_crash","12_lift"],"sounds":[[0.03,"impact1",-12,0.71],[0.37,"impact2",-20,0.83]],"lines":["12_crash","12_lift","12_blocked","12_stay","12_knee"]},
+      {"mode":"garage","label":"01 조종석   /   북쪽 골목에서 온 교신","pair":["12_repair","12_identify"],"comms":true,"sounds":[[0.12,"weapon2",-25,1.54]],"lines":["12_identify","12_repair","12_return"]}
+    ],
+    "rescue": [
+      {"mode":"garage","label":"집결선   /   01 해치","pair":["13_grip","13_hatch"],"recovery":true,"sounds":[[0.1,"impact2",-21,0.77]],"lines":["13_hatch","13_grip","13_glove","13_release","13_food","13_dinner"]},
+      {"mode":"record","label":"회수 차량   /   01 정비 기록","seconds":2.6,"lines":["13_record"]}
+    ]
+  },
+  "radio": {
+    "sortie_start": ["12_steps"],
+    "sortie_danger": ["12_aim"],
+    "sortie_escape": ["12_stop","12_follow"],
+    "sortie_cover": ["12_cover"],
+    "sortie_clear": ["12_clear"],
+    "arrival": ["04_arrival"],
+    "start": ["04_A","04_B","04_order"],
+    "enemy": ["04_alarm"],
+    "knight": ["04_commander"],
+    "rescue": ["04_move","04_yes","04_rescue"],
+    "triple": ["04_go","04_three"],
+    "triple_blocked": ["04_not_yet"],
+    "clear": ["04_clear"],
+    "block_L": ["04_shield"],
+    "block_R": ["04_follow"],
+    "hit": ["04_glass"],
+    "jam_ally": ["04_space"],
+    "jam_enemy": ["04_enemy"],
+    "arrive_A": ["04_station","04_east"],
+    "arrive_B": ["04_wall","04_north"],
+    "finish_A": ["04_station"],
+    "finish_B": ["04_wall"],
+    "drop": ["03_drop","03_net","03_hq"],
+    "gate": ["03_front","03_push"],
+    "sides": ["03_both","03_hold"],
+    "behind": ["03_behind"],
+    "rescue_ask": ["04_move"],
+    "rescue_yes": ["04_yes"],
+    "rescue_go": ["04_rescue"],
+    "last_start": ["06_left","06_third","06_yes","06_report"],
+    "last_north": ["06_north"],
+    "last_across": ["06_across"],
+    "last_row": ["06_row"],
+    "last_next": ["06_next"],
+    "last_dash": ["06_dash"],
+    "last_reverse": ["06_reverse"],
+    "last_guard": ["06_guard"],
+    "last_hit": ["06_hit"],
+    "last_front_hit": ["06_front_hit"],
+    "last_damaged": ["06_damaged"],
+    "last_come": ["06_come"],
+    "last_clear": ["06_clear"],
+    "last_intact": ["06_intact"],
+    "last_thanks": ["06_thanks"]
+  },
+  "cutins":{"charge":"04_charge"}
+}

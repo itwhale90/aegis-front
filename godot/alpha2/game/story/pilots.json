@@ -1,0 +1,9 @@
+{
+  "south-rifle":{"name":"공국 병사","portrait":"","trait":"엄폐"},
+  "south-guard":{"name":"공국 기사","portrait":"","trait":"밀치기"},
+  "CH-002":{"name":"레온하르트","portrait":"02-father","trait":"관통 돌진"},
+  "lucas":{"name":"루카스","portrait":"","trait":"방패 전개"},
+  "CH-001":{"name":"리베르","full":"리베르 발렌","portrait":"01-hero","trait":"기계적 직감","description":"첫 엄호 때 급가속. 이후 방어 시 받는 피해 1 감소."},
+  "CH-004":{"name":"리아","full":"리아 벨로스","portrait":"04-pilot","trait":"사선 절단","description":"2칸 이상 이동 후 베기 피해 1 증가."},
+  "CH-005":{"name":"브루노","full":"브루노 밀러","portrait":"05-guardian","trait":"최후의 방벽","description":"방패 전개 시 좌우 인접 아군을 대신해 피격. 피해 2 감소."}
+}

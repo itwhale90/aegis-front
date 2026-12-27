@@ -1,10 +1,11 @@
 # AEGIS FRONT
 
-턴제 메카 SRPG입니다. Windows에서는 저장소 루트의 두 실행기로 시작합니다.
+턴제 메카 SRPG입니다. Windows에서는 저장소 루트에서 원하는 실행기를 선택합니다.
 
 | 실행기 | 용도 |
 | --- | --- |
 | [Run-Game.cmd](Run-Game.cmd) | 개발 중인 Godot Alpha를 PC에서 실행합니다. 기존 [Run-Alpha.cmd](godot/alpha/Run-Alpha.cmd)와 같은 게임과 저장을 사용합니다. |
+| [Run-Alpha2.cmd](Run-Alpha2.cmd) | [Godot Alpha 2](godot/alpha2/README.md)에서 프롤로그부터 리베르의 첫 출격과 결과까지 플레이합니다. 기존 Alpha와 저장을 구분합니다. |
 | [Run-Studio.cmd](Run-Studio.cmd) | [AEGIS FRONT STUDIO](http://127.0.0.1:4179/studio/)를 열고 제작 도구, 전장, 검수실, 세계관과 문서를 연결합니다. |
 
 Studio는 기존 웹 전장과 같은 4179 포트를 사용합니다. [Alpha 웹 빌드](godot/alpha/README.md)가 있으면 4390 포트에서 함께 실행합니다. 로컬 웹 빌드가 없으면 알파 버튼에 배포본임을 표시합니다. PC 버전은 별도 실행기로 시작합니다. 처음 실행할 때 필요한 도구를 설치하려면 인터넷 연결이 필요할 수 있습니다.

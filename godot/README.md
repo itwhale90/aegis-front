@@ -8,6 +8,8 @@
 
 **Alpha**는 Windows x64에서 [Run-Alpha.cmd](alpha/Run-Alpha.cmd)를 더블클릭한다. 처음에는 인터넷 연결이 필요하다. Node.js, Godot과 번들 도구를 자동으로 준비하므로 아래 설치 절차를 생략한다. [준비와 문제 해결](alpha/README.md#시작하기)
 
+**[Alpha 2](alpha2/README.md)**는 [Run-Alpha2.cmd](../Run-Alpha2.cmd)로 시작한다. 남문부터 정비소와 첫 출격 결과까지 진행하거나 별도 연습을 선택할 수 있다. 웹 테스트는 4392 포트를 쓴다.
+
 **이전 실험 버전**은 Windows 64비트와 Node.js 20 이상을 권장한다. 최초 한 번 PowerShell에서 `.\shared\Install-Godot.ps1`을 실행한다. 공식 Godot 4.8 stable을 내려받아 해시를 확인한 후 shared/runtime에 설치한다. 이후 실행기를 더블클릭하면 해당 버전의 리소스를 준비하고 임포트한 뒤 창을 연다.
 
 | 버전 | 실행기 또는 소스 | 용도 |

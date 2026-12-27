@@ -1,0 +1,9 @@
+{
+  "name": "AEGIS FRONT · ALPHA 2",
+  "short_name": "AEGIS ALPHA 2",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#040b14",
+  "theme_color": "#040b14"
+}
