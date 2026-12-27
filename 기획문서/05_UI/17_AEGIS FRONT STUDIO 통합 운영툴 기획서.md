@@ -1,6 +1,12 @@
 # AEGIS FRONT STUDIO 통합 운영툴 기획서
 
-**상태** V1 구현 완료 · **대상** 로컬 개발 PC · **최초 조사** main a633556
+**상태** V1 구현 완료 · **대상** 로컬 개발 PC 및 웹 공개 테스트 · **최초 조사** main a633556
+
+### 테스트 기간의 통합 배포
+
+[웹 전장](https://aegis-front-orcin.vercel.app/)과 [Studio](https://aegis-front-orcin.vercel.app/studio/)를 한 프로젝트에서 제공한다. 작전 메뉴의 Studio 링크로 접속한다. Godot Alpha와 Alpha 2는 기존 웹 배포본을 연다. 제작실과 기록실, 시안, 선별한 기획서와 시나리오는 인증 없이 열리며 스포일러가 포함된다. 검색 엔진 제외 설정은 접근 권한을 제한하지 않는다.
+
+웹은 빌드 시점의 목록을 사용한다. 서버 파일 조회와 PC 실행 안내는 로컬에 유지한다. 브라우저별 탭과 저장 데이터는 기기 간에 자동으로 공유되지 않는다. 정식 공개 전 게임 단독 빌드로 전환하고 Studio의 접근 권한을 별도로 설정한다.
 
 [기획 목차](../README.md) · [V1 개발·검증 기록](<../../docs/검증/Studio V1.md>) · [Studio 열기](http://127.0.0.1:4179/studio/) · [실행 파일](../../Run-Studio.cmd)
 
@@ -29,7 +35,7 @@
 | [실행기](../../studio/launch.mjs)는 기존 Alpha 웹 빌드를 확인한다. [Alpha 2](../../godot/alpha2/README.md)는 별도 경로를 쓴다. | 두 버전을 따로 표기한다. Alpha 2를 먼저 표시하되 기존 Alpha 기본 링크의 동작은 유지한다. |
 | [문서 뷰어](../../studio/reader.mjs)와 [브라우저 검사](../../tests/browser/studio-hub.mjs)가 있다. | 문서 렌더링과 기존 검사를 재사용한다. 변경된 화면에 맞춰 동등한 검증을 남긴다. |
 
-[저장소 규칙](../../AGENTS.md)을 따른다. 진입 주소 http://127.0.0.1:4179/studio/ 및 기존 홈·제작 도구·세계관·자료실 링크를 유지한다. 4179의 루트는 웹 전장이다. 기존 HTML 주소, 쿼리, 해시, 게임 저장 키 `aegis-front:v1`, Run-Game.cmd와 Run-Alpha2.cmd를 보존한다. Studio 전용 기능은 [공개 빌드](../../scripts/build/build-vercel.mjs)에 포함하지 않는다.
+[저장소 규칙](../../AGENTS.md)을 따른다. 진입 주소 http://127.0.0.1:4179/studio/ 및 기존 홈·제작 도구·세계관·자료실 링크를 유지한다. 4179의 루트는 웹 전장이다. 기존 HTML 주소, 쿼리, 해시, 게임 저장 키 `aegis-front:v1`, Run-Game.cmd와 Run-Alpha2.cmd를 보존한다. [게임 단독 빌드](../../scripts/build/build-vercel.mjs)와 [통합 테스트용 추가 목록](../../scripts/build/build-studio.mjs)을 분리한다.
 
 ## 3. 화면 설계
 
@@ -144,7 +150,7 @@ Alpha 2와 Alpha의 연결 상태를 독립적으로 확인한다. 4392가 응�
 | 장애 대응 | 잘못된 경로, 중복 ID, 미실행 Alpha 2를 각각 구별한다. 정상 탭은 계속 사용할 수 있다. |
 | 상태 보존 | 새로고침 후 즐겨찾기와 탭 주소가 남는다. 게임 저장 데이터는 바뀌지 않는다. |
 | 화면·성능 | PC와 좁은 화면에서 메뉴와 닫기 버튼에 접근할 수 있다. 숨긴 3D 탭의 렌더링 상태를 실제 확인한다. |
-| 배포 분리 | 공개 빌드에 Studio, 제작진 자료, 로컬 관리 API가 노출되지 않는다. |
+| 배포 분리 | 게임 단독 빌드는 Studio를 제외한다. 통합 테스트 빌드도 로컬 관리 API와 비공개 설정 원문을 제외한다. |
 
 저장소 루트에서 `npm test`, `npm run test:studio`, `npm run test:browser`, `npm run build:web`, `npm run test:public` 순으로 검사한다. 브라우저 검수에는 프로젝트 지정 Playwright Chromium을 사용한다. 실행 경로가 바뀐 Alpha 버전은 별도 확인한다. [V1 검증 기록](<../../docs/검증/Studio V1.md>)에 화면과 실제 검사 범위를 남겼다.
 

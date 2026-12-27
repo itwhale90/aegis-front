@@ -5,6 +5,8 @@
   "scripts": {
     "start": "node server.mjs",
     "build:web": "node scripts/build/build-vercel.mjs",
+    "build:studio": "node scripts/build/build-vercel.mjs --studio",
+    "test:hosted": "node tests/browser/browser-public.mjs --studio",
     "test:public": "node tests/browser/browser-public.mjs",
     "test:studio": "node tests/browser/studio-hub.mjs",
     "test:browser": "node tests/browser/browser-check.mjs",

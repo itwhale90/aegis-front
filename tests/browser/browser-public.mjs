@@ -1,15 +1,26 @@
 // Check only the generated site. Never fall back to developer files or the network.
 import './chromium-cache.mjs';
 import {pathToFileURL} from 'node:url';
-import {existsSync,readdirSync,statSync} from 'node:fs';
+import {existsSync,readdirSync,statSync,readFileSync} from 'node:fs';
 import {resolve,sep} from 'node:path';
 import assert from 'node:assert/strict';
 
 const root=resolve('dist');
+const hosted=process.argv.includes('--studio');
 const pages=readdirSync(root,{recursive:true}).filter(f=>f.endsWith('.html')).map(f=>f.replaceAll('\\','/'));
 for(const name of ['index.html','mech-gallery.html','map-editor.html'])assert.ok(pages.includes(name),name);
-for(const privatePath of ['studio','production','docs','기획문서','story','archive','tmp','.local','test-output','tools/foundry','art/characters','art/events']){
+const excluded=['story/secrets','studio/launch.mjs','studio/services.mjs','studio/alpha.json','server.mjs','archive','tmp','.local','test-output','godot','.git','에이전트'];
+if(!hosted)excluded.push('studio','production','docs','기획문서','story','tools/foundry','art/characters','art/events');
+for(const privatePath of excluded){
  assert.ok(!existsSync(resolve(root,privatePath)),'Private input in dist: '+privatePath);
+}
+if(hosted){
+ const catalog=JSON.parse(readFileSync(resolve(root,'studio/pages.json')));
+ assert.ok(catalog.hosted);
+ assert.deepEqual(catalog.issues,[]);
+ assert.deepEqual(catalog.pages.filter(p=>p.registered).map(p=>p.id),JSON.parse(readFileSync('studio/pages.json')).map(p=>p.id));
+ for(const file of catalog.docs)assert.ok(existsSync(resolve(root,file)),file);
+ assert.ok(!readdirSync(root,{recursive:true}).some(f=>/\.(blend|cmd|ps1|py|bat)$/.test(f)));
 }
 const query={'mech-viewer.html':'?id=05-regulus','mech-check.html':'?id=05-regulus','mech-lineup.html':'?unit=velka'};
 const {chromium}=await import(process.env.PLAYWRIGHT_PATH?pathToFileURL(process.env.PLAYWRIGHT_PATH).href:'playwright');
@@ -21,20 +32,38 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
   const req=new URL(route.request().url());
-  const f=resolve(root,'.'+decodeURIComponent(req.pathname));
+  const f=resolve(root,'.'+decodeURIComponent(req.pathname)+(req.pathname.endsWith('/')?'index.html':''));
   if(req.origin+'/'!==origin||!f.startsWith(root+sep)||!existsSync(f)||!statSync(f).isFile()){
    if(req.pathname!=='/favicon.ico')errors.push(req.href);
    return route.fulfill({status:404,body:'Not found'});
   }
-  return route.fulfill({path:f,...(/\.m?js$/.test(f)?{contentType:'text/javascript'}:{})});
+  return route.fulfill({path:f,...(/\.m?js$/.test(f)?{contentType:'text/javascript'}:/\.html$/.test(f)?{contentType:'text/html; charset=utf-8'}:{})});
  });
+ if(hosted)query['mech-detail.html']='?draft=18-rampart';
  for(const p of pages){
-  await page.goto(origin+p+(query[p]??''),{waitUntil:'networkidle',timeout:20000});
+  await page.goto(origin+p+(query[p]??''),{waitUntil:'networkidle',timeout:30000});
   if(p==='index.html'){
    await page.click('#open-game-menu');
-   assert.equal(await page.locator('#story-atlas-link,a[href*="tools/foundry"],a[href*="studio/"]').count(),0);
+   assert.equal(await page.locator('#story-atlas-link,a[href*="tools/foundry"]').count(),0);
+   assert.equal(await page.locator('a[href="studio/"]').count(),Number(hosted));
   }
-  assert.deepEqual(errors,[],p+' '+errors.join(', '));
+  if(p==='studio/index.html'){
+   await page.locator('body.hosted #quick a').first().waitFor();
+   await page.locator('nav a[href="#games"]').click();
+   assert.equal(await page.locator('#alpha2').getAttribute('href'),'https://aegis-front-alpha2.vercel.app/');
+   await page.goto(origin+'studio/#open/'+encodeURIComponent('/기획문서/05_UI/17_AEGIS FRONT STUDIO 통합 운영툴 기획서.md'));
+   await page.locator('.pane:not([hidden]) h1').filter({hasText:'통합 운영툴'}).waitFor();
+   await page.goto(origin+'studio/#open/'+encodeURIComponent('/story/atlas/index.html#library'));
+   const frame=page.frameLocator('.pane:not([hidden]) iframe');
+   await frame.locator('[data-doc="world/01_세계관.md"]').first().waitFor();
+   assert.equal(await frame.locator('[data-doc^="secrets/"]').count(),0);
+   await page.goto(origin+'studio/#open/'+encodeURIComponent('/tools/foundry/index.html'));
+   await page.frameLocator('.pane:not([hidden]) iframe').locator('#export:enabled').waitFor();
+  }
+  if(p==='tools/foundry/index.html')await page.locator('#export:enabled').waitFor();
+  if(hosted)console.log('Checked',p,errors.length);
+  else assert.deepEqual(errors,[],p+' '+errors.join(', '));
  }
+ assert.deepEqual(errors,[]);
  console.log('Public pages loaded:',pages.length);
 }finally{await browser.close()}

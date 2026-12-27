@@ -63,8 +63,20 @@ function jump(container,hash){
  target.animate([{background:'#415580'},{background:'transparent'}],{duration:1200});
 }
 
-export function createLibrary({docs,pages,resolve,openPage,openDoc,openAsset}){
+export function createLibrary({docs,pages,resolve,openPage,openDoc,openAsset,hosted=false}){
  const paths=new Set(docs);
+ function markLocalLinks(body){
+  for(const a of body.querySelectorAll('a')){
+   let path;
+   try{path=a.hasAttribute('href')?decodeURIComponent(a.pathname.slice(1)):a.title}catch{continue}
+   if(a.hasAttribute('href')&&a.origin!==location.origin){
+    if(!['localhost','127.0.0.1','[::1]'].includes(a.hostname))continue;
+   }else if(!/\.(?:md|cmd|bat|ps1|py|blend|gd|tscn|sh)$/i.test(path)||paths.has(path))continue;
+   a.removeAttribute('href');
+   a.setAttribute('aria-disabled','true');
+   a.append(el('small','',' (로컬 전용)'));
+  }
+ }
  const cache=new Map(),abort=new AbortController();
  function read(path){
   if(!paths.has(path))return Promise.reject(new Error('Unknown path'));
@@ -120,6 +132,7 @@ export function createLibrary({docs,pages,resolve,openPage,openDoc,openAsset}){
    const doc=await read(path);
    if(root.parentNode!==container)return;
    readGuide(body,doc.text,doc.url);
+   if(hosted)markLocalLinks(body);
    body.onclick=e=>navigate(e,path,container);
    for(const heading of body.querySelectorAll('[data-anchor]')){
     const link=el('button','',heading.textContent);

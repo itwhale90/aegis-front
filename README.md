@@ -1,5 +1,11 @@
 # AEGIS FRONT
 
+[웹 전장](https://aegis-front-orcin.vercel.app/) · [Studio 공개 테스트](https://aegis-front-orcin.vercel.app/studio/)
+
+테스트 기간에는 하나의 Vercel 프로젝트에서 게임과 Studio를 함께 제공합니다. 작전 메뉴에서도 Studio를 열 수 있습니다. 로그인 없이 기획과 스토리 자료를 열람할 수 있으며 작업 상태는 기기 간에 동기화되지 않습니다. 새 기획서나 스토리 원고는 [공개 문서 목록](scripts/build/studio-docs.json)에 추가해야 배포됩니다.
+
+통합 배포는 `npm run build:studio` 후 `npm run test:hosted`로 검사합니다. 게임만 배포할 때는 `vercel.json`의 빌드 명령을 `npm run build:web`으로 바꾸고 `npm run test:public`으로 확인합니다. 두 빌드 모두 `dist/`를 새로 만듭니다.
+
 턴제 메카 SRPG입니다. Windows에서는 저장소 루트에서 원하는 실행기를 선택합니다.
 
 | 실행기 | 용도 |

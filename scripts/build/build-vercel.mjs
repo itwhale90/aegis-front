@@ -2,8 +2,8 @@ import {packages} from './build-mech-gallery.mjs';
 import {access,cp,lstat,mkdir,readFile,readdir,rm,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 
-// Only publish runtime entry points. The local server also serves the atelier,
-// private story atlas and archived studies, independently of this list.
+// Game only by default. The test site explicitly opts into the Studio overlay.
+const studio=process.argv.includes('--studio');
 const pages=[
  'index.html','map-editor.html','impact-lab.html','flight-lab.html',
  'mech-codex.html','mech-gallery.html','mech-lineup.html','mech-viewer.html',
@@ -43,9 +43,14 @@ for(const file of new Set(runtime)){
 }
 for(const page of pages){
  const html=(await readFile(new URL(page.includes('/')?page:'web/pages/'+page,root),'utf8'))
-  .replace(/<!-- local-only -->[\s\S]*?<!-- \/local-only -->/g,'');
+  .replace(/<!-- local-only -->[\s\S]*?<!-- \/local-only -->/g,'')
+  .replace(/<!-- studio-only -->([\s\S]*?)<!-- \/studio-only -->/g,studio?'$1':'');
  if(html.includes('local-only'))throw Error('Unclosed local section in '+page);
  await writeFile(new URL(page,dist),html);
+}
+if(studio){
+ const {buildStudio}=await import('./build-studio.mjs');
+ await buildStudio(root,dist);
 }
 // Fail the build if public navigation points to a private or retired file.
 for(const page of pages){

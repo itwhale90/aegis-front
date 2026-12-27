@@ -37,7 +37,7 @@ function step(by){
  $('#scene').alt=scenes[slide][1];$('#slide').textContent='0'+(slide+1);
 }
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
-let pages=[],docs=[],issues=[],library,entries=new Map(),current='',section='home',filter='all',query='';
+let pages=[],docs=[],issues=[],library,hosted,entries=new Map(),current='',section='home',filter='all',query='';
 const panes=new Map();
 const page=id=>pages.find(p=>p.id===id);
 const toKey=p=>p.type==='doc'?'/'+p.source:p.url||'file:'+p.source;
@@ -66,7 +66,7 @@ function entry(k){
 const rows=(keys,empty='조건에 맞는 자료가 없습니다.')=>keys.length?keys.map(entry).join(''):'<p class="empty">'+empty+'</p>';
 function visit(k){state.recent=[k,...state.recent.filter(x=>x!==k)].slice(0,30);save()}
 function home(){
- const links=[['foundry','/mechs/05-regulus/03-illustration/main.png'],['gallery','/mechs/09-fenrir/03-illustration/main.png'],['map-editor','terrain.svg'],['atlas','/art/characters/portraits/01-hero.png']];
+ const links=[['foundry','/mechs/05-regulus/03-illustration/main.png'],['gallery','/mechs/09-fenrir/03-illustration/main.png'],['map-editor','/studio/terrain.svg'],['atlas','/art/characters/portraits/01-hero.png']];
  $('#quick').innerHTML=links.map(([id,img])=>{
   const p=page(id);return p?'<a href="'+dest(p.url)+'"><img alt="" src="'+img+'"><b>'+esc(p.name)+'</b>'+icon('next')+'</a>':'';
  }).join('');
@@ -97,17 +97,25 @@ function results(){
  $('#count').textContent=section==='games'?'':(warnings.length||keys.length)+'개';
  $('#results').innerHTML=warnings.map(i=>'<p class="warn">'+esc(i)+'</p>').join('')+(warnings.length&&!keys.length?'':rows(keys,section==='favorites'?'목록의 별을 눌러 자주 쓰는 자료를 고정하세요.':undefined));
 }
+const alphaWeb='https://aegis-front-alpha.vercel.app/';
 async function connect(){
+ if(hosted===undefined)return;
  const host=$('#versions');
- const ready=async name=>fetch(name+'.json',{cache:'no-store'}).then(r=>r.json()).then(x=>x.ready).catch(()=>false);
+ if(hosted){
+  $('#connections').textContent='웹 전장 · Godot Alpha 2 · Alpha ›';
+  if(host)host.innerHTML='<div><b>Godot Alpha 2</b><p>웹 테스트 버전</p><a id="alpha2" class="gold" target="_blank" rel="noopener" href="https://aegis-front-alpha2.vercel.app/">웹 실행 ↗</a></div>'+
+   '<div><b>Godot Alpha</b><p>이전 버전</p><a id="alpha" target="_blank" rel="noopener" href="'+alphaWeb+'">웹 실행 ↗</a></div>';
+  return;
+ }
+ const ready=async name=>fetch('/studio/'+name+'.json',{cache:'no-store'}).then(r=>r.json()).then(x=>x.ready).catch(()=>false);
  const [second,first]=await Promise.all([ready('alpha2'),ready('alpha')]);
  $('#connections').innerHTML=[['Alpha 2',second],['Alpha',first]].map(([name,on])=>'<span class="'+(on?'ready':'offline')+'">'+name+' '+(on?'연결됨':'오프라인')+'</span>').join('');
  if(!host?.isConnected)return;
  host.innerHTML='<div><b>Godot Alpha 2</b><p>PC · Run-Alpha2.cmd</p>'+(second?'<a class="gold" target="_blank" rel="noopener" href="http://127.0.0.1:4392/">웹 실행 ↗</a>':'<span>웹 연결 안 됨 · 4392</span> <button id="how">실행 안내</button>')+'</div>'+
- '<div><b>Godot Alpha</b><p>PC · Run-Game.cmd</p><a id="alpha" target="_blank" rel="noopener" href="'+(first?'http://127.0.0.1:4390/':'https://aegis-front-alpha.vercel.app/')+'">'+(first?'로컬 웹':'알파 플레이 · 배포본')+' ↗</a></div>';
+ '<div><b>Godot Alpha</b><p>PC · Run-Game.cmd</p><a id="alpha" target="_blank" rel="noopener" href="'+(first?'http://127.0.0.1:4390/':alphaWeb)+'">'+(first?'로컬 웹':'알파 플레이 · 배포본')+' ↗</a></div>';
  host.querySelector('#how')?.addEventListener('click',()=>$('#guide').showModal());
 }
-window.addEventListener('focus',()=>{if(section==='games'||section==='home')connect()});
+window.addEventListener('focus',()=>{if(!hosted&&(section==='games'||section==='home'))connect()});
 function listing(){
  const all=section==='library';
  $('#listing').innerHTML='<div class="heading"><h1>'+groups[section][0]+' <small id="count"></small></h1><button class="reload">'+icon('refresh')+'다시 확인</button></div>'+
@@ -288,12 +296,17 @@ document.addEventListener('click',e=>{
 });
 async function refresh(first=false){
  try{
-  const r=await fetch('pages.json',{cache:'no-store'});
+  const r=await fetch('/studio/pages.json',{cache:'no-store'});
   if(!r.ok)throw Error();
   const data=await r.json();
   if(!Array.isArray(data.pages))throw Error('구형 Studio 서버입니다. 기존 서버를 종료하고 Run-Studio.cmd를 다시 실행하세요.');
   const gallery=await fetch('/assets/special-mechs/gallery.json').then(r=>r.json()).catch(()=>({}));
   ({pages,docs,issues}=data);
+  hosted=data.hosted===true;
+  body.classList.toggle('hosted',hosted);
+  $('.local').textContent=hosted?'공개 테스트':'LOCAL';
+  $('#localGuide').hidden=hosted;
+  $('#webGuide').hidden=!hosted;
   targets=targetsFor(pages,gallery.entries||[]);
   entries=new Map(pages.map(p=>[toKey(p),p]));
   for(const path of docs)entries.set('/'+path,{name:filename(path),source:path,category:'docs',type:'doc'});
@@ -301,7 +314,7 @@ async function refresh(first=false){
   const searchable=new Map(pages.map(p=>[p.url,p]));
   for(const [key,p] of targets.targets)searchable.set(key,p);
   for(const [key,p] of targets.targets)if(entries.has(key))entries.set(key,p);
-  library=createLibrary({docs,pages:[...searchable.values()],resolve:targets.match,openPage,openDoc:(path,h)=>navigate(dest('/'+path)+(h||'')),openAsset:url=>window.open(url,'_blank','noopener')});
+  library=createLibrary({hosted,docs,pages:[...searchable.values()],resolve:targets.match,openPage,openDoc:(path,h)=>navigate(dest('/'+path)+(h||'')),openAsset:url=>window.open(url,'_blank','noopener')});
   for(const [k,panel] of panes)if(panel.querySelector('.failure,.lib-retry')){
    panel.remove();panes.delete(k);
   }
@@ -311,7 +324,7 @@ async function refresh(first=false){
   else if(!first)notify('목록을 갱신했습니다.');
  }catch(error){
   console.error(error);
-  if(!library)$('#browse').innerHTML='<div class="failure">목록을 읽지 못했습니다. '+esc(error.message||'Run-Studio.cmd로 최신 서버를 실행하세요.')+' <button onclick="location.reload()">다시 시도</button></div>';
+  if(!library)$('#browse').innerHTML='<div class="failure">목록을 읽지 못했습니다. '+esc(error.message||'잠시 후 다시 시도하세요.')+' <button onclick="location.reload()">다시 시도</button></div>';
   else notify('목록 갱신 실패 · 기존 목록을 유지합니다.');
  }
 }

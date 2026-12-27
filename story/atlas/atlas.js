@@ -37,7 +37,9 @@ const nations = {
 };
 const countries = Object.keys(nations);
 const crest = key => `<img class="seal" src="../../art/factions/${nations[key].seal}.svg" alt="">`;
-const documentButton = (source,label='원문 읽기') => `<button class="read" data-doc="${source}">${label} ↗</button>`;
+const documentButton = (source,label='원문 읽기') =>
+  document.documentElement.hasAttribute('data-hosted') && source.startsWith('secrets/')
+    ? '' : `<button class="read" data-doc="${source}">${label} ↗</button>`;
 const castHref = p => '#cast/'+encodeURIComponent(p.name);
 const eventHref = title => '#time/'+encodeURIComponent(title);
 const portrait = p => {

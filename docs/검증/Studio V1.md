@@ -6,6 +6,15 @@
 
 ## 실행 및 등록
 
+### 웹 통합 테스트
+
+- [웹 전장](https://aegis-front-orcin.vercel.app/)의 작전 메뉴에서 [Studio](https://aegis-front-orcin.vercel.app/studio/)로 이동한다. 테스트 기간의 공개 자료는 링크를 가진 누구나 읽을 수 있다.
+- `npm run build:studio`와 `npm run test:hosted`로 통합본을 확인한다. 등록 진입점, 기체 제작실 불러오기, Alpha 2 링크, 브라우저 요청 오류와 로컬 관리 파일 제외가 검수 대상이다. 램파트의 이전 검수 자료는 배포 시에만 현재 시안 경로로 옮기고 상대 주소를 맞춘다.
+- 공개 자료에는 기획서와 시나리오가 포함된다. 숨겨진 진실, 복선 등 별도 제한한 원문과 PC 실행기, Blender 원본은 포함하지 않는다. 로컬 전체 자료 수와 공개 목록 수는 다르다.
+- 게임만 배포할 때는 `vercel.json`에서 `npm run build:web`을 사용하고 `npm run test:public`으로 검사한다. 기존 배포 URL의 접근 권한도 별도로 확인한다.
+
+### 로컬 PC
+
 - Windows에서 `Run-Studio.cmd`를 실행한다. 실행기만 검사할 때는 `Run-Studio.cmd --check`를 사용한다. 서버는 4179에서 웹 전장과 Studio를 함께 제공한다.
 - 구버전 서버에서 정적 HTML만 새 버전으로 바뀌면 목록 응답이 배열로 남고 Alpha 2 조회가 실패했다. 이제 [실행기](../../studio/launch.mjs)가 [API 식별자](../../studio/services.mjs)와 홈·목록·상태를 모두 확인한다. 기존 작업을 저장하고 해당 서버만 재시작한다. 실행기는 프로세스를 강제 종료하지 않는다.
 - [등록 목록](../../studio/pages.json)은 파일 단위가 아닌 진입점 단위로 관리한다. [탐색기](../../studio/page-catalog.mjs)는 실제 HTML과 등록 정보를 합친다. 경로가 같은 장면도 해시가 다르면 서로 다른 진입점이다. 신규 화면은 전체 자료에서 확인하고 문서·쿼리 경로, 탭 전환, 개별 실행을 검수한 뒤 등록한다.
