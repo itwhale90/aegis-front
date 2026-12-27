@@ -16,6 +16,27 @@ var width:=0
 var height:=0
 var shadow:DirectionalLight3D
 var economy:=false
+var roen=preload("res://story/roen.gd").new()
+var district:=""
+var cars:={}
+
+func sync_cars(s:Dictionary):
+	var fleet:Dictionary=s.get("cars",{})
+	for id in cars.keys():
+		if not fleet.has(id):
+			cars[id].free()
+			cars.erase(id)
+	for id in fleet:
+		var c:Dictionary=fleet[id]
+		if not cars.has(id):
+			cars[id]=roen.shuttle(self)
+			add_child(cars[id])
+		var bus:Node3D=cars[id]
+		bus.visible=not c.arrived and c.hp>0
+		bus.scale=Vector3.ONE
+		bus.position=point(c)
+		bus.rotation.y=-PI*.5 if c.facing=="E" else 0.
+		bus.get_node("Damage").visible=c.hp<c.max
 
 func point(p)->Vector3:
 	return Vector3((p.x-(width-1)*.5)*STEP,heights[int(p.y)][int(p.x)]*LIFT,(p.y-(height-1)*.5)*STEP)
@@ -52,6 +73,7 @@ func _ready():
 func set_quality(light:bool):
 	economy=light
 	shadow.shadow_enabled=not light
+	if district!="":roen.weather(light)
 	for flame in flames:flame[0].visible=not light or flame[4]
 
 func surround():
@@ -82,9 +104,11 @@ func surround():
 					box(p+Vector3.UP*(h+1),Vector3(.16,.14,.16),"ff4930",true)
 	flush(backdrop)
 
-func box(p:Vector3,size:Vector3,color:String,lit:=false,yaw:=0.0):
+func box(p:Vector3,size:Vector3,color:String,lit:=false,yaw:=0.0,pitch:=0.0):
 	if not batches.has(lit):batches[lit]=[]
-	batches[lit].append([Transform3D(Basis(Vector3.UP,yaw).scaled_local(size),p),Color(color) if OS.has_feature("web") else Color(color).srgb_to_linear()])
+	var basis:=Basis(Vector3.UP,yaw)
+	if pitch!=0.:basis=basis*Basis(Vector3.RIGHT,pitch)
+	batches[lit].append([Transform3D(basis.scaled_local(size),p),Color(color) if OS.has_feature("web") else Color(color).srgb_to_linear()])
 
 func flush(parent:Node3D):
 	for lit in batches:
@@ -132,7 +156,9 @@ func building(kind:String,pos:Vector3):
 	flush(node)
 
 func build(s:Dictionary):
-	var stamp:=str(hash([s.tiles,s.heights]))
+	var place:String=s.get("scenario","")
+	if place not in ["ST-P01","ST-P02"]:place=""
+	var stamp:=str(hash([s.tiles,s.heights,place]))
 	if stamp==map_key:return
 	map_key=stamp
 	if factory:factory.free()
@@ -143,12 +169,23 @@ func build(s:Dictionary):
 	sparks.clear()
 	flames.clear()
 	rng.seed=74
-	if height!=s.tiles.size() or width!=s.tiles[0].size():
-		height=s.tiles.size()
-		width=s.tiles[0].size()
-		surround()
 	tiles=s.tiles
 	heights=s.heights
+	if height!=tiles.size() or width!=tiles[0].size() or district!=place:
+		sync_cars({})
+		district=place
+		height=s.tiles.size()
+		width=s.tiles[0].size()
+		if district=="":
+			surround()
+		else:
+			if backdrop:backdrop.free()
+			backdrop=Node3D.new()
+			add_child(backdrop)
+			roen.surround(self)
+	if district!="":
+		roen.street(self,s.cars)
+		return
 	for y in height:
 		for x in width:
 			var p:=cell(x,y)

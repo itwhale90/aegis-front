@@ -9,6 +9,7 @@ import {prepareOrders} from '../../src/battle/orders.mjs';
 import {CLASSES} from '../../src/battle/data.mjs';
 import {activate,deploy,inspect,modelKey} from './stages.mjs';
 import {roster} from './roster.mjs';
+import {isEscort,resolveEscort,startEscort} from './campaign/escort.mjs';
 export {missions} from './stages.mjs';
 
 function animation(model,event){
@@ -19,6 +20,7 @@ function animation(model,event){
 const point=u=>[u.x,u.y];
 const ready=u=>u?.team==='ally'&&u.hp>0&&!u.acted;
 export function start(mode='factory'){
+ if(isEscort(mode))return startEscort(mode);
  const s=deploy(['guard','run'].includes(mode)?'factory':mode);
  if(mode==='guard'){
   s.units.e4={...s.units.a1,team:'enemy',id:'e4',x:5,y:7,guarding:true,facing:'W'};
@@ -104,6 +106,7 @@ function resolve(state,command){
  let s=state,frames=[];
  const {op}=command;
  if(op==='inspect')return {mission:inspect(command.design)};
+ if(isEscort(op==='deploy'||op==='reset'?command.mode:s?.scenario))return resolveEscort(s,command);
  if(op==='deploy')s=prepareOrders(deploy(command.mode,command.squad,command.design));
  else if(op==='reset')s=start(command.mode);
  else activate(s,op==='restore');

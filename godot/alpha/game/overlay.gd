@@ -8,6 +8,7 @@ const DIM=Color("a0b9d3")
 const DARK=Color("0a1726")
 const LINE=Color("395169")
 const PAGE=8
+var mission:=preload("res://story/mission_hud.gd").new()
 var FONT:=FontVariation.new()
 var roster:Dictionary
 var game
@@ -73,17 +74,19 @@ func render_field():
 			var jumps:Array=g.packet.menu.moves.filter(func(m):return m.jump)
 			if not jumps.is_empty():boundary(jumps+walks,Color("dbb670ad"))
 			boundary(walks,CYAN)
-		if g.mode!="move" or not g.aim.is_empty():boundary(g.packet.menu.get("attack" if g.mode=="move" else g.mode,[]),RED)
+		if g.mode!="shield" and (g.mode!="move" or not g.aim.is_empty()):boundary(g.packet.menu.get("attack" if g.mode=="move" else g.mode,[]),RED)
 		mark(g.unit(),GOLD)
 		if not g.aim.is_empty():
 			var e:Dictionary=g.aim.event
 			for p in e.get("cells",[g.aim]):
 				draw_colored_polygon(g.poly(p.x,p.y),Color(1,.24,.1,.28))
-			mark(g.aim,RED)
+			if g.mode!="shield":mark(g.aim,RED)
 			if e.has("pushTo"):mark(e.pushTo,GOLD)
 		elif g.hovered.x>=0:mark(g.hovered,TEAL)
-	var goal:Vector2=g.board_pos(s.objective)
-	center(goal.x-24,goal.y-19,48,"◆",GOLD,21)
+	if g.story.running:mission.board(self,g)
+	else:
+		var goal:Vector2=g.board_pos(s.objective)
+		center(goal.x-24,goal.y-19,48,"◆",GOLD,21)
 	for id in g.units:
 		var n:Node3D=g.units[id]
 		if not n.visible or g.cam.is_position_behind(n.position):continue
@@ -99,7 +102,7 @@ func render_field():
 		elif u.get("bladeGuard",false):text(pos.x+19,pos.y+4,64,"검방",GOLD,13)
 		elif u.acted and u.team=="ally":text(pos.x+19,pos.y+5,18,"•",TEXT,15)
 	if g.busy and not g.active.is_empty():draw_action()
-	if ready and not g.aim.is_empty():
+	if ready and not g.aim.is_empty() and g.mode!="charge":
 		for change in g.aim.changes:
 			var pos:Vector2=g.board_pos(s.units[change.id])
 			var label:="HP %d → %d"%[change.hp,change.after]
@@ -153,6 +156,10 @@ func _draw():
 	var g=game
 	var s:Dictionary=g.state
 	hits={}
+	if g.story.running:
+		if not g.story.fx.running:render_field()
+		mission.draw(self,g)
+		return
 	if g.fighting:draw_fight();return
 	render_field()
 	panel(17,15,295,59)

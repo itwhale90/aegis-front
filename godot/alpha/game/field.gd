@@ -59,7 +59,9 @@ var chooser:FileDialog
 var move_key:=""
 var hovered:=Vector2i(-1,-1)
 var inspector
-var review:="--review" in OS.get_cmdline_user_args()
+var story:=preload("res://story/story_director.gd").new()
+var story_review:="--review-story" in OS.get_cmdline_user_args()
+var review:=story_review or "--review" in OS.get_cmdline_user_args()
 var tick:=0
 var web:=OS.has_feature("web")
 
@@ -92,22 +94,25 @@ func _ready():
 	hud.game=self
 	add_child(hud)
 	add_child(hangar)
+	story.setup(self)
 	hangar.setup(self,fight.catalog.missions,not saved.is_empty())
 	yard.hide()
 	hud.hide()
 	if web:choose_quality(0)
 	if review:
-		inspector=preload("res://review.gd").new()
+		inspector=preload("res://story/run_review.gd").new() if story_review else preload("res://review.gd").new()
 		inspector.call_deferred("run",self)
 
 func lobby():
+	var in_story:=story.running
+	if in_story:story.leave()
 	busy=false
 	dialog=""
 	clear_aim()
 	hud.hide()
 	yard.hide()
 	hangar.open(not saved.is_empty() and not saved.raw.get("outcome"))
-	hangar.show_screen("maps")
+	if not in_story:hangar.show_screen("maps")
 
 func deploy(id:String,squad:Array):
 	var cmd:={"op":"deploy","mode":id,"squad":squad}
@@ -167,6 +172,7 @@ func measure():
 
 func sync_field():
 	yard.build(state)
+	yard.sync_cars(state)
 	for id in units.keys():
 		if not state.units.has(id):
 			units[id].free()
@@ -201,7 +207,7 @@ func sync_field():
 		node.visible=u.hp>0
 		for mesh in fades[id]:
 			if not web:mesh.transparency=0.
-			mesh.material_override=dim if u.team=="ally" and u.acted else null
+			mesh.material_override=dim if not story.running and u.team=="ally" and u.acted else null
 		node.position=yard.point(u)+Vector3.UP*.31
 		node.rotation=Vector3(0,{"E":PI/2,"W":-PI/2,"N":PI,"S":0.0}.get(u.facing,PI/2 if u.team=="ally" else -PI/2),0)
 		node.scale=Vector3.ONE
@@ -228,6 +234,10 @@ func _process(delta):
 	measure()
 	clock+=delta
 	tick+=1
+	if story.talk.blocking:return
+	if story.fx.running:
+		hud.queue_redraw()
+		return
 	if not fighting:
 		var w:=1-exp(-delta*10)
 		angle=lerpf(angle,target_angle,w)
@@ -253,6 +263,8 @@ func _process(delta):
 				var guard:Dictionary=rigs[id].profile.guard
 				rigs[id].seek(guard.clip,guard.peak)
 			units[id].position.y=yard.point(u).y+.31+.046*sin(clock*3+float(id.hash()%100))
+		for car in yard.cars.values():
+			if car.visible:projected.append(cam.unproject_position(car.position+Vector3.UP*.6))
 		for n in yard.blocks:
 			var top:=cam.unproject_position(n.global_position+Vector3.UP*2.2)
 			var low:=cam.unproject_position(n.global_position)
@@ -271,7 +283,7 @@ func board_pos(p)->Vector2:return cam.unproject_position(yard.to_global(yard.poi
 func reset_view():
 	goal=Vector3.ZERO
 	desired=default_distance
-	target_angle=angle+wrapf(.48-angle,-PI,PI)
+	target_angle=angle+wrapf((.10 if story.running else .48)-angle,-PI,PI)
 
 func poly(x:int,y:int)->PackedVector2Array:
 	var v:=PackedVector2Array()
@@ -281,6 +293,13 @@ func poly(x:int,y:int)->PackedVector2Array:
 	return v
 
 func pick(cursor:Vector2)->Vector2i:
+	# On a steep street the mech in the next row covers the braking tile.
+	# Prefer the highlighted destination and the centre of navigable cells.
+	if story.running:
+		for option in packet.menu.get("moves" if mode=="move" else mode,[]) if mode!="shield" else []:
+			if mode=="move" and board_pos(option).distance_to(cursor)>850./distance:continue
+			if Geometry2D.is_point_in_polygon(cursor,poly(option.x,option.y)):
+				return Vector2i(option.x,option.y)
 	var closest:=INF
 	var result:=Vector2i(-1,-1)
 	for id in units:
@@ -297,11 +316,13 @@ func pick(cursor:Vector2)->Vector2i:
 	return result
 
 func action_at(tile:Vector2i)->Dictionary:
+	if mode=="shield":return {}
 	for p in packet.menu.get("attack" if mode=="move" else mode,[]):
 		if p.x==tile.x and p.y==tile.y and p.has("cmd"):return p
 	return {}
 
 func click_cell(tile:Vector2i):
+	if story.talk.blocking:return
 	if busy or dialog!="" or state.outcome or tile.x<0:return
 	var target:=action_at(tile)
 	if not target.is_empty():
@@ -327,6 +348,7 @@ func clear_aim():
 	status=""
 
 func command(key:String):
+	if story.running and story.command(key):return
 	if dialog!="" and key not in ["back","close","confirm","friendly","retry","lobby"]:return
 	if key=="speed":rate=(rate+1)%SPEED.size();sound.speed=pace();return
 	if key=="skip":skip=true;return
@@ -362,7 +384,7 @@ func command(key:String):
 		if id!=state.selected:submit({"op":"select","id":id})
 		else:goal=yard.point(unit())*Vector3(1,0,1);desired=27
 	if packet.menu.is_empty():return
-	if key in ["attack","beam","salvo"]:
+	if key in ["attack","beam","salvo","charge"]:
 		mode="move" if mode==key else key
 		aim={}
 	if key in ["wait","shield"]:submit({"op":"act","cmd":{"type":key}})
@@ -407,7 +429,7 @@ func touch_input(e):
 	elif contacts.has(e.index):
 		contacts[e.index]=e.position
 		if e.position.distance_to(tap_origin)>=22:can_tap=false
-	if hangar.visible or contacts.size()!=2 or busy or dialog!="":return
+	if story.talk.blocking or hangar.visible or contacts.size()!=2 or busy or dialog!="":return
 	var points:=contacts.values()
 	var a:Vector2=points[0]
 	var b:Vector2=points[1]
@@ -422,6 +444,9 @@ func touch_input(e):
 		goal=pinch_anchor-ground_offset(center,desired)
 
 func activate_at(pos:Vector2):
+	if story.talk.blocking:
+		story.talk.tap(pos)
+		return
 	if hangar.visible:
 		if not busy:hangar.tap(pos)
 		return
@@ -436,6 +461,10 @@ func _input(e):
 		return
 	if web and (e is InputEventScreenTouch or e is InputEventScreenDrag):
 		touch_input(e)
+		return
+	if story.talk.blocking:
+		if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:story.talk.tap(e.position)
+		if e is InputEventKey and e.pressed and not e.echo:story.talk.key(e.keycode)
 		return
 	if hangar.visible:
 		if busy:return
@@ -476,11 +505,13 @@ func submit(cmd:Dictionary):
 	skip=false
 	dialog=""
 	clear_aim()
-	var raw:Dictionary=saved.raw if cmd.op=="restore" else packet.raw
+	var slot:Dictionary=story.slot if story.running else saved
+	var raw:Dictionary=slot.raw if cmd.op=="restore" else packet.raw
 	var payload:=JSON.stringify({"raw":raw,"command":cmd,"compact":true},"",false)
 	var result:=await transport.send(get_tree(),fight.catalog.get("node",""),payload)
 	if result.is_empty() or result.has("error"):
 		status=result.get("error","전투 엔진 연결 실패")
+		if story.running and not hud.visible:lobby()
 		if hangar.visible:hangar.message(status)
 		busy=false
 		return
@@ -500,7 +531,7 @@ func submit(cmd:Dictionary):
 	var previous:String=state.selected
 	var launching:bool=cmd.op in ["deploy","restore","reset"]
 	if launching:
-		deployment=saved.deploy if cmd.op=="restore" else cmd.duplicate(true)
+		deployment=slot.deploy if cmd.op=="restore" else cmd.duplicate(true)
 		if deployment.has("design"):custom=deployment.design
 		if cmd.op=="restore":
 			if result.has("mission"):hangar.imported(result.mission)
@@ -519,6 +550,7 @@ func submit(cmd:Dictionary):
 		var extent:=Vector2(result.state.tiles[0].size(),result.state.tiles.size())*1.125
 		var depth:=extent.dot(Vector2(sin(.48),cos(.48)))
 		default_distance=maxf(25.,maxf(3.11*depth,2.65*extent.x))
+		if story.running:default_distance=34.0 if cmd.get("mode",deployment.mode)=="ST-P01" else 33.0
 		max_distance=default_distance*1.2
 		reset_view()
 		focus=goal
@@ -531,10 +563,11 @@ func submit(cmd:Dictionary):
 		low_seconds=0.
 		fps=0
 		samples=0
-	saved={"schema":1,"raw":result.raw,"deploy":deployment}
-	if not review and web:
+	if story.running:story.commit(result,cmd)
+	else:saved={"schema":1,"raw":result.raw,"deploy":deployment}
+	if not review and not story.running and web:
 		if not JavaScriptBridge.get_interface("window").writeAlpha(JSON.stringify(saved,"",false)):status="저장 공간을 확인하세요"
-	elif not review:
+	elif not review and not story.running:
 		var save:=FileAccess.open(SAVE+".tmp",FileAccess.WRITE)
 		if save:
 			save.store_string(JSON.stringify(saved,"",false))
@@ -546,12 +579,14 @@ func submit(cmd:Dictionary):
 		state=frame.before
 		sync_field()
 		active=frame
-		if frame.has("fight") and cinematic:await closeup(frame)
+		if story.running and story.fx.handles(frame.event.kind):await story.fx.play(frame)
+		elif frame.has("fight") and cinematic:await closeup(frame)
 		else:await director.play(self,frame)
 		active={}
 	packet=result
 	state=result.state
 	sync_field()
+	if story.running:await story.present(result,cmd)
 	if launching:sample_start=Time.get_ticks_msec()
 	sound.stop_all()
 	busy=false

@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+import {mkdir} from 'node:fs/promises';
+process.env.PLAYWRIGHT_BROWSERS_PATH ||= 'test-output/pw';
+process.env.PLAYWRIGHT_PATH ||= process.env.USERPROFILE+'/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_PATH).href);
+const out='test-output/story-play/';
+await mkdir(out,{recursive:true});
+const browser=await chromium.launch({args:process.env.ALPHA_SOFTWARE?['--enable-unsafe-swiftshader']:['--enable-gpu','--use-angle=d3d11']});
+const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+const errors=[];
+page.on('pageerror',e=>{console.log(e.message);errors.push(e.message)});
+page.on('console',m=>{if(m.type()==='error')errors.push(m.text());if(m.type()==='error'||m.text().includes('ALPHA '))console.log(m.text().slice(0,250))});
+const url=process.argv[2]||'http://127.0.0.1:4390/';
+const screen=name=>page.screenshot({path:out+'web-'+name+'.png'});
+const delay=n=>page.waitForTimeout(n);
+async function ready(){
+ const game=page.frameLocator('iframe');
+ await game.locator('canvas').waitFor({timeout:30000});
+ await game.locator('#status').waitFor({state:'detached',timeout:90000});
+ await delay(1200);
+}
+const tap=async(x,y,command)=>{
+ const hit=command?page.waitForEvent('console',{predicate:m=>m.text().startsWith('ALPHA '+command+' '),timeout:35000}):Promise.resolve();
+ const {width:w,height:h}=page.viewportSize(), unit=Math.min(Math.max(w,h)/1440,Math.min(w,h)/810);
+ await page.touchscreen.tap(w/2+unit*(w>h?x-720:405-y),h/2+unit*(w>h?y-405:x-720));
+ await hit;
+ await delay(550);
+};
+const slot=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('aegis-front:godot-alpha:story:v1')));
+try{
+ await page.goto(url);
+ await ready();
+ await tap(250,475);
+ await screen('portrait');
+ assert.equal((await slot()).stage,'intro');
+ await tap(829,40);
+ await screen('history');
+ await tap(1270,85);
+ await page.setViewportSize({width:844,height:390});
+ await delay(800);
+ await tap(1300,42);
+ await tap(825,465,'deploy');
+ await screen('mission');
+ await tap(733,274);
+ await screen('forecast');
+ await tap(733,274,'act');
+ assert.equal((await slot()).raw.selected,'L');
+ await tap(506,440,'move');
+ await tap(945,760);
+ await screen('block');
+ await tap(967,760,'act');
+ await tap(855,465,'end');
+ assert.equal((await slot()).raw.turn,2);
+ await page.reload();
+ await ready();
+ await tap(250,475,'restore');
+ await screen('restore');
+ const resumed=(await slot()).raw;
+ assert.equal(resumed.turn,2);
+ assert.equal(resumed.cars.B.hp,3);
+ assert.equal(resumed.units.L.hp,6);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('aegis-front:godot-alpha:v1')),null);
+ assert.deepEqual(errors,[]);
+ console.log('WEB PROLOGUE PASS');
+} catch(error){
+ await screen('error');
+ console.log(await slot().then(x=>x?.stage));
+ throw error;
+} finally {await browser.close()}

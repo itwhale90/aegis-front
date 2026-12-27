@@ -121,6 +121,9 @@ func activate(key:String):
 	match key.get_slice("/",0):
 		"back":back()
 		"resume":game.resume_game()
+		"story":game.story.enter()
+		"restart":show_screen("restart")
+		"story_new":game.story.begin()
 		"maps":show_screen("maps")
 		"edit":show_screen("edit")
 		"import":game.import_map()
@@ -183,7 +186,16 @@ func _draw():
 	hits.clear()
 	if missions.is_empty():return
 	draw_rect(Rect2(0,0,1440,810),INK)
-	if screen=="title":title()
+	if screen in ["title","restart"]:
+		title()
+		if screen=="restart":
+			hits.clear()
+			draw_rect(Rect2(0,0,1440,810),Color("020813dd"))
+			box(Rect2(388,255,664,300))
+			center(408,339,624,"처음부터 다시 볼까요?",32)
+			center(408,394,624,"프롤로그 진행 기록만 교체합니다.",23,DIM)
+			button("back",Rect2(464,450,238,72),"취소")
+			button("story_new",Rect2(736,450,240,72),"시작",true)
 	else:
 		var m:Dictionary=missions[selected]
 		var team:Array=squads[m.id]
@@ -214,18 +226,21 @@ func title():
 	draw_line(Vector2(701,0),Vector2(543,810),BLUE,3)
 	for i in 4:stripe(80+i*22,62,13,30,GOLD)
 	label(194,87,148,"ALPHA",20,GOLD)
-	label(82,213,480,"M E C H    /    T A C T I C S",19,BLUE)
-	draw_set_transform_matrix(Transform2D(Vector2.RIGHT,Vector2(-.135,1),Vector2(64,345)))
+	label(82,161,480,"M E C H    /    T A C T I C S",19,BLUE)
+	draw_set_transform_matrix(Transform2D(Vector2.RIGHT,Vector2(-.135,1),Vector2(64,289)))
 	label(0,0,514,"AEGIS",136)
 	label(0,127,548,"FRONT",136,GOLD)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
-	var lead:String=roster.keys()[0]
+	var lead:String="regulus-royal" if roster.has("regulus-royal") else roster.keys()[0]
 	var code:String=game.fight.catalog.models[lead].id.get_slice("-",0)
 	image_at(lead,Rect2(594,12,848,743))
-	button("maps",Rect2(78,527,410,76),"작전 선택",true)
-	if saved:button("resume",Rect2(78,617,410,70),"이어하기")
+	var resume_story:bool=game.story.can_resume()
+	button("story",Rect2(78,441,410,72),"프롤로그 이어하기" if resume_story else "프롤로그 · 공국의 마지막 날",true)
+	if resume_story:button("restart",Rect2(78,688,410,58),"프롤로그 처음부터")
+	button("maps",Rect2(78,526,410,68),"자유 작전 선택")
+	if saved:button("resume",Rect2(78,607,410,68),"자유 작전 이어하기")
 	draw_rect(Rect2(961,718,428,59),Color("081525ec"))
-	label(982,757,397,"%s     /     %s     ·     %s"%[code,lead.to_upper(),roster[lead].name],21)
+	label(982,757,397,"%s     /     %s     ·     %s"%[code,"LEONIS" if lead=="regulus-royal" else lead.to_upper(),roster[lead].name],21)
 
 func maps(m:Dictionary,team:Array):
 	label(40,146,390,"작전 목록",23,DIM)

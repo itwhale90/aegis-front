@@ -3,6 +3,9 @@
 const slot='aegis-front:godot-alpha:v1';
 window.readAlpha=()=>{try{return localStorage.getItem(slot)||''}catch{return ''}};
 window.writeAlpha=data=>{try{localStorage.setItem(slot,data);return true}catch{return false}};
+const storySlot='aegis-front:godot-alpha:story:v1';
+window.readStory=()=>{try{return localStorage.getItem(storySlot)||''}catch{return ''}};
+window.writeStory=data=>{try{localStorage.setItem(storySlot,data);return true}catch{return false}};
 let worker;
 window.cancelOrder=()=>{worker?.terminate(); worker=null};
 window.battleResult='';

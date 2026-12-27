@@ -1,0 +1,27 @@
+{
+  "scenes": {
+    "intro": [
+      {"mode":"cg", "label":"로엔 공국   /   기사단 격납고", "image":"CG-01", "focus":[0.44,0.34], "lines":["01_ask","01_finger","01_seat"]},
+      {"mode":"cg", "label":"레오니스   /   조종석", "image":"CG-02", "focus":[0.55,0.48], "lines":["02_wave","02_me"]},
+      {"mode":"link", "label":"레오니스   /   조종석", "image":"CG-02", "focus":[0.17,0.76], "zoom":1.75, "lines":["02_link"]},
+      {"mode":"cg", "label":"레오니스   /   조종석", "image":"CG-02", "focus":[0.67,0.26], "lines":["02_mistake","02_reply","02_teach","02_next"]},
+      {"mode":"title", "label":"공국의 마지막 날", "lines":["03_rail"]},
+      {"mode":"signal", "label":"침공 당일 오전   /   로엔 공국 수도", "lines":["03_south"]}
+    ],
+    "after": [
+      {"mode":"portrait", "label":"중앙역 앞 광장   /   근거리 교신", "pair":["04_room","04_west"], "lines":["04_west","04_room","04_farewell"]},
+      {"mode":"portrait", "label":"역 동쪽   /   국내 차량 승강장", "pair":["05_count","05_check"], "lines":["05_check","05_count"]},
+      {"mode":"cg", "label":"역 동쪽   /   국내 차량 승강장", "image":"CG-04", "focus":[0.54,0.45], "lines":["05_seat","05_people","05_return","05_child","05_request"]}
+    ]
+  },
+  "radio": {
+    "arrival":["04_arrival"], "start":["04_A","04_B","04_order"],
+    "enemy":["04_alarm"], "knight":["04_commander"], "rescue":["04_move","04_yes","04_rescue"],
+    "triple":["04_go","04_three"], "triple_blocked":["04_not_yet"], "clear":["04_clear"],
+    "block_L":["04_shield"], "block_R":["04_follow"], "hit":["04_glass"],
+    "jam_ally":["04_space"], "jam_enemy":["04_enemy"],
+    "arrive_A":["04_station","04_east"], "arrive_B":["04_wall","04_north"],
+    "finish_A":["04_station"], "finish_B":["04_wall"]
+  },
+  "cutins":{"charge":"04_charge"}
+}
