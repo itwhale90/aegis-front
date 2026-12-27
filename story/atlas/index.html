@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>세계관 기록실 · Aegis Front</title>
+  <link rel="icon" href="../../art/factions/duchy.svg">
+  <link rel="stylesheet" href="atlas.css">
+  <link rel="stylesheet" href="network.css">
+  <link rel="stylesheet" href="dossier.css">
+  <script defer src="cast.js"></script>
+  <script defer src="bonds.js"></script>
+  <script defer src="history.js"></script>
+  <script defer src="network.js"></script>
+  <script defer src="dossier.js"></script>
+  <script defer src="atlas.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#home"><img width="38" height="38" src="../../art/factions/duchy.svg" alt=""><span>AEGIS FRONT<small>세계관 기록실</small></span></a>
+      <nav aria-label="기록실">
+        <a href="#home"><span class="long">한눈에 보기</span><span class="short">개요</span></a>
+        <a href="#cast">인물<span class="long"> 관계도</span></a>
+        <a href="#nation">국가·기체</a>
+        <a href="#time"><span class="long">역사 </span>연표</a>
+        <a href="#prologue">프롤로그</a>
+        <a href="#library"><span class="long">설정 </span>자료실</a>
+      </nav>
+      <button id="search" aria-label="통합 검색" aria-keyshortcuts="/">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg>
+        <span>검색</span><kbd>/</kbd>
+      </button>
+    </div>
+  </header>
+  <main class="wrap" tabindex="-1"></main>
+  <footer class="wrap">제작진용 · 후반 전개 포함 <span>국명·연대·인물 관계의 세부는 검토안입니다. <a href="#library">확정 범위 확인 ↗</a></span></footer>
+  <dialog id="finder" aria-label="통합 검색">
+    <div class="line"><input type="search" placeholder="인물, 기체, 국가, 사건, 장면 검색" aria-label="검색어"><button data-close>닫기</button></div>
+    <div id="hits"></div>
+  </dialog>
+  <dialog id="reader" aria-labelledby="docTitle">
+    <div class="line"><strong id="docTitle"></strong><button data-close>닫기</button></div>
+    <div class="paper"></div>
+  </dialog>
+  <!-- 경계와 철도는 drafts/베리안대륙.svg의 좌표를 사용한다. -->
+  <template id="geography">
+    <svg viewBox="35 76 1100 505" aria-label="로엔 점령기 베리안 대륙 검토안">
+      <defs>
+        <pattern id="grid" width="45" height="45" patternUnits="userSpaceOnUse"><path d="M45 0H0V45" fill="none" stroke="#314359" stroke-width="1"/></pattern>
+        <pattern id="hatch" width="11" height="11" patternUnits="userSpaceOnUse"><rect width="11" height="11" fill="#254878"/><path d="M-1 1 1-1 M0 11 11 0 M10 12 12 10" stroke="#426299" stroke-width="3"/></pattern>
+        <g id="city"><circle r="8" stroke="#faf0d1" fill="#121c27" stroke-width="2"/><circle r="2.5" fill="#faf0d1"/></g>
+        <path id="mtn" d="M-42 12 -22 -10 -16 -4 0 -23 19 2 30 -10 50 12 M-13 -8 0 -1 5 -10 17 3" fill="none" stroke="#efd9b5" stroke-width="2"/>
+      </defs>
+      <rect width="1200" height="650" fill="url(#grid)" opacity=".55"/>
+      <g class="lands">
+        <a href="#world/empire" data-land="empire" aria-label="발테르 제국"><path d="M68 248 125 216 102 177 178 145 239 167 320 117 388 128 414 150  507 116 564 149 625 119 690 160 789 130 826 154 906 127 984 159 1001 193 1055 223 1018 248 962 239 918 251 891 224 858  244 822 234 796 267 808 303 787 334 816 358 861 347 909 365 949 355 982 369 944 423 896 415 862 439 803 426 767 452 726 432 702 469 723 509 620 545 563 522 476 537 419 512 376 525 296 479 221 483 195 445 112 418 119 386 69 349 102 300Z"/></a>
+        <a href="#world/roen" data-land="roen" aria-label="로엔 공국"><path d="M918 251 891 224 858 244 822 234 796 267 808 303 787 334 816 358 861 347 909 365 899 334 919 306 904 279Z"/></a>
+        <a href="#world/serka" data-land="serka" aria-label="세르카 공화국"><path d="M918 251 962 239 1018 248 1055 223 1077 267 1053 301 1077 322 1020 338 982 369 949 355 909 365 899 334 919 306 904 279Z"/></a>
+        <a href="#world/lumer" data-land="lumer" aria-label="루메르 연방"><path d="M944 423 896 415 862 439 803 426 767 452 726 432 702 469 723 509  757 500 803 525 843 505 896 509 932 477 907 457Z"/></a>
+      </g>
+      <g pointer-events="none" text-anchor="middle">
+        <g opacity=".58"><use href="#mtn" x="790" y="198"/><use href="#mtn" x="857" y="206"/><use href="#mtn" x="835" y="387"/></g>
+        <path d="M183 301H930L960 286H991M930 301 959 334H1010L1038 301H1053" stroke="#edce8a" stroke-width="4" fill="none"/>
+        <use href="#city" x="307" y="301"/><use href="#city" x="834" y="301"/><use href="#city" x="1053" y="301"/><use href="#city" x="839" y="477"/>
+        <path d="M899 290 921 312 M921 290 899 312" stroke="#ff765b" stroke-width="6"/>
+        <image href="../../art/factions/empire.svg" x="280" y="163" width="88" height="88"/>
+        <text x="324" y="276" font-size="36" letter-spacing="5">발테르 제국</text>
+        <text x="307" y="343">크란츠</text><text x="849" y="281">로엔</text><text x="847" y="334">하일렌</text>
+        <text x="999" y="278">세르카</text><text x="820" y="468">루메르</text>
+        <text class="terrain" x="612" y="211">북부 병합령</text><text class="terrain" x="488" y="438">남부 병합령</text>
+        <text class="terrain" x="664" y="278">중량 철도</text>
+        <g transform="translate(1052 480)" fill="#d7bd8b"><text y="-55">N</text><circle r="37" fill="none" stroke="#ae996f" stroke-width="1.5"/><path d="M0 -48 11 0 0 48 -11 0Z M-48 0 0 -9 48 0 0 9Z" fill-rule="evenodd"/></g>
+      </g>
+    </svg>
+  </template>
+</body>
+</html>
