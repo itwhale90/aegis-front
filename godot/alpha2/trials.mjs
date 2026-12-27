@@ -35,10 +35,19 @@ export const trials={
   clips:{...heron.clips,beam:'beam'},
   beats:{attack:[.46],beam:[.5]},
   sockets:{...sockets,tips:[muzzle]}
+ },
+ heronBlades:{
+  ...heron,id:'42-heron-blades',name:'헤론 쌍날',type:'scout',actions:{},
+  field:{ability:'skirmish',trait:'도약 유격',effect:'도약 후 본체가 손상된 적에게 피해 +1. 근접 공격 후 1칸 이탈 가능.',attack:'고속 통과 베기'},
+  weapon:'광선 쌍날',file:'res://models/heronBlades.glb',weight:1,span:.22,color:'21efda',jet:'21efda',
+  passThrough:true,beats:{attack:[.55/1.45]},release:.70/1.45,
+  sockets:{...sockets,tips:['R','L'].map(side=>({node:'edge'+side,offset:[0,0,38],side})),
+   jets:['R','L'].map(side=>({node:'vernier'+side,axis:[0,-1,0]}))}
  }
 };
 export const sources={
  heron:'../../production/parts/kits/heron-d/rd-02',
  heronGuard:'../../production/parts/kits/heron-d/rd-02-guard',
- heronCannon:'../../production/parts/kits/heron-d/rd-02-cannon'
+ heronCannon:'../../production/parts/kits/heron-d/rd-02-cannon',
+ heronBlades:'../../production/parts/kits/heron-d/rd-02-blades'
 };

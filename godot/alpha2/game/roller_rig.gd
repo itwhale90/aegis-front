@@ -15,9 +15,20 @@ var recovery:=0.
 var phase:=0.
 var steer_from:=0.
 var steer_to:=0.
+var cut_point:=Vector3.ZERO
+var flank:=Vector3.ZERO
+var cut_clock:=0.
+const BLADE_LAUNCH:=.31
+const BLADE_CRUISE:=.45
+const BLADE_BRAKE:=.755
+const BLADE_STOP:=.955
 
 func seek(id:String,t:float):
 	super.seek(id,t)
+	# Only attack has edge scale tracks. A clip change on skip or during
+	# rig fitting must also retract the blades.
+	if profile.get("passThrough",false) and id!=profile.clips.attack:
+		for spec in profile.sockets.tips:joints[spec.node].scale=Vector3.ONE*.001
 	# Imported tracks are reduced independently. Lock each wheelbase to
 	# the hull's road plane even between the short burst-recoil keys.
 	var hull:Node3D=joints.waist.get_parent()
@@ -60,7 +71,8 @@ func bash_distance(actor:Node3D,target:Vector3,yaw:float,contact:float)->float:
 
 func bash(g,actor:Node3D,t:float,contact:float):
 	# Trail begins with wheel drive and ends before the slow return roll.
-	var clock:=.76*smoothstep(.20,contact,t)+.24*smoothstep(contact,contact+.23,t)
+	# Strike at speed. Start the skid on impact, not during the wind-up.
+	var clock:=.64*smoothstep(.225,contact,t)+.36*smoothstep(contact,contact+.224,t)
 	track_wheels(g,actor,clock)
 
 func start_burst():
@@ -72,6 +84,68 @@ func burst_trail(g,actor:Node3D,t:float):
 	# tile, so drive each wheel from the actual movement of its axle.
 	var clock:=.60*smoothstep(.13,.60,t)+.40*smoothstep(.60,.82,t)
 	track_wheels(g,actor,clock)
+
+func start_cuts(actor:Node3D,ground:Vector3,yaw:float,finish:float):
+	# Fit the lane once, with the outer fifth of the leading edge extending
+	# through the target. The other arm trails and never steers the chassis.
+	facing=actor.rotation.y
+	exit_yaw=finish
+	seek(profile.clips.attack,profile.beats.attack[0])
+	var emitter:Vector3=tip_nodes.edgeR.global_position
+	var reach:=actor.to_local(emitter.lerp(contact_point(),.8))
+	steer_from=yaw+atan2(reach.z,reach.x)-.35
+	steer_to=yaw+2.68
+	flank=Vector3.LEFT.rotated(Vector3.UP,yaw)
+	cut_point=ground+Vector3.UP*reach.y
+	course=PackedVector3Array([actor.position,cut_point-reach.rotated(Vector3.UP,steer_from)])
+	cut_clock=0.
+	seek(profile.clips.attack,0.)
+	reset_wheels()
+	strength=1.
+
+func cut_pose(actor:Node3D,s:float,seconds:float):
+	# Integrate the acceleration ramp, constant-speed pass and falling
+	# skid velocity. No easing or pose lock at either contact or release.
+	var beat:float=profile.beats.attack[0]*seconds
+	var ramp:=BLADE_CRUISE-BLADE_LAUNCH
+	var skid:=BLADE_STOP-BLADE_BRAKE
+	var accel:=clampf((s-BLADE_LAUNCH)/ramp,0.,1.)
+	var brake:=clampf((s-BLADE_BRAKE)/skid,0.,1.)
+	var run:=.5*ramp*accel*accel+clampf(s-BLADE_CRUISE,0.,BLADE_BRAKE-BLADE_CRUISE)
+	run+=skid/3.*(1.-pow(1.-brake,3.))
+	var delta:=course[1]-course[0]
+	var forward:=Vector3.UP.cross(flank)
+	var distance:=delta.dot(forward)*run/(.5*ramp+beat-BLADE_CRUISE)
+	var lane:=smoothstep(BLADE_LAUNCH,beat,s)
+	var pass_position:=course[0]+forward*distance+(delta-forward*delta.dot(forward))*lane
+	# Turn into the skid and loop wide of the target on the return.
+	# Short acceleration and deceleration ramps spread the return over
+	# the whole recovery. A smoothstep here looked like a second lunge.
+	var u:=clampf((s-BLADE_STOP)/(seconds-.02-BLADE_STOP),0.,1.)
+	var ramp_back:=.15
+	var back:=(u+.5/ramp_back*(pow(maxf(ramp_back-u,0.),2.)-pow(maxf(u-1.+ramp_back,0.),2.))-.5*ramp_back)/(1.-ramp_back)
+	actor.position=pass_position.lerp(course[0],back)+flank*.92*sin(PI*back)
+	var aim:=lerp_angle(facing,steer_from,smoothstep(.04,.35,s))-.74*(1.-lane)*smoothstep(.12,.32,s)
+	aim=lerp_angle(aim,steer_to,smoothstep(.76,1.025,s))
+	actor.rotation.y=lerp_angle(aim,exit_yaw,smoothstep(1.23,seconds-.01,s))
+	seek(profile.clips.attack,s/seconds)
+
+func blade_pass(g,actor:Node3D,t:float,traces:Array):
+	# Fill short gaps at fast playback from the actual clip, without adding
+	# extra impact events or extra wheel travel on the studio's moving road.
+	var seconds:=duration(profile.clips.attack)
+	var s:=t*seconds
+	while cut_clock<s:
+		var next:=s if s<.39 or cut_clock>BLADE_BRAKE else minf(s,cut_clock+1./60.)
+		var beat:float=profile.beats.attack[0]*seconds
+		if cut_clock<beat:next=minf(next,beat)
+		cut_clock=next
+		cut_pose(actor,cut_clock,seconds)
+		if cut_clock>=.39 and cut_clock<=BLADE_BRAKE:
+			traces.append([cut_clock,tip_nodes.edgeR.global_position,contact_point()])
+	while not traces.is_empty() and s-traces.front()[0]>.14:traces.pop_front()
+	var clock:=.64*smoothstep(BLADE_LAUNCH,BLADE_BRAKE,s)+.36*smoothstep(BLADE_BRAKE,BLADE_STOP+.06,s)
+	track_wheels(g,actor,clock,false)
 
 func start_run(g,actor:Node3D,path:Array,finish:String)->float:
 	course.clear()
@@ -133,7 +207,7 @@ func roll(g,actor:Node3D,clock:float):
 		joint.quaternion=Quaternion(Vector3.RIGHT,lean)*joint.quaternion
 	track_wheels(g,actor,t)
 
-func track_wheels(g,actor:Node3D,t:float):
+func track_wheels(g,actor:Node3D,t:float,skid_sound:=true):
 	# Integrate each axle separately. A leading foot, the inside wheel on a
 	# bend and the back wheel all travel different distances in the same frame.
 	for n:Node3D in wheels:
@@ -141,13 +215,13 @@ func track_wheels(g,actor:Node3D,t:float):
 		data[1]+=(n.global_position-data[0]).dot(actor.global_basis.z)/data[2]
 		data[0]=n.global_position
 		n.rotation.x=data[1]
-	sample_trail(g,t)
+	sample_trail(g,t,skid_sound)
 
-func sample_trail(g,t:float):
+func sample_trail(g,t:float,skid_sound:=true):
 	phase=t
 	if not braking and t>=.64:
 		braking=true
-		g.sound.extra("skid",-14.+4.*strength,1.18)
+		if skid_sound:g.sound.extra("skid",-14.+4.*strength,1.18)
 	if t<.07 or t>.94:return
 	var pair:=[t]
 	for side in ["L","R"]:

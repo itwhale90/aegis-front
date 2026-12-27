@@ -5,6 +5,7 @@ const Rig=preload("res://v5/rig.gd")
 const SwordRig=preload("res://sword_rig.gd")
 const TacticalRig=preload("res://tactical_rig.gd")
 const Roller=preload("res://roller_rig.gd")
+const BladeSound=preload("res://blade_sound.gd")
 const GOLD=Color("ffbd54")
 const ICE=Color("59ecff")
 const VIOLET=Color("ad87ff")
@@ -77,6 +78,7 @@ func play(g,frame:Dictionary):
 	contact=timing[1]
 	var sword:=style=="melee" and body is SwordRig
 	pass_through=style=="melee" and body is TacticalRig and body.profile.get("passThrough",false)
+	var blades:=pass_through and body is Roller
 	edge_traces.clear()
 	var combo:bool=sword and bool(e.get("bonus",0))
 	if sword:
@@ -97,6 +99,9 @@ func play(g,frame:Dictionary):
 		beats=body.profile.beats[key]
 		# A burst has several visual contacts but applies its single result once.
 		contact=beats[0]+(.07 if style=="beam" else .06 if style in ["shot","burst"] else 0.)
+		# The blade crosses on the attack key. The target reacts later,
+		# once the roller has cleared it, without a second swing.
+		if blades:contact=body.profile.release
 	if moving:duration=.19+.14*(e.path.size()-1)+(.16 if style=="jump" else 0.)
 	if rolling:duration=body.start_run(g,actor,e.path,frame.after.units[e.id].facing)
 	var origin:=actor.position
@@ -112,7 +117,7 @@ func play(g,frame:Dictionary):
 	if cannon:
 		body.reset_wheels()
 		body.strength=.82 if style=="beam" else .65
-	if ground_fire:
+	if ground_fire or blades:
 		# Diagonal aim has to rejoin the cardinal field facing before sync_field.
 		rest_yaw={"E":PI/2,"W":-PI/2,"N":PI,"S":0.0}.get(frame.after.units[e.id].facing,heading)
 	var forward:=Vector3.BACK.rotated(Vector3.UP,yaw)
@@ -120,7 +125,9 @@ func play(g,frame:Dictionary):
 	var reach:float=body.bash_distance(actor,target,yaw,contact) if ram else 0.
 	var strike:=target
 	var other_edge:=Vector3.ZERO
-	if pass_through:
+	if blades:
+		body.start_cuts(actor,g.yard.point(e.to)+Vector3.UP*Roller.CLEARANCE,yaw,rest_yaw)
+	elif pass_through:
 		actor.rotation.y=yaw
 		body.seek(clip,contact)
 		strike=target+Vector3.UP*.74-(body.contact_point()-origin)
@@ -141,6 +148,7 @@ func play(g,frame:Dictionary):
 		g.sound.extra("weapon2",-16,.69)
 	elif rolling:g.sound.extra("pass",-10,1.12)
 	elif moving:g.sound.extra("jet0",-10)
+	elif ram:g.sound.extra("weapon2",-15,.88)
 	elif style=="shield":g.sound.extra("weapon2",-11,.84)
 	elif style=="sniper" or style=="beam":g.sound.extra("jet1",-13,1.35)
 	projectile_starts.clear()
@@ -155,13 +163,15 @@ func play(g,frame:Dictionary):
 		damage_clock[victim]=contact+delay
 	var elapsed:=0.
 	# Freeze a shield at contact and a cannon at ignition, before rollback.
-	var lock:=.055 if ram else .044 if cannon else 0.
+	var lock:=.075 if ram else .044 if cannon else 0.
 	var lock_at:float=beats[0] if cannon else contact
 	var turn_back:=.88 if cannon else .76
 	var released:=0
 	var struck:=false
 	var ignited:=false
+	var blade_voice:AudioStreamPlayer=BladeSound.play(g.sound) if blades else null
 	while elapsed<duration+lock and not g.skip:
+		if blade_voice:blade_voice.pitch_scale=g.sound.speed
 		var step:float=g.dt()
 		elapsed+=step
 		var held:=clampf(elapsed-duration*lock_at,0.,lock)
@@ -193,7 +203,7 @@ func play(g,frame:Dictionary):
 			var a:Vector3=g.yard.point(e.path[i])
 			var b:Vector3=g.yard.point(e.path[i+1])
 			var arc:=sin(t*PI)
-			actor.position=a.lerp(b,q-i)+Vector3.UP*(.31+arc*(1.8 if style=="jump" else .38))
+			actor.position=a.lerp(b,q-i)+Vector3.UP*(g.lift(e.id)+arc*(1.8 if style=="jump" else .38))
 			actor.rotation.y=lerp_angle(actor.rotation.y,atan2(b.x-a.x,b.z-a.z),minf(1.,step*21))
 			if body is Rig:body.seek("boost",t)
 			else:body.flight(arc)
@@ -205,18 +215,20 @@ func play(g,frame:Dictionary):
 				actor.rotation.y=lerp_angle(yaw,rest_yaw,smoothstep(turn_back,1.,t))
 			var kick:=0.
 			for beat in beats:kick=maxf(kick,wave(t,beat,.09 if beats.size()>1 else .22))
-			if pass_through:
+			if pass_through and not blades:
 				flyby(actor,origin,forward,strike,t)
 				if not ignited and t>=contact-.19:
 					g.sound.extra("jet1",-10,1.48)
 					ignited=true
 			elif ram:
-				var charge:=smoothstep(.24,contact,t)*(1.-smoothstep(contact+.09,.99,t))
+				# Only bridge the distance left by the baked wheel travel.
+				var run:=clampf((t-.235)/(contact-.235),0.,1.)
+				var charge:=run*run*(1.-smoothstep(contact+.14,1.,t))
 				actor.position=origin+forward*reach*charge
 				if not ignited and t>=.23:
 					g.sound.extra("pass",-13,1.32)
 					ignited=true
-			elif style in ["melee","bash"]:
+			elif style in ["melee","bash"] and not blades:
 				var drive:=smoothstep(.0 if combo else .19,.2 if combo else contact,t)*(1.-smoothstep(contact+.065,.98 if combo else .93,t))
 				var coil:=sin(PI*clampf(t/.32,0.,1.))
 				actor.position=origin+delta*(drive*(.57 if style=="bash" else .62)-.095*coil)
@@ -225,7 +237,8 @@ func play(g,frame:Dictionary):
 				if not sword and clip.is_empty():actor.rotation.x=.32*drive-.16*coil
 			elif attack and not body is Roller:
 				actor.position=origin-delta.normalized()*kick*(.18 if heavy else .06)
-			if body is Standard:body.fire(e.kind,t,kick)
+			if blades:body.blade_pass(g,actor,t,edge_traces)
+			elif body is Standard:body.fire(e.kind,t,kick)
 			elif style=="shield" and body.profile.has("guard"):
 				body.seek(body.profile.guard.clip,body.profile.guard.peak*smoothstep(0,.51,t))
 			elif not clip.is_empty():
@@ -253,12 +266,14 @@ func play(g,frame:Dictionary):
 			while attack and released<beats.size() and t>=beats[released]:
 				var port:=origin+Vector3.UP*.76
 				if body is Standard:port=body.muzzle(released if style=="salvo" else -1)
+				elif blades:port=body.cut_point
+				elif ram:port=body.contact_point()
 				elif pass_through:port=target+Vector3.UP*.74
 				elif body is TacticalRig:port=body.contact_point(style=="beam")
 				projectile_starts.append(port)
-				g.sound.extra("weapon0" if style=="burst" else "weapon1",-13 if beats.size()>1 else -6,1.34 if style=="salvo" else .81 if heavy else 1.)
+				if not ram and not blades:g.sound.extra("weapon0" if style=="burst" else "weapon1",-13 if beats.size()>1 else -6,1.34 if style=="salvo" else .81 if heavy else 1.)
 				released+=1
-		if t>=contact and not struck:
+		if t>=contact and not struck and not blades:
 			struck=true
 			if attack:g.sound.extra("impact2" if heavy else "impact0",-5)
 			elif not frame.changes.is_empty():g.sound.extra("impact1",-7)
@@ -266,6 +281,17 @@ func play(g,frame:Dictionary):
 			push_in=(3.0 if heavy else 1.65)*smoothstep(0.,contact,t)*(1.-smoothstep(contact+.09,1.,t))
 			var kick_cam:=wave(t,contact+.04,.15)*(.14 if heavy else .075)
 			shake=Vector2(sin(112*t),cos(89*t))*kick_cam
+			if blades:
+				# Lead with the target. Keep the flank and the delayed fracture
+				# together in frame until the wheels start the return arc.
+				var follow:=smoothstep(.05,.35,t)*(1.-smoothstep(.65,1.,t))
+				push_in+=2.9*follow
+				if zoom<40:g.goal=midpoint.lerp(target*Vector3(1,0,1),follow)
+				shake.x-=.084*wave(t,contact,.09)
+			if ram and t>=contact:
+				var pulse:=clampf((t-contact)/.132,0.,1.)
+				var axis:Vector2=g.cam.unproject_position(target)-g.cam.unproject_position(origin)
+				shake+=axis.normalized()*Vector2(.14,-.14)*cos(PI*pulse*2.)*(1.-pulse)
 			if cannon and t>=lock_at:
 				# A short upward bump on discharge, followed by the target impact.
 				var pulse:=clampf((t-lock_at)/.095,0.,1.)
@@ -273,6 +299,7 @@ func play(g,frame:Dictionary):
 		for victim in hits:
 			if t>=damage_clock[victim]:recoil(g,frame,victim,t,origin)
 		await g.get_tree().process_frame
+	if blade_voice and g.skip:blade_voice.stop()
 	hits.clear()
 	if pass_through:
 		actor.rotation.z=0.0
@@ -301,7 +328,10 @@ func recoil(g,frame:Dictionary,id:String,t:float,origin:Vector3):
 	if style=="salvo":direction=(before-target)*Vector3(1.,0.,1.)
 	var guard:bool=u.get("guarding",false) or (frame.event.get("parried",false) and id==frame.event.targetId)
 	var force:=.30 if guard else 1.
-	hit.position=before.lerp(after,smoothstep(0.,.82,p))+Vector3.UP*g.lift(id)
+	var travel:=smoothstep(0.,.82,p)
+	if style=="bash" and g.rigs[frame.event.id] is Roller:
+		travel=1.-pow(1.-clampf(p/.74,0.,1.),2.)
+	hit.position=before.lerp(after,travel)+Vector3.UP*g.lift(id)
 	if not rig is Roller:hit.position+=direction.normalized()*.27*k*force
 	hit.rotation.x=0. if rig is Roller else -.28*k*force
 	if id!=frame.event.id:
@@ -356,6 +386,73 @@ func draw_jets(hud,cam:Camera3D,actor:Node3D,rig,t:float):
 		var q:=cam.unproject_position(p-actor.basis.z*length-Vector3.UP*.29)
 		hud.draw_line(cam.unproject_position(p),q,ICE,4.,true)
 		hud.draw_line(cam.unproject_position(p),q,WHITE,1.7,true)
+
+func draw_cuts(hud,cam:Camera3D,actor:Node3D,rig:Roller,t:float):
+	var seconds:=rig.duration(rig.profile.clips.attack)
+	var s:=t*seconds
+	var tint:=Color(rig.profile.jet)
+	rig.draw_run(hud,cam,actor)
+	# Short blue exhaust cones keep the two long, coloured blades readable.
+	var thrust:=smoothstep(Roller.BLADE_LAUNCH,.39,s)*(1.-smoothstep(.74,.84,s))
+	if thrust>0.:
+		for port in rig.ports:
+			var p:=cam.unproject_position(port.global_position)
+			var axis:Vector3=port.global_basis*port.get_meta("exhaust_axis")
+			var q:=cam.unproject_position(port.global_position+axis.normalized()*.87*thrust)
+			if p.distance_to(q)<1.:continue
+			var w:Vector2=(q-p).normalized().orthogonal()*3.6*thrust
+			hud.draw_colored_polygon(PackedVector2Array([p-w,p+w,q]),Color(ICE,.83*thrust))
+			hud.draw_line(p,p.lerp(q,.66),WHITE,1.4,true)
+	# Both edges ignite but only the right edge sweeps across the target.
+	for i in 2:
+		var node:Node3D=rig.tip_nodes[rig.profile.sockets.tips[i].node]
+		var base:=cam.unproject_position(node.global_position)
+		var tip:=cam.unproject_position(rig.contact_point(i==1))
+		var pulse:=smoothstep(.12,.235,s)*(1.-smoothstep(.235,.35,s))
+		if pulse>0.:
+			hud.draw_circle(base,10.*pulse,Color(tint,.48*pulse))
+			hud.draw_arc(base,18.-12.*pulse,0.,TAU,18,Color(tint,pulse),1.6,true)
+			hud.draw_circle(base,4.*pulse,WHITE)
+		if tip.distance_to(base)>1.:
+			hud.draw_line(base,tip,Color(tint,.38),7.5,true)
+			hud.draw_line(base,tip,Color(WHITE,.92),1.65,true)
+	var beat:float=beats[0]*seconds
+	# A few thin streaks parallel to the path, never a second blade trail.
+	var speed:=smoothstep(.34,.48,s)*(1.-smoothstep(.70,.79,s))
+	if speed>0.:
+		var forward:=Vector3.UP.cross(rig.flank)
+		for i in 3:
+			var start:=actor.global_position+Vector3.UP*(.53+.19*i)-forward*(.38+.14*i)
+			var a:=cam.unproject_position(start)
+			var b:=cam.unproject_position(start-forward*(1.23-.29*i)*speed)
+			if a.distance_to(b)>4.:
+				hud.draw_line(a,b,Color(tint,.36*speed),1.8,true)
+				hud.draw_line(a,a.lerp(b,.36),Color(WHITE,.69*speed),1.2,true)
+	for j in range(1,edge_traces.size()):
+		var a:Array=edge_traces[j-1]
+		var b:Array=edge_traces[j]
+		var weight:=(1.-smoothstep(0.,.14,s-b[0]))*(1.-smoothstep(.068,.17,absf(b[0]-beat)))
+		if weight<=.01:continue
+		var p:=cam.unproject_position(a[2])
+		var q:=cam.unproject_position(b[2])
+		var strip:=PackedVector2Array([cam.unproject_position(a[1]),p,q,cam.unproject_position(b[1])])
+		var inner:=Color(tint,.02*weight)
+		var outer:=Color(tint,.57*weight)
+		hud.draw_primitive(strip,PackedColorArray([inner,outer,outer,inner]),PackedVector2Array())
+		hud.draw_line(p,q,Color(tint,.36*weight),7.*weight,true)
+		hud.draw_line(p,q,Color(WHITE,.92*weight),1.8*weight,true)
+	# Reproject the stored contact, independent of the receding actor.
+	var age:=(t-contact)*seconds
+	if age<0. or age>=.24 or projectile_starts.is_empty():return
+	var at:=projectile_starts[0]
+	var center:=cam.unproject_position(at)
+	var size:=clampf(center.distance_to(cam.unproject_position(at+Vector3.UP)),22.,72.)
+	var fade:=1.-smoothstep(.045,.24,age)
+	var axis:=(cam.unproject_position(at+Vector3.UP.cross(rig.flank))-center).normalized()
+	var ray:=axis*size*(.78+1.05*smoothstep(0.,.09,age))
+	var width:=axis.orthogonal()*size*.105*fade
+	hud.draw_colored_polygon(PackedVector2Array([center-ray,center+width,center+ray,center-width]),Color(tint,.83*fade))
+	hud.draw_line(center-ray*.81,center+ray*.81,Color(WHITE,fade),2.2*fade,true)
 
 func draw_flyby(hud,cam:Camera3D,actor:Node3D,rig:TacticalRig,t:float):
 	# Reproject both world-space edges every frame, including during camera kick.
@@ -417,10 +514,16 @@ func draw(hud,g):
 		g.rigs[e.id].draw_run(hud,cam,actor,true)
 	if style=="bash" and g.rigs[e.id] is Roller:
 		g.rigs[e.id].draw_run(hud,cam,actor)
-		var face:Vector2=cam.unproject_position(g.rigs[e.id].contact_point())
-		if age>=0.:
-			aim=face
-			spark(hud,face,ICE,age/.125,24.)
+		if age>=0. and not projectile_starts.is_empty():
+			# Keep the contact flash at the strike while the elbow gives way.
+			aim=cam.unproject_position(projectile_starts[0])
+			spark(hud,aim,WHITE,age/.114,25.)
+			var axis:=(aim-start).normalized()
+			var f:=clampf(age/.155,0.,1.)
+			for i in 9:
+				var ray:=axis.rotated((i-4)*.33)
+				var tip:=aim+ray*(10.+(32.+(i%3)*14.)*sqrt(f))+Vector2.DOWN*18.*f*f
+				hud.draw_line(tip-ray*(1.-f)*13.,tip,Color(GOLD,1.-f),2.2,true)
 	if style in ["move","jump"]:
 		if g.state.scenario=="ST-01-01" and g.state.phase=="clear":return
 		if g.rigs[e.id] is Roller:g.rigs[e.id].draw_run(hud,cam,actor)
@@ -444,7 +547,9 @@ func draw(hud,g):
 			var a:=j*PI*.5+.2
 			hud.draw_arc(aim,34.-19.*k,a,a+1.12,10,Color(ICE,k),2.,true)
 			hud.draw_line(aim+Vector2.from_angle(a)*9.,aim+Vector2.from_angle(a)*20.,ICE,1.5,true)
-	if pass_through:
+	if pass_through and g.rigs[e.id] is Roller:
+		draw_cuts(hud,cam,actor,g.rigs[e.id],t)
+	elif pass_through:
 		draw_flyby(hud,cam,actor,g.rigs[e.id],t)
 	elif style=="melee" and g.rigs[e.id] is SwordRig:
 		var rig:SwordRig=g.rigs[e.id]

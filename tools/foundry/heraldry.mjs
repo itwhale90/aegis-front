@@ -14,7 +14,7 @@ export const roenHeraldry=[
  {id:'duchy',nation,code:'L',label:'L · 수호의 검 (레오니스)',short:'레오니스',paths:duchyPaths,hole:3}
 ];
 
-// Workshop call signs for the four sample liveries, independent of story factions.
+// The first four nations are workshop examples, independent of story factions.
 // One ink per crest. Paths use the same 32×32 face as the Regulus feather.
 // Leave open channels between polygons so the armor itself forms the cutouts.
 const pair=left=>[left,left.map(([x,y])=>[32-x,y]).reverse()];
@@ -80,5 +80,13 @@ export const heraldry=[
     [12,30],[5,26],[1,19],[1,12],[5,5],[12,1]],
    [[22,3],[25,10],[31,12],[25,15],[22,21],[19,15],[12,12],[19,10]]
   ]
+ },
+ {
+  id:'crest-empire',nation:'발테르 제국',label:'쌍두 독수리 국장',short:'쌍두 독수리',
+  // art/factions/empire.svg at shield scale. Keep the beaks and split tail,
+  // omitting the subpixel eye holes and widening the central gap.
+  paths:pair([[15,30],[12,27],[12,20],[10,22],[10,18],[12,16],[12,12],
+   [8,16],[8,23],[5,27],[5,16],[1,20],[1,10],[9,10],[7,8],[4,7.5],
+   [2,9.5],[2,7],[5,6],[6,5],[13,4],[11,6],[15,10],[15,13],[13,12],[15,15]])
  }
 ];

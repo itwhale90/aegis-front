@@ -55,6 +55,7 @@ function leanIntoDash({load,drive,push,brake},grip,links,get,rotate){
    let lift=new Quaternion();
    if(grip==='rifle')lift=pitch(-.48*drive-.18*brake);
    if(grip==='lance')lift=pitch(-.09*(load+brake));
+   if(grip==='shield'&&rear)lift=pitch(-.14*drive-.075*brake);
    if(grip==='twinShields')lift=bank((rear?1:-1)*.18*drive);
    rotate(shoulder,inverse.clone().multiply(lift).multiply(source).multiply(get(shoulder)));
   }

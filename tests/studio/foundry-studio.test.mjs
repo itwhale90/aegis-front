@@ -32,7 +32,9 @@ for(const unit of lib.units)test('제작실 · '+unit.name+' · 무장 8종 전�
   assert.deepEqual(next,{...saved,parts:{...saved.parts,weapon:id}});
   const build=lib.build(next,{merge:false}),g=unpack(build.bytes);
   assert.deepEqual(build.joints,bare.joints);
-  assert.deepEqual(build.palette,bare.palette);
+  // The two emitter channels are independent of the suit and its paint.
+  assert.deepEqual(build.palette,id==='blades'?{...bare.palette,
+   plasma:Array(5).fill(0x21efda),filament:Array(5).fill(0xdbffff)}:bare.palette);
   assert.deepEqual(g.animations.map(a=>a.name),Object.keys(build.clips));
   assert.equal(!!build.clips.attack,id!=='none');
   assert.equal(g.parts.some(p=>slotOf(p)==='weapon'),id!=='none');

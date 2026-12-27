@@ -81,7 +81,7 @@ for(const [key,def] of Object.entries(trials)){
  models[key]=def;
  sync(sources[key]+'.glb','game/models/'+key+'.glb');
  sync(sources[key]+'-main.png','game/art/'+key+'.png');
- const portrait=key==='heronCannon'?sources.heron:sources[key];
+ const portrait=key==='heronCannon'||key==='heronBlades'?sources.heron:sources[key];
  sync(portrait+'-face.png','game/models/'+key+'.png');
 }
 const traits={};

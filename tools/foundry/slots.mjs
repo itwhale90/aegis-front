@@ -27,7 +27,7 @@ export function slotOf({parent:p,name}){
   if(/^Pack_(Elevator|Trunnion)/.test(name))return 'weapon';
   return name.startsWith('Pack_')?'back':'chest';
  }
- if(['weapon','bladeR','shieldPlate','cannon','lance'].includes(p)||
+ if(['weapon','bladeR','edgeL','edgeR','shieldPlate','cannon','lance'].includes(p)||
     /^(shield|claw|finger[0-2]|tip[0-2]|thumb|thumbTip)[LR]$/.test(p))return 'weapon';
  const side=p.at(-1);
  switch(p.slice(0,-1)){

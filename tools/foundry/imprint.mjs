@@ -181,7 +181,8 @@ export function shieldFinish(items,weapon,ivory,mark){
   const original=twin?/^Arsenal_Rook/:/^Shield_Bars/;
   parts=parts.filter(p=>p.parent!==parent||!original.test(p.name));
   const shell=parts.find(p=>p.parent===parent&&(twin?/^Arsenal_Face(\.004)?$/.test(p.name):p.name==='Shield_Plate.002'));
-  const seat=twin?{x:2,y:18,width:10,height:9.6}:{x:0,y:20,width:19,height:19};
+  const field=parts.some(p=>p.name==='Shield_Keel');
+  const seat=twin?{x:2,y:18,width:10,height:9.6}:field?{x:-.8,y:18,width:18.5,height:17.5}:{x:0,y:20,width:19,height:19};
   applyStamp(parts,[shell],seat,target,m,{...ivory,parent});
  }
  return parts;

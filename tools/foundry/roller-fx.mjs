@@ -1,7 +1,8 @@
 import {MathUtils,Mesh,MeshBasicMaterial,OctahedronGeometry,Vector3,CylinderGeometry} from '../../assets/three/three.module.min.js';
 import {drawRoad} from './frames/road.mjs';
 import {firingDistance} from './frames/roller-rifle.mjs';
-import {drawWake} from './frames/run-fx.mjs';
+import {drawTracks,drawWake} from './frames/run-fx.mjs';
+import {bladeSweep} from './blade-fx.mjs';
 
 export function requestedPose(params,clips){
  const key=params.get('pose')??params.get('motion');
@@ -14,6 +15,7 @@ const fade=(t,a,b,c,d)=>MathUtils.smoothstep(t,a,b)*(1-MathUtils.smoothstep(t,c,
 // Hold the camera steady for an entire clip, reserving space for long
 // flight packs on a hit and for the forward flash during braced fire.
 export const cannonSpan=232;
+export const bladeSpan=222,bladeCenter=16;
 export function cannonCenter(key,grounded){
  if(['attack','beam'].includes(key))return grounded?18:21;
  if(['hit','down'].includes(key))return 14;
@@ -74,13 +76,14 @@ function heavyFlash(gun,clips){
 
 // Local effects share the weapon's transform and depth test. They are built
 // after GLB assembly, excluded from framing, and disposed with the ink pass.
-export function rollerEffects(scene,clips){
+export function rollerEffects(scene,clips,animations=[]){
  const node=name=>scene.getObjectByName(name);
  const wheels=['L','R'].map(s=>node('rollerDrive'+s));
  const grounded=wheels.every(Boolean);
  const rifle=node('weapon'),cannon=node('cannon'),twin=node('shieldL'),shield=node('shieldR'),blades=node('bladeR');
  const heavy=rifle&&clips?.beam?.muzzle&&heavyFlash(rifle,clips);
- if(!grounded&&!heavy)return;
+ const sweep=clips?.attack?.cuts&&bladeSweep(scene,clips.attack,animations.find(a=>a.name==='attack'));
+ if(!grounded&&!heavy&&!sweep)return;
  const sparks=[];
  function ray(parent,offset,size,angle,tone,trigger){
   const o=new Mesh(new OctahedronGeometry(),new MeshBasicMaterial());
@@ -124,13 +127,22 @@ export function rollerEffects(scene,clips){
   const rolling=['dash','boost','accelerate','brake'].includes(key);
   const phase=rolling?(key==='accelerate'?t*.5:key==='brake'? .5+t*.5:t):0;
   let power=fade(phase,.09,.28,.58,.82),launch=fade(phase,.09,.23,.23,.46),brake=fade(phase,.58,.79,.79,1);
-  const firing=key==='rollingShot';
-  if(firing){
+  const firing=key==='rollingShot',cutting=sweep&&key==='attack';
+  if(cutting){
+   const seconds=t*clip.duration;
+   power=fade(seconds,.31,.42,.75,.97);
+   launch=fade(seconds,.30,.36,.39,.49);
+   brake=fade(seconds,.78,.89,1.0,1.15);
+  }else if(firing){
    // Keep the bright sparks at launch and braking. The five muzzle
    // flashes should be the focal point during the steady glide.
    power=.48*fade(t,.04,.20,.62,.83);
    launch=.68*fade(t,.04,.13,.13,.22);
    brake=.84*fade(t,.62,.75,.75,.88);
+  }else if(shield&&!twin&&key==='attack'){
+   power=fade(t,.23,.405,peak,peak+.07);
+   launch=fade(t,.20,.27,.30,.43);
+   brake=fade(t,peak,peak+.065,peak+.13,peak+.255);
   }else if(key==='rush'||(key==='attack'&&!clip?.shots)){
    const start=peak*.48,stop=blades?peak+.12:peak;
    power=fade(t,start,peak-.08,stop,stop+.14);
@@ -157,11 +169,12 @@ export function rollerEffects(scene,clips){
    scratch??=document.createElement('canvas');
    if(scratch.width!==w||scratch.height!==w)scratch.width=scratch.height=w;
    const layer=scratch.getContext('2d');layer.clearRect(0,0,w,w);
+   if(cutting&&brake>0)drawTracks(layer,{...wake,amount:brake},{t:Math.min(1,t/.88),duration:clip.duration*1000});
    drawWake(layer,wake);
    ctx.save();ctx.globalCompositeOperation='destination-over';ctx.drawImage(scratch,0,0);ctx.restore();
    drawWake(ctx,{...wake,front:true});
   }
-  drawRoad(canvas,camera,firing?t:phase,scene,firing?firingDistance:undefined);
+  drawRoad(canvas,camera,firing||cutting?t:phase,scene,firing?firingDistance:cutting?sweep.distance:undefined);
  }
- return {animate,floor:grounded?floor:null};
+ return {animate,floor:grounded?floor:null,sweep};
 }

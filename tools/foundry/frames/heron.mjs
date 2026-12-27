@@ -19,6 +19,7 @@ export const generalSections=[
 export function roenFinish(r){
  const mark={id:'crest-roen-aegis-wing',side:'both',color:'#ffcb52',scale:1};
  editMark(mark,'both',{mode:'plate'});
+ if(r.parts.weapon==='shield')editMark(mark,'shield',{id:mark.id,color:mark.color});
  const next={...r,colors:{...colors},mark};
  delete next.panelStyle;
  delete next.assignments;

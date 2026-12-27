@@ -32,15 +32,15 @@ test('로엔 공국 A~F 및 레귤루스와 레오니스 · 도형 구멍, 좌�
   for(const p of decals)assert.ok(p.positions.length>0&&p.positions.every(Number.isFinite),m.label);
  }
 });
-test('4개 국가 문양 8종 · 모든 흉갑의 직접 도색 및 문양판을 저장한다',()=>{
- assert.equal(new Set(heraldry.map(m=>m.id)).size,8);
- assert.equal(new Set(heraldry.map(m=>m.nation)).size,4);
+test('발테르와 시안 4개국 문양 9종 · 모든 흉갑의 직접 도색 및 문양판을 저장한다',()=>{
+ assert.equal(new Set(heraldry.map(m=>m.id)).size,9);
+ assert.equal(new Set(heraldry.map(m=>m.nation)).size,5);
  let i=0;
  for(const unit of lib.units)for(const {id} of lib.options(unit.recipe,'chest')){
   if(unit.id!=='standard'&&id!=='base')continue;
   const r=lib.equip(unit.recipe,'chest',id);
   for(const mode of ['surface','plate']){
-   editMark(r.mark,'chest',{mode,id:heraldry[i%8].id});
+   editMark(r.mark,'chest',{mode,id:heraldry[i%heraldry.length].id});
    const {bytes,palette}=lib.build(JSON.parse(JSON.stringify(r)),{merge:false});
    const p=unpack(bytes).parts.find(p=>p.name==='Insignia_chest');
    assert.equal(p.parent,'waist');

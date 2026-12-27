@@ -8,7 +8,9 @@ import {patterns,duos,patternRecipe,defaultPattern,patternOf} from './examples/p
 import {paintPanel} from './paint-panel.mjs';
 import {repaint} from './paint-schemes.mjs';
 import {markFor,editMark} from './paint.mjs';
-import {cannonCenter,cannonSpan,requestedPose} from './roller-fx.mjs';
+import {bladeCenter,bladeSpan,cannonCenter,cannonSpan,requestedPose} from './roller-fx.mjs';
+import {spectra} from './weapons/beam-blades.mjs';
+import {playBladeSound,stopBladeSound,bladeSoundPhase} from './blade-sound.mjs';
 
 const $=id=>document.getElementById(id),rad=T.MathUtils.degToRad;
 const search=new URLSearchParams(location.search),legacy=search.get('legacy')==='1';
@@ -33,7 +35,8 @@ function draw(){
  const yaw=+$('yaw').value,pitch=+$('pitch').value,zoom=+$('zoom').value;
  const key=$('motion').value,t=+$('time').value/1000;
  const frame=unit.frames[$('focus').value];
- const base=!frame.focus&&built.clips?.[key]?.muzzle?cannonSpan:frame.clipSpan?.[key]??frame.span;
+ const cutting=!frame.focus&&built.clips?.[key]?.cuts;
+ const base=cutting?bladeSpan:!frame.focus&&built.clips?.[key]?.muzzle?cannonSpan:frame.clipSpan?.[key]??frame.span;
  // SD comparisons always use the same scale, including weapon swaps.
  const size=!legacy||frame.focus?base:Math.max(base,original.fit(key,rad(pitch)),assembled.fit(key,rad(pitch)));
  const span=$('mini').checked?fieldFrame.span:size*100/zoom;
@@ -43,7 +46,9 @@ function draw(){
   // Same aim point for both shots. Per-frame bounds would follow the
   // barrel on recoil and leave the flash outside the side view.
   const burst=built.clips?.rollingShot&&['attack','rollingShot'].includes(key);
-  pan=built.clips?.beam?.muzzle?new T.Vector3(0,0,cannonCenter(key,built.clips.dash)):
+  pan=cutting?new T.Vector3(0,0,bladeCenter):
+   built.clips?.beam?.muzzle?new T.Vector3(0,0,cannonCenter(key,built.clips.dash)):
+   recipe.parts.weapon==='shield'&&built.clips?.dash&&key==='attack'?new T.Vector3(0,0,26):
    burst?new T.Vector3(0,0,recipe.frame==='heavy'?30:22):
    framing([[original,comparison,t],[assembled,key,t]],rad(yaw),rad(pitch),built.clips?.dash?span:base);
  }
@@ -54,25 +59,37 @@ function draw(){
 }
 function animate(now){
  if(!playing)return;
- if(now-last>35){
+ if(now-last>(built.clips?.[$('motion').value]?.cuts?14:35)){
   const length=assembled.animations.find(a=>a.name===$('motion').value)?.duration??1;
-  $('time').value=(+$('time').value+Math.min(now-last,120)/length)%1000;
+  const phase=bladeSoundPhase();
+  $('time').value=phase===null?(+$('time').value+Math.min(now-last,120)/length)%1000:phase*1000;
   last=now;draw();
  }
  requestAnimationFrame(animate);
 }
+function syncSound(){
+ const active=!!built?.clips?.[$('motion').value]?.cuts;
+ $('bladeSfx').parentElement.hidden=!active;
+ if(active&&playing&&$('bladeSfx').checked)playBladeSound(+$('time').value/1000);
+ else stopBladeSound();
+}
+$('bladeSfx').onchange=syncSound;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncSound()});
 function play(on){
  if(on===playing)return;
  playing=on;set('play',playing?'정지':'재생');
+ syncSound();
  if(playing){last=performance.now();requestAnimationFrame(animate)}
 }
 function home(){
- $('yaw').value=unit.frames.full.yaw;$('pitch').value=unit.frames.full.pitch;$('zoom').value=100;
+ const pass=built?.clips?.[$('motion').value]?.cuts;
+ $('yaw').value=pass?89:unit.frames.full.yaw;$('pitch').value=pass?5:unit.frames.full.pitch;$('zoom').value=100;
  $('focus').value='full';
  $('mini').checked=false;$('zoom').disabled=false;draw();
 }
 function selectClip(){
  play(false);$('time').value=0;
+ syncSound();
  for(const id of ['play','time','peak'])$(id).disabled=$('motion').value==='rest';
  draw();
 }
@@ -235,7 +252,8 @@ function showKit(){
   query.set('frame',recipe.frame);
   query.set('weapon',recipe.parts.weapon);
   const pose=$('motion').value;
-  if((built.clips?.rollingShot&&['attack','rollingShot'].includes(pose))||built.clips?.[pose]?.muzzle)query.set('pose',pose);
+  if(recipe.parts.weapon==='blades')query.set('spectrum',recipe.spectrum??'roen');
+  if(recipe.parts.weapon==='shield'||recipe.parts.weapon==='blades'||(built.clips?.rollingShot&&['attack','rollingShot'].includes(pose))||built.clips?.[pose]?.muzzle)query.set('pose',pose);
  }
  const family=members=>kitChoices.find(k=>members.every(m=>recipe.parts[m]===k.key));
  const upper=active??family(['head','chest','shoulderL','shoulderR']);
@@ -277,6 +295,7 @@ function editor(){
  if(!legacy){
   $('armory').replaceChildren();
   select('armory','part-weapon','무장 · 동작',lib.options(recipe,'weapon'),recipe.parts.weapon,(r,v)=>lib.equip(r,'weapon',v));
+  if(recipe.parts.weapon==='blades')select('armory','bladeSpectrum','광선 발광색',spectra,recipe.spectrum??'roen',(r,v)=>{r.spectrum=v});
   if(built.hide.length){
    $('locks').hidden=false;
    set('locks','클로 착용 중에는 전용 손이 보입니다. 선택한 손은 무장 변경 시 복원됩니다.');
@@ -386,7 +405,7 @@ function armorMarkEditor(){
   const note=document.createElement('div'),actions=document.createElement('div');
   note.className='paint-note';note.textContent='방패를 장착하면 문양을 넣을 수 있습니다.';
   actions.className='paint-modes';
-  for(const [id,label] of [['shield','크래그 방패 장착'],['twinShields','램파트 쌍방패 장착']]){
+  for(const [id,label] of [['shield','공용 돌격 방패 장착'],['twinShields','램파트 쌍방패 장착']]){
    const button=document.createElement('button');
    button.type='button';button.dataset.equip=id;button.textContent=label;
    button.onclick=()=>modify(r=>lib.equip(r,'weapon',id));
@@ -506,7 +525,7 @@ async function apply(next,record=true){
    const rifle=!legacy&&next.parts.weapon==='rifle';
    const roller=!!result.clips?.dash;
    const heavy=!!unit.clips.beam?.muzzle;
-   $('jets').parentElement.lastChild.textContent=roller||heavy?'효과':'분사';
+   $('jets').parentElement.lastChild.textContent=roller||heavy||result.clips?.attack?.cuts?'효과':'분사';
    const grip=heavy?' · 양손 중포':unit.clips.rollingShot?' · 정지 B / 이동 C':rifle?' · 소총 B → C':'';
    set('chassis',unit.frame+' 프레임'+(roller?' · 롤러 대시':legacy?'':' · '+defaultFlight+' 부유')+grip);
    const motions=fresh.animations.map(a=>a.name).filter(name=>name!=='rollingShot');
@@ -517,7 +536,7 @@ async function apply(next,record=true){
    if(startDash||pose){
     $('motion').value=pose||'dash';selectClip();home();
     if(roller){
-     $('yaw').value=$('motion').value==='dash'?62:44;
+     if(!built.clips[$('motion').value]?.cuts)$('yaw').value=$('motion').value==='dash'?62:44;
      $('zoom').value=({none:137,lance:76,cannon:94,spire:90})[next.parts.weapon]??100;
     }
     if(search.has('yaw')&&Number.isFinite(+search.get('yaw')))$('yaw').value=search.get('yaw');
@@ -531,6 +550,7 @@ async function apply(next,record=true){
     $('motion').value='hover';selectClip();
    }
   }
+  syncSound();
   set('stats',result.parts+' → '+result.meshes+' meshes');
   if(newPaint){
    const choices=[...duos,...patterns];

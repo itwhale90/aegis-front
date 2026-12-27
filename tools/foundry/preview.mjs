@@ -8,15 +8,17 @@ export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>f
  const {scene,animations}=await new GLTFLoader().parseAsync(
   bytes instanceof ArrayBuffer?bytes:bytes.slice().buffer,'');
  const animate=effects?.(scene);
- const roller=road?rollerEffects(scene,clips):null;
+ const roller=road?rollerEffects(scene,clips,animations):null;
  const meshes=[];
  scene.traverse(o=>{
   if(!o.isMesh)return;
-  if(o.material.name==='ceramic')o.userData.targetTone='ceramic';
+  if(['ceramic','plasma','filament'].includes(o.material.name))o.userData.targetTone=o.material.name;
   meshes.push({o,gray:o.material});
  });
  const body=meshes.filter(({o})=>!o.userData.previewEffect);
- const ink=inkPass(meshes,{position:new T.Vector3(-3,6,4)},{position:new T.Vector3(2,4,-4)},true,palette);
+ const sweep=roller?.sweep;
+ const ink=inkPass(meshes,{position:new T.Vector3(-3,6,4)},{position:new T.Vector3(2,4,-4)},true,
+  sweep?{...palette,...sweep.postPalette}:palette);
  const mixer=new T.AnimationMixer(scene);
  const camera=new T.OrthographicCamera(-1,1,1,-1,1,700);
  const jets=meshes.filter(({o})=>o.name.startsWith('Jet_'));
@@ -78,6 +80,7 @@ export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>f
   for(const {o} of jets)o.visible=key!=='rest'&&jetsOn();
   const center=new T.Vector3(0,fieldFrame.centerY,0);
   if(pan)center.add(pan);
+  if(!small&&!frame.focus&&roller?.sweep&&key==='attack')center.z-=roller.sweep.surge(t);
   // Follow the animated joint in each GLB, using the gallery's local offsets.
   const anchor=frame.focus&&scene.getObjectByName(frame.focus);
   if(anchor)anchor.localToWorld(center.fromArray(frame.offset));
@@ -87,7 +90,11 @@ export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>f
   Object.assign(camera,{left:-span/2,right:span/2,top:span/2,bottom:-span/2});
   camera.updateProjectionMatrix();
   if(canvas.width!==size||canvas.height!==size)canvas.width=canvas.height=size;
-  ink(renderer,scene,camera,canvas.getContext('2d'),size,small?fieldFrame.lines:lines);
+  const render=ctx=>ink(renderer,scene,camera,ctx,size,small?fieldFrame.lines:lines);
+  const cutting=sweep&&!small&&jetsOn()&&key==='attack';
+  if(sweep)sweep.paint(canvas,render,cutting&&!frame.focus?t:0);
+  else render(canvas.getContext('2d'));
+  if(cutting)sweep.draw(canvas,camera,t,!frame.focus);
   if(!small&&!frame.focus)roller?.floor?.(canvas,camera,key,t,jetsOn());
  }
  function jointPosition(key,t,name){

@@ -8,7 +8,7 @@ import {unpack} from '../../tools/foundry/glb.mjs';
 import {rollers} from '../../production/parts/kits/heron-d/roller.mjs';
 
 const studio=await loadStudio();
-for(const [weapon,file] of [['shield','rd-02-guard'],['rifle','rd-02'],['cannon','rd-02-cannon']]){
+for(const [weapon,file] of [['shield','rd-02-guard'],['rifle','rd-02'],['cannon','rd-02-cannon'],['blades','rd-02-blades']]){
  const recipe=studio.preset(new URLSearchParams({kit:'heron-d',frame:'standard',weapon,legs:'roller2'}));
  const {bytes}=studio.build(recipe);
  const {nodes,animations}=unpack(bytes);

@@ -44,7 +44,7 @@ try{
  assert.deepEqual(await download('export'),glb);
  const choose=async id=>{await page.click('[data-emblem=crest-'+id+']');await ready()};
  await select('markTarget','chest');
- assert.equal(await page.locator('[data-emblem]').count(),16);
+ assert.equal(await page.locator('[data-emblem]').count(),17);
  assert.equal(await page.locator('[data-emblem=feather]').count(),1);
  for(const code of 'ABCDEFRL'){
   const chip=page.locator('[data-code="'+code+'"]');
@@ -64,6 +64,8 @@ try{
  await slide('#yaw',0);await slide('#zoom',135);
  await page.screenshot({path:dir+'marks-twin.png'});
  await select('part-weapon','shield');assert.equal(await page.locator('#side').count(),0);
+ await choose('empire');
+ assert.equal(JSON.parse(await download('save')).mark.zones.shield.id,'crest-empire');
  await choose('eclipse');await shot('single-shield');
  await select('part-weapon','twinShields');
  assert.equal(await page.inputValue('#markId'),'crest-anchor');

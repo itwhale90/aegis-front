@@ -1,4 +1,4 @@
-import {cannonCenter,cannonSpan,rollerEffects,requestedPose} from '../roller-fx.mjs';
+import {bladeCenter,bladeSpan,cannonCenter,cannonSpan,rollerEffects,requestedPose} from '../roller-fx.mjs';
 import * as T from '../../../assets/three/three.module.min.js';
 import {GLTFLoader} from '../../../assets/three/GLTFLoader.js';
 import {inkPass} from '../../../web/src/mechs/pixel-ink.mjs';
@@ -7,6 +7,7 @@ import {palette as rampart} from '../../../mechs/18-rampart/05-motion/palette.mj
 import {loadFrames} from './core.mjs';
 import {plateStudies} from './heron-plates.mjs';
 import {loadStudio} from '../design.mjs';
+import {spectra} from '../weapons/beam-blades.mjs';
 
 const $=id=>document.getElementById(id), all=selector=>[...document.querySelectorAll(selector)];
 const frames=['light','standard','heavy'];
@@ -18,6 +19,7 @@ const references=[
  {id:'18-rampart',props:['shieldL','shieldR','boosterL','boosterR'],palette:rampart}
 ];
 const camera=new T.OrthographicCamera(-1,1,1,-1,1,640);
+const spectrum=new URLSearchParams(location.search).get('spectrum');
 const loader=new GLTFLoader();
 let lib,legacyLib,studio,renderer,originals,models,playing=false,lastTime,raf;
 let assembly,studyFrame,studyIndex=0,focus='full';
@@ -40,7 +42,7 @@ function equivalent(id,key,t){
 async function prepare(spec){
  const {bytes,id,palette}=spec;
  const {scene,animations}=await loader.parseAsync(bytes.slice().buffer,'');
- const roller=rollerEffects(scene,spec.clips);
+ const roller=rollerEffects(scene,spec.clips,animations);
  const mixer=new T.AnimationMixer(scene);
  const pieces=[],plumes=[],equipment=[];
  scene.traverse(o=>{
@@ -48,7 +50,9 @@ async function prepare(spec){
   if(o.name.startsWith('Jet_'))plumes.push(o);
   if(spec.props?.includes(o.name)||o.name.startsWith('Pack_PackStrut'))equipment.push(o);
  });
- const ink=inkPass(pieces,{position:new T.Vector3(-3,6,4)},{position:new T.Vector3(2,4,-4)},true,palette);
+ const sweep=roller?.sweep;
+ const ink=inkPass(pieces,{position:new T.Vector3(-3,6,4)},{position:new T.Vector3(2,4,-4)},true,
+  sweep?{...palette,...sweep.postPalette}:palette);
  const position=name=>scene.getObjectByName(name).getWorldPosition(new T.Vector3());
  const width=position('shoulderL').distanceTo(position('shoulderR'));
  const knee=position('kneeL').y;
@@ -81,14 +85,16 @@ async function prepare(spec){
   const travel=pelvis.getWorldPosition(new T.Vector3()).z-hip.z;
   center.z=travel-T.MathUtils.clamp(travel,-16,16);
   const y=T.MathUtils.degToRad(+$('yaw').value),p=T.MathUtils.degToRad(+$('pitch').value);
-  if(spec.clips?.beam?.muzzle&&focus==='full'&&!$('mini').checked){
+  if(roller?.sweep&&clip==='attack'&&focus==='full'&&!$('mini').checked){
+   center.z=bladeCenter-roller.sweep.surge(phase);
+  }else if(spec.clips?.beam?.muzzle&&focus==='full'&&!$('mini').checked){
    center.z=cannonCenter(clip,spec.clips.dash);
   }else if(roller?.floor&&focus==='full'&&!$('mini').checked){
    // Keep the same lens through the whole dash, with room for the muzzle.
    if(['dash','boost','accelerate','brake'].includes(clip)){
     center.z=({rifle:32,spire:35,shield:13})[weapon]??0;
    }else if(['attack','rollingShot','rush','beam'].includes(clip)){
-    if(weapon==='rifle')center.z=26;
+    if(weapon==='rifle'||weapon==='shield')center.z=26;
     else center.z+=({spire:25,lance:43})[weapon]??20;
    }
   }
@@ -108,7 +114,11 @@ async function prepare(spec){
   camera.position.set(-Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p)).multiplyScalar(280).add(center);
   camera.lookAt(center);camera.updateMatrixWorld();
   if(canvas.width!==size||canvas.height!==size)canvas.width=canvas.height=size;
-  ink(renderer,scene,camera,canvas.getContext('2d'),size,lines);
+  const render=ctx=>ink(renderer,scene,camera,ctx,size,lines);
+  const cutting=sweep&&!$('mini').checked&&effects&&clip==='attack';
+  if(sweep)sweep.paint(canvas,render,cutting&&focus==='full'?phase:0);
+  else render(canvas.getContext('2d'));
+  if(cutting)sweep.draw(canvas,camera,phase,focus==='full');
   if(!$('mini').checked)roller?.floor?.(canvas,camera,clip,phase,effects);
  }
  function dispose(){
@@ -133,6 +143,7 @@ function draw(){
  if(!models)return;
  const mini=$('mini').checked,t=+$('time').value/1000;
  const span=focus==='feet'?106:focus==='full'&&selected().clips?.beam?.muzzle?cannonSpan:
+  focus==='full'&&selected().clips?.[$('motion').value]?.cuts?bladeSpan:
   mode==='plates'?{full:weapon==='none'?143:186,upper:110,shoulder:43}[focus]:186;
  const radius=(mini?fieldFrame.span:span*100/+$('zoom').value)/2;
  Object.assign(camera,{left:-radius,right:radius,top:radius,bottom:-radius});
@@ -156,6 +167,7 @@ function caption(){
  document.querySelector('h1').textContent=study?'헤론 D06 · 국장판':'공용 프레임 비교실';
  pressed('[data-mode]','mode',mode);
  document.querySelector('[data-weapon="cannon"]').textContent=legacy?'어깨포':'양손 중포';
+ document.querySelector('[data-weapon="blades"]').textContent=legacy?'쌍날':'광선 쌍날';
  document.querySelector('[data-weapon="spire"]').hidden=legacy;
  pressed('[data-weapon]','weapon',legacy&&weapon==='spire'?'cannon':weapon);
  $('equipment').hidden=mode!=='reference';
@@ -195,7 +207,7 @@ function busy(on,message='',error=false){
  $('status').classList.toggle('error',error);
 }
 function tick(now){
- if(now-lastTime>=33){
+ if(now-lastTime>=(selected().clips?.[$('motion').value]?.cuts?14:33)){
   const clip=selected().actions.get($('motion').value).getClip();
   $('time').value=(+$('time').value+Math.min(now-lastTime,120)/clip.duration)%1000;
   lastTime=now;draw();
@@ -220,11 +232,12 @@ function motionControls(){
 // Use the same recipe as the workshop without changing archived SD-01/02 comparisons.
 function compareBuild(library,frame,weapon,kit,arms,legs){
  const custom=kit==='assembly';
- const useStudio=library===lib&&(['cannon','spire'].includes(weapon)||[kit,arms,legs].some(id=>id&&!lib.kits.some(k=>k.id===id)));
+ const useStudio=library===lib&&(['cannon','spire','shield','blades'].includes(weapon)||[kit,arms,legs].some(id=>id&&!lib.kits.some(k=>k.id===id)));
  if(!useStudio)return library.build(frame,weapon==='spire'?'cannon':weapon,{kit,arms,legs});
  let recipe=custom?studio.equip(studio.changeFrame(assembly,frame),'weapon',weapon):
   kit?studio.preset(new URLSearchParams({frame,weapon,kit})):
   studio.equip(studio.units.find(u=>u.id===frame).recipe,'weapon',weapon);
+ if(weapon==='blades'&&!custom&&spectra.some(s=>s.id===spectrum))recipe.spectrum=spectrum;
  for(const [group,id] of [['arms',arms],['legs',legs]]){
   if(id===undefined)continue;
   const roller=group==='legs'&&studio.rollers.find(o=>o.id===id);
@@ -276,7 +289,7 @@ async function update(nextWeapon,nextMode,nextLegacy=legacy){
   }
   mode=nextMode;
   $('feet').hidden=mode!=='frames'||!models[0].actions.has('dash');
-  $('effectsLabel').hidden=!models[0].actions.has('dash')&&!models[0].clips.beam?.muzzle;
+  $('effectsLabel').hidden=!models[0].actions.has('dash')&&!models[0].clips.beam?.muzzle&&!models[0].clips.attack?.cuts;
   $('legacy').checked=legacy;
   if($('feet').hidden&&focus==='feet')framing('full');
   caption();busy(false);
@@ -386,13 +399,13 @@ try{
   const pose=requestedPose(params,models[0].clips);
   if([...$('motion').options].some(o=>o.value===pose)){
    $('motion').value=pose;motionControls();
-   if(models[0].clips.dash||models[0].clips.beam?.muzzle)play(true);
+   if(models[0].clips.dash||models[0].clips.beam?.muzzle||models[0].clips.attack?.cuts)play(true);
   }
   if($('motion').value==='dash'){$('zoom').value=dashZoom();play(true)}
   else if(models[0].clips.dash)$('zoom').value=({lance:68,spire:86})[weapon]??100;
   if(!$('feet').hidden&&params.get('focus')==='feet')$('feet').click();
   if(mode==='plates'&&['upper','shoulder'].includes(params.get('focus')))framing(params.get('focus'));
-  const initialYaw=mode==='plates'?(focus==='shoulder'?65:48):30;
+  const initialYaw=mode==='plates'?(focus==='shoulder'?65:48):models[0].clips?.[pose]?.cuts?89:30;
   angle(all('[data-yaw]').find(b=>b.dataset.yaw===params.get('yaw'))?.dataset.yaw??initialYaw);
  }
 }catch(e){

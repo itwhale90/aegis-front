@@ -50,7 +50,8 @@ for(const {id:frame} of studio.units)test('D06 · '+frame+' 무장 교체, 두 �
   assert.deepEqual(built.joints,joints);
   const head=parts.filter(p=>slotOf(p)==='head');
   assert.ok(size(head,0)<13&&size(head,1)<16);
-  assert.equal(parts.filter(p=>p.name.startsWith('Insignia_')).length,2);
+  assert.equal(parts.filter(p=>/^Insignia_[LR]$/.test(p.name)).length,2);
+  assert.equal(parts.filter(p=>p.name==='Insignia_shield').length,id==='shield'?1:0);
   for(const s of ['L','R']){
    const node=k=>nodes.find(n=>n.name===k+s);
    const vector=node('vector');

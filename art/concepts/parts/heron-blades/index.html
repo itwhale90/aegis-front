@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>헤론 · 광선 쌍날 동작 비교</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#2b3b4c;--cyan:#70f7e3;--muted:#adbdcf}
+body{margin:0;background:#090f19;color:#eff6ff;font:15px/1.45 'Malgun Gothic',sans-serif}
+main{max-width:1550px;margin:auto;padding:26px 3vw 54px}
+header,.bar,summary,.meta,nav,.closeRow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:clamp(21px,2.2vw,32px);letter-spacing:-.04em;margin:3px 0}
+small,b,.serial{font:700 12px/1.4 Consolas,monospace;letter-spacing:.1em;color:var(--cyan)}
+p{margin:0;color:var(--muted);font-size:13px}
+.bar{position:sticky;top:0;z-index:1;background:#090f19f7;padding:16px 0;margin-bottom:4px}
+nav{gap:4px}
+button,a{font:inherit;text-decoration:none;color:inherit;cursor:pointer}
+button{border:1px solid var(--line);border-radius:6px;padding:8px 15px;background:#122030;color:#daebff;font-weight:600;font-size:14px}
+button:hover,button:focus-visible{border-color:var(--cyan)}
+button[aria-pressed=true]{color:#08191d;background:var(--cyan);border-color:var(--cyan)}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid.single{grid-template-columns:repeat(3,minmax(0,1fr))}
+article{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#101b2a;display:flex;flex-direction:column}
+article:last-child{border-color:#997342}
+article:last-child:not(.single article){grid-column:1/-1}
+.grid:not(.single) article:last-child .view{max-width:1120px}
+.grid:not(.single) article:last-child .legend{width:100%;max-width:1120px;margin:auto}
+article{scroll-margin-top:88px}
+.jump{font-size:14px;color:var(--cyan)}
+.meta{padding:11px 15px;border-bottom:1px solid var(--line)}
+h2{font-size:17px;letter-spacing:-.025em;display:flex;gap:10px;align-items:center;margin:0}
+b{font-size:15px}
+a{font-size:12px;color:var(--muted)}
+a:hover{color:white}
+.view{overflow:hidden;position:relative;width:100%;padding:0;border:0;border-radius:0;cursor:zoom-in;margin:auto;background:#101b2a}
+img{display:block;width:100%;height:auto}
+.single .view img{width:300%;transform:translateX(var(--x))}
+.legend{display:grid;grid-template-columns:repeat(3,1fr);color:#b2d1df;text-align:center;font-size:12px;padding:8px 0;border-top:1px solid var(--line)}
+.legend span+span{border-left:1px solid var(--line)}
+.single .legend{display:none}
+article p{padding:10px 15px;background:#0d1622;border-top:1px solid var(--line);color:#c8d4e4;word-break:keep-all}
+dialog{color:white;width:min(96vw,1800px);padding:0;border:1px solid var(--line);border-radius:10px;background:#101b2a}
+dialog::backdrop{background:#02070dea}
+.closeRow{padding:10px 15px}
+dialog img{max-height:75vh;object-fit:contain}
+dialog p{padding:12px 16px;font-size:15px}
+footer{margin-top:22px;display:flex;justify-content:space-between}
+em{font-size:11px;letter-spacing:0;font-style:normal;color:#ffce80}
+@media(max-width:890px){.grid{grid-template-columns:1fr}.grid.single{grid-template-columns:repeat(2,minmax(0,1fr))}.bar p,header>small{display:none}nav{width:100%}nav button{flex:1;padding:8px 2px;font-size:13px}.single .meta{padding:8px}.single h2,.single b{font-size:13px;gap:5px}.single article p,.single em,.single article a{display:none}.grid{gap:10px}main{padding-top:16px}}
+</style>
+<main>
+<header><div><small>AEGIS FRONT　/　HERON RD-02</small><h1>광선 쌍날 동작 비교</h1></div><a href="#F" class="jump">F 통과 베기 ↓</a></header>
+<div class="bar"><nav aria-label="비교할 순간"><button aria-pressed="true">전체 동작</button><button>준비 자세</button><button>타격 순간</button><button>공격 직후</button></nav><p>그림을 누르면 세 장면을 크게 볼 수 있습니다.</p></div>
+<div class="grid"></div>
+<footer><a href="prompts.md">제작 프롬프트 ↗</a><a href="../../../../tools/foundry/index.html?kit=heron-d&amp;legs=roller2&amp;weapon=blades&amp;pose=attack">제작실에서 현재 동작 보기 ↗</a></footer>
+</main>
+<dialog aria-label="동작 확대"><div class="closeRow"><h2></h2><button autofocus>닫기 ×</button></div><img alt=""><div class="legend"><span>준비 자세</span><span>타격 순간</span><span>공격 직후</span></div><p></p></dialog>
+<script>
+const studies=[
+ ['A','교차 돌파','양팔을 안으로 모아 한 점을 베고, 몸 앞에서 교차한 채 멈춘다.'],
+ ['B','연속 참격','오른손으로 수평을 긋고, 이어서 왼손으로 내려벤다.'],
+ ['C','발도 돌진','몸을 최대한 낮춰 스쳐 지나간 뒤 등 뒤로 절단광을 남긴다.'],
+ ['D','이중 찌르기','두 검끝을 나란히 내밀어 체중을 싣고, 위아래로 벌리며 빠져나온다.'],
+ ['E','회전 돌파','한쪽 롤러를 축으로 허리를 회전해 반대편 검으로 올려벤다.'],
+ ['A+C','고속 교차 돌파','낮게 파고들어 접촉하는 순간에만 두 검을 교차하고, 미끄러지며 제동한다.'],
+ ['F','통과 베기','적 옆을 지나며 가까운 쪽 검으로 한 번 벤다. 반대팔은 몸에 붙이고, 적을 완전히 지난 뒤 제동한다.']
+];
+const grid=document.querySelector('.grid'),dialog=document.querySelector('dialog');
+for(const [id,name,desc] of studies){
+ const path=id.replace('+','')+'.png';
+ const item=document.createElement('article');
+ item.id=id.replace('+','');
+ item.innerHTML='<div class="meta"><h2><b>'+id+'</b>'+name+(id==='F'?'<em>추가 제안</em>':'')+'</h2><a href="'+path+'" target="_blank" rel="noopener">원본 ↗</a></div><button class="view" aria-label="'+name+' 확대"><img src="'+path+'" style="aspect-ratio:3/1" alt="'+name+' 3단계"></button><div class="legend"><span>준비 자세</span><span>타격 순간</span><span>공격 직후</span></div><p>'+desc+'</p>';
+ item.querySelector('button').onclick=()=>{
+  dialog.querySelector('h2').textContent=id+'　'+name;
+  dialog.querySelector('img').src=path;
+  dialog.querySelector('img').alt=name;
+  dialog.querySelector('p').textContent=desc;
+  dialog.showModal();
+ };
+ grid.append(item);
+}
+dialog.querySelector('button').onclick=()=>dialog.close();
+dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+const buttons=[...document.querySelectorAll('nav button')];
+buttons.forEach((button,i)=>button.onclick=()=>{
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+ grid.classList.toggle('single',i>0);
+ grid.style.setProperty('--x',(1-i)*100/3+'%');
+ window.scrollTo(0,0);
+});
+</script>
+</html>

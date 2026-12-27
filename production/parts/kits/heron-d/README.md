@@ -101,3 +101,31 @@ node --test tests/studio/foundry-heron.test.mjs
 [실행과 검수](../../../../godot/alpha2/README.md) · [RD-02 내보내기](../../../../scripts/mech/build-heron-rd.mjs)
 
 표준 D06에 후륜형과 소총을 결합한 모델을 `node scripts/mech/build-heron-rd.mjs`로 생성한다. 도로에서는 dash 클립을 경로에 맞게 재생하고 각 차축의 실제 변위로 회전량을 덮어쓴다. 정지·사격·피격에서 앞뒤 바퀴를 고정하고, 회전과 이동 취소 뒤에도 같은 접지점을 유지한다. 등록 정보와 총구·차축 치수는 [Alpha 2 시험 기체 목록](../../../../godot/alpha2/trials.mjs)에 둔다.
+
+#### 공용 돌격 방패
+
+제작실에서 **문양 → 적용 부위 → 방패**를 선택한다. [로엔](../../../../tools/foundry/index.html?kit=heron-d&legs=roller2&weapon=shield&pose=hover&yaw=15)과 [발테르](../../../../tools/foundry/index.html?kit=heron-d&legs=roller2&weapon=shield&shieldMark=crest-empire&pose=hover&yaw=15)는 같은 본체에 방패 문양만 다르다. 헤론 실드의 Alpha 2 기본 출력은 로엔 수호익이다. 기존 벨카 크래그 원본과 램파트 쌍방패는 별도 보존한다.
+
+| 검수 항목 | 관찰과 결정 |
+| --- | --- |
+| 앞판 | [적흑 방패병](../../../../assets/special-mechs/game-ready/soldier-crimson-shield/v001/base.png)의 두꺼운 상하 캡, 볼트 4개, 안쪽 잠금쇠 2개, 바깥쪽 발광 슬롯을 기준으로 삼았다. 제국의 카일과 암보스 설정화에 방패가 없어 해당 병사 이미지를 형태 참고용으로 사용했다. |
+| 접점 | 기존 44 × 78 U 방어면, 손잡이와 지지대를 유지한다. 앞판은 손에서 전방 5 U에 장착하고 충돌 기준면은 19 U에 둔다. 국장은 상단 색판에 직접 투영한다. |
+| 돌진 | [건담 에볼루션의 하이페리온](https://news.xbox.com/en-us/2023/02/01/gundam-evolution-season-3-defencer/)의 전방 방호와 돌격, [아머드 코어 VI의 어설트 부스트](https://news.xbox.com/en-us/2023/08/24/five-things-you-should-know-armored-core-6-fires-of-rubicon/)의 근접 접근을 참고했다. 다음 시간값은 헤론용으로 설계했다. |
+| 타이밍 | 1.2초 동작의 첫 24%에 중심을 낮추고 방패를 닫는다. 50%에 수직으로 밀어붙이며 전장에서는 75 ms 멈춘다. 57%에 팔과 무릎이 충격을 받고 차축 제동 후 대기 자세로 돌아온다. |
+| 검증 | [체형 비교](../../../../tools/foundry/frames/index.html?kit=heron-d&legs=roller2&weapon=shield&pose=attack&yaw=90)에서 접지와 손목을 보고 Alpha 2에서 용광로 밀치기, 피해 1회, 방어 유지를 확인한다. |
+
+#### 공용 광선 쌍날 · F 고속 통과 베기
+
+제작실에서 **공용 광선 쌍날 → 광선 발광색**을 고른다. [로엔 공국](../../../../tools/foundry/index.html?kit=heron-d&legs=roller2&weapon=blades&pose=attack&spectrum=roen), [발테르 제국](../../../../tools/foundry/index.html?kit=heron-d&legs=roller2&weapon=blades&pose=attack&spectrum=walter), [흑기사단](../../../../tools/foundry/index.html?kit=heron-d&legs=roller2&weapon=blades&pose=attack&spectrum=black)은 같은 장갑과 동작을 쓴다. 설계 파일의 선택값은 `spectrum`이며 생략하면 로엔으로 표시된다. 효과음은 재생 옆에서 켠다. 기존 스위프트 원본과 이전 제작실은 그대로 둔다.
+
+| 시간 | 동작과 소리 |
+| --- | --- |
+| 0.00~0.31초 | 무릎을 누르고 양팔을 뒤로 모은다. 0.12초에 충전을 시작하고 0.235초부터 양손의 광선을 켠다. |
+| 0.31~0.55초 | 롤러를 가속하며 뒷다리를 뻗는다. 오른손만 낮게 내밀어 0.55초에 칼날 길이의 80% 지점으로 표적 옆을 스친다. |
+| 0.55~0.755초 | 속도를 유지하며 적을 통과한다. 스치는 소리와 함께 짧은 잔상을 남기고 0.70초에 접촉 지점에서 절단광과 금속 파열음, 피해를 한 번 발생시킨다. |
+| 0.755~1.105초 | 무릎으로 관성을 받으며 미끄러진다. 기체를 돌려 복귀를 시작하고 광선을 끈다. |
+| 1.105~1.45초 | 적 옆으로 돌아와 원래 칸과 방향에 정착한다. 기존 이탈 규칙을 유지한다. |
+
+[고속 통과 베기 시안](../../../../art/concepts/parts/heron-blades/F.png)과 [아르케 건담의 전진 베기 해설](https://w.atwiki.jp/gundamexvsmbon/pages/141.html), [아머드 코어 VI의 돌입 설명](https://news.xbox.com/en-us/2023/08/24/five-things-you-should-know-armored-core-6-fires-of-rubicon/)을 참고했다. 두 팔의 검끝은 `edgeR`과 `edgeL`의 로컬 +Z 38 U이다. 제작실 표적과 전장 진입 경로는 오른날의 0.55초 위치에서 계산한다. 제작실에서 효과를 끄면 표적도 사라진다. GLB에는 표적이나 전장 복귀 경로를 넣지 않는다.
+
+Alpha 2 자유 편성에서 **헤론 쌍날**을 넣어 검수한다. 로엔형을 기본으로 사용하고 기존 출격 명단은 유지한다. 기체를 갱신할 때는 저장소 루트에서 `node scripts/mech/build-heron-rd.mjs`, 효과음을 수정하면 `node godot/alpha2/blade-sound.mjs`를 실행한다. `Run-Alpha2.cmd --check`로 오른날 접촉, 지연 판정, 건너뛰기, 복귀와 이탈을 검사한다.

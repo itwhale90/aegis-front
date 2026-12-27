@@ -3,6 +3,8 @@ import {wheelScale} from '../../../production/parts/kits/heron-d/roller.mjs';
 import {localLinks} from '../../../production/parts/kits/limbs/fit.mjs';
 import {solveLeg} from './dash.mjs';
 import {addFiringClips,rollerRifle} from './roller-rifle.mjs';
+import {rollerShield} from './roller-shield.mjs';
+import {bladeLoad} from '../weapons/beam-blades.mjs';
 import {heavyStance} from '../weapons/heavy-cannon.mjs';
 
 const pitch=a=>new Q().setFromAxisAngle(new V(1,0,0),a);
@@ -40,14 +42,15 @@ function weight(t,name,grip,{peak:p,shots},frame){
   return {drop:(beam?8:5.6)*aim+(beam?2.4:1)*recoil,split:(beam?7:5.8)*aim,
    surge:2.8*aim-(beam?4:1.55)*recoil,lean:.115*aim-.023*recoil,roll:beam?-4*hold(p,p+.16,p+.24,1):0};
  }
- const shield=grip==='shield'||grip==='twinShields';
- const pass=grip==='blades',travel=pass?26:shield?18:name==='rush'?22:12;
+ const shield=grip==='twinShields';
+ if(grip==='blades'&&name==='attack')return bladeLoad(t,frame);
+ const travel=shield?18:name==='rush'?22:12;
  const wind=hold(0,p*.48,p*.48,p*.87);
  const push=hold(p*.48,p-.012,p+.028,p+.23);
  const skid=hold(p,p+.094,p+.094,.94);
  const stride=hold(.025,p*.85,p+.14,.97);
  return {drop:6*wind+7*push+5*skid,split:7*stride,surge:-3*wind+5*push-4*skid,
-  roll:-3*wind+travel*hold(p*.48,p+(pass?.12:0),p+.074+(pass?.12:0),.99)-2*skid,
+  roll:-3*wind+travel*hold(p*.48,p,p+.074,.99)-2*skid,
   lean:.12*wind+(shield?.19:.145)*push-.075*skid};
 }
 
@@ -84,6 +87,7 @@ export function bakeRollerCombat(rig,frame,axles,grip,clips,rifle='hybrid'){
   const {input}=clip.samplers[0];
   const fire=grounded&&['attack','rollingShot'].includes(name)
    ?rollerRifle(rig,frame,links,clips[name].shots):null;
+  const bash=grip==='shield'&&name==='attack'?rollerShield(rig,links,frame,clips[name].peak):null;
   // The lance idle omits the stationary waist channel.
   if(!clip.channels.some(c=>rig.nodes[c.target.node].name==='waist'&&c.target.path==='rotation')){
    const output=Float32Array.from({length:input.length*4},(_,i)=>i%4===3?1:0);
@@ -113,9 +117,10 @@ export function bakeRollerCombat(rig,frame,axles,grip,clips,rifle='hybrid'){
    const get=id=>new Q().fromArray(tracks[id+'/rotation'],4*i);
    const set=(id,q)=>q.toArray(tracks[id+'/rotation'],4*i);
    const t=time/input.at(-1);
-   const {drop,split=0,spread=0,surge=0,roll=0,lean=0,road=0}=fire?fire(t,name==='rollingShot',set):weight(t,name,grip,clips[name],frame);
+   const {drop,split=0,spread=0,surge=0,roll=0,lean=0,road=0}=bash?bash(t,set):
+    fire?fire(t,name==='rollingShot',set):weight(t,name,grip,clips[name],frame);
    const sink=(1.9+drop)*(frame==='heavy'?.87:1);
-   const source=fire?get('waist'):get('Hull').multiply(get('waist'));
+   const source=fire||bash?get('waist'):get('Hull').multiply(get('waist'));
    const torso=pitch(lean).multiply(source);
    const counter=torso.clone().invert().multiply(source);
    set('Hull',new Q());
@@ -143,7 +148,7 @@ export function bakeRollerCombat(rig,frame,axles,grip,clips,rifle='hybrid'){
     set('hip'+side,up);
     set('knee'+side,up.clone().invert().multiply(lo));
     set('ankle'+side,lo.clone().invert());
-    const travel=fire?road+roll:roll;
+    const travel=fire||grip==='blades'?road+roll:roll;
     for(const {id,radius} of axles)set(id+side,pitch((travel+s*split)/radius));
     for(const jet of ['nozzle','vernier'])tracks[jet+side+'/scale']?.fill(.001,i*3,i*3+3);
    }

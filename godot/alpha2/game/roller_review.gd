@@ -3,6 +3,66 @@ extends "res://review.gd"
 const Roller=preload("res://roller_rig.gd")
 var sampled:={}
 
+func inspect_cuts(rig:Roller,actor:Node3D,t:float):
+	var seconds:=rig.duration("attack")
+	var s:=t*seconds
+	var director=g.director
+	# At the end key Godot clears current_animation but retains the assigned clip.
+	check(director.pass_through and rig.mixer.assigned_animation=="attack","ground pass clip")
+	check(g.active.changes.size()==1 and director.damage_clock.size()==1,"one damage result")
+	var beat:float=director.beats[0]*seconds
+	var release:float=director.damage_clock.e4*seconds
+	check(director.beats.size()==1 and is_equal_approx(beat,.55),"single blade sweep")
+	check(is_equal_approx(release,.70) and is_equal_approx(director.contact,rig.profile.release),"delayed cut")
+	var victim:Vector3=g.yard.cell(5,7)
+	var beyond:=actor.position-victim
+	if s<release:
+		var offset:Vector3=g.units.e4.position-victim
+		check(Vector2(offset.x,offset.z).length()<.005,"victim stays put until release")
+	if capture=="rd-blades-skip":
+		if s>=.63:g.command("skip")
+		return
+	if s>=.45 and s<=.74:
+		if sampled.has("pass_time"):
+			var speed:float=(beyond.z-sampled.pass_z)/(s-sampled.pass_time)
+			check(speed>8. and not rig.braking,"full speed through contact and release "+str(speed))
+		sampled.pass_z=beyond.z
+		sampled.pass_time=s
+	if s>=beat and not sampled.has("rd-blades-right"):
+		check(director.projectile_starts.size()==1,"single leading blade")
+		# Sample the exact key even if it falls between two displayed frames.
+		for sample in director.edge_traces:
+			if not is_equal_approx(sample[0],beat):continue
+			var base:Vector3=sample[1]
+			var tip:Vector3=sample[2]
+			var cut:=base.lerp(tip,.8)
+			check(cut.distance_to(director.projectile_starts[0])<.012 and tip.distance_to(base)>.49,"edgeR contact")
+			check(Vector2(cut.x-victim.x,cut.z-victim.z).length()<.012 and beyond.x<-.95,"cut through enemy from flank")
+			sampled["rd-blades-right"]=true
+			shot("rd-blades-right")
+			break
+		check(sampled.has("rd-blades-right"),"exact edgeR sample")
+	if s>=.18:shot("rd-blades-charge")
+	if s>=.29:shot("rd-blades-ignition")
+	if s>=.44:shot("rd-blades-boost")
+	if s>=.64:shot("rd-blades-pass")
+	if s>=release and not sampled.has("release"):
+		check(beyond.z>.85 and not rig.braking,"release after clearing victim")
+		sampled.release=true
+		shot("rd-blades-release")
+	if s>=.92 and not sampled.has("drift"):
+		check(beyond.z>1.1 and rig.braking and not rig.trail.is_empty(),"roll past target and brake")
+		sampled["drift"]=true
+		shot("rd-blades-drift")
+	if s>=1.04:
+		check(Vector2(beyond.x,beyond.z).length()>1.23,"return clear of victim")
+	if s>=1.16:shot("rd-blades-off")
+	if s>=1.24:shot("rd-blades-bank")
+	if s>=1.43:
+		check(actor.position.distance_to(g.yard.cell(5,6)+Vector3.UP*Roller.CLEARANCE)<.03,"roll back before sync")
+		check(absf(wrapf(actor.rotation.y-rig.exit_yaw,-PI,PI))<.03,"settled facing before sync")
+		shot("rd-blades-return")
+
 func settle():
 	var start:=Time.get_ticks_msec()
 	while g.busy:
@@ -16,11 +76,13 @@ func settle():
 		var rig:Roller=g.rigs.a3
 		var actor:Node3D=g.units.a3
 		var kind:String=g.active.event.kind
-		if kind not in ["move","bash","shot","shield","beam"]:continue
+		if kind not in ["move","bash","shot","shield","beam","melee"]:continue
 		if kind!="move":
 			check(absf(actor.position.y-g.yard.point(g.state.units.a3).y-Roller.CLEARANCE)<.005,"grounded "+kind)
 			var label:="rd-"+kind
-			if capture in ["rd-cannon-shot","rd-cannon-beam"]:
+			if kind=="melee":
+				inspect_cuts(rig,actor,t)
+			elif capture in ["rd-cannon-shot","rd-cannon-beam"]:
 				label=capture
 				var beam:=kind=="beam"
 				var phase:float=rig.profile.beats["beam" if beam else "attack"][0]
@@ -53,19 +115,25 @@ func settle():
 					sampled[label]=true
 				if t>.98 and not moving:
 					check(absf(wrapf(actor.rotation.y-PI/2,-PI,PI))<.025,"diagonal shot returned east")
-			if t>=.22:shot(label+"-wind")
-			if t>=(.5 if kind=="bash" else .4):shot(label)
-			if t>=.63:shot(label+"-settle")
-			if kind=="bash" and absf(t-.5)<.018:
+			if kind!="melee":
+				if t>=.22:shot(label+"-wind")
+				if t>=(.5 if kind=="bash" else .4):shot(label)
+				if t>=.63:shot(label+"-settle")
+			if kind=="bash" and t>=.5 and not sampled.has("impact"):
 				var gap:Vector3=rig.contact_point()-g.yard.cell(5,7)
 				check(Vector2(gap.x,gap.z).length()<.45,"shield contact "+str(gap))
+				check(g.director.projectile_starts.size()==1,"one bash contact")
+				check(rig.braking,"brake at impact")
+				shot("rd-bash-contact")
 				sampled["impact"]=true
+			if kind=="bash" and t>=.57:shot("rd-bash-recoil")
 			for axle in rig.profile.motion.axles:
 				for side in ["L","R"]:
 					var height:float=rig.joints[axle+side].global_position.y-actor.position.y
 					check(absf(height-rig.model_scale()*rig.profile.motion.axles[axle])<.004,"combat wheel "+kind+" "+str([axle,side,height,t,rig.model_scale(),rig.mixer.current_animation]))
 			continue
-		check(rig.contact_point().y-actor.position.y>.32,"muzzle clearance")
+		if not rig.profile.get("passThrough",false):
+			check(rig.contact_point().y-actor.position.y>.32,"muzzle clearance")
 		for n:Node3D in rig.wheels:
 			var gap:float=n.global_position.y-actor.position.y-rig.wheels[n][2]
 			check(absf(gap)<.004,"contact "+n.name+" "+str(gap))
@@ -218,6 +286,43 @@ func run(host):
 		await shot(capture+"-rest")
 		capture=""
 		await frames(8)
+	await press("reset")
+	await press("lobby")
+	await press("edit")
+	index=g.hangar.roster.keys().find("heronBlades")
+	check(index>=0,"twin blades roster")
+	for page in range(1,1+index/g.hangar.CARD_COUNT):await press("page/"+str(page))
+	await press("slot/3")
+	await press("unit/"+str(index))
+	await shot("rd-blades-hangar")
+	await press("deploy")
+	await press("replace")
+	for skip in [false,true]:
+		if skip:
+			await press("reset")
+			await press("retry")
+		await press("pick/a3")
+		check(g.unit().model=="heronBlades" and g.rigs.a3 is Roller,"twin blades sortie")
+		await press("pick/a3")
+		g.command("right")
+		g.command("zoom_in")
+		g.command("zoom_in")
+		await frames(20)
+		await click(g.board_pos({"x":5,"y":6}))
+		capture="rd-blades-skip" if skip else "rd-blades"
+		await fire(5,7,"e4")
+		check(g.state.units.e4.hp==2 and g.state.units.a3.get("withdraw",false),"single hit and withdrawal")
+		check(g.units.a3.position.distance_to(g.yard.cell(5,6)+Vector3.UP*Roller.CLEARANCE)<.005,"grounded on launch tile")
+		check(g.director.edge_traces.is_empty() and not g.director.pass_through,"no lingering blade FX")
+		check(g.director.projectile_starts.size()==1,"cut count "+capture)
+		for node in ["edgeR","edgeL"]:
+			check(g.rigs.a3.tip_nodes[node].scale.z<.03,"blade extinguished "+node)
+		capture=""
+		if not skip:
+			check(sampled.has("drift") and sampled.has("release") and sampled.has("rd-blades-right"),"one pass, delayed hit, drift")
+			await shot("rd-blades-rest")
+		await press("wait")
+		check(g.state.units.a3.acted,"withdrawal completed")
 	print("ROLLER REVIEW PASS ",checks)
 	g.get_tree().quit()
 

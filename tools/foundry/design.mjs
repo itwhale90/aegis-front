@@ -14,16 +14,18 @@ import {loadFrames,donors} from './frames/core.mjs';
 import {loadHeron,fitTrailingLegs,bindKneeGuards,roenFinish,nativeRamps,generalSections} from './frames/heron.mjs';
 import {shells,transform} from './frames/shells.mjs';
 import {shieldFinish} from './imprint.mjs';
+import {fieldShield} from '../../production/parts/kits/heron-d/field-shield.mjs';
 import {plate} from '../../production/parts/kits/plate.mjs';
 import {bakeFlight} from './flight/motion.mjs';
 import {fitBoots} from './flight/boots.mjs';
 import {defaultFlight} from '../../web/src/mechs/sd-flight.mjs';
 import {bakeRifle} from './rifle/pose.mjs';
 import {mountHeavy,poseHeavy} from './weapons/heavy-cannon.mjs';
+import {mountBlades,poseBlades,spectra} from './weapons/beam-blades.mjs';
 
 const weapons=[
  ['none','비무장'],['lance','창 · 레귤루스'],['claws','클로 · 펜리르'],['twinShields','쌍방패 · 램파트'],
- ['rifle','소총 · 플린트'],['shield','방패 · 크래그'],['blades','쌍날 · 스위프트'],
+ ['rifle','소총 · 플린트'],['shield','공용 돌격 방패'],['blades','공용 광선 쌍날'],
  ['cannon','양손 중포 · 헤론','heavyGun'],['spire','어깨포 · 스파이어','cannon']
  // Variants can specify a different ID, an existing grip and a geometry
  // factory (local weapon surfaces only). The motion still belongs to grip.
@@ -63,7 +65,8 @@ export async function loadStudio(loadedFrames){
  function validate(r){
   const mapped=r!=null&&Object.hasOwn(r,'assignments');
   const faceted=r?.panelStyle==='faceted';
-  check(fields(r,['schema','frame','parts','colors','mark',...(mapped?['assignments']:[]),...(faceted?['panelStyle']:[])])&&r.schema===2&&bodies.has(r.frame),'등록된 체형의 설계 파일을 선택하세요.');
+  const beam=spectra.some(s=>s.id===r?.spectrum);
+  check(fields(r,['schema','frame','parts','colors','mark',...(mapped?['assignments']:[]),...(faceted?['panelStyle']:[]),...(beam?['spectrum']:[])])&&r.schema===2&&bodies.has(r.frame),'등록된 체형의 설계 파일을 선택하세요.');
   if(mapped)check(validAssignments(r.assignments,keys),'장갑 배색 오류');
   check(fields(r.parts,keys),'부품 목록 오류');
   for(const {id,label} of slots)check(options(r,id).some(c=>c.id===r.parts[id]),'미등록 부품 · '+label);
@@ -92,7 +95,10 @@ export async function loadStudio(loadedFrames){
  }
  function equip(r,id,key){
   check(choices.has(id),'미등록 부위');
-  return dress(r,[id],key);
+  const next=dress(r,[id],key);
+  if(id==='weapon'&&key==='shield'&&!next.mark.zones?.shield&&next.mark.id==='crest-roen-aegis-wing')
+   editMark(next.mark,'shield',{id:next.mark.id,color:next.mark.color});
+  return next;
  }
  function groupChoices(r,id){
   const group=groups.find(g=>g.id===id);
@@ -165,13 +171,18 @@ export async function loadStudio(loadedFrames){
   const {rig,hide=[]}=fit;
   const clips={...fit.clips};
   if(flight!=='A')bakeFlight(rig,frame,flight);
+  const plasma=grip==='blades'?mountBlades(fit,clips,r.spectrum):null;
   if(grip!=='rifle')check(rifle===undefined||rifle==='original','소총 전용 자세');
   else if(rifle!=='original'){
    bakeRifle(rig,frame,rifle,clips.attack.shots);
   }
   // A claw replaces the visible fist only. Its donor is still in the recipe.
   const regions={};
-  const gear=shieldFinish(fit.parts,weapon,armor.find(p=>p.tone==='ivory'),r.mark);
+  const single=r.mark.zones?.shield;
+  // Old Crag recipes restore their factory stripes when the stamp is removed.
+  const stripes=!single||(single.id==='none'&&r.parts.chest!==heron.key);
+  const stock=weapon==='shield'?fieldShield(fit.parts,stripes):fit.parts;
+  const gear=shieldFinish(stock,weapon,armor.find(p=>p.tone==='ivory'),r.mark);
   let pieces=shells(library,frame,rig,armor,r,heronPlate).filter(p=>!hide.includes(slotOf(p))).concat(gear);
   const roller=rollerFor(r.parts.feet);
   if(roller){
@@ -182,19 +193,23 @@ export async function loadStudio(loadedFrames){
    if(trailing)bindKneeGuards(rig);
   }
   if(grip==='heavyGun')poseHeavy(rig,frame,!!roller);
+  if(plasma)poseBlades(rig,!!roller);
   // The comparison variants include their footwear. In production the
   // flight pose follows the frame, even with a custom pair of feet.
   const boots=comparison===undefined?r.parts.feet==='base':flight==='C'||flight==='D';
   const surfaces=boots?fitBoots(pieces,frame,joints):pieces;
-  const parts=(r.panelStyle==='faceted'?surfaces.flatMap(facetShell):surfaces).map(p=>paint(p,r,regions));
+  const parts=(r.panelStyle==='faceted'?surfaces.flatMap(facetShell):surfaces).map(p=>plasma&&Object.hasOwn(plasma,p.tone)?p:paint(p,r,regions));
   const bytes=pack({...rig,parts},{merge,sceneOrder:true});
   const info=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+new DataView(bytes.buffer).getUint32(12,true))));
-  return {bytes,info,clips,hide,regions,palette:nativeRamps(r,paletteFor(r,parts)),joints,parts:parts.length,meshes:info.meshes.length};
+  return {bytes,info,clips,hide,regions,palette:{...nativeRamps(r,paletteFor(r,parts)),...plasma},joints,parts:parts.length,meshes:info.meshes.length};
  }
  function preset(search){
   const old=library.units.find(u=>u.id===search.get('base'));
   if(!old&&search.get('kit')===heron.id){
    let r=general(search.get('frame')??'standard',search.get('weapon')??'none');
+   const crest=search.get('shieldMark');
+   if(search.has('spectrum'))r.spectrum=search.get('spectrum');
+   if(r.parts.weapon==='shield'&&marks.some(m=>m.id===crest))editMark(r.mark,'shield',{id:crest});
    const plate=shoulders.find(p=>p.id===search.get('plate'));
    if(plate)r=equipGroup(r,'shoulders',plate.key);
    const roller=rollers.find(o=>o.id===search.get('legs'));
@@ -204,6 +219,7 @@ export async function loadStudio(loadedFrames){
   if(search.has('frame'))r=changeFrame(r,search.get('frame'));
   if(search.get('kit'))r=applyKit(r,search.get('kit'));
   if(search.has('weapon'))r=equip(r,'weapon',search.get('weapon'));
+  if(search.has('spectrum'))r.spectrum=search.get('spectrum');
   return old?r:patternRecipe(defaultPattern,r);
  }
  return {shoulders,rollerKey,rollers,generalKey:heron.key,general,generalPart,generalSections,roenFinish,units,kits,slots,groups,marks,paints,liveries,options,equip,groupChoices,equipGroup,applyKit,changeFrame,build,fromLegacy,preset};
