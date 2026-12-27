@@ -1,5 +1,5 @@
 import * as T from '../../assets/three/three.module.min.js';
-import {makeLancer,animateLancer,durations} from '../../src/mechs/lancer-model.mjs';
+import {makeLancer,animateLancer,durations} from '../../web/src/mechs/lancer-model.mjs';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('canvas');

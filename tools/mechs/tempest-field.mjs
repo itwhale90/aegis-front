@@ -1,10 +1,10 @@
-import {missile} from '../../src/effects/missile-fx.mjs';
-import {squadInitial,mapOf} from '../../src/maps/stages.mjs';
-import {battleScene} from '../../src/render/render.mjs';
-import {boardProjection,DEFAULT_TILT} from '../../src/camera/board-projection.mjs';
-import {createMechRenderer} from '../../src/mechs/mech-renderer.mjs';
-import {tempestRenderer,seconds} from '../../src/mechs/tempest-model.mjs';
-import {pixelEffect,preloadPixelFx} from '../../src/effects/pixel-fx.mjs';
+import {missile} from '../../web/src/effects/missile-fx.mjs';
+import {squadInitial,mapOf} from '../../core/maps/stages.mjs';
+import {battleScene} from '../../web/src/render/render.mjs';
+import {boardProjection,DEFAULT_TILT} from '../../web/src/camera/board-projection.mjs';
+import {createMechRenderer} from '../../web/src/mechs/mech-renderer.mjs';
+import {tempestRenderer,seconds} from '../../web/src/mechs/tempest-model.mjs';
+import {pixelEffect,preloadPixelFx} from '../../web/src/effects/pixel-fx.mjs';
 
 
 const $=id=>document.getElementById(id),board=$('board');

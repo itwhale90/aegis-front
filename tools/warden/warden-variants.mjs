@@ -2,7 +2,7 @@ import {createPixelPreview} from './warden-pixels.mjs';
 import * as T from '../../assets/three/three.module.min.js';
 import {presets} from './warden-presets.mjs';
 import {makeFrameStudy,makeWarden,makeLongFrame,poseWarden} from './warden-study.mjs';
-import {ivory,white,rose,steel,dark,joint,black} from '../../src/mechs/lancer-model.mjs';
+import {ivory,white,rose,steel,dark,joint,black} from '../../web/src/mechs/lancer-model.mjs';
 
 // Each armor material has its own four-step ramp. Light stays above camera left.
 const ramps=new Map([

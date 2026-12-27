@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 210">
+<defs>
+ <g id="tile" stroke="#142d38" stroke-width="1.6" stroke-linejoin="round">
+  <path d="M-24 0v14L0 27V11z" fill="#316676"/><path d="M24 0v14L0 27V11z" fill="#204358"/>
+  <path d="M-24 0L0-13 24 0 0 13z" fill="currentColor"/>
+ </g>
+ <g id="tower">
+  <path d="M-16 0v-39l16 8v40z" fill="#3a7482"/><path d="M16 0v-39L0-31V9z" fill="#214b5c"/>
+  <path d="M-16-39L0-47 16-39 0-31z" fill="#acdbda"/>
+  <path d="m-12-30 9 5m-9 2 9 5m-9 2 9 5" stroke="#ffd68a" stroke-width="2"/>
+ </g>
+ <g id="row"><use href="#tile"/><use href="#tile" x="24" y="13"/><use href="#tile" x="48" y="26"/><use href="#tile" x="72" y="39"/><use href="#tile" x="96" y="52"/></g>
+</defs>
+<g transform="translate(130 57)" color="#51919a">
+ <use href="#row"/><use href="#row" x="-24" y="13"/><use href="#row" x="-48" y="26"/><use href="#row" x="-72" y="39"/><use href="#row" x="-96" y="52"/>
+ <path d="m-60 20 120 64m-120 0 120-64" stroke="#142837" stroke-width="21"/>
+ <path d="m-60 20 120 64m-120 0 120-64" stroke="#7eb5bb" stroke-dasharray="5 4" fill="none"/>
+ <use href="#tile" color="#98d1cf" y="-12"/><use href="#tower" y="-10"/>
+ <use href="#tile" x="-24" y="1"/><use href="#tile" x="24" y="1"/>
+ <use href="#tile" y="14" color="#96cccc"/><use href="#tower" y="16"/>
+ <use href="#tile" x="-72" y="27" color="#83c1bb"/><use href="#tile" x="-48" y="40"/>
+ <use href="#tile" x="72" y="27" color="#84c6be"/><use href="#tile" x="96" y="40"/>
+ <use href="#tile" x="48" y="40" color="#b4ddcb"/><use href="#tower" x="48" y="40"/>
+ <path d="M0 40 24 52 0 65-24 52z" stroke="#ffc266" stroke-width="3" fill="#fdba5940"/>
+ <use href="#tile" x="24" y="79" color="#81c9c0"/><use href="#tile" y="92"/>
+</g></svg>

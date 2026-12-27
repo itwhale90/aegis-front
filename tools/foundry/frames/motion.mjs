@@ -1,6 +1,6 @@
 import {Quaternion as Q,Vector3 as V,Euler,MathUtils} from '../../../assets/three/three.module.min.js';
-import {parents} from '../../../src/mechs/humanoid.mjs';
-import {bodies,movement,frameMotion,legStance} from '../../../src/mechs/sd-frame-motion.mjs';
+import {parents} from '../../../web/src/mechs/humanoid.mjs';
+import {bodies,movement,frameMotion,legStance} from '../../../web/src/mechs/sd-frame-motion.mjs';
 
 // Velka clips are baked at 60 Hz, in units of the source rig (U). Read
 // rotations from the original timeline and only write into the cloned clip.

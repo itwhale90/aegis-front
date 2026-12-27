@@ -1,6 +1,6 @@
 import * as T from '../../assets/three/three.module.min.js';
 import {GLTFLoader} from '../../assets/three/GLTFLoader.js';
-import {inkPass} from '../../src/mechs/pixel-ink.mjs';
+import {inkPass} from '../../web/src/mechs/pixel-ink.mjs';
 import {palette} from './05-motion/palette.mjs';
 import {poseHand} from './05-motion/motion.mjs';
 

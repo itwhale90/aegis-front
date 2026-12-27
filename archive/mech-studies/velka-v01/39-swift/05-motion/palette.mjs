@@ -1,1 +1,1 @@
-export {palette} from '../../../src/mechs/velka-palette.mjs';
+export {palette} from '../../../../../web/src/mechs/velka-palette.mjs';

@@ -1,6 +1,6 @@
 // SD-02 flight pass. Bake into an assembled rig, never into a cached weapon donor.
 import {Quaternion,Vector3} from '../../../assets/three/three.module.min.js';
-import {defaultFlight,solveFlight} from '../../../src/mechs/sd-flight.mjs';
+import {defaultFlight,solveFlight} from '../../../web/src/mechs/sd-flight.mjs';
 
 export function bakeFlight({nodes,animations},frame,variant=defaultFlight){
  const outlets=Object.fromEntries(['L','R'].map(s=>[s,

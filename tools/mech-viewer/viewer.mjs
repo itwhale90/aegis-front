@@ -1,5 +1,5 @@
 import {finishPanel} from './finish-panel.mjs';
-import {previewFinish} from '../../src/mechs/finish.mjs';
+import {previewFinish} from '../../web/src/mechs/finish.mjs';
 
 const $=id=>document.getElementById(id);
 const id=new URLSearchParams(location.search).get('id');

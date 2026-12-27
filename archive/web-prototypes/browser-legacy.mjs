@@ -2,7 +2,7 @@
 import {pathToFileURL} from 'node:url';
 import {mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import {initial} from '../../src/maps/stages.mjs';
+import {initial} from '../../core/maps/stages.mjs';
 const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_PATH).href);
 const browser=await chromium.launch({headless:true});
 const context=await browser.newContext({viewport:{width:1440,height:1080}}),page=await context.newPage(),errors=[];

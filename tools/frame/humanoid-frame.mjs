@@ -1,5 +1,5 @@
 import * as T from '../../assets/three/three.module.min.js';
-import {group,plate as box,piston,steel,dark,joint,black,rose,ivory,gold} from '../../src/mechs/lancer-model.mjs';
+import {group,plate as box,piston,steel,dark,joint,black,rose,ivory,gold} from '../../web/src/mechs/lancer-model.mjs';
 
 export const frames=[
  {id:'A',name:'표준형',span:1.28,core:1,hip:.59,bulk:1,arm:1,leg:1},

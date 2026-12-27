@@ -1,5 +1,5 @@
 import * as T from '../../../assets/three/three.module.min.js';
-import {standardRig} from '../../../src/mechs/standard-rig.mjs';
+import {standardRig} from '../../../web/src/mechs/standard-rig.mjs';
 import {clips,sample} from './motion.mjs';
 import {palette} from './palette.mjs';
 

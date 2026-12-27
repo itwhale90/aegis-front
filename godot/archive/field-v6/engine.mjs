@@ -1,11 +1,11 @@
 // One self-contained request per committed command. Only this module touches
 // battle rules. GDScript can skip every frame without changing the result.
-import {factoryBattle,mapOf,terrain,elevationAt} from '../../../src/maps/stages.mjs';
-import {apply,alive,at,trialOptions,executeTrial,undoMove,directionTo} from '../../../src/battle/rules.mjs';
-import {weaponRange} from '../../../src/battle/planning.mjs';
-import {enemyTurn} from '../../../src/battle/ai.mjs';
-import {registerTrial} from '../../../src/battle/roster.mjs';
-import {CLASSES} from '../../../src/battle/data.mjs';
+import {factoryBattle,mapOf,terrain,elevationAt} from '../../../core/maps/stages.mjs';
+import {apply,alive,at,trialOptions,executeTrial,undoMove,directionTo} from '../../../core/battle/rules.mjs';
+import {weaponRange} from '../../../core/battle/planning.mjs';
+import {enemyTurn} from '../../../core/battle/ai.mjs';
+import {registerTrial} from '../../../core/battle/roster.mjs';
+import {CLASSES} from '../../../core/battle/data.mjs';
 registerTrial({id:'09-fenrir',trial:true,type:'line',name:'펜리르',ability:'claw',weapon:{attackKind:'melee',range:1}});
 const mech=u=>u.mech?.slice(3)??u.type;
 const point=u=>[u.x,u.y];

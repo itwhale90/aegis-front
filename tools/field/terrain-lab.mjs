@@ -1,8 +1,8 @@
-import {boardProjection,DEFAULT_TILT} from '../../src/camera/board-projection.mjs';
+import {boardProjection,DEFAULT_TILT} from '../../web/src/camera/board-projection.mjs';
 import {pilots,svgField,grid,map} from './terrain-study.mjs';
-import {createMechRenderer} from '../../src/mechs/mech-renderer.mjs';
-import {factoryScene} from '../../src/terrain/terrain-model.mjs';
-import {baseSpriteSource,spriteSheetSize} from '../../src/mechs/sprites.mjs';
+import {createMechRenderer} from '../../web/src/mechs/mech-renderer.mjs';
+import {factoryScene} from '../../web/src/terrain/terrain-model.mjs';
+import {baseSpriteSource,spriteSheetSize} from '../../web/src/mechs/sprites.mjs';
 
 const $=s=>document.querySelector(s);
 const style=new URLSearchParams(location.search).get('style');

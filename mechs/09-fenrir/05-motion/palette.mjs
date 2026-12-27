@@ -1,4 +1,4 @@
-import {enamel} from '../../../src/mechs/pixel-ink.mjs';
+import {enamel} from '../../../web/src/mechs/pixel-ink.mjs';
 // Fenrir F23 · sampled from main-twin.png. Keep cyan lenses distinct from ice-white jets.
 export const palette={...enamel,glow:'cool',
  core:Array(5).fill(0xd6fbff),

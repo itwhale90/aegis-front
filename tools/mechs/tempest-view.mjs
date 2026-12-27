@@ -1,5 +1,5 @@
 import * as T from '../../assets/three/three.module.min.js';
-import {makeTempest,poseTempest,seconds} from '../../src/mechs/tempest-model.mjs';
+import {makeTempest,poseTempest,seconds} from '../../web/src/mechs/tempest-model.mjs';
 
 const $=s=>document.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
 const surface=document.createElement('canvas');

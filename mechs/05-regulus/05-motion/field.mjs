@@ -1,4 +1,4 @@
-import {fieldFrame} from '../../../src/mechs/humanoid.mjs';
+import {fieldFrame} from '../../../web/src/mechs/humanoid.mjs';
 import {Vector3} from '../../../assets/three/three.module.min.js';
 import {GLTFLoader} from '../../../assets/three/GLTFLoader.js';
 import {prepareRig,clips} from './view.mjs';

@@ -1,9 +1,9 @@
-import {CLASSES} from '../../src/battle/data.mjs';
-import {playEffect} from '../../src/effects/effects.mjs';
-import {preloadPixelFx} from '../../src/effects/pixel-fx.mjs';
-import {icon,walkCycle} from '../../src/mechs/sprites.mjs';
-import {boosterPlume,boosterSpecs} from '../../src/effects/boost.mjs';
-import {installAudioControls} from '../../src/ui/audio-controls.mjs';
+import {CLASSES} from '../../core/battle/data.mjs';
+import {playEffect} from '../../web/src/effects/effects.mjs';
+import {preloadPixelFx} from '../../web/src/effects/pixel-fx.mjs';
+import {icon,walkCycle} from '../../web/src/mechs/sprites.mjs';
+import {boosterPlume,boosterSpecs} from '../../web/src/effects/boost.mjs';
+import {installAudioControls} from '../../web/src/ui/audio-controls.mjs';
 installAudioControls(document.getElementById('audio-controls'));
 
 const grid=document.getElementById('walk-grid');

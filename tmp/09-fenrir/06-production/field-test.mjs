@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {readFileSync} from 'node:fs';
-import {trialBattle} from '../../../src/battle/field-trial.mjs';
-import {factoryBattle} from '../../../src/maps/stages.mjs';
-import {apply,shot,undoMove} from '../../../src/battle/rules.mjs';
-import {weaponRange} from '../../../src/battle/planning.mjs';
-import {roster} from '../../../src/battle/roster.mjs';
+import {trialBattle} from '../../../core/battle/field-trial.mjs';
+import {factoryBattle} from '../../../core/maps/stages.mjs';
+import {apply,shot,undoMove} from '../../../core/battle/rules.mjs';
+import {weaponRange} from '../../../core/battle/planning.mjs';
+import {roster} from '../../../core/battle/roster.mjs';
 
 const meta=JSON.parse(readFileSync(new URL('../mech.json',import.meta.url)));
 const baseline=factoryBattle();

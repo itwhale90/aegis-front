@@ -12,7 +12,7 @@
 
 ## R20 · 부위별 검수와 동작
 
-[R11과 최신 모델 동시 회전](model.html?view=compare) · [부위별 비교](../../mech-detail.html?draft=18-rampart) · [제작 기록](<06-production/부위별 검수.md>)
+[R11과 최신 모델 동시 회전](model.html?view=compare) · [부위별 비교](http://127.0.0.1:4179/mech-detail.html?draft=18-rampart) · [제작 기록](<06-production/부위별 검수.md>)
 
 [R20 GLB](04-model/r20.glb) · [중립 Blender](06-production/r20.blend) · [완성 도면](02-blueprint/r20.svg)
 
@@ -70,7 +70,7 @@ R12는 원화 분석 문서다. 제작실의 왼쪽 메뉴에서 R11, R13~R19를
 
 ## STEP 4 · 중립 치수와 공용 뼈대
 
-[제작실](model.html) · [설계 기준](02-blueprint/blueprint.svg) · [완성 5면도](02-blueprint/final.svg) · [8방향 검수](../../mech-check.html?draft=18-rampart)
+[제작실](model.html) · [설계 기준](02-blueprint/blueprint.svg) · [완성 5면도](02-blueprint/final.svg) · [8방향 검수](http://127.0.0.1:4179/mech-check.html?draft=18-rampart)
 
 - 정면에서 발바닥부터 투구까지를 100U로 정했다. 등 위 손잡이를 포함한 완성 모델은 폭 128U, 높이 124U, 깊이 54.35U다. 오른쪽이 +X, 위가 +Y, 앞이 +Z다. L과 R은 정면 화면 기준이다.
 - design.json의 28개 기준점을 중립 자세로 고정했다. 어깨는 ±30 / 86 / 0, 무릎은 ±16 / 28 / 1, 축전기 중심은 ±27 / 106 / −16, 방패 중심은 ±48 / 52 / 20이다. 가려진 깊이, 축전기와 추진기의 기능, 방패 안쪽 결합 방식은 제작 시 정한 해석이다.
@@ -99,7 +99,7 @@ R12는 원화 분석 문서다. 제작실의 왼쪽 메뉴에서 R11, R13~R19를
 
 ```powershell
 node tmp/18-rampart/06-production/plan.mjs
-node scripts/build-draft.mjs 18-rampart
+node scripts/mech/build-draft.mjs 18-rampart
 node tmp/18-rampart/06-production/check.mjs
 node tmp/18-rampart/06-production/check.mjs --r06
 node tmp/18-rampart/06-production/check.mjs --r07

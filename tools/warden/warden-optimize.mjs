@@ -1,6 +1,6 @@
 import {layer,aligned,reference,directions,points,marks} from './warden-fit.mjs';
 import {Vector3} from '../../assets/three/three.module.min.js';
-import {createMechRenderer} from '../../src/mechs/mech-renderer.mjs';
+import {createMechRenderer} from '../../web/src/mechs/mech-renderer.mjs';
 import {wardenStudy} from './warden-variants.mjs';
 
 // [K value, maximum change]. Keep a single rig and fixed camera per view.

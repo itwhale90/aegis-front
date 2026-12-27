@@ -1,6 +1,6 @@
 # 제작실과 비교 시안
 
-저장소 루트에서 `npm start`를 실행한 뒤 아래 링크를 연다.
+[Run-Studio.cmd](../Run-Studio.cmd)로 [제작 도구](http://127.0.0.1:4179/studio/#tools)를 연다. `npm start`로도 같은 주소를 이용할 수 있다. [부품과 초안](../production/README.md)은 제작 화면과 분리한다.
 
 ## SD-02 기체 제작실
 
@@ -8,12 +8,12 @@
 
 | 작업 | 기본값과 검수 화면 |
 | --- | --- |
-| 체형과 조립 | [경량·표준·중장](http://127.0.0.1:4179/tools/foundry/frames/index.html) · [제피르·베스퍼·매머드](http://127.0.0.1:4179/tools/foundry/examples/index.html) · [외장 세트](foundry/kits/README.md) |
+| 체형과 조립 | [경량·표준·중장](http://127.0.0.1:4179/tools/foundry/frames/index.html) · [제피르·베스퍼·매머드](http://127.0.0.1:4179/tools/foundry/examples/index.html) · [외장 세트](../production/parts/kits/README.md) |
 | 도색과 문양 | 기본은 F 투톤. [기존 도색 비교](http://127.0.0.1:4179/tools/foundry/examples/index.html?paint=compare) · [배색 8종](http://127.0.0.1:4179/tools/foundry/examples/patterns.html) · [투톤 A–F](http://127.0.0.1:4179/tools/foundry/examples/patterns.html?set=duo) |
-| 하체 | 기본은 D 수평 부유. [비행 비교](http://127.0.0.1:4179/tools/foundry/flight/index.html?compare=CD&yaw=0) · [공용 동작](../src/mechs/sd-flight.mjs) |
-| 소총 | 부유·이동 B → 양손 사격 C → 복귀 B. [기존과 비교](http://127.0.0.1:4179/tools/foundry/rifle/index.html?compare=hybrid&clip=attack&yaw=65) · [A–D](http://127.0.0.1:4179/tools/foundry/rifle/index.html?compare=all) · [파지 계산](../src/mechs/sd-rifle.mjs) |
+| 하체 | 기본은 D 수평 부유. [비행 비교](http://127.0.0.1:4179/tools/foundry/flight/index.html?compare=CD&yaw=0) · [공용 동작](../web/src/mechs/sd-flight.mjs) |
+| 소총 | 부유·이동 B → 양손 사격 C → 복귀 B. [기존과 비교](http://127.0.0.1:4179/tools/foundry/rifle/index.html?compare=hybrid&clip=attack&yaw=65) · [A–D](http://127.0.0.1:4179/tools/foundry/rifle/index.html?compare=all) · [파지 계산](../web/src/mechs/sd-rifle.mjs) |
 
-[부품 조립 기준](<../기획문서/15_개발용 메카 부품 조립과 생산 표준.md>) · [프레임과 동작 검수](<../기획문서/16_무장과 독립된 공용 프레임 3종과 검수 기준.md>) · [구 제작실](http://127.0.0.1:4179/tools/foundry/index.html?legacy=1)
+[부품 조립 기준](<../기획문서/02_메카/15_개발용 메카 부품 조립과 생산 표준.md>) · [프레임과 동작 검수](<../기획문서/02_메카/16_무장과 독립된 공용 프레임 3종과 검수 기준.md>) · [구 제작실](http://127.0.0.1:4179/tools/foundry/index.html?legacy=1)
 
 ## 도감과 기존 비교 화면
 

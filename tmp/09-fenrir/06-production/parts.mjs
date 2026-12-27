@@ -1,6 +1,6 @@
 import {writeFileSync} from 'node:fs';
-import {loadGLB} from '../../../scripts/final-plan.mjs';
-import {geometry,views,project} from '../../../scripts/orthographic.mjs';
+import {loadGLB} from '../../../scripts/mech/final-plan.mjs';
+import {geometry,views,project} from '../../../scripts/mech/orthographic.mjs';
 import {Vector3} from '../../../assets/three/three.module.min.js';
 
 const dir=new URL(process.argv.includes('--published')?'../../../mechs/09-fenrir/':'../',import.meta.url);

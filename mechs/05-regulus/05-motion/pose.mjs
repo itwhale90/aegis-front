@@ -1,5 +1,5 @@
 import {shaftAxis} from './setup.mjs';
-import {flightPose} from '../../../src/mechs/humanoid.mjs';
+import {flightPose} from '../../../web/src/mechs/humanoid.mjs';
 import {Euler,Quaternion,Vector3} from '../../../assets/three/three.module.min.js';
 
 const lanceRest=new Quaternion().setFromEuler(new Euler(.11,.09,0));

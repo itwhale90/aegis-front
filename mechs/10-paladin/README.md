@@ -1,6 +1,6 @@
 # 10 팔라딘 · P05
 
-[도감](../../mech-viewer.html?id=10-paladin) · [기체 비교실](../../mech-lineup.html) · [8방향](../../mech-check.html?id=10-paladin) · [제작 기준](<../../기획문서/13_인간형 메카 공통 제작 기준과 팔라딘 검수.md>)
+[도감](http://127.0.0.1:4179/mech-viewer.html?id=10-paladin) · [기체 비교실](http://127.0.0.1:4179/mech-lineup.html) · [8방향](http://127.0.0.1:4179/mech-check.html?id=10-paladin) · [제작 기준](<../../기획문서/02_메카/13_인간형 메카 공통 제작 기준과 팔라딘 검수.md>)
 
 |원화|본체|제작|
 |---|---|---|

@@ -1,7 +1,7 @@
-import {CLASSES,MAX_TURN} from '../../src/battle/data.mjs';
-import {elevationAt,elevationInitial,key,mapOf,terrain} from '../../src/maps/stages.mjs';
-import {alive,apply,at,executeTravel,healthLabel,moveOptions,movePath,shot,startSide,traceBeam,travelPlans} from '../../src/battle/rules.mjs';
-import {icon} from '../../src/mechs/sprites.mjs';
+import {CLASSES,MAX_TURN} from '../../core/battle/data.mjs';
+import {elevationAt,elevationInitial,key,mapOf,terrain} from '../../core/maps/stages.mjs';
+import {alive,apply,at,executeTravel,healthLabel,moveOptions,movePath,shot,startSide,traceBeam,travelPlans} from '../../core/battle/rules.mjs';
+import {icon} from '../../web/src/mechs/sprites.mjs';
 
 const board=document.getElementById('stage-board');
 const roster=document.getElementById('stage-roster');

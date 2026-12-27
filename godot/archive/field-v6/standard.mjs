@@ -1,9 +1,9 @@
 // Flatten each rigid limb of the actual web models in its rest pose. Retain
 // pivots and contact patches for Godot, without an external glTF exporter.
 import * as T from '../../../assets/three/three.module.min.js';
-import {makeEscort,poseEscort} from '../../../src/mechs/escort-model.mjs';
-import {makeLancer,animateLancer} from '../../../src/mechs/lancer-model.mjs';
-import {makeTempest,poseTempest} from '../../../src/mechs/tempest-model.mjs';
+import {makeEscort,poseEscort} from '../../../web/src/mechs/escort-model.mjs';
+import {makeLancer,animateLancer} from '../../../web/src/mechs/lancer-model.mjs';
+import {makeTempest,poseTempest} from '../../../web/src/mechs/tempest-model.mjs';
 const vec=v=>v.toArray().map(x=>Math.round(x*10000)/10000);
 export function exportStandards(){
  const all={};

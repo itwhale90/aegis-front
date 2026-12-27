@@ -4,7 +4,7 @@ import runpy
 import bmesh
 
 base = Path(__file__).resolve().parents[1]
-frame = runpy.run_path(str(base.parents[1]/"scripts/humanoid-frame.py"), init_globals={"base":base})
+frame = runpy.run_path(str(base.parents[1]/"scripts/blender/humanoid-frame.py"), init_globals={"base":base})
 bpy, Vector, rig, root, bones, origins, point, pivot = (
     frame[k] for k in ("bpy","Vector","rig","root","bones","positions","point","pivot")
 )

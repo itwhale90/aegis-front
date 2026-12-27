@@ -1,6 +1,6 @@
-import {buildMap} from '../../src/maps/factory-map.mjs';
+import {buildMap} from '../../core/maps/factory-map.mjs';
 
-export {pilots,flightPose,duration} from '../../src/effects/flight-motion.mjs';
+export {pilots,flightPose,duration} from '../../web/src/effects/flight-motion.mjs';
 
 export function studyMap(width,height){
  const mid=height/2;

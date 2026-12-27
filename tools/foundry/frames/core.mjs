@@ -6,16 +6,16 @@ import {retarget} from './motion.mjs';
 import {bakeFlight} from '../flight/motion.mjs';
 import {bakeRifle} from '../rifle/pose.mjs';
 import {slotOf} from '../slots.mjs';
-import {plate} from '../kits/plate.mjs';
-import {localLinks} from '../kits/limbs/fit.mjs';
-import {parents} from '../../../src/mechs/humanoid.mjs';
+import {plate} from '../../../production/parts/kits/plate.mjs';
+import {localLinks} from '../../../production/parts/kits/limbs/fit.mjs';
+import {parents} from '../../../web/src/mechs/humanoid.mjs';
 
 const here=import.meta.url;
 export const sources={light:'39-swift',standard:'05-regulus',heavy:'18-rampart'};
 export const donors={none:'37-flint',rifle:'37-flint',shield:'38-crag',blades:'39-swift',cannon:'40-spire'};
 
 async function bytes(path){
- const url=new URL(path,here);
+ const url=new URL('../../../production/parts/frames/'+path,here);
  if(url.protocol==='file:')return (await import('node:fs/promises')).readFile(url);
  const r=await fetch(url);
  if(!r.ok)throw Error('프레임 자료 누락 '+path);

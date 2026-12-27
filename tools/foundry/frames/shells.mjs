@@ -3,7 +3,7 @@
 import {Matrix3,Matrix4,Quaternion,Vector3} from '../../../assets/three/three.module.min.js';
 import {slotOf} from '../slots.mjs';
 import {shoulderFinish,chestFinish} from '../imprint.mjs';
-import {localLinks} from '../kits/limbs/fit.mjs';
+import {localLinks} from '../../../production/parts/kits/limbs/fit.mjs';
 
 const fitKind={light:'scout',standard:'line',heavy:'shield'};
 const diagonal=([x,y,z])=>new Matrix3().set(x,0,0,0,y,0,0,0,z);

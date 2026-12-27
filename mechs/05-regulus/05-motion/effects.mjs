@@ -2,7 +2,7 @@ import {shaftAxis,weaponLength} from './setup.mjs';
 import {impactMarks} from './impact.mjs';
 import {Vector3} from '../../../assets/three/three.module.min.js';
 
-import {loadPixelSheet} from '../../../src/effects/pixel-fx.mjs';
+import {loadPixelSheet} from '../../../web/src/effects/pixel-fx.mjs';
 const [impact,hit,explosion]=await Promise.all(['hit-spark','blunt-hit','collapse'].map(loadPixelSheet));
 const axis=shaftAxis();
 const mix=(a,b,t)=>a.map((x,i)=>Math.round(x+(b[i]-x)*t));

@@ -4,7 +4,7 @@ import {strike} from './strike.mjs';
 import {Vector3} from '../../../assets/three/three.module.min.js';
 import {setRegulusPose} from './pose.mjs';
 
-import {clipSet} from '../../../src/mechs/humanoid.mjs';
+import {clipSet} from '../../../web/src/mechs/humanoid.mjs';
 export const clips=clipSet({
  thrust:{label:'창 찌르기',duration:1.6,peak:.44},
  rush:{label:'돌진 공격',duration:2,peak:.5}

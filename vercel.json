@@ -1,1 +1,1 @@
-{"framework":null,"buildCommand":"node scripts/build-vercel.mjs","outputDirectory":"dist"}
+{"framework":null,"buildCommand":"node scripts/build/build-vercel.mjs","outputDirectory":"dist"}

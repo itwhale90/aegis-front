@@ -1,8 +1,8 @@
 // Work in the donor's joint space, before fitting the frame and splitting
 // the two-tone enamel. Bake the result as child geometry of the same joint.
-import {seats} from '../../src/mechs/finish-seats.mjs';
+import {seats} from '../../web/src/mechs/finish-seats.mjs';
 import {markFor,symbolTriangles} from './paint.mjs';
-import {plate} from './kits/plate.mjs';
+import {plate} from '../../production/parts/kits/plate.mjs';
 
 const base={
  light:{mesh:/^(Mantle|Joint)\b/,x:1.4,y:3.5,width:6.5,height:6.1},

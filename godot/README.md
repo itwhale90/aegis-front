@@ -26,7 +26,7 @@ Alpha는 실행기의 --check로 준비하고 [프로젝트](alpha/game/project.
 ## 관리 기준
 
 - [shared](shared/)에서 엔진 설치와 실행, [한글 폰트와 라이선스](shared/fonts/), [효과음 12개](shared/sfx/), [전투 코드와 동작](shared/combat/)을 관리한다. [공용 준비 코드](shared/resources.mjs)가 프로젝트의 리소스 폴더로 복사한다.
-- V2와 V3.4는 당시 GLB를 그대로 보관한다. 비교판은 V2의 레귤루스와 공용 Noto Sans KR 및 OFL을 사용한다. V5는 당시 동작을 대조할 수 있도록 독립된 스크립트와 시간표를 유지한다. V4와 V5는 웹 [mechs](../mechs/)와 [전투 규칙](../src/battle/)을 읽는다. 본편 기체나 수치를 바꿨다면 V4와 V5를 각 실행기로 다시 연다.
+- V2와 V3.4는 당시 GLB를 그대로 보관한다. 비교판은 V2의 레귤루스와 공용 Noto Sans KR 및 OFL을 사용한다. V5는 당시 동작을 대조할 수 있도록 독립된 스크립트와 시간표를 유지한다. V4와 V5는 웹 [mechs](../mechs/)와 [전투 규칙](../core/battle/)을 읽는다. 본편 기체나 수치를 바꿨다면 V4와 V5를 각 실행기로 다시 연다.
 - 비교판은 인수인계본의 스크립트에 실행 장면과 프로젝트 설정을 보완했다. [비교 기록](archive/comparison/COMPARISON.md)의 외부 웹 예제, 내보내기 결과물과 V1 전투 소스는 원본 ZIP에 포함되지 않았다. [인수인계 원본](archive/GODOT_HANDOFF.zip)은 보관용이다.
 - 엔진, 임포트 캐시, 자동 복사된 자산, 시연 데이터, 영상과 신규 캡처는 Git에서 제외한다. shots는 기존 대조 자료로 보존하고 재검증 결과는 review에 쓴다. Vercel 배포에서 godot 전체를 제외한다.
 

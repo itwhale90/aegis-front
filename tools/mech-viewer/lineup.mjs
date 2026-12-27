@@ -1,7 +1,8 @@
 import * as T from '../../assets/three/three.module.min.js';
 import {GLTFLoader} from '../../assets/three/GLTFLoader.js';
-import {inkPass} from '../../src/mechs/pixel-ink.mjs';
-import {fieldFrame} from '../../src/mechs/humanoid.mjs';
+import {inkPass} from '../../web/src/mechs/pixel-ink.mjs';
+import {fieldFrame} from '../../web/src/mechs/humanoid.mjs';
+import {readDraft} from '../../web/src/mechs/draft.mjs';
 
 const $=id=>document.getElementById(id),rad=T.MathUtils.degToRad;
 const enabled=el=>el.getAttribute('aria-pressed')==='true';
@@ -36,9 +37,9 @@ function sweptBounds(meshes,pose,times){
  };
 }
 async function unit(id,draft,palette,archived=null){
- const active=new URL('../../'+(draft?'tmp':'mechs')+'/'+id+'/',import.meta.url);
+ const active=draft?.dir??new URL('../../mechs/'+id+'/',import.meta.url);
  const dir=archived?new URL('../../tmp/velka-'+archived.toLowerCase()+'/mechs/'+id+'/',import.meta.url):active;
- const [m,{joints}]=await Promise.all(['mech.json','02-blueprint/final.json'].map(x=>json(new URL(x,dir))));
+ const [m,{joints}]=await Promise.all([draft?.mech??json(new URL('mech.json',dir)),json(new URL('02-blueprint/final.json',dir))]);
  if(archived&&m.version!==archived)throw Error('Invalid archive '+archived);
  const {scene:root,animations}=await loader.loadAsync(new URL(m.model,dir).href);
  // Archived viewers have no runtime dependencies in tmp. Read their animation
@@ -130,9 +131,10 @@ async function start(){
   document.querySelector('h1').textContent='벨카 연방 · 적색 중대';
  }
  const entries=(await json('assets/special-mechs/gallery.json')).entries.filter(e=>e.detailPage&&e.id!==draft&&(!velka||e.faction==='벨카 연방'));
- if(draft)entries.push({id:draft,palette:(await json('tmp/'+draft+'/mech.json')).lineup?.palette});
+ const preview=draft?await readDraft(draft):null;
+ if(preview)entries.push({id:draft,palette:preview.mech.lineup?.palette});
  const large=entries.some(e=>e.faction==='벨카 연방');
- const all=await Promise.all(entries.map(e=>unit(e.id,e.id===draft,e.palette)));
+ const all=await Promise.all(entries.map(e=>unit(e.id,e.id===draft?preview:null,e.palette)));
  let rows=all;
  $('state').textContent='';
  let last=0,peak=false,frameKey,span;

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Box3,Vector3,AnimationMixer,LoopOnce} from '../../../assets/three/three.module.min.js';
-import {loadGLB,measure} from '../../../scripts/final-plan.mjs';
-import {parents} from '../../../src/mechs/humanoid.mjs';
+import {loadGLB,measure} from '../../../scripts/mech/final-plan.mjs';
+import {parents} from '../../../web/src/mechs/humanoid.mjs';
 import {sample,clips,poseHand} from '../05-motion/motion.mjs';
 
 const here=new URL('../',import.meta.url);

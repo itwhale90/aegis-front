@@ -1,18 +1,20 @@
 import * as T from '../assets/three/three.module.min.js';
 import {GLTFLoader} from '../assets/three/GLTFLoader.js';
-import {inkPass} from '../src/mechs/pixel-ink.mjs';
+import {inkPass} from '../web/src/mechs/pixel-ink.mjs';
+import {readDraft} from '../web/src/mechs/draft.mjs';
 const $=s=>document.querySelector(s);
 async function start(){
  const params=new URLSearchParams(location.search),test=params.get('test');
  const id=test||params.get('draft');
  if(!/^\d{2,}-[a-z0-9-]+$/.test(id))throw Error('검수할 기체 폴더를 지정해 주세요.');
- const base=new URL((test?'test-output/':'tmp/')+id+'/',location.href);
+ const draft=test?null:await readDraft(id);
+ const base=draft?.dir??new URL('test-output/'+id+'/',location.href);
  async function read(f){
   const res=await fetch(new URL(f,base));
   if(!res.ok)throw Error('파일을 확인해 주세요 · '+f);
   return res.json();
  }
- const mech=await read('mech.json'),cfg=await read('06-production/detail.json');
+ const mech=draft?.mech??await read('mech.json'),cfg=await read('06-production/detail.json');
  $('h1').textContent=mech.name+' · 부위별 검수';
  $('#eight').href='mech-check.html?'+(test?'test':'draft')+'='+id;
  if(cfg.studio){$('#studio').hidden=false;$('#studio').href=new URL(cfg.studio,base)}

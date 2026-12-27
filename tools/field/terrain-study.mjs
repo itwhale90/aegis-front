@@ -1,8 +1,8 @@
-import {pavement} from '../../src/terrain/pavement.mjs';
-import {legend,buildMap} from '../../src/maps/factory-map.mjs';
-import {MAPS} from '../../src/maps/stages.mjs';
-import {factorySurface} from '../../src/terrain/factory-surface.mjs';
-import {relayScenery} from '../../src/terrain/relay-scenery.mjs';
+import {pavement} from '../../web/src/terrain/pavement.mjs';
+import {legend,buildMap} from '../../core/maps/factory-map.mjs';
+import {MAPS} from '../../core/maps/stages.mjs';
+import {factorySurface} from '../../web/src/terrain/factory-surface.mjs';
+import {relayScenery} from '../../web/src/terrain/relay-scenery.mjs';
 
 const rows=['..hhhh..','..hhhh#.','.#.s....','.#..c=..','========','..r..=c.','.T..r=#.','.....=..'];
 const tiles=rows.map(r=>Array.from(r,k=>legend[k]));

@@ -1,5 +1,5 @@
-import {clipSet} from '../../../src/mechs/humanoid.mjs';
-import {sampleBody} from '../../../src/mechs/standard-rig.mjs';
+import {clipSet} from '../../../web/src/mechs/humanoid.mjs';
+import {sampleBody} from '../../../web/src/mechs/standard-rig.mjs';
 
 export const clips=clipSet({rend:{label:'클로 베기',duration:1.55,peak:.47}});
 const smooth=(x,a,b)=>{

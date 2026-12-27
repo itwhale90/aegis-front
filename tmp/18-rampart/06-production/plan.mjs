@@ -1,6 +1,6 @@
 // Draw independent orthographic targets before measuring any meshes.
 import {readFileSync,writeFileSync} from 'node:fs';
-import {parents} from '../../../src/mechs/humanoid.mjs';
+import {parents} from '../../../web/src/mechs/humanoid.mjs';
 const at=n=>new URL('../02-blueprint/'+n,import.meta.url),read=n=>JSON.parse(readFileSync(at(n)));
 const {anchors:a,shield,drum,hull}=read('design.json'),body=read('body.json');
 body.anchors=a;

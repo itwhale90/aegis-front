@@ -2,7 +2,7 @@
 from pathlib import Path
 import runpy, math, bmesh
 base=Path(__file__).resolve().parents[1]
-f=runpy.run_path(str(base.parents[1]/'scripts/humanoid-frame.py'), init_globals={'base':base})
+f=runpy.run_path(str(base.parents[1]/'scripts/blender/humanoid-frame.py'), init_globals={'base':base})
 bpy,V,root,bones,P,point,pivot,read=[f[k] for k in ('bpy','Vector','root','bones','positions','point','pivot','read')]
 design=read("02-blueprint/design.json")
 bones['Hull'],P['Hull']=root,V()

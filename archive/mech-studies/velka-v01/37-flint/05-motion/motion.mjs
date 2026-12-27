@@ -1,4 +1,4 @@
-import {flightClips,pilot,pulse,burst} from '../../../src/mechs/red-motion.mjs';
+import {flightClips,pilot,pulse,burst} from '../../../../../web/src/mechs/red-motion.mjs';
 
 export const clips=flightClips({
  attack:{label:'정밀 5연사',duration:1,peak:.4,shots:[.22,.31,.4,.49,.58]}

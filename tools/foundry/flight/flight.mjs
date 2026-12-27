@@ -1,5 +1,5 @@
 import {WebGLRenderer,Vector3,MathUtils} from '../../../assets/three/three.module.min.js';
-import {fieldFrame} from '../../../src/mechs/humanoid.mjs';
+import {fieldFrame} from '../../../web/src/mechs/humanoid.mjs';
 import {loadStudio} from '../design.mjs';
 import {preview,framing} from '../preview.mjs';
 import {recipeFor,lineup} from '../examples/lineup.mjs';

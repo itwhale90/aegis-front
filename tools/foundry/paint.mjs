@@ -1,10 +1,10 @@
-import {palette as basePalette} from '../../src/mechs/velka-palette.mjs';
+import {palette as basePalette} from '../../web/src/mechs/velka-palette.mjs';
 import {ShapeUtils,Vector2} from '../../assets/three/three.module.min.js';
-import {featherPaths} from '../../src/mechs/feather.mjs';
+import {featherPaths} from '../../web/src/mechs/feather.mjs';
 import {heraldry} from './heraldry.mjs';
 import {slotOf} from './slots.mjs';
 import {armorTones,ceramic} from './paint-schemes.mjs';
-import {paints,liveries} from '../../src/mechs/liveries.mjs';
+import {paints,liveries} from '../../web/src/mechs/liveries.mjs';
 export {basePalette,paints,liveries};
 export const marks=[{id:'bars',label:'사선 두 줄'},{id:'chevron',label:'갈매기'},{id:'star',label:'별'},
  {id:'feather',label:'레귤루스 깃털'},...heraldry,

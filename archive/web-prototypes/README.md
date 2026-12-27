@@ -12,4 +12,4 @@
 
 각 파일에 `.html`을 붙여 기존 루트 주소로 접근한다. 예를 들어 [워든 시안](http://127.0.0.1:4179/warden-study.html)은 로컬 서버가 이 폴더에서 읽어 제공한다. 상대 경로의 기준이 루트이므로 보관함 주소로 들어와도 같은 주소로 이동한다.
 
-새 시안을 보관할 때는 고유한 소문자 영문·숫자·하이픈 파일명을 사용하고 기존 루트 파일과 중복되지 않게 한다. [공개 빌드](../../scripts/build-vercel.mjs)는 이 폴더와 `<!-- local-only -->`에서 `<!-- /local-only -->`까지의 메뉴를 제외한다. `node --test tests/layout.test.mjs`로 두 종류의 링크를 검사한다.
+새 시안을 보관할 때는 고유한 소문자 영문·숫자·하이픈 파일명을 사용하고 기존 루트 파일과 중복되지 않게 한다. [공개 빌드](../../scripts/build/build-vercel.mjs)는 이 폴더와 `<!-- local-only -->`에서 `<!-- /local-only -->`까지의 메뉴를 제외한다. `node --test tests/web/layout.test.mjs`로 두 종류의 링크를 검사한다.

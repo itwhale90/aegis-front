@@ -16,7 +16,7 @@
 - 별도 배포 요청 시 해당 `site` 폴더로 이동해 `vercel link --project aegis-front-v6 --scope min-1b03 --yes`를 실행한다. 연결된 프로젝트가 `aegis-front-v6`인지 확인하고 그 폴더에서 `vercel deploy --local-config ./vercel.json --scope min-1b03 --prod`로 배포한다. 본편 루트 설정은 본편 전용이다. 이 테스트 프로젝트는 Git 자동 배포와 분리되어 있다.
 - 웹은 WebGL 2, 단일 스레드, Compatibility 렌더러를 사용한다. [브리지](web-bridge.mjs)가 브라우저에서 같은 판정을 처리한다. PC판과 조명·전환 표현이 다르며 진행 상황은 브라우저별로 저장한다.
 
-- 모바일 회귀 검사는 저장소 루트에서 `PLAYWRIGHT_PATH`를 Playwright의 `index.mjs` 경로로 지정하고 `node tests/browser-v6-landscape.mjs https://aegis-front-v6.vercel.app/`를 실행한다. 세로 접속 → 전체화면 진입과 복귀 → 버튼과 두 손가락 줌 → 펜리르 이동 → 가로 전환과 조준 → 세로에서 공격 확정 → 가로에서 복귀를 검사한다.
+- 모바일 회귀 검사는 저장소 루트에서 `PLAYWRIGHT_PATH`를 Playwright의 `index.mjs` 경로로 지정하고 `node tests/browser/browser-v6-landscape.mjs https://aegis-front-v6.vercel.app/`를 실행한다. 세로 접속 → 전체화면 진입과 복귀 → 버튼과 두 손가락 줌 → 펜리르 이동 → 가로 전환과 조준 → 세로에서 공격 확정 → 가로에서 복귀를 검사한다.
 
 ## Windows 실행
 

@@ -1,4 +1,4 @@
-import {enamel} from '../../../src/mechs/pixel-ink.mjs';
+import {enamel} from '../../../web/src/mechs/pixel-ink.mjs';
 export const palette={...enamel,
  steel:[0x141937,0x232d5c,0x374887,0x4a62ac,0x9aaffc],
  ivory:[0x695570,0xa6879b,0xd1b6bb,0xe9d2d0,0xfff7ee],

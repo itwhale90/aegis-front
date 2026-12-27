@@ -1,6 +1,6 @@
 # 인간형 메카를 Alpha에 등록하고 검수하는 방법
 
-[기체 제작실](../../mechs/README.md) · [기획 원안](<../../기획문서/11_메카 제작 표준화와 Godot 공용 모션 적용 계획.md>) · [Alpha 실행](README.md)
+[기체 제작실](../../mechs/README.md) · [기획 원안](<../../기획문서/06_기술/11_메카 제작 표준화와 Godot 공용 모션 적용 계획.md>) · [Alpha 실행](README.md)
 
 ## 한 대를 추가하는 순서
 
@@ -11,7 +11,7 @@ npm.cmd run mech:new -- 90-pike 파이크 scout
 npm.cmd run mech:build -- 90-pike
 ```
 
-1. `tmp/90-pike`에서 제작한다. [공용 관절](../../src/mechs/humanoid.mjs)의 이름과 부모 관계를 유지하고 팔 길이와 어깨 폭은 기체에 맞춘다. 초안의 기본 형상과 무장 연결부를 먼저 8방향에서 확인한다.
+1. `tmp/90-pike`에서 제작한다. [공용 관절](../../web/src/mechs/humanoid.mjs)의 이름과 부모 관계를 유지하고 팔 길이와 어깨 폭은 기체에 맞춘다. 초안의 기본 형상과 무장 연결부를 먼저 8방향에서 확인한다.
 2. 원화, 3D 모델, 클립, 도면과 제작 원본을 완성한다. 창을 쓴다면 [레귤루스](../../mechs/05-regulus/presentation.json), 양손 클로는 [펜리르](../../mechs/09-fenrir/presentation.json), 검과 소형 방패는 [팔라딘](../../mechs/10-paladin/presentation.json), 쌍방패는 [램파트](../../mechs/18-rampart/presentation.json)를 참고한다.
 3. `presentation.json.example`을 `presentation.json`으로 복사하고 실측값을 입력한다. 아래는 전용 찌르기 클립이 없는 기체의 예다. 분사축은 장착점의 로컬 방향으로 조정한다.
 
@@ -47,7 +47,7 @@ npm.cmd run mech:verify -- --frames
 
 ## 적용 범위와 장착점
 
-- [패키지 검사기](../../scripts/mech-presentation.mjs)가 GLB에서 필수 관절과 클립을 찾는다. `enabled:false`인 초안은 Alpha 명단에 들어가지 않는다. `battle`이 없는 펜리르는 `alphaField`로 실전 규칙을 연결한다. `preview`만 있으면 검사기에서 명시적으로 요청한 시연 목록에만 포함된다. 시연 피해가 실전으로 넘어가지 않는다.
+- [패키지 검사기](../../scripts/mech/mech-presentation.mjs)가 GLB에서 필수 관절과 클립을 찾는다. `enabled:false`인 초안은 Alpha 명단에 들어가지 않는다. `battle`이 없는 펜리르는 `alphaField`로 실전 규칙을 연결한다. `preview`만 있으면 검사기에서 명시적으로 요청한 시연 목록에만 포함된다. 시연 피해가 실전으로 넘어가지 않는다.
 - 병종은 판정에 쓰고 `profile`은 연출을 결정한다. `lance`는 기본 찌르기와 보너스 돌진, `rend`는 공중 추격 3연격, `sword`는 사선 베기와 검방 연격, `bash`는 방패 밀치기다. 네 유형 모두 인접 근접 판정을 전제로 한다. 전장에서 기체별 GLB 공격 동작을 바로 재생할 때는 `tactical`을 쓴다.
 - `clips.attack`을 지정하면 해당 GLB 클립을 쓴다. 생략하면 같은 유형의 전용 클립이 있는 첫 기체를 찾아 중립 대비 회전 변화량을 적용한다. 전용 클립 이름이 잘못되었거나 원본이 없으면 준비 단계에서 중단한다. 좌우가 다른 무장과 장비 전용 이동은 개별 클립으로 보완한다.
 - +Y가 위, +Z가 전방이다. L/R은 정면 화면 기준이다. `chest`는 모델 기준 표면 탐색 시작점이고 `sockets.chest`의 `node, offset`은 관절 로컬 좌표다. 후자가 우선한다. GLB 단위에서 `scale`을 한 번만 적용한다. `span`은 양손 타격 접점 사이 반폭을 Godot 월드 단위로 지정한다. `weight`는 반동에 쓰인다.
@@ -75,7 +75,7 @@ npm.cmd run mech:verify -- --frames
 npm.cmd run mech:smoke
 npm.cmd run mech:rebuild
 npm.cmd test
-node --import ./tests/alpha-probe.mjs --test tests/alpha-rules.test.mjs
+node --import ./tests/godot/alpha-probe.mjs --test tests/godot/alpha-rules.test.mjs
 .\godot\Verify-All.ps1
 .\godot\archive\field-v6\Verify-V6.ps1
 $engine = '.\godot\shared\runtime\Godot_v4.8-stable_win64_console.exe'
@@ -89,6 +89,6 @@ $engine = '.\godot\shared\runtime\Godot_v4.8-stable_win64_console.exe'
 
 스위프트 V05의 `presentation.json`은 `passThrough: true`를 사용한다. 전술형 기동기의 양팔 궤적과 이동 경로만 바꾼다. 주 블레이드의 타격 시점에서 기체 오프셋을 한 번 계산한다. GLB에는 팔과 기울기만 담고 전장에서 적 뒤로 통과해 복귀한다. `--review --record-pass`를 함께 쓰면 적색 중대의 실제 공격 프레임을 `test-output/swift-pass`에 30fps 순서로 저장한다.
 
-[벨카 V04](<../../기획문서/14_벨카 연방 양산기와 얼굴 이미지 제작 기준.md>)의 전술형은 이동 전체에서 `boost`를 재생한다. 본체의 가속과 제동 각도는 GLB가 담당한다. `tactical.gd`는 타일 경로, 도약 높이, 수평 방향을 적용한다. 개별 가속·제동 클립도 웹 비교실에서 재생해 전환부와 복귀를 검사한다.
+[벨카 V04](<../../기획문서/02_메카/14_벨카 연방 양산기와 얼굴 이미지 제작 기준.md>)의 전술형은 이동 전체에서 `boost`를 재생한다. 본체의 가속과 제동 각도는 GLB가 담당한다. `tactical.gd`는 타일 경로, 도약 높이, 수평 방향을 적용한다. 개별 가속·제동 클립도 웹 비교실에서 재생해 전환부와 복귀를 검사한다.
 
 `mech:verify`는 V4와 V5의 기존 판정과 재생 목록을 보존하는지 확인한다. 이어 `test-output/presentation-*` 아래 별도 게임에만 99-probe를 추가한다. GLB에서 두 공격 클립을 삭제하고 어깨 폭을 12%, 팔 링크의 Y 길이를 7%, 전체 배율을 4% 늘린다. 별도 추진구가 없는 상태에서 편성, 실제 공격 판정, 중립 회전 이식, 전후 대전 조합, 긴 프레임에서의 명중 횟수와 역재생 복귀를 확인한다. 접점 오차 상한은 기존 V5와 같은 월드 0.01이다. `--frames`는 효과를 켜고 끈 시점별 PNG를 남긴다. 검증용 기체 ID는 정식으로 사용하지 않는다.

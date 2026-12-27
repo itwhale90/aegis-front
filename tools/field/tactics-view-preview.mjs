@@ -1,6 +1,6 @@
-import {initial,key,terrain} from '../../src/maps/stages.mjs';
-import {apply,moveOptions,totalHealth,traceBeam} from '../../src/battle/rules.mjs';
-import {icon} from '../../src/mechs/sprites.mjs';
+import {initial,key,terrain} from '../../core/maps/stages.mjs';
+import {apply,moveOptions,totalHealth,traceBeam} from '../../core/battle/rules.mjs';
+import {icon} from '../../web/src/mechs/sprites.mjs';
 
 const flat=document.getElementById('flat');
 const angled=document.getElementById('angled');

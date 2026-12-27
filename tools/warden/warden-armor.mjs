@@ -1,6 +1,6 @@
 import {segmentOf} from '../frame/humanoid-frame.mjs';
 import * as T from '../../assets/three/three.module.min.js';
-import {group,plate,ivory,white,rose,steel,dark,joint,black} from '../../src/mechs/lancer-model.mjs';
+import {group,plate,ivory,white,rose,steel,dark,joint,black} from '../../web/src/mechs/lancer-model.mjs';
 
 const blue=new T.MeshBasicMaterial({color:0x128aff});
 const ice=new T.MeshBasicMaterial({color:0x68edff});

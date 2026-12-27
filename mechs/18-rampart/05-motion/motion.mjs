@@ -1,5 +1,5 @@
 import {Vector3 as V,Quaternion as Q} from '../../../assets/three/three.module.min.js';
-import {clipSet} from '../../../src/mechs/humanoid.mjs';
+import {clipSet} from '../../../web/src/mechs/humanoid.mjs';
 
 export const clips=clipSet({
  accelerate:{label:'가속',duration:1.3,peak:.86},

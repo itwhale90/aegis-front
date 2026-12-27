@@ -1,4 +1,4 @@
-import {boostSpriteSource} from '../../src/mechs/sprites.mjs';
+import {boostSpriteSource} from '../../web/src/mechs/sprites.mjs';
 
 // Trace visible regions in atlas coordinates. Earlier regions own shared edges.
 export const mechs={

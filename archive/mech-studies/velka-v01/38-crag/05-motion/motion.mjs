@@ -1,4 +1,4 @@
-import {flightClips,pilot,pulse,track} from '../../../src/mechs/red-motion.mjs';
+import {flightClips,pilot,pulse,track} from '../../../../../web/src/mechs/red-motion.mjs';
 
 export const clips=flightClips({
  attack:{label:'방패 돌진',duration:1.2,peak:.5},

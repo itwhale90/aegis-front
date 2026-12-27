@@ -1,9 +1,9 @@
 import * as T from '../../assets/three/three.module.min.js';
 import {preview,framing} from './preview.mjs';
-import {fieldFrame} from '../../src/mechs/humanoid.mjs';
+import {fieldFrame} from '../../web/src/mechs/humanoid.mjs';
 import {loadLibrary} from './core.mjs';
 import {lineup,recipeFor} from './examples/lineup.mjs';
-import {defaultFlight} from '../../src/mechs/sd-flight.mjs';
+import {defaultFlight} from '../../web/src/mechs/sd-flight.mjs';
 import {patterns,duos,patternRecipe,defaultPattern,patternOf} from './examples/patterns.mjs';
 import {paintPanel} from './paint-panel.mjs';
 import {repaint} from './paint-schemes.mjs';

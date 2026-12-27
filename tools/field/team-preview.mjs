@@ -1,8 +1,8 @@
-import {paintLights} from '../../src/render/team-lights.mjs';
-import {battleScene,updateBoard} from '../../src/render/render.mjs';
-import {elevationInitial} from '../../src/maps/stages.mjs';
-import {boardProjection,DEFAULT_TILT,normalizeRotation} from '../../src/camera/board-projection.mjs';
-import {installMapGestures} from '../../src/camera/map-gestures.mjs';
+import {paintLights} from '../../web/src/render/team-lights.mjs';
+import {battleScene,updateBoard} from '../../web/src/render/render.mjs';
+import {elevationInitial} from '../../core/maps/stages.mjs';
+import {boardProjection,DEFAULT_TILT,normalizeRotation} from '../../web/src/camera/board-projection.mjs';
+import {installMapGestures} from '../../web/src/camera/map-gestures.mjs';
 
 const state=elevationInitial();
 Object.assign(state.units.e4,{x:4,y:4});
@@ -33,7 +33,7 @@ async function panel(label,i){
  title.textContent=label;
  const ready=new Promise(resolve=>frame.onload=resolve);
  const mode=['','bars','paint','bars combo'][i];
- frame.srcdoc=`<!doctype html><link rel="stylesheet" href="src/ui/style.css"><style>${styles}</style><body class="${mode}" data-map="elevation"><svg id="board"></svg>`;
+ frame.srcdoc=`<!doctype html><link rel="stylesheet" href="web/src/ui/style.css"><style>${styles}</style><body class="${mode}" data-map="elevation"><svg id="board"></svg>`;
  host.append(frame,title);
  main.append(host);
  await ready;

@@ -1,35 +1,65 @@
 import http from 'node:http';
-import {readFile,realpath} from 'node:fs/promises';
+import {readFile,readdir,realpath} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
+import {alphaURL,available} from './studio/services.mjs';
+
 const root=await realpath(fileURLToPath(new URL('.',import.meta.url)));
 const archive='archive/web-prototypes';
-// Check both the request and the resolved file. Windows also accepts backslashes
-// and aliases such as a directory name with a trailing dot.
+const types={'.html':'text/html; charset=utf-8','.md':'text/plain; charset=utf-8','.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.json':'application/json','.glb':'model/gltf-binary','.woff2':'font/woff2'};
+const invalid=name=>name.split(/[\\/]/).some(part=>part.startsWith('.')||part.includes(':'));
+// Check both the request and the resolved file, including Windows aliases.
 async function localFile(name){
  if(path.isAbsolute(name))throw Error();
  const file=await realpath(path.resolve(root,name));
  const relative=path.relative(root,file);
- if(path.isAbsolute(relative)||relative.split(path.sep).some(part=>part.startsWith('.')||part.includes(':')))throw Error();
+ if(path.isAbsolute(relative)||invalid(relative))throw Error();
  return readFile(file);
 }
+async function catalog(){
+ const docs=['README.md','LESSONS.md','godot/alpha/README.md','godot/alpha/MECH_GUIDE.md','story/README.md','mechs/README.md','production/README.md','tools/README.md','scripts/README.md','tmp/README.md'];
+ for(const dir of ['기획문서','docs','에이전트']){
+  const paths=await readdir(path.join(root,dir),{recursive:true});
+  docs.push(...paths.filter(p=>!invalid(p)&&p.endsWith('.md')).sort().map(p=>dir+'/'+p.replaceAll('\\','/')));
+ }
+ const prototypes=(await readdir(path.join(root,archive))).filter(f=>/^[\w-]+\.html$/.test(f)).sort();
+ return {docs,prototypes};
+}
+function legacy(name){
+ const page=name.match(/^\/(?:archive\/web-prototypes|web\/pages)\/([a-z0-9-]+\.html)$/);
+ if(page)return '/'+page[1];
+ if(name==='/studio')return '/studio/';
+ if(name.startsWith('/src/'))return name.replace('/src/',/^\/src\/(battle\/|maps\/|mechs\/packages\.generated\.mjs$)/.test(name)?'/core/':'/web/src/');
+ if(/^\/tools\/foundry\/(kits\/|library\/|frames\/(?:v1\/|profiles\.json$|[^/]+\.(glb|blend)$))/.test(name))return name.replace('/tools/foundry/','/production/parts/');
+}
 http.createServer(async(req,res)=>{
+ res.setHeader('Cache-Control','no-store');
  try{
   const url=new URL(req.url,'http://localhost');
   const pathname=decodeURIComponent(url.pathname);
-  if(pathname.split(/[\\/]/).some(part=>part.startsWith('.')||part.includes(':')))throw Error();
-  // Prototypes keep their root URL so relative URLs, query strings and bookmarks work.
-  const oldPage=pathname.match(/^\/archive\/web-prototypes\/([a-z0-9-]+\.html)$/);
-  if(oldPage){
-   res.writeHead(302,{Location:'/'+oldPage[1]+url.search});res.end();return;
-  }
-  const file=pathname==='/'?'index.html':pathname.slice(1);
+  if(invalid(pathname)||pathname.includes('\\'))throw Error();
+  const redirect=legacy(pathname);
+  if(redirect){res.writeHead(302,{Location:encodeURI(redirect)+url.search}).end();return}
+  const file=pathname==='/'?'index.html':pathname==='/studio/'?'studio/index.html':pathname.slice(1);
   let body;
-  try{body=await localFile(file)}
-  catch(error){
-   if(error.code!=='ENOENT'||!/^[-a-z0-9]+\.html$/.test(file))throw error;
-   body=await localFile(archive+'/'+file);
-  }
-  res.writeHead(200,{'Content-Type':({'.html':'text/html; charset=utf-8','.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png'})[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(body);
- }catch{res.writeHead(404);res.end('Not found');}
-}).listen(4179,'127.0.0.1',()=>console.log('Aegis Front: http://127.0.0.1:4179'));
+  if(file==='studio/health.json')body=JSON.stringify({app:'aegis-front-studio'});
+  else if(file==='studio/alpha.json')body=JSON.stringify({ready:await available(alphaURL)});
+  else if(file==='studio/catalog.json')body=JSON.stringify(await catalog());
+  else if(/^[-a-z0-9]+\.html$/.test(file)){
+   try{body=await localFile('web/pages/'+file)}
+   catch(error){
+    if(error.code!=='ENOENT')throw error;
+    body=await localFile(archive+'/'+file);
+   }
+  }else if(/^production\/drafts\/\d{2,}-[a-z0-9-]+\/mech\.json$/.test(file)){
+   try{body=await localFile(file)}
+   catch(error){
+    if(error.code!=='ENOENT')throw error;
+    const old=file.replace('production/drafts/','tmp/');
+    await localFile(old);
+    res.writeHead(302,{Location:'/'+old+url.search}).end();return;
+   }
+  }else body=await localFile(file);
+  res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'}).end(body);
+ }catch{res.writeHead(404).end('Not found')}
+}).listen(4179,'127.0.0.1',()=>console.log('Aegis Front: http://127.0.0.1:4179/studio/'));

@@ -2,7 +2,7 @@
 
 Blender 4.5.3과 Node 24에서 저장소 루트의 `npm run mech:build -- 36-spire`로 초안을 만든다.
 입력은 `02-blueprint/body.json`, `mech.json`, `06-production/build.py`, `05-motion/motion.mjs`다.
-정식 등록 이후에는 `node scripts/verify-production.mjs 36-spire`로 복사본의 `02-blueprint/skeleton.json`과 원본을 사용해 `04-model/model.glb`와 완성 도면을 재현한다.
+정식 등록 이후에는 `node scripts/verify/verify-production.mjs 36-spire`로 복사본의 `02-blueprint/skeleton.json`과 원본을 사용해 `04-model/model.glb`와 완성 도면을 재현한다.
 
 ## 연출 검수
 

@@ -1,5 +1,5 @@
 import {Quaternion as Q,Vector3 as V} from '../../../assets/three/three.module.min.js';
-import {rifleSolver} from '../../../src/mechs/sd-rifle.mjs';
+import {rifleSolver} from '../../../web/src/mechs/sd-rifle.mjs';
 
 export function bakeRifle({nodes,animations},frame,variant,shots){
  const links=Object.fromEntries(nodes.map(n=>[n.name,new V(...(n.translation??[]))]));

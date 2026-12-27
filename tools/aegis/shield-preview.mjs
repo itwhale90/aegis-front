@@ -1,5 +1,5 @@
 import {loadAegisSource} from './aegis-source.mjs';
-import {attackSpriteSource,icon} from '../../src/mechs/sprites.mjs';
+import {attackSpriteSource,icon} from '../../web/src/mechs/sprites.mjs';
 import {aegisFaces,drawStack,makeLighting} from './shield-depth-preview.mjs';
 import {installDamagePreview} from './shield-damage-preview.mjs';
 

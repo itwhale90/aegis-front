@@ -23,7 +23,11 @@ call :verify "%node%.part" || goto integrity
 move /y "%node%.part" "%node%" >nul || goto fail
 
 :launch
-"%node%" launch.mjs "%~1"
+if /i "%~1"=="--studio" (
+  "%node%" "..\..\studio\launch.mjs" "%~2"
+) else (
+  "%node%" launch.mjs "%~1"
+)
 if errorlevel 1 goto fail
 popd
 exit /b 0

@@ -4,7 +4,7 @@ import {runInNewContext} from 'node:vm';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {dispatchJSON,missions} from './engine.mjs';
-import {template} from '../../src/maps/map-design.mjs';
+import {template} from '../../core/maps/map-design.mjs';
 
 const script=new URL('./runtime/rules.cjs',import.meta.url);
 let result;

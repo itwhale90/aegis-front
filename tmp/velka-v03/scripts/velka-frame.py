@@ -1,6 +1,6 @@
 """Velka infantry chassis. All parts use joint-local +Y up, +Z forward, in U."""
 import bpy, math, runpy
-scripts=base.parents[1]/'scripts'
+scripts=base.parents[1]/'scripts/blender'
 frame=runpy.run_path(str(scripts/'humanoid-frame.py'),init_globals={'base':base})
 plates=runpy.run_path(str(scripts/'humanoid-plates.py'))
 color,box,shell,loft,slab,pipe,socket=[plates[k] for k in ('color','box','shell','loft','slab','pipe','socket')]

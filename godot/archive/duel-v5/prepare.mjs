@@ -1,9 +1,9 @@
 // Build a one-way presentation snapshot. Never touch the main game or a save.
 import {readFileSync, writeFileSync, copyFileSync, mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {factoryBattle} from '../../../src/maps/stages.mjs';
-import {CLASSES} from '../../../src/battle/data.mjs';
-import {shot, healthAfterDamage} from '../../../src/battle/rules.mjs';
+import {factoryBattle} from '../../../core/maps/stages.mjs';
+import {CLASSES} from '../../../core/battle/data.mjs';
+import {shot, healthAfterDamage} from '../../../core/battle/rules.mjs';
 import assert from 'node:assert/strict';
 import {prepareResources} from '../resources.mjs';
 prepareResources('duel-v5');

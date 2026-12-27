@@ -1,9 +1,9 @@
 import {slots,groups,incompatible,slotOf} from './slots.mjs';
 import {paints,liveries,basePalette,marks,paint,decorate,paletteFor,markZones} from './paint.mjs';
 import {pack,unpack} from './glb.mjs';
-import {localLinks,fitLimbs} from './kits/limbs/fit.mjs';
+import {localLinks,fitLimbs} from '../../production/parts/kits/limbs/fit.mjs';
 
-const root=new URL('./library/',import.meta.url);
+const root=new URL('../../production/parts/library/',import.meta.url);
 const decoder=new TextDecoder();
 function check(ok,reason){if(!ok)throw Error(reason)}
 async function read(url,hash){

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {AnimationMixer, Box3, LoopOnce, Vector3 as V} from '../../../assets/three/three.module.min.js';
-import {loadGLB,measure} from '../../../scripts/final-plan.mjs';
+import {loadGLB,measure} from '../../../scripts/mech/final-plan.mjs';
 import {sample,clips} from '../05-motion/motion.mjs';
 
 const file=p=>new URL('../'+p,import.meta.url);

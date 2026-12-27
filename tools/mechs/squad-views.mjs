@@ -1,4 +1,4 @@
-import {createMechRenderer} from '../../src/mechs/mech-renderer.mjs';
+import {createMechRenderer} from '../../web/src/mechs/mech-renderer.mjs';
 
 const {available,render}=createMechRenderer(true);
 const units=[['line','워든','WARDEN'],['shield','아이기스','AEGIS'],['scout','스트라이더','STRIDER'],['cannon','랜서','LANCER']];

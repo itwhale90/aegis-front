@@ -7,7 +7,7 @@
 | 01-reference | [기존 원화 · 투명 PNG](01-reference/original.png) |
 | 02-blueprint | [R15 완성 도면](02-blueprint/final.svg) · [최종 관절·무기 끝·추진구와 초기 대비 차이](02-blueprint/final.json) ·  [R1 정면·측면 설계도](02-blueprint/blueprint.svg) · [중립 자세와 무장](02-blueprint/turnaround.png) · [상면](02-blueprint/top.png) · [기준 치수](02-blueprint/dimensions.json) · [관절 좌표](02-blueprint/joints.json) |
 | 03-illustration | [메인](03-illustration/main.png) · [세로 카드](03-illustration/card.png) · [얼굴](03-illustration/portrait.png) |
-| 전장 | [산업단지 배치](../../src/maps/factory-map.mjs) · [전장용 R15 카메라와 창끝 정렬](05-motion/field.mjs) · [에셋 연결과 명중 타이밍](../../src/mechs/regulus.mjs) |
+| 전장 | [산업단지 배치](../../core/maps/factory-map.mjs) · [전장용 R15 카메라와 창끝 정렬](05-motion/field.mjs) · [에셋 연결과 명중 타이밍](../../web/src/mechs/regulus.mjs) |
 | 04-model | [R15 GLB와 여섯 동작](04-model/regulus.glb) |
 | 05-motion | [자세와 재생 시간](05-motion/motion.mjs) · [카메라와 표시](05-motion/view.mjs) · [명암과 외곽선](05-motion/ink.mjs) |
 | 06-production | [도면 생성](06-production/generate-plan.mjs) · [Blender 조형](06-production/build-regulus.py) · [모션 내보내기](06-production/export-regulus-motion.mjs) |
@@ -31,4 +31,4 @@ npm run mechs
 npm test
 ```
 
-[제작 과정](<../../기획문서/08_도감 기체 비율과 레귤루스.md>) · [이전 시안과 모델](../../archive/mech-studies/regulus/README.md) · [새 기체 등록](../README.md)
+[제작 과정](<../../기획문서/02_메카/08_도감 기체 비율과 레귤루스.md>) · [이전 시안과 모델](../../archive/mech-studies/regulus/README.md) · [새 기체 등록](../README.md)

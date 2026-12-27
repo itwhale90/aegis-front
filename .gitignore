@@ -2,6 +2,7 @@ node_modules/
 /.local/
 test-output/
 /tmp/*/06-production/blockout.glb
+/production/drafts/*/06-production/blockout.glb
 *.log
 
 .vercel

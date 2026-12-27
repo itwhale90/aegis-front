@@ -1,12 +1,12 @@
 // Independent request processor shared by the browser worker and PC host.
 // No runtime I/O, rendering or persistence logic lives in the battle rules.
-import {mapOf,terrain} from '../../src/maps/stages.mjs';
-import {buildingAt} from '../../src/maps/industrial.mjs';
-import {apply,alive,at,trialOptions,executeTrial,undoMove,directionTo} from '../../src/battle/rules.mjs';
-import {weaponRange} from '../../src/battle/planning.mjs';
-import {enemyTurn} from '../../src/battle/ai.mjs';
-import {prepareOrders} from '../../src/battle/orders.mjs';
-import {CLASSES} from '../../src/battle/data.mjs';
+import {mapOf,terrain} from '../../core/maps/stages.mjs';
+import {buildingAt} from '../../core/maps/industrial.mjs';
+import {apply,alive,at,trialOptions,executeTrial,undoMove,directionTo} from '../../core/battle/rules.mjs';
+import {weaponRange} from '../../core/battle/planning.mjs';
+import {enemyTurn} from '../../core/battle/ai.mjs';
+import {prepareOrders} from '../../core/battle/orders.mjs';
+import {CLASSES} from '../../core/battle/data.mjs';
 import {activate,deploy,inspect,modelKey} from './stages.mjs';
 import {roster} from './roster.mjs';
 import {isEscort,resolveEscort,startEscort} from './campaign/escort.mjs';

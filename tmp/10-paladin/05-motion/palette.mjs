@@ -1,4 +1,4 @@
-import {enamel} from '../../../src/mechs/pixel-ink.mjs';
+import {enamel} from '../../../web/src/mechs/pixel-ink.mjs';
 
 // Keep the original's violet shadows even on the white ceramic bevels.
 export const palette={...enamel, glow:'cool',

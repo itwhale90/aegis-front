@@ -1,4 +1,4 @@
-import {flightClips,pilot,pulse,track} from '../../../src/mechs/red-motion.mjs';
+import {flightClips,pilot,pulse,track} from '../../../../../web/src/mechs/red-motion.mjs';
 
 export const clips=flightClips({
  attack:{label:'쌍검 교차 베기',duration:1,peak:.5}

@@ -1,6 +1,6 @@
 import {readFileSync,writeFileSync} from 'node:fs';
-import {assessRatios} from '../../../scripts/mech-proportions.mjs';
-import {loadGLB} from '../../../scripts/final-plan.mjs';
+import {assessRatios} from '../../../scripts/mech/mech-proportions.mjs';
+import {loadGLB} from '../../../scripts/mech/final-plan.mjs';
 import {sample} from '../05-motion/motion.mjs';
 const dir=new URL('../',import.meta.url);
 const plan=JSON.parse(readFileSync(new URL('02-blueprint/targets.json',dir)));

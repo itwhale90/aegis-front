@@ -1,4 +1,4 @@
-import {createMechRenderer} from '../../src/mechs/mech-renderer.mjs';
+import {createMechRenderer} from '../../web/src/mechs/mech-renderer.mjs';
 import {setupFit,directions} from './warden-fit.mjs';
 import {wardenStudy} from './warden-variants.mjs';
 

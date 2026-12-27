@@ -2,10 +2,10 @@ import {readFileSync,writeFileSync,copyFileSync,mkdirSync,existsSync} from 'node
 import {fileURLToPath} from 'node:url';
 import {exportStandards} from './standard.mjs';
 import {profile} from './stages.mjs';
-import {mechOf,classTraits} from '../../src/battle/traits.mjs';
+import {mechOf,classTraits} from '../../core/battle/traits.mjs';
 import {start,dispatch,missions} from './engine.mjs';
-import {readPackages} from '../../scripts/mech-packages.mjs';
-import {catalogOf,rosterSourceForAlpha} from '../../scripts/mech-presentation.mjs';
+import {readPackages} from '../../scripts/mech/mech-packages.mjs';
+import {catalogOf,rosterSourceForAlpha} from '../../scripts/mech/mech-presentation.mjs';
 import {swordActions} from './sword-actions.mjs';
 import {prepareCombat} from '../shared/resources.mjs';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));

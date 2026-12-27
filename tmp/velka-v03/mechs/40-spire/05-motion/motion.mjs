@@ -1,4 +1,4 @@
-import {flightClips,pilot,pulse,burst} from '../../../src/mechs/red-motion.mjs';
+import {flightClips,pilot,pulse,burst} from '../../../../../web/src/mechs/red-motion.mjs';
 
 export const clips=flightClips({
  attack:{label:'보조 소총 2연사',duration:1,peak:.4,shots:[.4,.525]},

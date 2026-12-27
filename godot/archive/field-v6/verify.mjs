@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {dispatch,start} from './engine.mjs';
-import {factoryBattle} from '../../../src/maps/stages.mjs';
-import {enemyTurn} from '../../../src/battle/ai.mjs';
-import {apply} from '../../../src/battle/rules.mjs';
+import {factoryBattle} from '../../../core/maps/stages.mjs';
+import {enemyTurn} from '../../../core/battle/ai.mjs';
+import {apply} from '../../../core/battle/rules.mjs';
 
 function begin(id,mode='factory'){return dispatch(start(mode),{op:'select',id});}
 function go(p,x,y){

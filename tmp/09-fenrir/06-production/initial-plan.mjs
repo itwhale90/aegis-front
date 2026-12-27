@@ -1,7 +1,7 @@
 import {writeFileSync} from 'node:fs';
 import {Vector3} from '../../../assets/three/three.module.min.js';
-import {geometry,project,views} from '../../../scripts/orthographic.mjs';
-import {loadGLB} from '../../../scripts/final-plan.mjs';
+import {geometry,project,views} from '../../../scripts/mech/orthographic.mjs';
+import {loadGLB} from '../../../scripts/mech/final-plan.mjs';
 
 // F01's neutral mesh, before the changes to armor and claws. Use one scale for both projections.
 const {scene}=await loadGLB(new URL('../04-model/f01.glb',import.meta.url));

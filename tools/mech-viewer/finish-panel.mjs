@@ -1,5 +1,5 @@
-import {channels,emblems,finishDefaults} from '../../src/mechs/finish.mjs';
-import {liveries} from '../../src/mechs/liveries.mjs';
+import {channels,emblems,finishDefaults} from '../../web/src/mechs/finish.mjs';
+import {liveries} from '../../web/src/mechs/liveries.mjs';
 
 const $=id=>document.getElementById('finish-'+id);
 const controls=[

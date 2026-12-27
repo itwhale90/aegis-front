@@ -15,6 +15,12 @@ skillsets
 server.mjs
 test-output
 tools/foundry
-scripts/foundry*.mjs
+scripts/foundry
+/production
+studio
+에이전트
+기획문서
+docs
+*.cmd
 mechs/*/06-production
 godot

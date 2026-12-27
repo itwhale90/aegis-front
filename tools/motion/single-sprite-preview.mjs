@@ -1,4 +1,4 @@
-import {pixelEffect} from '../../src/effects/pixel-fx.mjs';
+import {pixelEffect} from '../../web/src/effects/pixel-fx.mjs';
 
 const NS='http://www.w3.org/2000/svg';
 const reduced=document.querySelector('#reduced'),repeat=document.querySelector('#repeat');

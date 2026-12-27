@@ -1,5 +1,5 @@
 import {palette} from './palette.mjs';
-import {standardRig} from '../../../src/mechs/standard-rig.mjs';
+import {standardRig} from '../../../web/src/mechs/standard-rig.mjs';
 import {clips,sample} from './motion.mjs';
 export {clips};
 export const defaultLines={outer:3,inner:2};

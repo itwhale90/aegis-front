@@ -4,7 +4,7 @@
 
 [동작 포함 GLB](04-model/model.glb) · [중립 조형 Blender](06-production/fenrir.blend) · [5면 도면](02-blueprint/final.svg) · [부품 도면](02-blueprint/parts.svg) · [외장 단면 설계](02-blueprint/profiles.svg)
 
-레귤루스 R15의 중립 관절을 공유하는 기본형 후보로 제작했다. F23은 가슴 윗판과 골반·허벅지 장갑을 다듬었다. 기본 비교는 F22·F23·원화이며 F01, F07, F08, F15, F21도 선택할 수 있다. 얼굴·어깨·가슴·골반과 허벅지·무릎과 정강이·양손·부스터 확대와 회전, 동작 시점은 두 모델에서 함께 바뀐다. 산업단지에 시연용으로 배치했다. F23은 [기체 도감](../../mech-viewer.html?id=09-fenrir)에 등록했다. 원본 비교와 시연을 위해 이 폴더는 DRAFT로 유지한다. 기본 전투 편입과 병종 및 고유 특성 확정은 별도 단계다.
+레귤루스 R15의 중립 관절을 공유하는 기본형 후보로 제작했다. F23은 가슴 윗판과 골반·허벅지 장갑을 다듬었다. 기본 비교는 F22·F23·원화이며 F01, F07, F08, F15, F21도 선택할 수 있다. 얼굴·어깨·가슴·골반과 허벅지·무릎과 정강이·양손·부스터 확대와 회전, 동작 시점은 두 모델에서 함께 바뀐다. 산업단지에 시연용으로 배치했다. F23은 [기체 도감](http://127.0.0.1:4179/mech-viewer.html?id=09-fenrir)에 등록했다. 원본 비교와 시연을 위해 이 폴더는 DRAFT로 유지한다. 기본 전투 편입과 병종 및 고유 특성 확정은 별도 단계다.
 
 ## 수정 과정
 
@@ -102,7 +102,7 @@ F07에서 F08로 바꿀 때 중립 모델에서 투구 본체(Helmet)의 폭은 
 
 ```sh
 node tmp/09-fenrir/06-production/profiles.mjs
-node scripts/build-draft.mjs 09-fenrir
+node scripts/mech/build-draft.mjs 09-fenrir
 node tmp/09-fenrir/06-production/parts.mjs
 node tmp/09-fenrir/06-production/proportions.mjs --save
 node tmp/09-fenrir/06-production/check.mjs

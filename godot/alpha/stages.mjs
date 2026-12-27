@@ -1,11 +1,11 @@
 // The editor, bundled missions and user imports share the same v2 terrain vocabulary.
-import {readDesign,checkTeams} from '../../src/maps/map-design.mjs';
-import {factoryBattle,factoryOperation,MAPS} from '../../src/maps/stages.mjs';
-import {redCompanyDesign} from '../../src/maps/red-company.mjs';
-import {buildMap,legend,factoryReserves} from '../../src/maps/factory-map.mjs';
-import {valid} from '../../src/battle/storage.mjs';
-import {CLASSES} from '../../src/battle/data.mjs';
-import {mechOf,registerTrial} from '../../src/battle/roster.mjs';
+import {readDesign,checkTeams} from '../../core/maps/map-design.mjs';
+import {factoryBattle,factoryOperation,MAPS} from '../../core/maps/stages.mjs';
+import {redCompanyDesign} from '../../core/maps/red-company.mjs';
+import {buildMap,legend,factoryReserves} from '../../core/maps/factory-map.mjs';
+import {valid} from '../../core/battle/storage.mjs';
+import {CLASSES} from '../../core/battle/data.mjs';
+import {mechOf,registerTrial} from '../../core/battle/roster.mjs';
 import {roster} from './roster.mjs';
 
 // Use the official rules whenever present. Alpha-only packages register locally

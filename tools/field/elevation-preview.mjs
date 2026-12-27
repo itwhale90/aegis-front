@@ -1,5 +1,5 @@
-import {DIRS} from '../../src/battle/data.mjs';
-import {icon} from '../../src/mechs/sprites.mjs';
+import {DIRS} from '../../core/battle/data.mjs';
+import {icon} from '../../web/src/mechs/sprites.mjs';
 
 // One level is half a tile; this scene tops out at four levels.
 const levels=[

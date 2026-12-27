@@ -1,6 +1,6 @@
 import {presets} from './warden-presets.mjs';
 import * as T from '../../assets/three/three.module.min.js';
-import {group,plate as box,ivory,white,rose,steel,dark,joint,black} from '../../src/mechs/lancer-model.mjs';
+import {group,plate as box,ivory,white,rose,steel,dark,joint,black} from '../../web/src/mechs/lancer-model.mjs';
 
 const V=T.Vector3,down=new V(0,-1,0);
 const light=color=>new T.MeshBasicMaterial({color});

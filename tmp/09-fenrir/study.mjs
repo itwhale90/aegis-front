@@ -1,8 +1,8 @@
 import * as T from '../../assets/three/three.module.min.js';
 import {GLTFLoader} from '../../assets/three/GLTFLoader.js';
-import {inkPass} from '../../src/mechs/pixel-ink.mjs';
+import {inkPass} from '../../web/src/mechs/pixel-ink.mjs';
 import {sampleRegulus} from '../../mechs/05-regulus/05-motion/motion.mjs';
-import {parents,fieldFrame} from '../../src/mechs/humanoid.mjs';
+import {parents,fieldFrame} from '../../web/src/mechs/humanoid.mjs';
 import {sample,clips} from './05-motion/motion.mjs';
 import {palette} from './05-motion/palette.mjs';
 

@@ -1,7 +1,7 @@
 // SD-02 hand-held families. A grip is a pose plus a motion donor, independent
 // of the body or paint recipe. Only the weapon subtree can change dimensions.
 import {Quaternion as Q,Vector3 as V,MathUtils} from '../../../assets/three/three.module.min.js';
-import {parents} from '../../../src/mechs/humanoid.mjs';
+import {parents} from '../../../web/src/mechs/humanoid.mjs';
 import {unpack} from '../glb.mjs';
 
 export const families={

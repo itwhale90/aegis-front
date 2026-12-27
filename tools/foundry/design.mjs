@@ -9,10 +9,10 @@ import {slotOf} from './slots.mjs';
 import {loadFrames,donors} from './frames/core.mjs';
 import {shells} from './frames/shells.mjs';
 import {shieldFinish} from './imprint.mjs';
-import {plate} from './kits/plate.mjs';
+import {plate} from '../../production/parts/kits/plate.mjs';
 import {bakeFlight} from './flight/motion.mjs';
 import {fitBoots} from './flight/boots.mjs';
-import {defaultFlight} from '../../src/mechs/sd-flight.mjs';
+import {defaultFlight} from '../../web/src/mechs/sd-flight.mjs';
 import {bakeRifle} from './rifle/pose.mjs';
 
 const weapons=[

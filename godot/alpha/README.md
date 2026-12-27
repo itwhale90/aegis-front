@@ -45,7 +45,7 @@ GitHub main에 푸시하면 본편이 갱신된다. Alpha는 별도 프로젝트
 - 작전 메뉴에서 전투만 재시도할 수 있다. 타이틀에서 처음부터를 누르면 확인 후 프롤로그 기록만 교체된다. PC 저장은 `user://story-1.json`, 웹 저장은 `aegis-front:godot-alpha:story:v1`이다.
 - [대사와 화자](game/story/dialogue.ko.json)의 `lines`에서 대사 ID를 유지하고 `text`만 수정하면 이어하기와 무전 조건이 유지된다. 대화는 두 줄, 무전은 짧게 한두 문장, 돌진 컷인은 한 구절을 권장한다. 새 줄을 추가하면 [장면 목록](game/story/sequence.json)에서 해당 ID를 `scenes` 또는 `radio`에 넣는다. `pair`는 좌우 인물을 지정하는 대사 ID 두 개다. 초상이 없는 화자는 무전 파형을 표시한다.
 - `node prepare.mjs`로 대사 참조를 검사한다. PC는 재실행하고 웹은 다시 빌드한다. 남문 규칙은 [gate.mjs](campaign/gate.mjs), 호위전은 [escort.mjs](campaign/escort.mjs), 무전 발생 조건과 저장은 [story_director.gd](game/story/story_director.gd)에서 관리한다.
-- 저장을 건드리지 않는 Godot 검수는 프로젝트 실행 인수 끝에 `-- --review-story`를 추가한다. 그래픽 모드에서 실행하면 저장소의 `test-output/story-play`에 화면을 기록한다. 저장소 루트에서 `node --test tests/alpha-gate.test.mjs tests/alpha-prologue.test.mjs tests/alpha-rules.test.mjs`로 판정을 검사한다. 웹 서버를 켜고 Playwright 모듈과 전용 Chromium 경로를 각각 PLAYWRIGHT_PATH와 PLAYWRIGHT_BROWSERS_PATH로 지정한 뒤 `node tests/browser-prologue.mjs`로 터치와 새로고침을 검사한다.
+- 저장을 건드리지 않는 Godot 검수는 프로젝트 실행 인수 끝에 `-- --review-story`를 추가한다. 그래픽 모드에서 실행하면 저장소의 `test-output/story-play`에 화면을 기록한다. 저장소 루트에서 `node --test tests/godot/alpha-gate.test.mjs tests/godot/alpha-prologue.test.mjs tests/godot/alpha-rules.test.mjs`로 판정을 검사한다. 웹 서버를 켜고 Playwright 모듈과 전용 Chromium 경로를 각각 PLAYWRIGHT_PATH와 PLAYWRIGHT_BROWSERS_PATH로 지정한 뒤 `node tests/browser/browser-prologue.mjs`로 터치와 새로고침을 검사한다.
 
 ## 자유 작전
 
@@ -82,9 +82,9 @@ GitHub main에 푸시하면 본편이 갱신된다. Alpha는 별도 프로젝트
 
 ## 검수
 
-- 저장소 루트에서 `npm test`를 실행한다. Alpha의 [규칙 검사](../../tests/alpha-rules.test.mjs)는 편성, 전장 전환, 임시 이동, 승패, 전투 전후 지형과 압축된 재생 데이터를 검증한다. 준비 후 `node godot/alpha/verify-alpha.mjs`는 원본과 브라우저 번들, PC 프로세스 응답을 비교한다.
+- 저장소 루트에서 `npm test`를 실행한다. Alpha의 [규칙 검사](../../tests/godot/alpha-rules.test.mjs)는 편성, 전장 전환, 임시 이동, 승패, 전투 전후 지형과 압축된 재생 데이터를 검증한다. 준비 후 `node godot/alpha/verify-alpha.mjs`는 원본과 브라우저 번들, PC 프로세스 응답을 비교한다.
 - 이 폴더에서 `..\shared\runtime\Godot_v4.8-stable_win64_console.exe --path game --headless --fixed-fps 30 -- --review`로 [입력 검사](game/review.gd)를 실행한다. 실제 저장은 건드리지 않는다. 화면 비교는 review 폴더를 만들고 아래 명령을 각각 실행한다. 화면 캡처는 같은 이름으로 갱신된다.
-- [브라우저 검사](../../tests/browser-alpha.mjs)는 본편과 Alpha의 로컬 서버를 켜고 저장소 루트에서 실행한다. PLAYWRIGHT_PATH에 Playwright의 index.mjs를 지정하고 `node tests/browser-alpha.mjs`를 실행한다. Playwright 전용 Chromium으로 390×844 세로, 전체화면, 844×390 가로, 맵 다운로드·가져오기, 핀치, 재접속과 20기 전장의 적 턴을 검사한다. ALPHA_SOFTWARE=1은 소프트웨어 렌더링 검증용이다.
+- [브라우저 검사](../../tests/browser/browser-alpha.mjs)는 본편과 Alpha의 로컬 서버를 켜고 저장소 루트에서 실행한다. PLAYWRIGHT_PATH에 Playwright의 index.mjs를 지정하고 `node tests/browser/browser-alpha.mjs`를 실행한다. Playwright 전용 Chromium으로 390×844 세로, 전체화면, 844×390 가로, 맵 다운로드·가져오기, 핀치, 재접속과 20기 전장의 적 턴을 검사한다. ALPHA_SOFTWARE=1은 소프트웨어 렌더링 검증용이다.
 
 ```powershell
 $engine = '..\shared\runtime\Godot_v4.8-stable_win64_console.exe'

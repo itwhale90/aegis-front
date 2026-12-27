@@ -1,7 +1,7 @@
 import * as T from '../../../assets/three/three.module.min.js';
 import {GLTFLoader} from '../../../assets/three/GLTFLoader.js';
-import {inkPass} from '../../../src/mechs/pixel-ink.mjs';
-import {fieldFrame} from '../../../src/mechs/humanoid.mjs';
+import {inkPass} from '../../../web/src/mechs/pixel-ink.mjs';
+import {fieldFrame} from '../../../web/src/mechs/humanoid.mjs';
 import {palette as rampart} from '../../../mechs/18-rampart/05-motion/palette.mjs';
 import {loadFrames} from './core.mjs';
 

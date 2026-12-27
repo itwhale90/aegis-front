@@ -1,4 +1,4 @@
-import {createMechRenderer,paintNames} from '../../src/mechs/mech-renderer.mjs';
+import {createMechRenderer,paintNames} from '../../web/src/mechs/mech-renderer.mjs';
 
 const {render,available}=createMechRenderer(true);
 const grid=document.querySelector('.grid');

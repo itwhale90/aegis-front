@@ -1,5 +1,5 @@
 import {Vector3} from '../../../assets/three/three.module.min.js';
-import {plate} from '../kits/plate.mjs';
+import {plate} from '../../../production/parts/kits/plate.mjs';
 
 // Half width, length in multiples of the ankle-to-toe reach, and nose width.
 // Keep the same contact height and centreline as the neutral SD-02 blueprint.

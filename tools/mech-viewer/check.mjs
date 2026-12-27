@@ -1,15 +1,17 @@
 import {WebGLRenderer} from '../../assets/three/three.module.min.js';
-import {DEFAULT_TILT} from '../../src/camera/board-projection.mjs';
-import {stopAngle} from '../../src/camera/camera-motion.mjs';
+import {DEFAULT_TILT} from '../../web/src/camera/board-projection.mjs';
+import {stopAngle} from '../../web/src/camera/camera-motion.mjs';
+import {readDraft} from '../../web/src/mechs/draft.mjs';
 
 const $=s=>document.querySelector(s),params=new URLSearchParams(location.search);
 async function setup(){
  const local=['localhost','127.0.0.1'].includes(location.hostname);
- const stage=local&&params.has('draft')?'tmp':local&&params.has('test')?'test-output':'mechs';
+ const stage=local&&params.has('draft')?'draft':local&&params.has('test')?'test-output':'mechs';
  const id=params.get('draft')??params.get('test')??params.get('id')??'05-regulus';
  if(!/^\d{2,}-[a-z0-9-]+$/.test(id))throw Error('올바른 기체 번호가 필요합니다.');
- const dir=new URL('./'+stage+'/'+id+'/',location.href);
- const mech=await (await fetch(new URL('mech.json',dir))).json();
+ const draft=stage==='draft'?await readDraft(id):null;
+ const dir=draft?.dir??new URL('../../'+stage+'/'+id+'/',import.meta.url);
+ const mech=draft?.mech??await (await fetch(new URL('mech.json',dir))).json();
  const {createFieldRig}=await import(new URL(mech.fieldViewer??'05-motion/field.mjs',dir).href);
  const rig=await createFieldRig(new URL(mech.model,dir).href,new WebGLRenderer({alpha:true}));
  $('h1').textContent=mech.name+' · '+(mech.study?.modelRevision??mech.version);

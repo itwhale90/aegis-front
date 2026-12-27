@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {AnimationMixer,LoopOnce,Vector3} from '../assets/three/three.module.min.js';
-import {loadGLB} from '../scripts/final-plan.mjs';
-import {rangedPhase} from '../src/mechs/package-field.mjs';
+import {loadGLB} from '../scripts/mech/final-plan.mjs';
+import {rangedPhase} from '../../../web/src/mechs/package-field.mjs';
 
 const read=url=>JSON.parse(readFileSync(url));
 const pose=root=>{

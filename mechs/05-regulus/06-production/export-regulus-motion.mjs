@@ -1,4 +1,4 @@
-import {bakeClips} from '../../../scripts/bake-clips.mjs';
+import {bakeClips} from '../../../scripts/mech/bake-clips.mjs';
 // Append standard glTF animation samplers to Blender's binary without
 // retessellating the armour. Each channel is sampled from the live rig.
 import {readFileSync,writeFileSync} from 'node:fs';

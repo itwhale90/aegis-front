@@ -1,7 +1,7 @@
 import * as T from '../../assets/three/three.module.min.js';
 import {GLTFLoader} from '../../assets/three/GLTFLoader.js';
-import {inkPass} from '../../src/mechs/pixel-ink.mjs';
-import {fieldFrame} from '../../src/mechs/humanoid.mjs';
+import {inkPass} from '../../web/src/mechs/pixel-ink.mjs';
+import {fieldFrame} from '../../web/src/mechs/humanoid.mjs';
 
 export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>false,resolution=320,effects}={}){
  const {scene,animations}=await new GLTFLoader().parseAsync(

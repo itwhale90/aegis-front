@@ -1,4 +1,4 @@
-import {boostSpriteSource} from '../../src/mechs/sprites.mjs';
+import {boostSpriteSource} from '../../web/src/mechs/sprites.mjs';
 import {mechs,splitMech} from './original-mech-parts.mjs';
 import {aegisSwapViews} from './aegis-swap.mjs';
 

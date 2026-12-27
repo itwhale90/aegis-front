@@ -1,12 +1,12 @@
-import {battleSpeed} from '../../src/effects/flight-motion.mjs';
+import {battleSpeed} from '../../web/src/effects/flight-motion.mjs';
 import {pilots,studyMap,flightPose,duration} from './flight-study.mjs';
-import {factoryScene} from '../../src/terrain/terrain-model.mjs';
-import {pavement} from '../../src/terrain/pavement.mjs';
-import {furnace} from '../../src/terrain/furnace.mjs';
-import {createMechRenderer} from '../../src/mechs/mech-renderer.mjs';
-import {tempestRenderer} from '../../src/mechs/tempest-model.mjs';
-import {DEFAULT_TILT,boardProjection} from '../../src/camera/board-projection.mjs';
-import {MAPS} from '../../src/maps/stages.mjs';
+import {factoryScene} from '../../web/src/terrain/terrain-model.mjs';
+import {pavement} from '../../web/src/terrain/pavement.mjs';
+import {furnace} from '../../web/src/terrain/furnace.mjs';
+import {createMechRenderer} from '../../web/src/mechs/mech-renderer.mjs';
+import {tempestRenderer} from '../../web/src/mechs/tempest-model.mjs';
+import {DEFAULT_TILT,boardProjection} from '../../web/src/camera/board-projection.mjs';
+import {MAPS} from '../../core/maps/stages.mjs';
 
 const $=id=>document.getElementById(id),canvas=()=>document.createElement('canvas');
 const mech=createMechRenderer(true,tempestRenderer()),pitch=DEFAULT_TILT*Math.PI/180;
