@@ -1,3 +1,4 @@
+import {previewFrame} from '../../../web/src/preview-frames.mjs';
 import {WebGLRenderer,MathUtils,Mesh,MeshBasicMaterial,OctahedronGeometry} from '../../../assets/three/three.module.min.js';
 import {fieldFrame} from '../../../web/src/mechs/humanoid.mjs';
 import {loadStudio} from '../design.mjs';
@@ -195,7 +196,7 @@ function tick(now){
   if(spin){angle=(angle+elapsed*.04)%360;$('yaw').value=angle}
   draw();
  }
- requestAnimationFrame(tick);
+ previewFrame(tick);
 }
 function failure(error){busy('조립 오류 · '+error.message);console.error(error)}
 
@@ -237,5 +238,5 @@ try{
  mode(init('focus','view','full'));motion(init('clips','clip','hover'));
  for(const id of ['yaw','pitch'])if(query.has(id)&&Number.isFinite(+query.get(id)))$(id).value=query.get(id);
  await refresh();
- requestAnimationFrame(tick);
+ previewFrame(tick);
 }catch(e){failure(e)}

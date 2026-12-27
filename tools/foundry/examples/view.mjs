@@ -1,3 +1,4 @@
+import {previewFrame,previewTime} from '../../../web/src/preview-frames.mjs';
 import * as T from '../../../assets/three/three.module.min.js';
 import {loadStudio} from '../design.mjs';
 import {preview,framing} from '../preview.mjs';
@@ -119,7 +120,7 @@ function draw(){
  $('phase').value=peak?'핵심':Math.round($('time').value/10)+'%';
 }
 function play(on){
- playing=on;last=performance.now();
+ playing=on;last=previewTime();
  $('play').textContent=on?'정지':'재생';
 }
 function tick(now){
@@ -128,7 +129,7 @@ function tick(now){
   $('time').value=(+$('time').value+Math.min(now-last,120)/duration)%1000;
   last=now;draw();
  }
- requestAnimationFrame(tick);
+ previewFrame(tick);
 }
 for(const id of modes)$(id).onclick=()=>{
  $(id).setAttribute('aria-pressed',String(!active(id)));
@@ -175,6 +176,6 @@ async function start(){
   };
   canvas.onlostpointercapture=()=>canvas.onpointermove=null;
  }
- await refresh();requestAnimationFrame(tick);
+ await refresh();previewFrame(tick);
 }
 start().catch(failure);

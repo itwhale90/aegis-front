@@ -1,3 +1,4 @@
+import {previewFrame,cancelPreviewFrame,previewTime} from '../../../web/src/preview-frames.mjs';
 import {bladeCenter,bladeSpan,cannonCenter,cannonSpan,rollerEffects,requestedPose} from '../roller-fx.mjs';
 import * as T from '../../../assets/three/three.module.min.js';
 import {GLTFLoader} from '../../../assets/three/GLTFLoader.js';
@@ -212,13 +213,13 @@ function tick(now){
   $('time').value=(+$('time').value+Math.min(now-lastTime,120)/clip.duration)%1000;
   lastTime=now;draw();
  }
- raf=requestAnimationFrame(tick);
+ raf=previewFrame(tick);
 }
 function play(on){
- cancelAnimationFrame(raf);
+ cancelPreviewFrame(raf);
  playing=on&&$('motion').value!=='rest';
  $('play').textContent=playing?'정지':'재생';
- if(playing){lastTime=performance.now();raf=requestAnimationFrame(tick)}
+ if(playing){lastTime=previewTime();raf=previewFrame(tick)}
 }
 function dashZoom(){
  if(weapon==='cannon'&&!legacy)return 94;

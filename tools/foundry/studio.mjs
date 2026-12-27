@@ -1,3 +1,4 @@
+import {previewFrame,previewTime,previewActive} from '../../web/src/preview-frames.mjs';
 import * as T from '../../assets/three/three.module.min.js';
 import {preview,framing} from './preview.mjs';
 import {fieldFrame} from '../../web/src/mechs/humanoid.mjs';
@@ -65,21 +66,22 @@ function animate(now){
   $('time').value=phase===null?(+$('time').value+Math.min(now-last,120)/length)%1000:phase*1000;
   last=now;draw();
  }
- requestAnimationFrame(animate);
+ previewFrame(animate);
 }
 function syncSound(){
  const active=!!built?.clips?.[$('motion').value]?.cuts;
  $('bladeSfx').parentElement.hidden=!active;
- if(active&&playing&&$('bladeSfx').checked)playBladeSound(+$('time').value/1000);
+ if(previewActive()&&active&&playing&&$('bladeSfx').checked)playBladeSound(+$('time').value/1000);
  else stopBladeSound();
 }
 $('bladeSfx').onchange=syncSound;
+window.addEventListener('previewvisibilitychange',syncSound);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncSound()});
 function play(on){
  if(on===playing)return;
  playing=on;set('play',playing?'정지':'재생');
  syncSound();
- if(playing){last=performance.now();requestAnimationFrame(animate)}
+ if(playing){last=previewTime();previewFrame(animate)}
 }
 function home(){
  const pass=built?.clips?.[$('motion').value]?.cuts;

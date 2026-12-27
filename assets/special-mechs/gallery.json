@@ -1045,6 +1045,87 @@
       "category": "lineup"
     },
     {
+      "id": "roen-rd-02",
+      "number": null,
+      "name": "roen-rd-02",
+      "role": "기체 이미지",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/roen-rd-02/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 959942
+        }
+      ],
+      "category": "base"
+    },
+    {
+      "id": "roen-rd-02-blades",
+      "number": null,
+      "name": "roen-rd-02-blades",
+      "role": "기체 이미지",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/roen-rd-02-blades/v002/base.png",
+          "kind": "base",
+          "label": "v002 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 722422
+        },
+        {
+          "file": "assets/special-mechs/game-ready/roen-rd-02-blades/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 688964
+        }
+      ],
+      "category": "base"
+    },
+    {
+      "id": "roen-rd-02-cannon",
+      "number": null,
+      "name": "roen-rd-02-cannon",
+      "role": "기체 이미지",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/roen-rd-02-cannon/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 926219
+        }
+      ],
+      "category": "base"
+    },
+    {
+      "id": "roen-rd-02-guard",
+      "number": null,
+      "name": "roen-rd-02-guard",
+      "role": "기체 이미지",
+      "variants": [
+        {
+          "file": "assets/special-mechs/game-ready/roen-rd-02-guard/v001/base.png",
+          "kind": "base",
+          "label": "v001 · 기본 이미지",
+          "width": 1254,
+          "height": 1254,
+          "metadata": null,
+          "bytes": 1326575
+        }
+      ],
+      "category": "base"
+    },
+    {
       "id": "shrike",
       "number": null,
       "name": "슈라이크",
@@ -1439,5 +1520,5 @@
       "category": "legacy"
     }
   ],
-  "imageCount": 85
+  "imageCount": 90
 }

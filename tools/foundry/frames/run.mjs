@@ -1,3 +1,4 @@
+import {previewFrame,cancelPreviewFrame} from '../../../web/src/preview-frames.mjs';
 import {WebGLRenderer} from '../../../assets/three/three.module.min.js';
 import {loadStudio} from '../design.mjs';
 import {createRoad} from './run-map.mjs';
@@ -83,12 +84,12 @@ function resize(){
 function tick(now){
  if(stamp)clock=(clock+(now-stamp)*+$('rate').value)%span();
  stamp=now;render();
- raf=requestAnimationFrame(tick);
+ raf=previewFrame(tick);
 }
 function play(on){
- cancelAnimationFrame(raf);stamp=0;running=on;
+ cancelPreviewFrame(raf);stamp=0;running=on;
  $('play').textContent=on?'일시 정지':'재생';
- if(on)raf=requestAnimationFrame(tick);
+ if(on)raf=previewFrame(tick);
 }
 function restart(){clock=0;play(true);render()}
 function syncLinks(){

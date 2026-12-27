@@ -1,3 +1,4 @@
+import {previewFrame} from '../../../web/src/preview-frames.mjs';
 import {WebGLRenderer,Vector3,MathUtils} from '../../../assets/three/three.module.min.js';
 import {fieldFrame} from '../../../web/src/mechs/humanoid.mjs';
 import {loadStudio} from '../design.mjs';
@@ -158,7 +159,7 @@ function tick(now){
   }
   draw();
  }
- requestAnimationFrame(tick);
+ previewFrame(tick);
 }
 function failure(error){busy('조립 오류 · '+error.message);console.error(error)}
 for(const item of units)button('units',item.name,item.id,item.accent);
@@ -194,5 +195,5 @@ try{
  mode(initial('focus','view','full'));
  motion(initial('clips','clip','hover'));
  if(query.has('yaw')&&Number.isFinite(+query.get('yaw')))camera(+query.get('yaw'),field()?29:0);
- await refresh();requestAnimationFrame(tick);
+ await refresh();previewFrame(tick);
 }catch(e){failure(e)}

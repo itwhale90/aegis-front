@@ -1,3 +1,4 @@
+import {previewFrame,cancelPreviewFrame} from '../../web/src/preview-frames.mjs';
 import {WebGLRenderer} from '../../assets/three/three.module.min.js';
 import {DEFAULT_TILT} from '../../web/src/camera/board-projection.mjs';
 import {stopAngle} from '../../web/src/camera/camera-motion.mjs';
@@ -35,9 +36,9 @@ async function setup(){
  };
  function tick(now){
   if(last)slider.value=(+slider.value+(now-last)/rig.clips[select.value].duration)%1000;
-  last=now;draw();frame=requestAnimationFrame(tick);
+  last=now;draw();frame=previewFrame(tick);
  }
- function play(on){active=on;last=null;cancelAnimationFrame(frame);if(on)frame=requestAnimationFrame(tick);$('#play').textContent=on?'일시 정지':'재생'}
+ function play(on){active=on;last=null;cancelPreviewFrame(frame);if(on)frame=previewFrame(tick);$('#play').textContent=on?'일시 정지':'재생'}
  select.onchange=$('#peak').onclick=()=>{play(false);slider.value=1000*rig.clips[select.value].peak;draw()};
  slider.oninput=()=>{play(false);draw()};
  $('#fx').onchange=draw;

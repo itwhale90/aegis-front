@@ -1,3 +1,4 @@
+import {previewFrame,previewTime} from '../../web/src/preview-frames.mjs';
 import * as T from '../../assets/three/three.module.min.js';
 import {GLTFLoader} from '../../assets/three/GLTFLoader.js';
 import {inkPass} from '../../web/src/mechs/pixel-ink.mjs';
@@ -161,10 +162,10 @@ async function start(){
    $('t').value=(+$('t').value+Math.min(now-last,120)/duration)%1000;
    last=now;draw();
   }
-  requestAnimationFrame(loop);
+  previewFrame(loop);
  }
  function pause(){toggle(play,false);play.textContent='재생'}
- play.onclick=()=>{if(enabled(play))return pause();peak=false;toggle(play,true);play.textContent='정지';last=performance.now();requestAnimationFrame(loop)};
+ play.onclick=()=>{if(enabled(play))return pause();peak=false;toggle(play,true);play.textContent='정지';last=previewTime();previewFrame(loop)};
  $('peak').onclick=()=>{pause();peak=true;draw()};
  $('clip').onchange=()=>{if(!peak)$('t').value=0;draw()};
  $('t').oninput=()=>{pause();peak=false;draw()};

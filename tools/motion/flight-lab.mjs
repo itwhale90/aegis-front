@@ -1,3 +1,4 @@
+import {previewFrame} from '../../web/src/preview-frames.mjs';
 import {battleSpeed} from '../../web/src/effects/flight-motion.mjs';
 import {pilots,studyMap,flightPose,duration} from './flight-study.mjs';
 import {factoryScene} from '../../web/src/terrain/terrain-model.mjs';
@@ -194,6 +195,6 @@ function frame(now){
    drawUnit(ctx,p,x,y,56,true);
   }
  }
- requestAnimationFrame(frame);
+ previewFrame(frame);
 }
-requestAnimationFrame(frame);
+previewFrame(frame);

@@ -1,3 +1,4 @@
+import {previewFrame,previewTime} from '../../web/src/preview-frames.mjs';
 import * as T from '../../assets/three/three.module.min.js';
 import {makeTempest,poseTempest,seconds} from '../../web/src/mechs/tempest-model.mjs';
 
@@ -39,7 +40,7 @@ function start(){
  bolt.rotation.x=Math.PI/2;bolt.position.set(0,0,1.5);
  const flash=new T.PointLight(0x39e9ff,0,4);
  model.muzzle.add(flash);
- let clip=0,age=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,spin=false,pixel=true,last=performance.now();
+ let clip=0,age=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,spin=false,pixel=true,last=previewTime();
  let yaw=-32,pitch=12,drag=null,dirty=true;
  const slider=$('input');
  const pause=$('#pause'),rotate=$('#spin');
@@ -65,7 +66,7 @@ function start(){
  };
  canvas.onlostpointercapture=()=>{drag=null};
  function draw(now){
-  requestAnimationFrame(draw);
+  previewFrame(draw);
   const dt=Math.min((now-last)/1000,.1);last=now;
   if(document.hidden||(!dirty&&paused&&!spin))return;
   dirty=false;
@@ -99,7 +100,7 @@ function start(){
   ctx.drawImage(surface,0,0,size,size);
   if(pixel)ink(ctx,size);
  }
- update();requestAnimationFrame(draw);
+ update();previewFrame(draw);
 }
 
 // Retain the concept's sea-green panels instead of remapping them to the squad's ivory palette.

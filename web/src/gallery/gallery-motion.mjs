@@ -1,3 +1,4 @@
+import {previewFrame,cancelPreviewFrame,previewTime} from '../preview-frames.mjs';
 import {pixelEffect} from '../effects/pixel-fx.mjs';
 
 const NS='http://www.w3.org/2000/svg';
@@ -55,19 +56,19 @@ export class GalleryMotion{
   }catch{if(token!==this.version)return;this.status.textContent='이미지를 불러오지 못했습니다. 다른 기체를 선택하거나 다시 열어 주세요.';}
  }
  stop(){
-  cancelAnimationFrame(this.raf);this.raf=0;this.start=null;this.mode=null;this.events=new Set();this.hitAt=-Infinity;
+  cancelPreviewFrame(this.raf);this.raf=0;this.start=null;this.mode=null;this.events=new Set();this.hitAt=-Infinity;
   for(const animation of this.fx.getAnimations({subtree:true}))animation.cancel();
   this.fx.replaceChildren();this.trails.replaceChildren();this.plume.replaceChildren();this.x=210;this.y=170;
   this.actor.setAttribute('transform','translate(210 170)');this.target.setAttribute('transform','translate(650 180)');this.target.style.opacity='1';this.shadow.setAttribute('cx',210);
   this.status.textContent=this.ready?'정지 · 기본 이미지 유지':'기본 이미지 준비 중';
  }
  close(){this.version++;this.ready=false;this.picking=false;this.svg.classList.remove('picking');this.stop();}
- play(mode){if(!this.ready||document.hidden)return;this.stop();this.picking=false;this.svg.classList.remove('picking');this.mode=mode;this.start=performance.now();this.loop();}
+ play(mode){if(!this.ready||document.hidden)return;this.stop();this.picking=false;this.svg.classList.remove('picking');this.mode=mode;this.start=previewTime();this.loop();}
  point(p,x=this.x,y=this.y){return {x:x+(p[0]-this.anchor[0])*this.scale,y:y+(p[1]-this.anchor[1])*this.scale};}
  effect(name,p,options={}){void pixelEffect(this.fx,name,p,{duration:this.gentle.checked?140:260,scale:.72,...options});}
  once(key,fn){if(this.events.has(key))return;this.events.add(key);fn();}
  impact(now,p,type='bullet-impact'){this.hitAt=now;this.effect(type,p);}
- loop(){if(this.raf||!this.ready||document.hidden)return;const tick=now=>{this.raf=0;if(!this.ready||document.hidden)return;this.frame(now);this.raf=requestAnimationFrame(tick);};this.raf=requestAnimationFrame(tick);}
+ loop(){if(this.raf||!this.ready||document.hidden)return;const tick=now=>{this.raf=0;if(!this.ready||document.hidden)return;this.frame(now);this.raf=previewFrame(tick);};this.raf=previewFrame(tick);}
  frame(now){
   const gentle=this.gentle.checked,t=this.start===null?0:now-this.start,active=this.mode;
   let x=210,y=170+(gentle?0:Math.sin(now/380)*2),power=.16,push=0,status='부유 대기';

@@ -1,3 +1,4 @@
+import {previewFrame} from '../../web/src/preview-frames.mjs';
 import {finishPanel} from './finish-panel.mjs';
 import {previewFinish} from '../../web/src/mechs/finish.mjs';
 
@@ -141,7 +142,7 @@ function init(mech,modelURL,{clips,defaultLines,createView}){
  });
 
  function queue(){
-  if(render&&!request&&!document.hidden)request=requestAnimationFrame(tick);
+  if(render&&!request&&!document.hidden)request=previewFrame(tick);
  }
  function tick(now){
   request=0;

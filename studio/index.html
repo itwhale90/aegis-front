@@ -6,37 +6,52 @@
 <title>AEGIS FRONT STUDIO</title>
 <link rel="icon" href="crest.svg">
 <link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="library.css">
 <script type="module" src="studio.mjs"></script>
 </head>
 <body>
-<header><div class="wrap bar">
- <a class="brand" href="#home"><img width="42" height="40" src="crest.svg" alt=""><span>AEGIS FRONT<small>STUDIO</small></span></a>
- <nav aria-label="작업 영역"><a href="#home">홈</a><a href="#tools">제작 도구</a><a href="#world">세계관</a><a href="#library">자료실</a></nav>
- <span class="status">LOCAL</span>
-</div></header>
-<main class="wrap">
- <div id="home">
-  <section class="hero" aria-label="게임과 프롤로그">
-   <img id="scene" src="/art/events/prologue/CG-01.png" alt="격납고의 레온하르트와 리베르" fetchpriority="high">
-   <div class="caption">
-    <div class="tag"><span>GODOT ALPHA</span> PROLOGUE</div>
-    <h1>공국의 마지막 날</h1>
-    <div class="actions"><a class="play" id="alpha" href="https://aegis-front-alpha.vercel.app/" target="_blank" rel="noopener"><i data-icon="play"></i><span>알파 플레이</span></a><a href="/" target="_blank" rel="noopener"><i data-icon="target"></i>웹 전장</a></div>
+<aside id="rail">
+ <a class="brand" href="#home"><img src="crest.svg" width="38" alt=""><b>AEGIS FRONT<small>STUDIO</small></b></a>
+ <nav aria-label="작업 영역"></nav>
+ <button id="help"><i data-icon="info"></i>실행 안내</button>
+</aside>
+<button id="shade" aria-label="메뉴 닫기"></button>
+<main>
+ <header class="bar">
+  <button id="menu" aria-label="사이드바 전환" data-icon="menu"></button>
+  <button id="finder"><i data-icon="search"></i>전체 검색 <kbd>Ctrl K</kbd></button>
+  <span class="local">LOCAL</span>
+  <a class="gold" href="#games"><i data-icon="play"></i>게임 실행</a>
+ </header>
+ <div id="tabs" aria-label="열린 작업"></div>
+ <div id="desk">
+  <div id="browse">
+   <div id="home" hidden>
+    <div class="heading"><h1>대시보드</h1><button class="reload"><i data-icon="refresh"></i>목록 갱신</button></div>
+    <section class="hero" aria-label="프롤로그">
+     <img id="scene" src="/art/events/prologue/CG-04.png" alt="승강장에서 마주한 레온하르트와 헤르만">
+     <div class="heroText"><b>PROLOGUE</b><h2>공국의 마지막 날</h2><div id="sceneLinks"></div></div>
+     <div class="pager"><button id="prev" aria-label="이전 장면" data-icon="back"></button><span id="slide">01</span> / 04<button id="next" aria-label="다음 장면" data-icon="next"></button></div>
+    </section>
+    <div class="heading"><h2>바로 가기</h2><a href="#tools">제작 도구 전체 <i data-icon="next"></i></a></div>
+    <div id="quick"></div>
+    <div class="columns">
+     <section><div class="heading"><h2>최근 작업</h2><a href="#recent">전체 보기</a></div><div id="recentList"></div></section>
+     <section><div class="heading"><h2>프로젝트 현황</h2><a href="#library">전체 자료</a></div><div id="stats"></div></section>
+    </div>
+    <section id="saved"></section>
    </div>
-   <div class="pager"><button id="prev" aria-label="이전 장면" data-icon="back"></button><output id="slide">01</output><span>/ 04</span><button id="next" aria-label="다음 장면" data-icon="next"></button></div>
-  </section>
-  <div class="row"><h2>바로 가기</h2><a href="#tools">제작 도구 전체 <i data-icon="next"></i></a></div>
-  <div class="tiles" id="favorites"></div>
-  <div class="row"><h2>검수실</h2></div>
-  <div class="grid" id="review"></div>
+   <section id="listing" hidden></section>
+  </div>
+  <div id="work" hidden><div id="actions"></div><div id="panes"></div></div>
  </div>
- <section id="tools" hidden><h1>제작 도구</h1></section>
- <section id="world" hidden><h1>세계관</h1></section>
- <section id="library" hidden><h1>자료실</h1>
-  <div class="filters"><button data-mode="docs">문서</button><button data-mode="prototypes">웹 시안</button><input id="search" type="search" placeholder="제목이나 경로 검색" aria-label="자료 검색"></div>
-  <div id="results"></div>
- </section>
- <footer><span>AEGIS FRONT &nbsp; / &nbsp; STUDIO</span><button id="help" data-help>실행 안내 <i data-icon="info"></i></button></footer>
 </main>
-<dialog id="reader"><div><strong></strong><button data-icon="close" aria-label="닫기"></button></div><article></article></dialog>
+<dialog id="guide"><button aria-label="닫기" data-icon="close"></button><h2>실행 안내</h2>
+<p>Windows에서 Run-Studio.cmd로 시작하세요. 기본 웹 전장은 4179 루트에서 열립니다.</p>
+<p>PC판은 Alpha 2의 Run-Alpha2.cmd 또는 기존 Alpha의 Run-Game.cmd를 실행하세요. PC판과 웹판의 저장 데이터는 별개입니다.</p>
+<p>Alpha 2 웹은 프로젝트 루트에서 아래 명령을 순서대로 실행한 뒤 게임 실행 화면에서 다시 확인하세요.</p>
+<pre>.\godot\alpha2\Build-Web.ps1
+node godot/alpha2/serve-web.mjs</pre>
+<p>Studio는 열린 주소를 기억합니다. 편집 중인 내용은 탭을 닫거나 새로고침하기 전에 도구에서 저장하세요. 세계관 기록실에는 미공개 설정이 포함됩니다.</p></dialog>
+<div id="notice" role="status" hidden></div>
 </body></html>

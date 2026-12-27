@@ -2,7 +2,8 @@ import http from 'node:http';
 import {readFile,readdir,realpath} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import {alphaURL,available} from './studio/services.mjs';
+import {alphaURL,alpha2URL,available} from './studio/services.mjs';
+import {pageCatalog} from './studio/page-catalog.mjs';
 
 const root=await realpath(fileURLToPath(new URL('.',import.meta.url)));
 const archive='archive/web-prototypes';
@@ -32,6 +33,14 @@ function legacy(name){
  if(name.startsWith('/src/'))return name.replace('/src/',/^\/src\/(battle\/|maps\/|mechs\/packages\.generated\.mjs$)/.test(name)?'/core/':'/web/src/');
  if(/^\/tools\/foundry\/(kits\/|library\/|frames\/(?:v1\/|profiles\.json$|[^/]+\.(glb|blend)$))/.test(name))return name.replace('/tools/foundry/','/production/parts/');
 }
+async function checkPage(route){
+ try{
+  const response=await fetch('http://127.0.0.1:4179'+route,{
+   method:'HEAD',redirect:'error',signal:AbortSignal.timeout(2500)
+  });
+  return response.ok&&response.headers.get('content-type')?.startsWith('text/html');
+ }catch{return false}
+}
 http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  try{
@@ -44,6 +53,8 @@ http.createServer(async(req,res)=>{
   let body;
   if(file==='studio/health.json')body=JSON.stringify({app:'aegis-front-studio'});
   else if(file==='studio/alpha.json')body=JSON.stringify({ready:await available(alphaURL)});
+  else if(file==='studio/alpha2.json')body=JSON.stringify({ready:await available(alpha2URL)});
+  else if(file==='studio/pages.json')body=JSON.stringify(await pageCatalog(root,checkPage));
   else if(file==='studio/catalog.json')body=JSON.stringify(await catalog());
   else if(/^[-a-z0-9]+\.html$/.test(file)){
    try{body=await localFile('web/pages/'+file)}
