@@ -16,17 +16,18 @@ function sync(from,to){
 // Catch dangling line IDs before starting the native game or exporting Web.
 const script=JSON.parse(readFileSync('game/story/dialogue.ko.json','utf8'));
 const sequence=JSON.parse(readFileSync('game/story/sequence.json','utf8'));
-const shots=['intro','after'].flatMap(name=>sequence.scenes[name]);
+const shots=Object.values(sequence.scenes).flat();
 for(const shot of shots)if(!shot.lines.length)throw Error('Empty prologue shot '+shot.label);
 for(const id of [...shots.flatMap(shot=>[...shot.lines,...shot.pair||[]]),...Object.values(sequence.radio).flat(),sequence.cutins.charge]){
  const line=script.lines[id];
- if(!line?.text?.trim()||!script.speakers[line.speaker])throw Error('Check dialogue.ko.json · '+id);
+ if(typeof line?.text!=="string"||!script.speakers[line.speaker])throw Error('Check dialogue.ko.json · '+id);
 }
 // Only approved prologue art. Never ship story drafts or the internal atlas.
 mkdirSync('game/production/story',{recursive:true});
-for(const name of ['CG-01','CG-02','CG-04'])
+for(const name of ['CG-01','CG-02','CG-04','CG-08'])
  sync('../../art/events/prologue/'+name+'.png','game/production/story/'+name+'.png');
-sync('../../art/characters/portraits/02-father.png','game/production/story/02-father.png');
+for(const name of ['02-father','01-hero','03-mentor','08-black-knight'])
+ sync('../../art/characters/portraits/'+name+'.png','game/production/story/'+name+'.png');
 for(const name of ['NotoSansKR.ttf','OFL.txt'])sync('../duel-v3/game/'+name,'game/font/'+name);
 for(const name of ['pass','skid','crash'])sync('../duel-v3/game/sfx/'+name+'.wav','game/sfx/'+name+'.wav');
 for(const kind of ['jet','weapon','impact'])for(let i=0;i<3;i++)sync('../shared/sfx/'+kind+i+'.wav','game/sfx/'+kind+i+'.wav');

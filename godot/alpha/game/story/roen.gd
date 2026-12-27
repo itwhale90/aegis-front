@@ -81,7 +81,9 @@ func surround(yard):
 		yard.box(Vector3(0,.004,sz+.41),Vector3(5.89,.015,.17),IVORY)
 		wreck(yard,Vector3(-6.7,-.36,sz+3.86),rng)
 	else:
-		for d in [-1,1]:viaduct(yard,sz,d)
+		if yard.district=="ST-P00":station(yard,sz)
+		else:
+			for d in [-1,1]:viaduct(yard,sz,d)
 		wreck(yard,Vector3(3.2,-.36,sz+3.97),rng)
 	wreck(yard,Vector3(-sx-4.02,-.36,-4.4),rng)
 	# The approach to the eastern gate is kept at road level on both boards.
@@ -95,7 +97,7 @@ func surround(yard):
 		yard.box(gate+Vector3.UP*1.84,Vector3(1.21,.07,1.31),GOLD)
 		yard.box(gate+Vector3(-.6,1.,0),Vector3(.14,.24,.89),AQUA,true)
 	yard.flush(yard.backdrop)
-	drizzle(yard,sx,sz,rng)
+	if yard.district!="ST-P00":drizzle(yard,sx,sz,rng)
 
 func wreck(yard,p:Vector3,rng:RandomNumberGenerator):
 	# Armour and broken weapon on the outer quays, away from targetable cells.
@@ -159,7 +161,7 @@ func street(yard,fleet:Dictionary):
 	for z in yard.height:
 		for x in yard.width:
 			var p:Vector3=yard.cell(x,z)
-			var track:bool=yard.tiles[z][x]=="road"
+			var track:bool=yard.tiles[z][x]=="road" or (yard.district=="ST-P00" and z in [2,4])
 			var shade:String=["697b87","647381","6b7882"][(x*7+z*5+x*z)%3]
 			yard.box(p+Vector3.DOWN*.83,Vector3(STEP,1.59,STEP),"253448")
 			yard.box(p+Vector3.DOWN*.045,Vector3(2.214,.09,2.214),"364b60" if track else shade)
@@ -191,6 +193,7 @@ func street(yard,fleet:Dictionary):
 				for k in 4:
 					var offset:=Vector3(.17*sin(float(k)*2.1),.018,.33-.106*k)
 					yard.box(p+offset,Vector3(.25+k*.087,.01,.036),"526777" if track else "859aa5",false,.08)
+	if yard.district=="ST-P00":preload("res://story/south.gd").streets(yard)
 	var exits:={}
 	for car in fleet.values():
 		var p:Vector3=yard.point(car.exit)

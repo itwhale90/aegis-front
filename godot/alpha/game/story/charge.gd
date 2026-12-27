@@ -23,7 +23,7 @@ func handles(id:String)->bool:
 func play(frame:Dictionary):
 	var e:Dictionary=frame.event
 	kind=e.kind
-	if kind in ["spawn","wait"]:return
+	if kind=="wait":return
 	running=true
 	age=0.
 	main_camera=g.cam.transform
@@ -34,6 +34,7 @@ func play(frame:Dictionary):
 			await lance(g.yard.point(e.to)+Vector3.UP*.31,victims,false)
 		"convoy":await convoy(e)
 		"volley":await volley(e)
+		"spawn":await drop(e)
 	end()
 
 var lowered:={}
@@ -64,31 +65,11 @@ func end():
 	hero_guard=false
 
 func entrance():
-	# Three independent extras on the approach. They are never added to the
-	# battle snapshot, so skipping can never clear the enemies on the road.
 	running=true
 	main_camera=g.cam.transform
-	var enemies:Array=[]
-	var home:Vector3=g.units.R.position
-	for i in 3:
-		var guard:Node3D=g.units.e1.duplicate(0)
-		g.yard.add_child(guard)
-		guard.position=home+Vector3(0,0,10.-2.8*i)
-		guard.rotation.y=0
-		enemies.append(guard)
-	g.units.R.position=home+Vector3(0,0,15.)
 	kind="entry"
 	age=0.
-	g.sound.extra("jet0",-10,.64)
-	while age<1.65 and not g.skip:
-		age+=g.dt()
-		g.cam.position=home+Vector3(4.,1.3+age*.65,13.5-age*.45)
-		g.cam.look_at(home+Vector3(0,.85,8.))
-		await g.get_tree().process_frame
-	if not g.skip:
-		g.story.talk.radio("enemy")
-		await lance(home,enemies,true)
-	for n in enemies:n.free()
+	await preload("res://story/return_film.gd").new().play(self)
 	end()
 	g.sync_field()
 
@@ -111,7 +92,7 @@ func lance(goal:Vector3,victims:Array,entry:bool):
 	var pause:=0.
 	var braking:=false
 	var fired:=false
-	if feature and not entry:g.story.talk.cutin("charge")
+	if feature and not entry and g.state.turn==1:g.story.talk.cutin("charge")
 	for n in victims:
 		var pos:Vector3=n.position
 		marks.append({"node":n,"place":pos,"at":intro+maxf(.02,(pos.distance_to(start)-.83)/length)*run,"hit":false,"down":false})
@@ -172,6 +153,25 @@ func lance(goal:Vector3,victims:Array,entry:bool):
 			g.cam.v_offset=sin(age*112)*.046*smoothstep(intro-.01,intro+.04,age)*(1.-smoothstep(finish,finish+.17,age))
 		await g.get_tree().process_frame
 
+func drop(e:Dictionary):
+	var homes:={}
+	for foe in e.wave:homes[foe.id]=g.yard.point(foe)+Vector3.UP*.31
+	g.state=g.active.after
+	g.sync_field()
+	g.sound.extra("jet0",-10,.8)
+	var landed:=false
+	while age<1.04 and not g.skip:
+		age+=g.dt()
+		for i in e.wave.size():
+			var unit:Node3D=g.units[e.wave[i].id]
+			var t:float=age-i*.12
+			unit.position=homes[e.wave[i].id]+Vector3.UP*(5.3*(1.-smoothstep(.0,.48,t))-.19*sin(PI*smoothstep(.48,.77,t)))
+			unit.rotation.x=.28*sin(PI*smoothstep(.32,.76,t))
+		if age>.48 and not landed:
+			landed=true
+			g.sound.extra("impact0",-12,.82)
+		await g.get_tree().process_frame
+
 func convoy(e:Dictionary):
 	var count:=0
 	for path in e.paths.values():count=maxi(count,path.size()-1)
@@ -213,9 +213,9 @@ func convoy(e:Dictionary):
 func volley(e:Dictionary):
 	for shot in e.shots:
 		var id:String=shot.targetId
-		var victim:Node3D=g.units[id] if g.units.has(id) else g.yard.cars[id]
+		var victim:Node3D=g.units[id] if g.units.has(id) else g.yard.cars.get(id)
 		var origin:Vector3=g.units[shot.id].position
-		impacts.append({"shot":shot,"node":victim,"origin":origin,"pos":victim.position})
+		impacts.append({"shot":shot,"node":victim,"origin":origin,"pos":victim.position if victim else g.yard.point(shot.to)})
 	var hit:=false
 	var guard_camera:=main_camera
 	hero_guard=g.cinematic and g.story.feature_guard and impacts.size()==1
@@ -244,6 +244,7 @@ func volley(e:Dictionary):
 			var rig=g.rigs[s.id]
 			rig.seek(rig.profile.clips.attack,clampf(age/.82,0.,1.))
 			var n:Node3D=m.node
+			if not n:continue
 			var recoil:=sin(PI*smoothstep(.34,.86,age))
 			var ray:Vector3=m.pos-m.origin
 			n.position=m.pos+ray.normalized()*recoil*(.09 if not s.damage else .23)
@@ -286,6 +287,10 @@ func draw(h):
 					var side:=Vector2.from_angle(j*TAU/9.+.2)
 					var base:=p+side*v*70.-Vector2.UP*(v*v*42.-v*34.)
 					h.draw_line(base,base+side*(1.-v)*31.,Color(amber,1.-v),5.,true)
+	if kind=="spawn":
+		for i in g.active.event.wave.size():
+			var at:Vector2=g.board_pos(g.active.event.wave[i])
+			g.director.spark(h,at,amber,(age-.48-i*.12)*3.,42.)
 	if kind=="convoy":
 		for point in sparks:h.draw_circle(cam.unproject_position(point),6.,Color.WHITE)
 	if kind=="volley":
@@ -308,4 +313,4 @@ func draw(h):
 				h.draw_arc(b,radius*.71,0,TAU,7,Color(tint,.6*(1.-t)),2.,true)
 				if hero_guard:b.y-=70.
 			h.panel(b.x-36,b.y-61-t*12,72,29,c)
-			h.center(b.x-36,b.y-40-t*12,72,"차단" if not s.damage else "−2",c,18)
+			h.center(b.x-36,b.y-40-t*12,72,"실드 −2" if s.get("shieldLoss",0) else "차단" if not s.damage else "−2",c,18)

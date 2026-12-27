@@ -111,7 +111,7 @@ func play(g,frame:Dictionary):
 	var track:bool=g.cinematic and attack
 	g.move_key=e.id
 	g.progress=0.
-	if g.desired<40 or track:
+	if (g.desired<40 or track) and (not g.story.running or g.desired<g.default_distance*.86):
 		g.goal=midpoint if g.desired<40 else home.lerp(midpoint,.48)
 		if track:g.desired=maxf(zoom,delta.length()*2.25)
 	if moving:g.sound.extra("jet0",-10)

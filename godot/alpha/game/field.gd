@@ -234,7 +234,9 @@ func _process(delta):
 	measure()
 	clock+=delta
 	tick+=1
-	if story.talk.blocking:return
+	if story.talk.blocking:
+		if story.talk.scene=="ending":story.finale.update()
+		return
 	if story.fx.running:
 		hud.queue_redraw()
 		return
@@ -296,6 +298,10 @@ func pick(cursor:Vector2)->Vector2i:
 	# On a steep street the mech in the next row covers the braking tile.
 	# Prefer the highlighted destination and the centre of navigable cells.
 	if story.running:
+		if mode=="move":
+			for option in packet.menu.get("attack",[]):
+				if option.has("cmd") and Geometry2D.is_point_in_polygon(cursor,poly(option.x,option.y)):
+					return Vector2i(option.x,option.y)
 		for option in packet.menu.get("moves" if mode=="move" else mode,[]) if mode!="shield" else []:
 			if mode=="move" and board_pos(option).distance_to(cursor)>850./distance:continue
 			if Geometry2D.is_point_in_polygon(cursor,poly(option.x,option.y)):
@@ -550,7 +556,7 @@ func submit(cmd:Dictionary):
 		var extent:=Vector2(result.state.tiles[0].size(),result.state.tiles.size())*1.125
 		var depth:=extent.dot(Vector2(sin(.48),cos(.48)))
 		default_distance=maxf(25.,maxf(3.11*depth,2.65*extent.x))
-		if story.running:default_distance=34.0 if cmd.get("mode",deployment.mode)=="ST-P01" else 33.0
+		if story.running:default_distance={"ST-P00":24.,"ST-P01":34.,"ST-P02":36.}[deployment.mode]
 		max_distance=default_distance*1.2
 		reset_view()
 		focus=goal
@@ -589,6 +595,7 @@ func submit(cmd:Dictionary):
 	if story.running:await story.present(result,cmd)
 	if launching:sample_start=Time.get_ticks_msec()
 	sound.stop_all()
+	if story.running and state.outcome=="win" and cmd.op=="end":sound.extra("weapon2",-16,1.38)
 	busy=false
 	if (launching or state.selected!=previous) and state.units.has(state.selected):
 		page=floori(float(state.units.values().filter(func(u):return u.team=="ally").find(unit()))/hud.PAGE)

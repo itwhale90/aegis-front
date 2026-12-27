@@ -157,7 +157,7 @@ func building(kind:String,pos:Vector3):
 
 func build(s:Dictionary):
 	var place:String=s.get("scenario","")
-	if place not in ["ST-P01","ST-P02"]:place=""
+	if place not in ["ST-P00","ST-P01","ST-P02"]:place=""
 	var stamp:=str(hash([s.tiles,s.heights,place]))
 	if stamp==map_key:return
 	map_key=stamp

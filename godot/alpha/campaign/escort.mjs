@@ -1,3 +1,5 @@
+import {gate,startGate,resolveGate} from './gate.mjs';
+
 // Prologue maps use the script's grid notation; the wire format is zero-based.
 const point=({x,y})=>({x,y});
 const cell=label=>({x:label.charCodeAt(0)-65,y:Number(label.slice(1))-1});
@@ -29,6 +31,7 @@ function mission(title,terrain,heroes,routes,waves){
  return {title,tiles,heights:tiles.map(row=>row.map(()=>0)),cars,heroes,reinforcements};
 }
 const stages={
+ [gate.scenario]:gate,
  'ST-P01':mission('수도 방어전',[
   '##...=...##',
   '#..#.=.#..#',
@@ -64,6 +67,7 @@ function spawn(s,wave){
  }
 }
 export function startEscort(scenario){
+ if(scenario===gate.scenario)return startGate();
  const map=stages[scenario];
  const s={scenario,turn:1,selected:'R',pending:null,outcome:null,reason:'',units:{},cars:structuredClone(map.cars)};
  spawn(s,Object.entries(map.heroes).map(([id,c])=>({id,...cell(c),facing:'N'})));
@@ -116,13 +120,14 @@ function restoreEscort(s){
 // committed position; visual paths start at the currently displayed position.
 function paths(s,origin,limit){
  const map=stages[s.scenario],blocked=active(s).filter(u=>u.team==='enemy');
+ if(map===gate)blocked.push(...gate.crossings,gate.rubble);
  const queue=[[point(origin)]],visited=new Set();
  const key=p=>p.y*map.tiles[0].length+p.x;
  visited.add(key(origin));
  for(const path of queue){
   if(path.length>limit)break;
   const {x,y}=path.at(-1);
-  for(const [dx,dy] of Object.values(directions)){
+  for(const [dx,dy] of map.steps??Object.values(directions)){
    const p={x:x+dx,y:y+dy};
    if(!onBoard(map,p)||visited.has(key(p))||at(blocked,p))continue;
    visited.add(key(p));
@@ -279,6 +284,7 @@ function guard(u){return {id:u.id,kind:'shield',cells:[]};}
 
 export function resolveEscort(raw,command){
  const {op,cmd}=command,launch=op==='deploy'||op==='reset';
+ if((launch?command.mode:raw?.scenario)===gate.scenario)return resolveGate(raw,command,{moves,relocate});
  const s=launch?startEscort(command.mode):structuredClone(raw);
  if(op==='restore')restoreEscort(s);
  const frames=[];

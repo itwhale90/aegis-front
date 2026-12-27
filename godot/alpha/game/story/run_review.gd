@@ -32,7 +32,10 @@ func settle():
 			return
 		if g.story.fx.running:
 			var f=g.story.fx
-			if f.kind=="entry" and f.age>1.5:shot("entry")
+			if f.kind=="entry":
+				for t in [1.4,2.8,3.94,4.8,6.55,7.35,8.95,10.6,14.4]:
+					if f.age>=t:shot("return-"+str(t))
+			if f.kind=="invasion" and f.age>1.3:shot("fall")
 			if f.kind=="charge":
 				if f.age>=.32:shot("cutin")
 				if f.age>=.73:shot("rush")
@@ -66,6 +69,22 @@ func advance():
 	g._input(event)
 	await settle()
 
+func chapter():
+	for i in 90:
+		if not talk.blocking:break
+		var id:String=talk.line_ids[talk.index]
+		if not shots and id=="02_link":await frames(101)
+		if not shots and id=="09_duel":await frames(329)
+		if shots and id in ["02_link","03_stop","05_request","06_ask","07_lock","08_walk","08_answer","09_duel","10_father","11_years","11_lib"] and not captured.has(id):
+			await frames({"02_link":100,"07_lock":96,"08_walk":104,"09_duel":76}.get(id,44))
+			await shot(id)
+			if id=="09_duel":
+				await frames(131)
+				await shot("strike")
+				await frames(86)
+				await shot("final")
+		await advance()
+
 func run(host):
 	g=host
 	talk=g.story.talk
@@ -80,9 +99,36 @@ func run(host):
 	await press("log")
 	check(talk.modal=="log","history")
 	await press("close")
-	for i in 30:
-		if not talk.blocking:break
-		await advance()
+	await chapter()
+	check(g.state.scenario=="ST-P00","gate")
+	await shot("gate")
+	await press("tips")
+	await press("tips")
+	await tile("E",5)
+	await tile("E",3)
+	await shot("rifle")
+	check(g.aim.changes[0].after==2,"rifle")
+	await tile("E",3)
+	await tile("D",3)
+	await tile("E",3)
+	await shot("push")
+	check(g.aim.event.has("collision"),"wreck")
+	await tile("E",3)
+	await press("confirm")
+	await shot("crossings")
+	for i in 2:
+		if not i:await tile("G",3)
+		await tile("G",1)
+		await tile("G",1)
+		if not i:await tile("C",2)
+		await tile("C",1)
+		await tile("C",1)
+		if not i:
+			await press("confirm")
+			check(g.state.units.S.hp==3 and g.state.units.K.shieldHp==0,"crossfire")
+	check(g.state.outcome=="win","gate saved")
+	await press("continue")
+	await chapter()
 	check(g.state.scenario=="ST-P01" and g.mode=="charge","entry")
 	await shot("start")
 	await tile("F",4)
@@ -136,26 +182,37 @@ func run(host):
 	check(talk.scene=="after","handoff")
 	await frames(40)
 	await shot("after")
-	for i in 26:
-		if not talk.blocking:break
-		if talk.line_ids[talk.index]=="05_request":
-			await frames(45)
-			await shot("request")
-		await advance()
+	await chapter()
+	check(g.state.scenario=="ST-P02","last")
+	await shot("p02")
+	for turn in [["","D",1],["F","F",8],["G","K",4],["J","J",9]]:
+		if turn[0]!="":
+			await tile(turn[0],4)
+			await press("charge")
+		await tile(turn[1],turn[2])
+		check(g.aim.has("cmd"),"last aim "+str(turn))
+		if turn[2]==8:await shot("lastAim")
+		await tile(turn[1],turn[2])
+		await press("confirm")
+	check(g.state.outcome=="win" and g.story.slot.results.size()==3,"evacuated")
+	await shot("evacuated")
+	await press("continue")
+	g.lobby()
+	await frames(3)
+	await press("story")
+	check(talk.scene=="ending" and g.story.finale.root!=null,"ending restored")
+	await chapter()
 	check(g.hangar.visible and not g.story.can_resume(),"finish")
 	await press("story")
 	await press("skip")
 	await press("confirm")
-	check(g.state.turn==1 and g.state.units.e1.hp==1,"skip preserves opening")
-	await press("end")
-	await press("confirm")
+	check(g.state.turn==1 and g.state.units.e1.hp==4,"skip preserves opening")
+	for i in 2:
+		await press("end")
+		await press("confirm")
 	check(g.state.outcome=="lose","failure")
 	await press("restart_story")
-	check(not g.state.outcome and g.state.cars.B.hp==3,"retry")
-	g.deploy("ST-P02",[])
-	await settle()
-	await shot("p02")
-	check(g.state.cars.size()==3,"second map")
+	check(not g.state.outcome and g.state.units.S.hp==5,"retry")
 	g.lobby()
 	g.deploy("factory",g.hangar.squads.factory)
 	await settle()

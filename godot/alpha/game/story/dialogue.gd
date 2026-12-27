@@ -33,7 +33,6 @@ var speed:=1
 var age:=0.
 var shot_age:=0.
 var revealed:=0.
-var pin_sound:=false
 var messages:Array=[]
 var radio_age:=0.
 var radio_visible:=false
@@ -96,9 +95,8 @@ func _remember(id:String):
 
 func _begin():
 	age=0.
-	pin_sound=false
 	revealed=0.
-	_remember(line_ids[index])
+	if not library.lines[line_ids[index]].text.is_empty():_remember(line_ids[index])
 	checkpoint.emit(scene,index)
 	queue_redraw()
 
@@ -171,12 +169,20 @@ func _action(op:String):
 		"auto":automatic=not automatic
 		"speed":speed=(speed+1)%RATES.size()
 		"hide":concealed=true
-		"skip":modal="skip"
-		"next":_advance()
+		"skip":
+			if scene!="summary":modal="skip"
+		"next":
+			# A tap that completes the text must not also discard the gesture.
+			if shots[index].mode=="link" and age<3.32:
+				revealed=library.lines[line_ids[index]].text.length()
+				return
+			_advance()
 
 # Superseded tactical instructions should not play after the situation changes.
 func radio(id:String):
 	if scene!="" or not cues.radio.has(id):return
+	if id in ["behind","enemy","knight","rescue_ask","rescue_yes","rescue_go","last_clear"]:
+		messages.clear()
 	if id.begins_with("finish_"):
 		messages=messages.filter(func(m):return m in ["04_station","04_wall"])
 	if messages.is_empty():radio_age=0.
@@ -193,20 +199,24 @@ func cutin(id:String):
 func _process(dt:float):
 	if modal!="" or concealed:return
 	if scene!="":
+		var before:=shot_age
 		age+=dt
 		shot_age+=dt
+		var beat:Dictionary=shots[index]
+		for cue in beat.get("sounds",[]):
+			if before<=cue[0] and shot_age>cue[0]:game.sound.extra(cue[1],cue[2],cue[3])
 		var count:int=library.lines[line_ids[index]].text.length()
 		revealed=count if RATES[speed]==0 or shots[index].mode=="title" else minf(count,revealed+dt*RATES[speed])
-		if shots[index].mode=="link" and not pin_sound and age>.74:
-			game.sound.extra("weapon0",-22.,.55)
-			pin_sound=true
-		if automatic and revealed>=count and age>maxf(2.4,count*.107+1.35):_advance()
+		var hold:=float(beat.get("seconds",0.))
+		if hold>0.:
+			if age>=hold:_advance()
+		elif automatic and revealed>=count and age>maxf(float(beat.get("min",2.4)),count*.107+1.35):_advance()
 	elif flash!="":
 		flash_age+=dt*game.pace()
 		if flash_age>.66:flash=""
 	elif not messages.is_empty() and not game.hangar.visible and game.dialog in ["","end","result"]:
 		if radio_age==0.:_remember(messages.front())
-		radio_age+=dt
+		radio_age+=dt*(game.pace()*1.16 if game.story.fx.kind=="invasion" else 1.)
 		var n:int=library.lines[messages.front()].text.length()
 		if radio_age>=clampf(1.25+.09*n,2.45,4.4):
 			messages.pop_front()
@@ -267,9 +277,21 @@ func _draw_scene():
 	var words:String=line.text
 	var fragment:=words.left(int(revealed))
 	var image:=_image(shot.get("image",""))
-	if image:
+	if shot.get("live",false):
+		game.story.finale.draw(self)
+		if shot.mode=="lock":
+			_draw_locks(words.split("\n"))
+		if shot.mode=="black":
+			var r:=Rect2(52,126,356,356)
+			draw_rect(r.grow(5.),INK)
+			_portrait(library.lines["08_answer"],r)
+			draw_rect(r,Color("ae6167"),false,2.)
+			draw_rect(Rect2(47,487,366,56),Color("0a0e19ed"))
+			_text(48,524,364,"흑기사  ·  "+library.speakers.black.name,27,PALE,HORIZONTAL_ALIGNMENT_CENTER)
+	elif image:
 		draw_rect(SCREEN,INK)
 		var zoom:=lerpf(float(shot.get("zoom",1.)),float(shot.get("zoom",1.))+.055,smoothstep(0.,10.,shot_age))
+		if shot.mode=="window":zoom=lerpf(2.55,1.,smoothstep(0.,5.,shot_age))
 		var focus:=Vector2(shot.focus[0],shot.focus[1])
 		var origin:Vector2=SCREEN.size*(1.-zoom)*focus
 		draw_texture_rect(image,Rect2(origin,SCREEN.size*zoom),false)
@@ -277,36 +299,45 @@ func _draw_scene():
 			var pulse:=sin(PI*smoothstep(.18,1.2,age))
 			var at:=origin+SCREEN.size*Vector2(.215,.756)*zoom
 			for i in 12:draw_circle(at,float(i+1)*9,Color(.16,1.,1.,pulse*.044))
+			_draw_link()
+		if shot.mode=="window":
+			draw_rect(SCREEN,Color(1.,.82,.62,.94*(1.-smoothstep(0.,.84,shot_age))))
 	else:
 		draw_rect(SCREEN,Color("071323"))
 		if shot.mode=="portrait":_draw_pair(shot,line)
-		elif shot.mode=="signal":_waves(Vector2(720,420),age,6.)
-	draw_rect(SCREEN,Color(0,0,0,1.-smoothstep(0.,.42,shot_age)))
+		elif shot.mode=="rail":_draw_rail(shot.get("west",false))
+		elif shot.mode=="shoes":_draw_shoes()
+	if not shot.get("live",false) and shot.mode!="window":draw_rect(SCREEN,Color(0,0,0,1.-smoothstep(0.,.42,shot_age)))
 	if concealed:return
 	draw_rect(Rect2(0,0,1440,84),Color("030c1bc0"))
-	draw_rect(Rect2(44,32,6,23),GOLD)
-	_text(64,52,620,shot.label,23,GOLD)
+	if shot.label!="":
+		draw_rect(Rect2(44,32,6,23),GOLD)
+		_text(64,52,278 if game.web else 620,shot.label,23,GOLD)
 	_button("log",778,13,100,"기록")
 	_button("speed",886,13,100,SPEED_LABEL[speed])
 	_button("auto",994,13,100,"자동",true,automatic)
 	_button("hide",1102,13,116,"창 숨김")
-	_button("skip",1226,13,170,"건너뛰기")
+	if scene!="summary":_button("skip",1226,13,170,"건너뛰기")
+	if shot.mode=="lock" or words.is_empty():return
 	if shot.mode=="title":
 		var lines:=fragment.split("\n")
-		_text(0,300,1440,"공국의 마지막 날",48,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
-		draw_line(Vector2(650,345),Vector2(790,345),GOLD,2)
-		for j in lines.size():_text(50,423+j*58,1340,lines[j],34,PALE,HORIZONTAL_ALIGNMENT_CENTER)
+		var center_y:=405-(lines.size()-1)*36
+		for j in lines.size():
+			var highlight:bool=j==0 and line_ids[index]!="11_loss"
+			var sz:=88 if line_ids[index]=="11_title" else 52 if highlight else 36
+			_text(50,center_y+j*72+sz*.36,1340,lines[j],sz,GOLD if highlight else PALE,HORIZONTAL_ALIGNMENT_CENTER)
 	else:
-		draw_rect(Rect2(0,648,1440,162),Color("040e1af1"))
-		draw_line(Vector2(0,648),Vector2(1440,648),Color("859bb1"),1.)
-		draw_rect(Rect2(68,647,116,3),GOLD)
-		if who!="":_text(69,697,880,who,26,GOLD)
+		var x:=506 if shot.get("inset",false) else 0
+		draw_rect(Rect2(x,648,1440-x,162),Color("040e1af1"))
+		draw_line(Vector2(x,648),Vector2(1440,648),Color("859bb1"),1.)
+		draw_rect(Rect2(68+x,647,116,3),GOLD)
+		if who!="":_text(69+x,697,880,who,26,GOLD)
 		var size_px:=34
-		var two_lines:=font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,size_px).x>1250 or words.contains("\n")
+		var two_lines:=font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,size_px).x>1250-x or words.contains("\n")
 		if two_lines:
-			while size_px>22 and font.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,1240,size_px).y>96:size_px-=1
-			draw_multiline_string(font,Vector2(68,739),fragment,HORIZONTAL_ALIGNMENT_LEFT,1240,size_px,2,PALE)
-		else:_text(68,751 if who!="" else 740,1250,fragment,34)
+			while size_px>22 and font.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,1240-x,size_px).y>96:size_px-=1
+			draw_multiline_string(font,Vector2(68+x,739),fragment,HORIZONTAL_ALIGNMENT_LEFT,1240-x,size_px,2,PALE)
+		else:_text(68+x,751 if who!="" else 740,1250-x,fragment,34)
 	if revealed>=words.length():
 		var tip:=Vector2(1362,743+3.*sin(age*4.))
 		draw_colored_polygon(PackedVector2Array([tip+Vector2(-10,-6),tip+Vector2(10,-6),tip+Vector2(0,6)]),GOLD)
@@ -332,6 +363,7 @@ func _draw_log():
 func _draw_radio():
 	var line:Dictionary=library.lines[messages.front()]
 	var r:=Rect2(18,163,426,110)
+	if game.story.fx.kind in ["invasion","entry"]:r.position.y=631
 	if game.story.fx.running and game.story.fx.kind in ["charge","volley"]:return
 	if not game.busy and game.dialog=="":
 		for car in game.state.cars.values():
@@ -339,6 +371,7 @@ func _draw_radio():
 				r.position.x=996
 		var focus=game.aim if game.aim.has("x") else game.state.units.get(game.state.selected)
 		if focus and r.grow(50).has_point(game.board_pos(focus)):r.position.x=18 if r.position.x>500 else 996
+	if (game.state.scenario=="ST-P00" and not game.story.fx.running) or (game.story.fx.kind=="entry" and game.story.fx.age<2.8):r.position=Vector2(1004,106)
 	draw_rect(r,Color("071528e8"))
 	draw_rect(Rect2(r.position,Vector2(4,110)),ICE)
 	var p:=r.position
@@ -380,3 +413,92 @@ func _draw():
 		_text(0,354,1440,"이 장면을 건너뛸까요?",36,PALE,HORIZONTAL_ALIGNMENT_CENTER)
 		_button("close",510,442,198,"계속 보기")
 		_button("confirm",732,442,198,"건너뛰기",true,true)
+
+func _draw_link():
+	# Unmarked glass instrument. Hide its endpoint as the panel blacks out.
+	var t:=smoothstep(.52,3.36,age)
+	if age<.52:return
+	var a:=1.-smoothstep(2.1,3.04,age)
+	draw_rect(Rect2(86,160,508,99),Color(.02,.08,.12,a*.85))
+	draw_rect(Rect2(117,199,446,19),Color(.17,.28,.33,a))
+	draw_rect(Rect2(117,199,446*t,19),Color(.20,.94,.97,a))
+	draw_circle(Vector2(117+446*t,208),16.,Color(.25,1.,1.,a*.4))
+	if age>=2.5:
+		# Mechanical response on the same instrument, pivoting on the index joint.
+		var blend:=smoothstep(2.5,2.85,age)*(1.-smoothstep(4.1,4.5,age))
+		if blend<=0.:return
+		draw_rect(Rect2(86,131,508,211),Color(.02,.08,.12,blend*.90))
+		var ink:=Color(ICE,blend)
+		var joint:=Vector2(409,226)
+		for i in 4:
+			var base:=joint+Vector2(0,24*i)
+			var turn:float=.245*smoothstep(2.9,3.18,age) if i==0 else -.035*i
+			var prev:=base
+			for part in 3:
+				var dir:=Vector2.LEFT.rotated(turn*(1.+.68*part))
+				var tip:=prev+dir*(75.-7.*part-4.*i)
+				draw_line(prev+dir*7.,tip-dir*7.,ink,12.,true)
+				draw_circle(tip,5.,ink)
+				prev=tip
+			draw_circle(base,7.,ink)
+			draw_line(base+Vector2.RIGHT*11.,base+Vector2.RIGHT*(107.-i*10.),Color(ICE,.5*blend),12.,true)
+
+func _draw_locks(labels:PackedStringArray):
+	var times:=[0.,1.1,2.4,4.]
+	for j in mini(labels.size(),times.size()):
+		if age<times[j]:continue
+		var y:=184+j*83
+		draw_rect(Rect2(487,y,466,67),Color("0b0e15ef"))
+		draw_rect(Rect2(487,y,6,67),Color("ededec"))
+		_text(501,y+45,438,labels[j],29,Color("edf1fa"),HORIZONTAL_ALIGNMENT_CENTER)
+
+func _draw_rail(west:bool):
+	for y in 14:draw_line(Vector2(0,100+38*y),Vector2(1440,100+38*y),Color("122336"))
+	for x in 38:draw_line(Vector2(x*38,84),Vector2(x*38,647),Color("122336"))
+	var route:=PackedVector2Array([Vector2(158,366),Vector2(334,366),Vector2(468,232),Vector2(692,232),Vector2(858,398),Vector2(1030,398),Vector2(1194,234),Vector2(1288,234)])
+	draw_polyline(route,Color("56738c"),9.,true)
+	for j in route.size():
+		var p:=route[j]
+		var active:=west or age>(7.-j)*.36
+		var c:=Color("ff695a") if active else ICE
+		if active and not west:
+			var pulse:=fmod(age-(7.-j)*.36,1.68)/1.68
+			draw_arc(p,25.+pulse*41.,0.,TAU,40,Color(c,.8-.8*pulse),2.,true)
+		draw_circle(p,19,INK)
+		draw_circle(p,14,c)
+		draw_circle(p,7,INK)
+	_text(70,428,194,"서부 전선",26,GOLD if west else PALE,HORIZONTAL_ALIGNMENT_CENTER)
+	_text(1175,191,229,"하일렌 중앙역",26,PALE,HORIZONTAL_ALIGNMENT_CENTER)
+	_waves(Vector2(720,535),age,3.5)
+	if west:
+		_portrait(library.lines["03_go"],Rect2(80,140,167,167))
+		draw_rect(Rect2(80,140,167,167),GOLD,false,1.5)
+
+func _draw_shoes():
+	# A silent insert of two pairs left together in the light of the door.
+	draw_rect(SCREEN,Color("0e1420"))
+	draw_rect(Rect2(474,84,524,341),Color("201e24"))
+	draw_rect(Rect2(525,84,18,341),Color("ffc083"))
+	draw_rect(Rect2(525,420,440,5),Color("ffc083"))
+	draw_colored_polygon(PackedVector2Array([Vector2(525,425),Vector2(967,425),Vector2(1430,810),Vector2(212,810)]),Color("433031"))
+	for j in 4:
+		var adult:=j>1
+		var t:=smoothstep(1.1+(j-2)*.66,2.+(j-2)*.66,age)
+		if adult and t<=0.:continue
+		var p:=Vector2(544+j*102+(44 if adult else 0),614)
+		if adult:p+=Vector2(269,-542)*(1.-t)
+		var height:=176 if adult else 78
+		draw_set_transform(p,-.08 if j%2==0 else .03,Vector2.ONE*(1. if adult else .73))
+		draw_circle(Vector2(-6,0),47,Color("17111bcc"))
+		draw_rect(Rect2(-46,-height,87,height),Color("15111d"))
+		draw_rect(Rect2(-42,-height+5,79,7),Color("995e45"))
+		draw_rect(Rect2(-37,-height+12,13,height-16),Color("503437"))
+		draw_circle(Vector2(-4,-8),45,Color("15111d"))
+		draw_circle(Vector2(-4,-15),40,Color("37272f"))
+		draw_arc(Vector2(-4,-13),39,PI,PI*1.55,20,Color("b96a45"),5.,true)
+		for k in 3:
+			var y:=-57+13*k
+			draw_line(Vector2(-18,y),Vector2(20,y-10),Color("ab7956"),4.)
+			draw_line(Vector2(20,y),Vector2(-18,y-10),Color("805247"),4.)
+	draw_set_transform(Vector2.ZERO,0.,Vector2.ONE)
+	draw_rect(SCREEN,Color(0,0,0,smoothstep(4.75,5.95,age)))

@@ -17,14 +17,24 @@ GitHub main에 푸시하면 본편이 갱신된다. Alpha는 별도 프로젝트
 
 ## 프롤로그 플레이와 수정
 
-[통합 대본](../../story/drafts/프롤로그_공국의마지막날_통합대본.md)의 01~05를 연결했다. 격납고 → 조종석 → 수도 침공 → 레오니스 진입과 수도 방어전 → 헤르만과의 대화까지 진행하고 타이틀로 돌아온다. 도입의 손가락 동조는 CG 확대와 효과음으로, 남문 구조전은 전술 맵과 분리한 세 기 돌파로 압축했다. 루카스의 방패기와 제국 봉쇄대는 램파트와 플린트 모델을 임시로 사용한다. ST-P02는 지도와 규칙 검수용으로만 준비했다.
+[통합 대본](../../story/drafts/프롤로그_공국의마지막날_통합대본.md)의 01~11을 연결했다. 격납고에서 어린 리베르와 레온하르트의 대화로 시작해 세 전투를 거쳐 10년 후 정비소에서 끝난다. 구버전에서 광장까지 진행한 저장은 그 시점부터 이어진다. 도입부터 다시 보려면 타이틀의 **프롤로그 처음부터**를 선택한다. 확인 후 기존 프롤로그 진행을 교체하므로 이어 볼 기록이 있다면 주의한다.
+
+| 구간 | 조작과 관전 포인트 |
+|---|---|
+| ST-P00 중앙역 남문 | E5로 이동 후 E3을 두 번 눌러 사격한다. 방패기로 D3에서 E3을 F3 잔해 쪽으로 민다. 2턴부터 C·G열 사선을 가로막아 두 횡단로의 시민을 지킨다. 힌트는 꺼도 되며 순서를 바꿀 수 있다. |
+| 신호실과 귀환 | 서부 연락 후 16초 동안 보행교 구조를 실시간으로 연출한다. 이때 격파한 세 기와 광장의 세 기는 별개다. |
+| ST-P01 수도 방어전 | 레오니스와 루카스로 두 피난차를 지킨다. 전투 후 승강장에서 리베르를 헤르만에게 맡긴다. |
+| ST-P02 마지막 방어선 | D1로 돌진해 차선을 확보하고 다음 사선을 읽어 후속 수송차 세 대를 호위한다. 앞선 차의 승객은 다시 위험에 놓이지 않는다. |
+| 07~11 | 대피 결과를 저장한 뒤 잠금, 흑기사의 등장과 결투, 차창, 대피소, 정비소로 이어진다. 결투에는 조작이나 패배 판정이 없다. 본편 인계 지점에서 타이틀로 돌아간다. |
+
+미완성 원화가 필요한 부분은 기존 인물 초상과 인게임 연출로 대체했다. 방패 기사는 아이기스와 램파트, 제국 봉쇄대는 플린트, 흑색기는 팔라딘을 활용한 임시 표현이다. [귀환 장면](game/story/return_film.gd)과 [마지막 결투](game/story/finale.gd)는 전투 결과를 바꾸지 않는다.
 
 - 대화 도중 화면을 누르면 남은 문장을 표시하고 다시 누르면 다음으로 넘어간다. Space 또는 Enter도 같다. L은 기록, H는 창 숨김, A는 자동 진행, Esc는 건너뛰기 확인이다. 전장에서는 Space가 대기이므로 주의한다.
 - 수도 방어전에서는 금색 F4를 눌러 격파 수와 다음 정차점을 확인한 뒤 다시 누른다. 방패 기사로 D7에 이동한 다음 방패 전개를 선택해 피난차 B 대신 받는 피해가 0인지 확인한다. 다른 수를 선택할 수도 있다. 적이 남아도 두 차량이 도착하면 승리한다.
 - 작전 메뉴에서 전투만 재시도할 수 있다. 타이틀에서 처음부터를 누르면 확인 후 프롤로그 기록만 교체된다. PC 저장은 `user://story-1.json`, 웹 저장은 `aegis-front:godot-alpha:story:v1`이다.
 - [대사와 화자](game/story/dialogue.ko.json)의 `lines`에서 대사 ID를 유지하고 `text`만 수정하면 이어하기와 무전 조건이 유지된다. 대화는 두 줄, 무전은 짧게 한두 문장, 돌진 컷인은 한 구절을 권장한다. 새 줄을 추가하면 [장면 목록](game/story/sequence.json)에서 해당 ID를 `scenes` 또는 `radio`에 넣는다. `pair`는 좌우 인물을 지정하는 대사 ID 두 개다. 초상이 없는 화자는 무전 파형을 표시한다.
-- `node prepare.mjs`로 대사 참조를 검사한다. PC는 재실행하고 웹은 다시 빌드한다. 전투 수치와 지도는 [escort.mjs](campaign/escort.mjs), 무전 발생 조건과 저장은 [story_director.gd](game/story/story_director.gd)에서 관리한다.
-- 저장을 건드리지 않는 Godot 검수는 프로젝트 실행 인수 끝에 `-- --review-story`를 추가한다. 그래픽 모드에서 실행하면 저장소의 `test-output/story-play`에 화면을 기록한다. 저장소 루트에서 `node --test tests/alpha-prologue.test.mjs tests/alpha-rules.test.mjs`로 판정을 검사한다. 웹 서버를 켜고 Playwright 모듈과 전용 Chromium 경로를 각각 PLAYWRIGHT_PATH와 PLAYWRIGHT_BROWSERS_PATH로 지정한 뒤 `node tests/browser-prologue.mjs`로 터치와 새로고침을 검사한다.
+- `node prepare.mjs`로 대사 참조를 검사한다. PC는 재실행하고 웹은 다시 빌드한다. 남문 규칙은 [gate.mjs](campaign/gate.mjs), 호위전은 [escort.mjs](campaign/escort.mjs), 무전 발생 조건과 저장은 [story_director.gd](game/story/story_director.gd)에서 관리한다.
+- 저장을 건드리지 않는 Godot 검수는 프로젝트 실행 인수 끝에 `-- --review-story`를 추가한다. 그래픽 모드에서 실행하면 저장소의 `test-output/story-play`에 화면을 기록한다. 저장소 루트에서 `node --test tests/alpha-gate.test.mjs tests/alpha-prologue.test.mjs tests/alpha-rules.test.mjs`로 판정을 검사한다. 웹 서버를 켜고 Playwright 모듈과 전용 Chromium 경로를 각각 PLAYWRIGHT_PATH와 PLAYWRIGHT_BROWSERS_PATH로 지정한 뒤 `node tests/browser-prologue.mjs`로 터치와 새로고침을 검사한다.
 
 ## 자유 작전
 
