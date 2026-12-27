@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="860" viewBox="0 0 1280 860">
+ <title>베리안 대륙과 아벤 회랑 · 로엔 점령기의 검토안</title>
+ <desc>발테르 제국이 대륙 본토의 약 90%를 지배한다. 제국의 동쪽 끝에 있는 로엔 점령지 너머로 세르카와 루메르가 남았다. 로엔 수도에서 아벤 터널과 동문역, 국경의 리트 분기교를 차례로 지나야 세르카의 두 도시에 닿는다.</desc>
+ <defs>
+  <pattern id="occupied" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#542e43"/><path d="M-1 1 1-1M0 10 10 0M9 11 11 9" stroke="#84566e" stroke-width="2"/></pattern>
+  <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M44 0H0V44" fill="none" stroke="#283e51" stroke-width="1"/></pattern>
+  <g id="hill" fill="#243955" stroke="#7598b6" stroke-width="1.6"><path d="M-20 10 0-17 19 10 M-8 -6 0-1 6-7" fill="none"/></g>
+  <g id="city" stroke="#f7f5e8" fill="#122034" stroke-width="2.5"><circle r="8"/><circle r="2" fill="#f7f5e8"/></g>
+  <path id="port" d="M-7 0 0-7 7 0 0 7Z" fill="#ebdfa8" stroke="#19293b" stroke-width="2"/>
+  <marker id="green" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path fill="#6de5c5" d="M0 0 6 3 0 6Z"/></marker>
+  <marker id="blue" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path fill="#80caff" d="M0 0 6 3 0 6Z"/></marker>
+  <style>
+   text{font-family:"Malgun Gothic","맑은 고딕",sans-serif;fill:#f3f6fa;font-weight:700}
+   .nation{font-size:30px;letter-spacing:2px}.sub{font-size:17px;fill:#cfdae5;font-weight:400}.s{font-size:18px}
+   .caption{font-size:15px;letter-spacing:2px;fill:#a6bdd3}.sea{fill:#739abb;font-size:17px;letter-spacing:6px}
+   .rail{stroke:#f1dfae;stroke-width:4;fill:none;stroke-linejoin:round}
+  </style>
+ </defs>
+ <rect width="1280" height="860" fill="#0c1726"/>
+ <rect x="26" y="92" width="1228" height="474" rx="10" fill="#102034"/>
+ <rect x="26" y="92" width="1228" height="474" rx="10" fill="url(#grid)"/>
+ <text x="44" y="60" font-size="34">베리안 대륙</text><text x="273" y="58" class="sub">로엔 점령기  /  지리 검토안</text>
+ <path d="M785 51h44" class="rail"/><text x="842" y="57" class="sub">중량 철도</text>
+ <path d="M961 51h45" stroke="#ecbe79" stroke-width="3" stroke-dasharray="7 5"/><text x="1018" y="57" class="sub">남부 우회로</text>
+ <use href="#city" x="1152" y="51"/><text x="1170" y="57" class="sub">수도</text>
+ <g stroke-width="2" stroke-linejoin="round">
+  <path id="empire" fill="#592c39" stroke="#c37074" d="M68 248 125 216 102 177 178 145 239 167 320 117 388 128 414 150 507 116 564 149 625 119 690 160 789 130 826 154 906 127 984 159 1001 193 1055 223 1018 248 962 239 918 251 891 224 858 244 822 234 796 267 808 303 787 334 816 358 861 347 909 365 949 355 982 369 944 423 896 415 862 439 803 426 767 452 726 432 702 469 723 509 620 545 563 522 476 537 419 512 376 525 296 479 221 483 195 445 112 418 119 386 69 349 102 300Z"/>
+  <path fill="#773344" stroke="#9d4c58" stroke-dasharray="5 5" d="M68 248 125 216 102 177 178 145 239 167 320 117 388 128 414 150 459 192 427 223 500 260 501 330 461 361 378 343 311 393 210 370 119 386 69 349 102 300Z"/>
+  <path id="roen" fill="url(#occupied)" stroke="#81c6ff" d="M918 251 891 224 858 244 822 234 796 267 808 303 787 334 816 358 861 347 909 365 899 334 919 306 904 279Z"/>
+  <path id="serka" fill="#17554d" stroke="#62bca4" d="M918 251 962 239 1018 248 1055 223 1077 267 1053 301 1077 322 1020 338 982 369 949 355 909 365 899 334 919 306 904 279Z"/>
+  <path id="lumer" fill="#62472a" stroke="#d8aa61" d="M944 423 896 415 862 439 803 426 767 452 726 432 702 469 723 509 757 500 803 525 843 505 896 509 932 477 907 457Z"/>
+ </g>
+ <g opacity=".96">
+  <use href="#hill" x="790" y="189"/><use href="#hill" x="824" y="200"/><use href="#hill" x="850" y="184"/><use href="#hill" x="883" y="248"/>
+  <use href="#hill" x="889" y="331"/><use href="#hill" x="844" y="370"/><use href="#hill" x="807" y="387"/>
+ </g>
+ <text x="734" y="118" class="sea" text-anchor="middle">북빙해</text>
+ <text x="553" y="222" class="sub" style="fill:#fac4bf">북부 병합령</text>
+ <text x="297" y="235" font-size="38" letter-spacing="4" text-anchor="middle" style="fill:#ffe1d5">발테르 제국</text>
+ <text x="297" y="266" class="sub" text-anchor="middle">본토 · 서부 공업 평야</text>
+ <text x="501" y="429" text-anchor="middle" class="sub" style="fill:#fac4bf">남부 병합령</text>
+ <text x="848" y="281" text-anchor="middle" font-size="20" style="fill:#b7deff">로엔</text>
+ <text x="877" y="176" class="sub">칼렌 산맥</text>
+ <text x="995" y="276" text-anchor="middle" font-size="21" style="fill:#97f5d2">세르카 공화국</text>
+ <text x="818" y="463" text-anchor="middle" font-size="19" style="fill:#ffda93">루메르 연방</text>
+ <g fill="none" stroke="#d4807b" stroke-width="3" opacity=".49">
+  <path d="M154 261 182 301 307 301 405 301 491 177 651 177 716 240 716 297 680 360 561 360 471 469 358 469 277 404 307 301 172 301 127 346"/>
+  <path d="M279 301 301 361 382 361 455 301 547 301 648 224 651 177M405 301 561 360M373 177H491"/>
+ </g>
+ <path d="M183 301H930L960 286H991M930 301 959 334H1010L1038 301H1053" class="rail"/>
+ <path d="M307 301 409 397 619 397 727 477 839 477 890 461 944 423 1019 383 1053 301" stroke="#ecbe79" fill="none" stroke-width="3" stroke-dasharray="8 6"/>
+ <path d="M870 301h30" stroke="#101c30" stroke-width="14"/><path d="M870 301h30" class="rail" stroke-dasharray="6 3"/>
+ <use href="#city" x="307" y="301"/><use href="#city" x="834" y="301"/><use href="#city" x="1053" y="301"/><use href="#city" x="839" y="477"/>
+ <text x="229" y="328" class="s">크란츠</text><text x="803" y="330" class="s">하일렌</text><text x="972" y="317" class="s">벨포트</text><text x="810" y="500" class="s">사하르</text>
+ <rect x="817" y="286" width="123" height="30" rx="5" stroke="#b7dcff" stroke-dasharray="5 4" fill="none"/>
+ <text x="629" y="282" class="s">아벤 회랑</text><path d="M718 276H744L795 294H811" stroke="#b7dcff" fill="none"/>
+ <path d="M1133 208 1162 246 1138 293 1170 339 1143 394" stroke="#729eb4" stroke-width="2" stroke-dasharray="3 6" fill="none"/>
+ <use href="#port" x="1133" y="208"/><use href="#port" x="1138" y="293"/><use href="#port" x="1143" y="394"/>
+ <text x="1155" y="433" class="s" text-anchor="middle">동부 자유항들</text>
+ <text x="45" y="553" font-size="18" style="fill:#ffbcb9">제국 지배지 약 90%</text><rect x="231" y="539" width="27" height="17" fill="url(#occupied)" stroke="#81c6ff"/><text x="269" y="553" class="sub">로엔 점령지 포함</text>
+ <text x="94" y="510" class="sea">남부 해안</text>
+ <path d="M1196 165 1206 132 1216 165 1206 159Z" fill="#b1c5d7"/><text x="1206" y="125" text-anchor="middle" class="caption">N</text>
+ <rect x="26" y="585" width="1228" height="251" fill="#12253b" rx="10" stroke="#304962"/>
+ <text x="55" y="628" font-size="24">아벤 회랑</text><text x="198" y="627" class="sub">함락 당일의 이동 경로</text>
+ <text x="1219" y="626" text-anchor="end" class="caption">위치 관계도 · 축척 생략</text>
+ <g stroke="#41617a" stroke-width="2" fill="none"><path d="M302 740 343 691 361 710 399 666 432 704 450 689 489 740"/><path d="M741 646V823" stroke-dasharray="5 6"/></g>
+ <path d="M95 740H892L948 680H1183M892 740 948 796H1183" class="rail"/>
+ <path d="M329 740H467" stroke="#12253b" stroke-width="18"/><path d="M329 740H467" stroke-dasharray="7 5" class="rail"/>
+ <path d="M597 690V776" stroke="#233a56" stroke-width="10"/>
+ <path d="M712 728h58v24h-58Z" stroke="#eca962" fill="#51382f" stroke-width="2"/>
+ <path d="M725 731 757 749 M725 749 757 731" stroke="#ffcd8d" stroke-width="3"/>
+ <path d="M879 705H627" fill="none" stroke="#6de5c5" stroke-width="4" marker-end="url(#green)"/>
+ <text x="751" y="687" text-anchor="middle" class="s" style="fill:#81e8cf">세르카 선발대</text>
+ <path d="M109 772H563" fill="none" stroke="#80caff" stroke-width="4" marker-end="url(#blue)"/>
+ <text x="332" y="808" class="s" text-anchor="middle" style="fill:#9fd5fc">로엔 피난 열차</text>
+ <use href="#city" x="108" y="740"/>
+ <g fill="#f1dfae" stroke="#12253b" stroke-width="2"><rect x="590" y="733" width="14" height="14"/><rect x="957" y="673" width="14" height="14"/><rect x="957" y="789" width="14" height="14"/></g>
+ <path d="M901 760 929 788M912 749 940 777" stroke-width="3" stroke="#f1dfae"/>
+ <text x="903" y="819" class="sub" text-anchor="middle">남부 철교</text>
+ <text x="80" y="714" class="s">하일렌</text><text x="391" y="727" class="s" text-anchor="middle">아벤 터널</text>
+ <text x="585" y="682" class="s" text-anchor="middle">동문역</text>
+ <text x="741" y="783" text-anchor="middle" class="s" style="fill:#ffce87">리트 분기교</text>
+ <text x="741" y="809" text-anchor="middle" class="sub">국경 · 오후 폭파</text>
+ <text x="992" y="668" class="s">니벨 광산 마을</text><text x="992" y="781" class="s">카르스 요새 도시</text>
+ <text x="1031" y="739" class="sub">세르카 영토</text>
+</svg>
