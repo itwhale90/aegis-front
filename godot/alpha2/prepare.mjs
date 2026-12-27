@@ -76,11 +76,20 @@ for(const [key,def] of Object.entries(models)){
  sync(path+model,'game/models/'+key+'.glb');
  sync(path+images.find(i=>i.id==='face').file,'game/models/'+key+'.png');
 }
+// Use the approved SD art in the hangar, keeping the foundry renders independent.
+const sdRoot='../../assets/special-mechs/game-ready/';
+const trialArt={
+ heron:'roen-rd-02/v001',
+ heronGuard:'roen-rd-02-guard/v001',
+ heronBlades:'roen-rd-02-blades/v002',
+ heronCannon:'roen-rd-02-cannon/v001'
+};
 for(const [key,def] of Object.entries(trials)){
  if(Object.hasOwn(models,key))throw Error('Duplicate field trial '+key);
  models[key]=def;
  sync(sources[key]+'.glb','game/models/'+key+'.glb');
- sync(sources[key]+'-main.png','game/art/'+key+'.png');
+ const art=trialArt[key]?sdRoot+trialArt[key]+'/base.png':sources[key]+'-main.png';
+ sync(art,'game/art/'+key+'.png');
  const portrait=key==='heronCannon'||key==='heronBlades'?sources.heron:sources[key];
  sync(portrait+'-face.png','game/models/'+key+'.png');
 }
