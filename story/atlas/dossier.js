@@ -27,14 +27,15 @@ const dossier=(()=>{
   const country=u=>byId(u.pilot).nation;
   const unitHref=u=>'#nation/'+country(u)+'/'+u.id;
   const stages={
-    '04':{id:'ST-P01',name:'수도 방어전',force:'레온하르트와 잔존 기사단',goal:'피난로의 봉쇄 병력 격파',loss:'보호 대상 파괴',note:'첫 직선에 적기 세 대를 배치한다. 관통 돌진 외의 방법으로 길을 열어도 승리한다.'},
+    '03':{id:'ST-P00',name:'수도 수비대의 항전',force:'공국 병사 · 전열기 / 공국 기사 · 방패기',goal:'3턴 동안 남문을 지켜 첫 대피조 구출',loss:'민간인 피격 또는 수비대 기체 상실',note:'이동과 사격 → 방패 밀치기와 충돌 → 두 갈래 사선 차단. 조기 전멸 시 남은 대피를 자동 처리한다.'},
+    '04':{id:'ST-P01',name:'수도 방어전',force:'레온하르트와 루카스',goal:'피난 차량 두 대 모두 안전선 도착',loss:'차량 또는 기사 기체 상실',note:'첫 직선에 적기 세 대를 배치한다. 관통 돌진 외의 방법으로 길을 열어도 승리한다.'},
     '06':{id:'ST-P02',name:'마지막 방어선',force:'레온하르트 단독',goal:'모든 수송차가 안전선 통과',loss:'수송차 손실',note:'마지막 차량이 통과하면 ‘임무 달성 · 민간인 대피 완료’를 띄운다. 이후의 결투와 전사, 컷신 건너뛰기는 대피 성공에 영향을 주지 않는다.'}
   };
   const scenes=[
-    {id:'01',title:'격납고',image:'01',cast:[2,1],line:'아버지. 이 기체는 아버지보다 강해요?',who:'리베르 · 화면 밖',beat:'기중기 소리와 아침 햇살. 정비 통로의 레온하르트와 레오니스만 보여 주고 아이는 목소리로 먼저 등장한다.'},
-    {id:'02',title:'움직이는 손가락',image:'02',cs:'01',cast:[1,2],line:'제가 잘못했어요?',who:'리베르',beat:'아이의 손에서 기체의 검지로 같은 구도를 이어 붙인다. 짧은 금속음. 아버지만 계기판 수치를 본다. 후일 계승 장면에서 손과 소리가 반복된다.'},
-    {id:'03',title:'침공',ref:'flags',pending:'03',cast:[],beat:'공습경보와 함께 암전. 국경으로 기사단을 유인한 사이 수도 방어망이 열린다. 불타는 공국기 위로 제국 수송함이 강하한다. 내부 협력자는 숨긴다.'},
-    {id:'04',title:'기사단장 귀환',ref:'mech',cs:'02',cast:[2],line:'그럼 시민들을 데리고 먼저 가게.',who:'레온하르트',beat:'상공의 푸른 점이 적을 관통한 뒤 폭발이 따라온다. 포위된 기사를 구하고 레오니스의 등 뒤에서 전술 시점으로 올라간다.'},
+    {id:'01',title:'격납고',image:'01',cast:[2,1],line:'리베르, 타보고 싶니?',who:'레온하르트',beat:'아버지의 손을 잡고 레오니스를 올려다보던 리베르가 아버지를 돌아본다. “정말요...? 저도 탈 수 있어요?” 레온하르트가 웃으며 고개를 끄덕인다.'},
+    {id:'02',title:'움직이는 손가락',image:'02',cs:'01',cast:[1,2],line:'그래. 약속하마.',who:'레온하르트',beat:'조종 장치에 청록색 불이 켜진다. 숫자 없는 동기화 게이지가 서서히 차오르자 레온하르트의 눈이 미세하게 커진다. 레오니스의 검지가 움직인다. 접속을 끊은 아버지는 웃으며 조종을 가르쳐 주겠다고 약속한 뒤 꺼진 계기판을 잠시 바라본다.'},
+    {id:'03',title:'침공',ref:'flags',pending:'03',cast:[2],line:'수도 방어망은 어떻게 된 거야?!',who:'공국 기사',beat:'일주일 후, 로엔 공국 수도 하일렌. 제국군이 강하하고 본부와 연락이 끊긴다. 전열기와 방패기로 남문을 지키며 첫 대피조를 구한다. 열차를 세우려던 역무원의 경고가 철도 유선망을 따라 서부로 전해진다. 레온하르트는 마르타에게 지휘를 넘기고 루카스와 수도로 향한다.'},
+    {id:'04',title:'기사단장 귀환',ref:'mech',cs:'02',cast:[2],line:'사람들부터 데려가게.',who:'레온하르트',beat:'방패 기사가 무너지는 보행교를 떠받친 순간 새 적기 세 대가 그를 겨눈다. 푸른 섬광이 첫 적기를 꿰뚫는다. 기사를 구한 뒤 레오니스의 등 뒤에서 전술 시점으로 올라간다.'},
     {id:'05',title:'친구에게 남긴 부탁',image:'04',cast:[2,3],line:'단장으로서가 아니라 친구로서 마지막 부탁이네.',who:'레온하르트',beat:'젖은 승강장. 친구의 어깨를 붙잡는 손과 수송차 엔진 소리만 남긴다. 헤르만은 다음 컷에서 아이의 손을 잡는 것으로 답한다.'},
     {id:'06',title:'마지막 약속',pending:'05',ref:'promise',cast:[1,2],line:'그래. 돌아가면 꼭 가르쳐 주마.',who:'레온하르트',beat:'한쪽 무릎을 꿇은 아버지의 옷자락을 리베르가 붙든다. 조종을 가르쳐 주겠다는 약속을 남기고 레온하르트는 길목으로 돌아간다.'},
     {id:'07',title:'내부의 배신',pending:'06',cs:'03',ref:'lock',cast:[2],line:'……외부 간섭? 기사단 내부에서……?',who:'레온하르트',beat:'대피 완료 직후 관리자 접속 경고가 뜬다. 잠금 순서는 보이되 배신자의 얼굴·음성·이름·계정·직책은 숨긴다. 피난 차량에 교신이 닿지 않는다.'},
@@ -122,7 +123,7 @@ const dossier=(()=>{
     return `<div class="still ${s.ref}">${refs[s.ref]}</div>`;
   }
   function goals(stage){
-    return `<div class="goals panel"><div><small>${stage.id} · 직접 플레이 기획 4~6분</small><h3>${stage.name}</h3><p>${stage.force}</p></div>
+    return `<div class="goals panel"><div><small>${stage.id} · 직접 플레이 기획 ${stage.id==='ST-P00'?'2~3':'3~4'}분</small><h3>${stage.name}</h3><p>${stage.force}</p></div>
       <div><p><b>승리</b>${stage.goal}</p><p><b>재시도</b>${stage.loss}</p><small>${stage.note}</small></div></div>`;
   }
   function prologue(value){
@@ -151,9 +152,9 @@ const dossier=(()=>{
       <div class="links script-links">${related.map(e=>`<a href="${eventHref(e.title)}">연표 · ${e.title} ↗</a>`).join('')}
         ${s.cast.includes(2)?'<a href="#nation/roen/leonis">레오니스 ↗</a>':''}
         ${s.id==='11'?`<a href="${eventHref('오늘 저녁은 내가 함')}">1부 첫 출격 →</a>`:''}
-        ${documentButton(script,'전체 대본') }
+        ${documentButton('drafts/프롤로그_공국의마지막날_통합대본.md','전체 대본') }
       </div>
-      <div class="row"><h2>프롤로그 연출 순서</h2><small>원화 4장 · 전투 2회 · 실시간 연출 6개 기획</small></div>
+      <div class="row"><h2>프롤로그 연출 순서</h2><small>원화 4장 · 전투 3회 · 실시간 연출 6개 기획</small></div>
       <div class="cue-list panel">${scenes.map(v=>`<a href="${shot(v)}" ${s===v?'aria-current="step"':''}>
         <b>${v.id}</b><span>${v.title}</span><small>${v.image?'CG-'+v.image+' 원화':v.pending?'CG-'+v.pending+' 미제작':''}${v.cs?'　CS-'+v.cs:''}</small>
         <p>${stages[v.id]?stages[v.id].id+' · '+stages[v.id].goal:v.line?'“'+v.line+'”':v.beat}</p></a>`).join('')}</div>
