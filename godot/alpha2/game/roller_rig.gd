@@ -155,7 +155,7 @@ func sample_trail(g,t:float):
 		pair.append(n.global_position-Vector3.UP*float(wheels[n][2]))
 	if trail.is_empty() or t-trail.back()[0]>.015:trail.append(pair)
 
-func draw_run(hud,cam:Camera3D,actor:Node3D):
+func draw_run(hud,cam:Camera3D,actor:Node3D,reverse:=false):
 	if trail.is_empty():return
 	var t:=phase
 	var dim:=1.-smoothstep(.85,1.,t)
@@ -166,6 +166,7 @@ func draw_run(hud,cam:Camera3D,actor:Node3D):
 	var axis:=origin-cam.unproject_position(actor.global_position-actor.global_basis.z)
 	var size:=clampf(axis.length(),30.,85.)
 	var dir:=axis.normalized()
+	if reverse:dir=-dir
 	var normal:=dir.orthogonal()
 	# Short paired slip marks stay in world space while the camera follows.
 	for i in range(1,trail.size()):
@@ -192,6 +193,7 @@ func draw_run(hud,cam:Camera3D,actor:Node3D):
 			var b:=a-v*size*(.15+.12*stop)
 			hud.draw_line(a,b,Color(1.,.35,.045,force*(1.-f)*.78),3.6,true)
 			hud.draw_line(a,b,Color(1.,.75+.24*(1.-f),.38,force*(1.-f*f)),1.6,true)
+	if reverse:return
 	for i in 5:
 		var f:=fposmod(t*4.+.37*i,1.)
 		var p:=origin-dir*(.46+f*1.13)*size+normal*(i-2)*size*.17-Vector2.DOWN*size*.35

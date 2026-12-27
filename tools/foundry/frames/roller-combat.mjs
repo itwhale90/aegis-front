@@ -13,7 +13,7 @@ function ease(a,b,t){
 
 // Drop compresses both knees. Split rolls the trucks apart, surge moves
 // the pelvis between stationary axles and roll advances the entire stance.
-function weight(t,name,grip,{peak:p,shots}){
+function weight(t,name,grip,{peak:p,shots},frame){
  const ramp=(a,b)=>ease(a,b,t);
  const hold=(a,b,c,d)=>ramp(a,b)*(1-ramp(c,d));
  if(name==='hover'){
@@ -33,7 +33,7 @@ function weight(t,name,grip,{peak:p,shots}){
   return {drop:6*brace+2*catchHit,split:7*brace,surge:3*brace-3.5*catchHit,lean:.16*brace-.085*catchHit};
  }
  if(shots){
-  if(grip==='heavyGun')return heavyStance(name,t);
+  if(grip==='heavyGun')return heavyStance(name,t,frame);
   const beam=name==='beam',last=shots.at(-1);
   const aim=hold(0,shots[0]-.038,last+.115,.97);
   const recoil=Math.max(...shots.map(s=>hold(s,s+.031,s+.031,s+(beam?.23:.098))));
@@ -113,7 +113,7 @@ export function bakeRollerCombat(rig,frame,axles,grip,clips,rifle='hybrid'){
    const get=id=>new Q().fromArray(tracks[id+'/rotation'],4*i);
    const set=(id,q)=>q.toArray(tracks[id+'/rotation'],4*i);
    const t=time/input.at(-1);
-   const {drop,split=0,spread=0,surge=0,roll=0,lean=0,road=0}=fire?fire(t,name==='rollingShot',set):weight(t,name,grip,clips[name]);
+   const {drop,split=0,spread=0,surge=0,roll=0,lean=0,road=0}=fire?fire(t,name==='rollingShot',set):weight(t,name,grip,clips[name],frame);
    const sink=(1.9+drop)*(frame==='heavy'?.87:1);
    const source=fire?get('waist'):get('Hull').multiply(get('waist'));
    const torso=pitch(lean).multiply(source);
@@ -139,7 +139,7 @@ export function bakeRollerCombat(rig,frame,axles,grip,clips,rifle='hybrid'){
     }
     const a=new V(...links['knee'+side]),b=new V(...links['ankle'+side]);
     const d=a.clone().add(b).add(new V(s*(1.4+spread*scale),sink,s*3+(s*split-surge)*scale));
-    const {up,lo}=solveLeg(a,b,d);
+    const {up,lo}=solveLeg(a,b,d,s*spread*.06);
     set('hip'+side,up);
     set('knee'+side,up.clone().invert().multiply(lo));
     set('ankle'+side,lo.clone().invert());

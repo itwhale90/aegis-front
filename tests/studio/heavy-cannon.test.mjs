@@ -29,7 +29,8 @@ for(const frame of ['light','standard','heavy'])for(const legs of ['auto','rolle
     assert.deepEqual(shots,[peak]);
     assert.deepEqual(shots,field.beats[name]);
    }
-   let pre,post;
+   let pre,post,braced,skid;
+   const root=i=>new Vector3().fromArray(tracks['Hull/translation'],3*i);
    for(let i=0;i<input.length;i++){
     const t=input[i]/input.at(-1);
     const rotation=id=>new Quaternion().fromArray(tracks[id+'/rotation'],4*i);
@@ -47,17 +48,26 @@ for(const frame of ['light','standard','heavy'])for(const legs of ['auto','rolle
     const {p,q}=hand('L');
     const socket=xyz=>new Vector3(...xyz).applyQuaternion(q).add(p);
     assert.ok(socket(handle).distanceTo(hand('R').p)<.001,name+' support '+i);
-    const port=socket(bore).add(new Vector3().fromArray(tracks['Hull/translation'],3*i));
+    const port=socket(bore).add(root(i));
     if(legs!=='auto')assert.ok(port.y>(name==='down'?8:20),name+' muzzle '+i);
     if(!fire)continue;
     assert.ok(new Vector3(1,0,0).applyQuaternion(torso).x>.89);
     if(t>=peak-.055&&t<=peak){
      assert.ok(new Vector3(0,0,1).applyQuaternion(q).z>.9999);
      pre=port.z;
+     braced=root(i);
     }
     if(t>peak+.04&&t<peak+.055)post=port.z;
+    if(t>peak+.16&&t<peak+.20)skid=root(i);
    }
-   if(fire)assert.ok(pre-post>1,name+' recoil '+(pre-post));
+   if(fire){
+    assert.ok(pre-post>10,name+' recoil '+(pre-post));
+    if(legs!=='auto'){
+     assert.ok(root(0).y-braced.y>16,name+' brace before launch');
+     assert.ok(skid.z<-(name==='beam'?23:17),name+' wheel rollback');
+     assert.ok(root(0).distanceTo(root(input.length-1))<.001,name+' return to rest');
+    }
+   }
   }
  });
 }

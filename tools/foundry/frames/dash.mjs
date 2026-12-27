@@ -136,8 +136,8 @@ export function bakeDash(rig,frame,axles,skating=false,grip='none'){
  return {label:'롤러 대시',duration,peak:.42};
 }
 
-export function solveLeg(a,b,d){
- const axis=d.clone().normalize(),pole=new Vector3(0,0,1).projectOnPlane(axis).normalize();
+export function solveLeg(a,b,d,outward=0){
+ const axis=d.clone().normalize(),pole=new Vector3(outward,0,1).projectOnPlane(axis).normalize();
  const x=(a.lengthSq()-b.lengthSq()+d.lengthSq())/(2*d.length());
  const knee=axis.multiplyScalar(x).addScaledVector(pole,Math.sqrt(Math.max(0,a.lengthSq()-x*x)));
  const up=align(a,knee),lo=align(b,d.sub(knee));

@@ -8,7 +8,7 @@ import {patterns,duos,patternRecipe,defaultPattern,patternOf} from './examples/p
 import {paintPanel} from './paint-panel.mjs';
 import {repaint} from './paint-schemes.mjs';
 import {markFor,editMark} from './paint.mjs';
-import {cannonCenter,requestedPose} from './roller-fx.mjs';
+import {cannonCenter,cannonSpan,requestedPose} from './roller-fx.mjs';
 
 const $=id=>document.getElementById(id),rad=T.MathUtils.degToRad;
 const search=new URLSearchParams(location.search),legacy=search.get('legacy')==='1';
@@ -33,7 +33,7 @@ function draw(){
  const yaw=+$('yaw').value,pitch=+$('pitch').value,zoom=+$('zoom').value;
  const key=$('motion').value,t=+$('time').value/1000;
  const frame=unit.frames[$('focus').value];
- const base=frame.clipSpan?.[key]??frame.span;
+ const base=!frame.focus&&built.clips?.[key]?.muzzle?cannonSpan:frame.clipSpan?.[key]??frame.span;
  // SD comparisons always use the same scale, including weapon swaps.
  const size=!legacy||frame.focus?base:Math.max(base,original.fit(key,rad(pitch)),assembled.fit(key,rad(pitch)));
  const span=$('mini').checked?fieldFrame.span:size*100/zoom;

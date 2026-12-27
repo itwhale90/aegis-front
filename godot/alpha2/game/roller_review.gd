@@ -31,8 +31,13 @@ func settle():
 					check(g.director.projectile_starts.size()==1,"single launch")
 					check(g.director.projectile_starts[0].distance_to(rig.contact_point(beam))<.002,"launch from hand cannon")
 					sampled[label]=true
+				if t>=phase+.125 and t<phase+.205:
+					var hull:Node3D=rig.joints.waist.get_parent()
+					check(hull.position.z<(-22. if beam else -15.),"recoil travel "+label)
+					check(not rig.trail.is_empty(),"wheel skid "+label)
 				if t>=phase+.04:shot(label+"-recoil")
 				if t>=phase+.075:shot(label+"-impact")
+				if t>=phase+.16:shot(label+"-skid")
 				if t>=.9:shot(label+"-return")
 			elif kind=="shot":
 				var moving:=capture=="rd-shot-c"

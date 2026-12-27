@@ -1,4 +1,4 @@
-import {cannonCenter,rollerEffects,requestedPose} from '../roller-fx.mjs';
+import {cannonCenter,cannonSpan,rollerEffects,requestedPose} from '../roller-fx.mjs';
 import * as T from '../../../assets/three/three.module.min.js';
 import {GLTFLoader} from '../../../assets/three/GLTFLoader.js';
 import {inkPass} from '../../../web/src/mechs/pixel-ink.mjs';
@@ -132,7 +132,7 @@ function pressed(selector,attr,value){
 function draw(){
  if(!models)return;
  const mini=$('mini').checked,t=+$('time').value/1000;
- const span=focus==='feet'?106:focus==='full'&&selected().clips?.beam?.muzzle?212:
+ const span=focus==='feet'?106:focus==='full'&&selected().clips?.beam?.muzzle?cannonSpan:
   mode==='plates'?{full:weapon==='none'?143:186,upper:110,shoulder:43}[focus]:186;
  const radius=(mini?fieldFrame.span:span*100/+$('zoom').value)/2;
  Object.assign(camera,{left:-radius,right:radius,top:radius,bottom:-radius});

@@ -108,6 +108,10 @@ func play(g,frame:Dictionary):
 	var yaw:=atan2(delta.x,delta.z) if delta.length()>.1 else heading
 	var rest_yaw:=yaw
 	var ground_fire:=body is Roller and style in ["burst","shot","beam"]
+	var cannon:=ground_fire and style in ["shot","beam"]
+	if cannon:
+		body.reset_wheels()
+		body.strength=.82 if style=="beam" else .65
 	if ground_fire:
 		# Diagonal aim has to rejoin the cardinal field facing before sync_field.
 		rest_yaw={"E":PI/2,"W":-PI/2,"N":PI,"S":0.0}.get(frame.after.units[e.id].facing,heading)
@@ -150,18 +154,19 @@ func play(g,frame:Dictionary):
 		if e.has("collision") and victim!=e.get("targetId",""):delay=.14
 		damage_clock[victim]=contact+delay
 	var elapsed:=0.
-	# Hold the first plate contact briefly, including when a slow frame
-	# crosses the beat. Damage, audio and recoil share this same clock.
-	var lock:=.055 if ram else 0.
+	# Freeze a shield at contact and a cannon at ignition, before rollback.
+	var lock:=.055 if ram else .044 if cannon else 0.
+	var lock_at:float=beats[0] if cannon else contact
+	var turn_back:=.88 if cannon else .76
 	var released:=0
 	var struck:=false
 	var ignited:=false
 	while elapsed<duration+lock and not g.skip:
 		var step:float=g.dt()
 		elapsed+=step
-		var held:=clampf(elapsed-duration*contact,0.,lock)
+		var held:=clampf(elapsed-duration*lock_at,0.,lock)
 		var t:=minf((elapsed-held)/duration,1.)
-		if held>0. and held<lock:t=contact
+		if held>0. and held<lock:t=lock_at
 		g.progress=t
 		if not rolling and not body is Roller:body.hover(g.clock)
 		if rolling:
@@ -196,8 +201,8 @@ func play(g,frame:Dictionary):
 			actor.rotation.x=0.0 if body is TacticalRig else .24*arc-.14*sin(TAU*t)*arc
 		else:
 			actor.rotation.y=lerp_angle(heading,yaw,smoothstep(0.,.18,t))
-			if t>.76 and ground_fire:
-				actor.rotation.y=lerp_angle(yaw,rest_yaw,smoothstep(.76,1.,t))
+			if t>turn_back and ground_fire:
+				actor.rotation.y=lerp_angle(yaw,rest_yaw,smoothstep(turn_back,1.,t))
 			var kick:=0.
 			for beat in beats:kick=maxf(kick,wave(t,beat,.09 if beats.size()>1 else .22))
 			if pass_through:
@@ -237,6 +242,9 @@ func play(g,frame:Dictionary):
 					body.bash(g,actor,t,contact)
 				elif rolling_shot:
 					body.burst_trail(g,actor,t)
+				elif cannon and t>lock_at+.018:
+					# The GLB already drives both axles and the hull along the bore.
+					body.sample_trail(g,clampf((t-lock_at-.018)/.215,0.,1.))
 				elif style in ["melee","bash"]:
 					var correction:Vector3=target+Vector3.UP*.74-body.contact_point()
 					actor.position+=correction*(1.-smoothstep(.01,.18,absf(t-contact)))
@@ -258,6 +266,10 @@ func play(g,frame:Dictionary):
 			push_in=(3.0 if heavy else 1.65)*smoothstep(0.,contact,t)*(1.-smoothstep(contact+.09,1.,t))
 			var kick_cam:=wave(t,contact+.04,.15)*(.14 if heavy else .075)
 			shake=Vector2(sin(112*t),cos(89*t))*kick_cam
+			if cannon and t>=lock_at:
+				# A short upward bump on discharge, followed by the target impact.
+				var pulse:=clampf((t-lock_at)/.095,0.,1.)
+				shake.y+=.105*sin(TAU*pulse)*(1.-pulse)
 		for victim in hits:
 			if t>=damage_clock[victim]:recoil(g,frame,victim,t,origin)
 		await g.get_tree().process_frame
@@ -374,6 +386,22 @@ func draw_flyby(hud,cam:Camera3D,actor:Node3D,rig:TacticalRig,t:float):
 			var quad:=PackedVector2Array([center-axis*extent,center+normal,center+axis*extent,center-normal])
 			hud.draw_colored_polygon(quad,Color(tint,.70*fade) if layer==1. else Color(WHITE,fade))
 
+func muzzle_wave(hud,port:Vector2,axis:Vector2,tint:Color,age:float):
+	if age<0. or age>=1. or axis.is_zero_approx():return
+	var fade:=1.-age
+	var radius:=8.+23.*(1.-fade*fade)
+	var center:=port+axis*(4.+age*19.)
+	var side:=axis.orthogonal()
+	var ring:=PackedVector2Array()
+	for i in 25:
+		var a:=TAU*i/24.
+		ring.append(center+(side*cos(a)+axis*.34*sin(a))*radius)
+	hud.draw_polyline(ring,Color(tint,.36*fade),6.*fade,true)
+	hud.draw_polyline(ring,Color(WHITE,.92*fade),1.6,true)
+	for sign_dir in [-1.,1.]:
+		var jet:=side*float(sign_dir)-axis*.36
+		hud.draw_line(center+jet*radius*.51,center+jet*radius*1.32,Color(tint,fade),3.*fade,true)
+
 func draw(hud,g):
 	if style.is_empty():return
 	var frame:Dictionary=g.active
@@ -385,6 +413,8 @@ func draw(hud,g):
 	var aim:=cam.unproject_position(target+Vector3.UP*.74)
 	var age:=t-contact
 	if rolling_shot:g.rigs[e.id].draw_run(hud,cam,actor)
+	if style in ["shot","beam"] and g.rigs[e.id] is Roller:
+		g.rigs[e.id].draw_run(hud,cam,actor,true)
 	if style=="bash" and g.rigs[e.id] is Roller:
 		g.rigs[e.id].draw_run(hud,cam,actor)
 		var face:Vector2=cam.unproject_position(g.rigs[e.id].contact_point())
@@ -468,6 +498,10 @@ func draw(hud,g):
 			var c:=GOLD if style in ["shot","burst"] else VIOLET if style=="beam" else ICE
 			if g.rigs[e.id] is TacticalRig and style=="beam":c=Color(g.rigs[e.id].profile.color)
 			var bolt:=aim+Vector2(0.,(i%3-1)*2.5 if style=="burst" else 0.)
+			if handheld:
+				# The air front detaches at ignition even as the beam follows the bore.
+				var initial:=cam.unproject_position(projectile_starts[i])
+				muzzle_wave(hud,initial,(bolt-initial).normalized(),c,(t-launch)/.105)
 			var tip:=origin.lerp(bolt,clampf((t-launch)/maxf(.001,contact-launch),0.,1.) if handheld else minf(1.,life*(5.6 if style=="beam" else 2.0)))
 			var tail:=origin.lerp(bolt,smoothstep(.25,1.,life) if style!="beam" else 0.)
 			var w:=11. if style=="beam" else 6. if style=="sniper" or handheld else 3.5

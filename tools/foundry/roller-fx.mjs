@@ -13,8 +13,9 @@ const fade=(t,a,b,c,d)=>MathUtils.smoothstep(t,a,b)*(1-MathUtils.smoothstep(t,c,
 
 // Hold the camera steady for an entire clip, reserving space for long
 // flight packs on a hit and for the forward flash during braced fire.
+export const cannonSpan=232;
 export function cannonCenter(key,grounded){
- if(['attack','beam'].includes(key))return grounded?35:29;
+ if(['attack','beam'].includes(key))return grounded?18:21;
  if(['hit','down'].includes(key))return 14;
  return grounded?32:20;
 }
@@ -49,9 +50,11 @@ function heavyFlash(gun,clips){
    glow.position.z+=2;
    glow.scale.setScalar(5*charge+6*pulse);
   }
-  if(pulse){
+  if(pulse>.1){
    column.visible=true;
-   column.scale.set(pulse,pulse,135);
+   // Below two pixels the near end vanishes in the outline pass.
+   const width=Math.max(.46,pulse);
+   column.scale.set(width,width,135);
   }
   if(blast||pulse){
    flame.visible=true;
@@ -133,8 +136,9 @@ export function rollerEffects(scene,clips){
    power=fade(t,start,peak-.08,stop,stop+.14);
    launch=fade(t,start,start+.09,start+.09,peak);
    brake=fade(t,stop,stop+.09,stop+.09,stop+.31);
-  }else if(heavy&&key==='attack'){
-   brake=.52*fade(t,peak,peak+.04,peak+.05,peak+.21);
+  }else if(heavy&&clip?.muzzle){
+   power=.68*fade(t,peak+.015,peak+.046,peak+.08,peak+.18);
+   brake=.98*fade(t,peak+.038,peak+.115,peak+.15,peak+.26);
   }else if(['block','guard','hit','beam'].includes(key)){
    brake=.65*fade(t,peak-.03,peak,peak,peak+.22);
   }
