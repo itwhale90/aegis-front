@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Quaternion,Vector3} from '../../assets/three/three.module.min.js';
 import {loadStudio} from '../../tools/foundry/design.mjs';
 import {roadDistance} from '../../tools/foundry/frames/dash.mjs';
+import {firingDistance} from '../../tools/foundry/frames/roller-rifle.mjs';
 import {buildStudies} from '../../tools/foundry/frames/leg-studies.mjs';
 import {unpack} from '../../tools/foundry/glb.mjs';
 import {slotOf} from '../../tools/foundry/slots.mjs';
@@ -91,7 +92,7 @@ for(const {id:frame} of studio.units){
    }
   }
   const base=unpack(studio.build(studio.general(frame,'rifle')).bytes);
-  assert.deepEqual(animations.filter(a=>a!==clip).map(a=>a.name),base.animations.map(a=>a.name));
+  assert.deepEqual(animations.filter(a=>a!==clip).map(a=>a.name),[...base.animations.map(a=>a.name),'rollingShot']);
   const boost=animations.find(a=>a.name==='boost');
   const guards=id==='roller2'?2:0;
   assert.deepEqual(boost.channels,clip.channels);
@@ -123,6 +124,62 @@ for(const {id:frame} of studio.units){
 }
 
 for(const frame of ['light','standard','heavy'])for(const {id,axles} of rollers){
+ test(frame+' · '+id+' B 정지 / C 이동 사격 · 어깨, 양손, 조준선과 복귀',()=>{
+  const recipe=studio.preset(new URLSearchParams({kit:'heron-d',frame,weapon:'rifle',legs:id}));
+  const {bytes,clips}=studio.build(recipe);
+  const {nodes,animations}=unpack(bytes);
+  assert.deepEqual(clips.rollingShot.shots,clips.attack.shots);
+  assert.equal(clips.attack.shots.length,5);
+  const offsets=Object.fromEntries(nodes.map(n=>[n.name,new Vector3(...(n.translation??[]))]));
+  const tracks=name=>{
+   const c=animations.find(a=>a.name===name);
+   return Object.fromEntries(c.channels.map(({target:t,sampler})=>[nodes[t.node].name+'/'+t.path,c.samplers[sampler].output]));
+  };
+  const idle=tracks('hover');
+  for(const name of ['attack','rollingShot']){
+   const keys=tracks(name),moving=name==='rollingShot';
+   const count=keys['waist/rotation'].length/4;
+   for(const [key,out] of Object.entries(keys)){
+    if(!key.endsWith('/rotation')||!idle[key])continue;
+    for(const i of [0,count-1]){
+     const q=new Quaternion().fromArray(out,4*i);
+     near(Math.abs(q.dot(new Quaternion().fromArray(idle[key]))),1);
+    }
+   }
+   const rebounds=new Set();
+   let last;
+   for(let i=0;i<count;i++){
+    const t=i/(count-1);
+    const rot=id=>new Quaternion().fromArray(keys[id+'/rotation'],4*i);
+    const waist=rot('waist');
+    const reach=side=>{
+     const pos=new Vector3(),q=waist.clone();
+     for(const joint of ['shoulder','elbow','wrist','grip']){
+      pos.add(offsets[joint+side].clone().applyQuaternion(q));
+      q.multiply(rot(joint+side));
+     }
+     return {pos,q};
+    };
+    const {pos,q}=reach('L');
+    const axis=new Vector3(0,0,1).applyQuaternion(q);
+    near(axis.x,0);
+    assert.ok(new Vector3(1,0,0).applyQuaternion(waist).x>.88,'어깨 회전 29도 이내');
+    if(t<.19||t>.69)continue;
+    const seat=reach('R').pos.sub(pos).applyQuaternion(q.invert());
+    const expected={light:[6.5,0,11],standard:[7,0,11],heavy:[7.6,-1,15]}[frame];
+    near(seat.distanceTo(new Vector3(...expected)),0);
+    assert.ok(axis.z>.997);
+    for(const shot of clips[name].shots)if(t>shot&&t<shot+.06&&axis.y>.03)rebounds.add(shot);
+    const z=keys['Hull/translation'][3*i+2];
+    if(t>=.22&&t<=.58){
+     assert.equal(new Vector3(0,1,0).applyQuaternion(waist).z>.32,moving);
+     if(moving&&last!==undefined)assert.ok(z+firingDistance(t,wheelScale[frame])>last);
+     last=z+firingDistance(t,wheelScale[frame]);
+    }
+   }
+   assert.equal(rebounds.size,5);
+  }
+ });
  test(frame+' · '+id+' 무장별 지상 전투와 차축 고정',()=>{
   for(const weapon of ['none','rifle','shield','twinShields','cannon','lance','claws','blades']){
    const recipe=studio.preset(new URLSearchParams({kit:'heron-d',frame,weapon,legs:id}));

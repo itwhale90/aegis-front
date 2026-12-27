@@ -22,7 +22,7 @@ try{
  const shots=async name=>page.screenshot({path:dir+name+'.png',fullPage:true});
  await shots('studio');
  const weapons=await page.locator('#part-weapon option').evaluateAll(list=>list.map(o=>o.value));
- assert.equal(weapons.length,8);
+ assert.equal(weapons.length,9);
  const kits=['fenrir','regulus','rampart'];
  for(const [i,frame] of ['light','standard','heavy'].entries()){
   const prev=await read();
@@ -31,7 +31,7 @@ try{
   await click('[data-kit="'+kits[i]+'"]');
   const recipe=await read();
   const sheet=await page.evaluateHandle(()=>{
-   const c=document.createElement('canvas');c.width=320*4;c.height=320*8;
+   const c=document.createElement('canvas');c.width=320*4;c.height=320*9;
    const ctx=c.getContext('2d');ctx.fillStyle='#111c2a';ctx.fillRect(0,0,c.width,c.height);return c;
   });
   for(const [row,id] of weapons.entries()){
@@ -41,7 +41,7 @@ try{
     const $=id=>document.getElementById(id),ctx=sheet.getContext('2d');
     const update=(key,v,ev='input')=>{$(key).value=v;$(key).dispatchEvent(new Event(ev))};
     const clips=Array.from($('motion').options,o=>o.value),data=[];
-    const actions=['hover','boost',id==='none'?'hit':'attack',({lance:'rush',shield:'block',twinShields:'guard',cannon:'beam'})[id]??'hover'];
+    const actions=['hover','boost',id==='none'?'hit':'attack',({lance:'rush',shield:'block',twinShields:'guard',cannon:'beam',spire:'beam'})[id]??'hover'];
     for(const [i,action] of actions.entries()){
      if(!clips.includes(action))throw Error('missing '+action);
      update('motion',action,'change');$('peak').click();
@@ -62,7 +62,7 @@ try{
   }
   writeFileSync(dir+frame+'.png',Buffer.from((await sheet.evaluate(c=>c.toDataURL())).split(',')[1],'base64'));
   await sheet.dispose();
-  console.log(frame,'8 loadouts');
+  console.log(frame,weapons.length,'loadouts');
  }
  await click('#detail');await click('#mirror');
  await select('part-handR','regulus@R15-01');

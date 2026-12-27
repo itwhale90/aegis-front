@@ -1,5 +1,5 @@
 // node scripts/mech/build-heron-rd.mjs
-// Export the foundry clips unchanged. Check both weapons before field import.
+// Export the foundry clips unchanged. Check each weapon before field import.
 import {writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {Quaternion,Vector3} from '../../assets/three/three.module.min.js';
@@ -8,7 +8,7 @@ import {unpack} from '../../tools/foundry/glb.mjs';
 import {rollers} from '../../production/parts/kits/heron-d/roller.mjs';
 
 const studio=await loadStudio();
-for(const [weapon,file] of [['shield','rd-02-guard'],['rifle','rd-02']]){
+for(const [weapon,file] of [['shield','rd-02-guard'],['rifle','rd-02'],['cannon','rd-02-cannon']]){
  const recipe=studio.preset(new URLSearchParams({kit:'heron-d',frame:'standard',weapon,legs:'roller2'}));
  const {bytes}=studio.build(recipe);
  const {nodes,animations}=unpack(bytes);

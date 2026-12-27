@@ -20,7 +20,7 @@ for(const kit of ['',...kits.map(k=>k.id)]){
 const studio=await loadStudio();
 for(const frame of Object.keys(sources))for(const kit of studio.kits){
  test('SD-02 제작실 어깨포와 등 장비 · '+frame+' '+kit.id,()=>{
-  const r=studio.preset(new URLSearchParams({frame,kit:kit.id,weapon:'cannon'}));
+  const r=studio.preset(new URLSearchParams({frame,kit:kit.id,weapon:'spire'}));
   return clearance(studio.build(r,{merge:false}).bytes,true);
  });
 }

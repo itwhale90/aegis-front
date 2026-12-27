@@ -17,7 +17,7 @@ const sizes={
  heavy:{hold:[-16,4,29],seat:30,palm:6.6}
 };
 
-function chain(links,side,pole=[.64,-1,-.55]){
+export function chain(links,side,pole=[.64,-1,-.55]){
  const [shoulder,upper,lower,cuff]=['shoulder','elbow','wrist','grip'].map(k=>links[k+side]);
  const sign=side==='L'?-1:1;
  const a=upper.length(),b=lower.length()+(side==='R'?cuff.length():0);
@@ -41,7 +41,7 @@ function chain(links,side,pole=[.64,-1,-.55]){
 
 // If the support palm is out of reach, move the whole rifle inwards.
 // Both hands stay locked to their own contact point, even during recoil.
-function constrain(grip,delta,left,right){
+export function constrain(grip,delta,left,right){
  const v=new V();
  for(let i=0;i<12;i++){
   const error=v.copy(grip).add(delta).sub(right.shoulder).length()-right.max;
@@ -54,7 +54,7 @@ function constrain(grip,delta,left,right){
 
 // Aim from the trigger hand. Keeping the cuff below the breech prevents
 // the gauntlet from swallowing the stock when the barrel is depressed.
-const gripOffset=(left,gun,handle=[0,.64,.77])=>new V(...handle).normalize().multiplyScalar(left.cuff).applyQuaternion(gun);
+export const gripOffset=(left,gun,handle=[0,.64,.77])=>new V(...handle).normalize().multiplyScalar(left.cuff).applyQuaternion(gun);
 
 export function rifleSolver(links,frame,variant=defaultRifle,shots=rifleClips.attack.shots,carry){
  if(!['A','B','C','D',defaultRifle].includes(variant))throw Error('미등록 소총 파지 시안');

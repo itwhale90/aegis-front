@@ -17,9 +17,13 @@
 
 방패형은 **기체 편성 → 다음 → 헤론 실드**로 교체한다. 같은 전장에서 소총형과 방패형을 함께 편성할 수 있다. 4번에 헤론 실드를 배치한 경우 첫 턴에 도로를 따라 오른쪽 한 칸 이동하고 아래쪽 적을 향해 방패 돌진을 쓰면 용광로로 밀어낼 수 있다. 방어를 선택하면 바퀴를 앞뒤로 벌리고 방패를 전면에 고정한다.
 
-제작실에서 [소총 5연사](http://127.0.0.1:4179/tools/foundry/index.html?kit=heron-d&legs=roller2&frame=standard&weapon=rifle&pose=attack), [방패 돌진](http://127.0.0.1:4179/tools/foundry/index.html?kit=heron-d&legs=roller2&frame=standard&weapon=shield&pose=attack), [방어](http://127.0.0.1:4179/tools/foundry/index.html?kit=heron-d&legs=roller2&frame=standard&weapon=shield&pose=guard)를 개별 재생할 수 있다. 롤러 자세는 tools/foundry/frames/roller-combat.mjs에서 공용으로 제작한다. Alpha 2는 두 기체의 모델에 저장된 자세를 사용하고 전장 위의 이동량과 급제동 효과를 추가한다.
+제작실에서 [B 정지 사격](http://127.0.0.1:4179/tools/foundry/index.html?kit=heron-d&legs=roller2&frame=standard&weapon=rifle&pose=attack), [C 이동 사격](http://127.0.0.1:4179/tools/foundry/index.html?kit=heron-d&legs=roller2&frame=standard&weapon=rifle&pose=rollingShot), [방패 돌진](http://127.0.0.1:4179/tools/foundry/index.html?kit=heron-d&legs=roller2&frame=standard&weapon=shield&pose=attack), [방어](http://127.0.0.1:4179/tools/foundry/index.html?kit=heron-d&legs=roller2&frame=standard&weapon=shield&pose=guard)를 개별 재생할 수 있다. 롤러 공통 자세는 tools/foundry/frames/roller-combat.mjs, 양손 파지와 반동은 roller-rifle.mjs에서 제작한다.
 
-저장 없이 자동으로 시연하려면 저장소 루트에서 `.\Run-Alpha2.cmd --review-roller`를 실행한다. 직진, 취소, 코너링, 이동 재지정, 5연사, 램파트의 부유 이동과 적 턴, 방패형 재편성, 용광로 밀치기와 방어를 재생한다. 전용 모델은 `node scripts/mech/build-heron-rd.mjs`로 재생성한다. 도감과 기존 Alpha의 등록 목록은 변경하지 않는다.
+헤론 RD로 이동 없이 대각선 아래쪽 적을 공격하면 B로 사격한다. 이동을 취소해도 B로 돌아온다. 이번 행동에 이동한 뒤 공격을 확정하면 C로 전환해 도착 칸 안에서 짧게 전진하며 다섯 발을 쏘고 제동한다. 이동 경로에서 자동 발사하지 않는다. 두 동작 모두 실제 피해와 제압은 한 번만 적용한다.
+
+산업단지 새 편성의 **5번 헤론 중포**는 관통형이다. 양손으로 몸 앞에서 긴 포를 받치고, 발을 벌린 뒤 같은 포구로 [일반탄](http://127.0.0.1:4179/tools/foundry/index.html?kit=heron-d&legs=roller2&frame=standard&weapon=cannon&pose=attack)과 [관통 빔](http://127.0.0.1:4179/tools/foundry/index.html?kit=heron-d&legs=roller2&frame=standard&weapon=cannon&pose=beam)을 발사한다. [세 체형 비교](http://127.0.0.1:4179/tools/foundry/frames/index.html?kit=heron-d&legs=roller2&weapon=cannon&pose=beam&yaw=90)에서 자세와 효과를 확인할 수 있다. 제작실 SD-02의 `cannon`은 양손 중포로 열리고 이전 어깨포는 `spire`로 선택한다. 기존 알파 2 세이브의 랜서와 스파이어는 그대로 유지한다.
+
+저장 없이 자동으로 시연하려면 저장소 루트에서 `.\Run-Alpha2.cmd --review-roller`를 실행한다. 직진, 취소, 코너링, 이동 재지정, 5연사, 램파트의 부유 이동과 적 턴, 방패형 재편성, 용광로 밀치기와 방어를 재생한다. 마지막에는 4번에도 중포를 편성해 대각선 단발과 이동 후 지면 지정 빔을 확인한다. 전용 모델은 `node scripts/mech/build-heron-rd.mjs`로 재생성한다. 도감과 기존 Alpha의 등록 목록은 변경하지 않는다.
 
 ## 첫 출격 · 오늘 저녁은 내가 함
 

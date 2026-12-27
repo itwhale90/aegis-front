@@ -19,10 +19,12 @@ import {bakeFlight} from './flight/motion.mjs';
 import {fitBoots} from './flight/boots.mjs';
 import {defaultFlight} from '../../web/src/mechs/sd-flight.mjs';
 import {bakeRifle} from './rifle/pose.mjs';
+import {mountHeavy,poseHeavy} from './weapons/heavy-cannon.mjs';
 
 const weapons=[
  ['none','비무장'],['lance','창 · 레귤루스'],['claws','클로 · 펜리르'],['twinShields','쌍방패 · 램파트'],
- ['rifle','소총 · 플린트'],['shield','방패 · 크래그'],['blades','쌍날 · 스위프트'],['cannon','어깨포 · 스파이어']
+ ['rifle','소총 · 플린트'],['shield','방패 · 크래그'],['blades','쌍날 · 스위프트'],
+ ['cannon','양손 중포 · 헤론','heavyGun'],['spire','어깨포 · 스파이어','cannon']
  // Variants can specify a different ID, an existing grip and a geometry
  // factory (local weapon surfaces only). The motion still belongs to grip.
 ].map(([id,label,grip=id,geometry])=>({id,label,grip,geometry}));
@@ -71,7 +73,7 @@ export async function loadStudio(loadedFrames){
  function fromLegacy(r){
   const host=library.validate(r);
   const frame=host.kind==='scout'?'light':host.kind==='shield'?'heavy':'standard';
-  const weapon=Object.keys(donors).find(k=>k!=='none'&&donors[k]===host.id);
+  const weapon=weapons.find(w=>w.id!=='none'&&donors[w.grip]===host.id).id;
   const {parts,colors,mark}=structuredClone(r);
   return validate({schema:2,frame,parts:{...parts,weapon},colors,mark});
  }
@@ -158,7 +160,8 @@ export async function loadStudio(loadedFrames){
   const {joints:anchors,parts:armor}=bodies.get(frame);
   const joints=structuredClone(anchors);
   const {grip,geometry}=weapons.find(w=>w.id===weapon);
-  const fit=grip==='cannon'?cannon(r):mount(frame,grip,0,false,geometry);
+  const fit=grip==='heavyGun'?mountHeavy(mount(frame,'rifle'),armor):
+   grip==='cannon'?cannon(r):mount(frame,grip,0,false,geometry);
   const {rig,hide=[]}=fit;
   const clips={...fit.clips};
   if(flight!=='A')bakeFlight(rig,frame,flight);
@@ -175,9 +178,10 @@ export async function loadStudio(loadedFrames){
    const trailing=roller.id==='roller2'&&r.parts.thigh===heron.key&&r.parts.shin===heron.key;
    if(trailing)pieces=fitTrailingLegs(rig,pieces,joints,frame,transform);
    clips.dash=bakeDash(rig,frame,roller.axles,trailing,grip);
-   bakeRollerCombat(rig,frame,roller.axles,grip,clips);
+   bakeRollerCombat(rig,frame,roller.axles,grip,clips,rifle);
    if(trailing)bindKneeGuards(rig);
   }
+  if(grip==='heavyGun')poseHeavy(rig,frame,!!roller);
   // The comparison variants include their footwear. In production the
   // flight pose follows the frame, even with a custom pair of feet.
   const boots=comparison===undefined?r.parts.feet==='base':flight==='C'||flight==='D';

@@ -1,4 +1,4 @@
-import {rollerEffects,requestedPose} from '../roller-fx.mjs';
+import {cannonCenter,rollerEffects,requestedPose} from '../roller-fx.mjs';
 import * as T from '../../../assets/three/three.module.min.js';
 import {GLTFLoader} from '../../../assets/three/GLTFLoader.js';
 import {inkPass} from '../../../web/src/mechs/pixel-ink.mjs';
@@ -12,7 +12,7 @@ const $=id=>document.getElementById(id), all=selector=>[...document.querySelecto
 const frames=['light','standard','heavy'];
 const canvases=all('canvas');
 const labels={dash:'롤러 대시',rest:'중립',hover:'부유',accelerate:'가속',brake:'제동',boost:'가속 · 제동',
- attack:'공격',rush:'돌진',guard:'방어 전개',block:'특수 · 차단',beam:'특수 · 관통 빔',hit:'피격',down:'격파'};
+ attack:'공격',rollingShot:'C · 이동 사격',rush:'돌진',guard:'방어 전개',block:'특수 · 차단',beam:'특수 · 관통 빔',hit:'피격',down:'격파'};
 const references=[
  {id:'05-regulus',props:['lance','boosterL','boosterR']},
  {id:'18-rampart',props:['shieldL','shieldR','boosterL','boosterR'],palette:rampart}
@@ -26,6 +26,7 @@ let weapon='none',mode='frames',legacy=false,kit='',arms='auto',legs='auto';
 // Preserve each original's native animation. The older lancer only has a
 // combined boost clip, so use the corresponding half for each isolated phase.
 function equivalent(id,key,t){
+ if(key==='rollingShot'&&references.some(r=>r.id===id))key='attack';
  if(key==='dash'&&references.some(r=>r.id===id))key='boost';
  if(id==='05-regulus'){
   if(key==='accelerate')return ['boost',t*.5];
@@ -71,20 +72,24 @@ async function prepare(spec){
    mixer.setTime(action.getClip().duration*phase);
   }
   for(const o of equipment)o.visible=$('props').checked;
-  for(const o of plumes)o.visible=key!=='rest';
-  roller?.animate(clip,phase,!$('mini').checked);
+  const effects=!roller||$('effects').checked;
+  for(const o of plumes)o.visible=key!=='rest'&&effects;
+  roller?.animate(clip,phase,effects&&!$('mini').checked);
   const center=new T.Vector3(0,fieldFrame.centerY,0);
   // A long charge can move beyond the panel. Follow only the excess travel,
   // keeping the same spacing and scale for all three silhouettes.
   const travel=pelvis.getWorldPosition(new T.Vector3()).z-hip.z;
   center.z=travel-T.MathUtils.clamp(travel,-16,16);
   const y=T.MathUtils.degToRad(+$('yaw').value),p=T.MathUtils.degToRad(+$('pitch').value);
-  if(roller&&focus==='full'&&!$('mini').checked){
+  if(spec.clips?.beam?.muzzle&&focus==='full'&&!$('mini').checked){
+   center.z=cannonCenter(clip,spec.clips.dash);
+  }else if(roller?.floor&&focus==='full'&&!$('mini').checked){
    // Keep the same lens through the whole dash, with room for the muzzle.
    if(['dash','boost','accelerate','brake'].includes(clip)){
-    center.z=({rifle:32,cannon:35,shield:13})[weapon]??0;
-   }else if(['attack','rush','beam'].includes(clip)){
-    center.z+=({rifle:19,cannon:25,lance:43})[weapon]??20;
+    center.z=({rifle:32,spire:35,shield:13})[weapon]??0;
+   }else if(['attack','rollingShot','rush','beam'].includes(clip)){
+    if(weapon==='rifle')center.z=26;
+    else center.z+=({spire:25,lance:43})[weapon]??20;
    }
   }
   if(mode==='plates'&&!$('mini').checked){
@@ -104,7 +109,7 @@ async function prepare(spec){
   camera.lookAt(center);camera.updateMatrixWorld();
   if(canvas.width!==size||canvas.height!==size)canvas.width=canvas.height=size;
   ink(renderer,scene,camera,canvas.getContext('2d'),size,lines);
-  if(!$('mini').checked)roller?.floor(canvas,camera,clip,phase,true);
+  if(!$('mini').checked)roller?.floor?.(canvas,camera,clip,phase,effects);
  }
  function dispose(){
   mixer.stopAllAction();mixer.uncacheRoot(scene);ink.dispose();
@@ -127,7 +132,8 @@ function pressed(selector,attr,value){
 function draw(){
  if(!models)return;
  const mini=$('mini').checked,t=+$('time').value/1000;
- const span=focus==='feet'?106:mode==='plates'?{full:weapon==='none'?143:186,upper:110,shoulder:43}[focus]:186;
+ const span=focus==='feet'?106:focus==='full'&&selected().clips?.beam?.muzzle?212:
+  mode==='plates'?{full:weapon==='none'?143:186,upper:110,shoulder:43}[focus]:186;
  const radius=(mini?fieldFrame.span:span*100/+$('zoom').value)/2;
  Object.assign(camera,{left:-radius,right:radius,top:radius,bottom:-radius});
  camera.updateProjectionMatrix();
@@ -149,7 +155,9 @@ function caption(){
  $('export').textContent=study?plateStudies[studyIndex].id+' · GLB 저장 ↓':'GLB 저장 ↓';
  document.querySelector('h1').textContent=study?'헤론 D06 · 국장판':'공용 프레임 비교실';
  pressed('[data-mode]','mode',mode);
- pressed('[data-weapon]','weapon',weapon);
+ document.querySelector('[data-weapon="cannon"]').textContent=legacy?'어깨포':'양손 중포';
+ document.querySelector('[data-weapon="spire"]').hidden=legacy;
+ pressed('[data-weapon]','weapon',legacy&&weapon==='spire'?'cannon':weapon);
  $('equipment').hidden=mode!=='reference';
  panels().forEach(({name,tag,width,knee,id},i)=>{
   const panel=canvases[i].parentElement;
@@ -201,8 +209,9 @@ function play(on){
  if(playing){lastTime=performance.now();raf=requestAnimationFrame(tick)}
 }
 function dashZoom(){
+ if(weapon==='cannon'&&!legacy)return 94;
  if(legs!=='roller2')return 139;
- return ({rifle:97,cannon:86,lance:56,shield:82,twinShields:102,claws:96,blades:80})[weapon]??136;
+ return ({rifle:97,spire:86,lance:56,shield:82,twinShields:102,claws:96,blades:80})[weapon]??136;
 }
 function motionControls(){
  for(const id of ['play','peak','time'])$(id).disabled=$('motion').value==='rest';
@@ -211,8 +220,8 @@ function motionControls(){
 // Use the same recipe as the workshop without changing archived SD-01/02 comparisons.
 function compareBuild(library,frame,weapon,kit,arms,legs){
  const custom=kit==='assembly';
- const useStudio=library===lib&&[kit,arms,legs].some(id=>id&&!lib.kits.some(k=>k.id===id));
- if(!useStudio)return library.build(frame,weapon,{kit,arms,legs});
+ const useStudio=library===lib&&(['cannon','spire'].includes(weapon)||[kit,arms,legs].some(id=>id&&!lib.kits.some(k=>k.id===id)));
+ if(!useStudio)return library.build(frame,weapon==='spire'?'cannon':weapon,{kit,arms,legs});
  let recipe=custom?studio.equip(studio.changeFrame(assembly,frame),'weapon',weapon):
   kit?studio.preset(new URLSearchParams({frame,weapon,kit})):
   studio.equip(studio.units.find(u=>u.id===frame).recipe,'weapon',weapon);
@@ -231,6 +240,7 @@ function compareBuild(library,frame,weapon,kit,arms,legs){
  return studio.build(recipe);
 }
 async function update(nextWeapon,nextMode,nextLegacy=legacy){
+ if(nextMode==='plates')nextLegacy=false;
  const resume=playing;
  play(false);
  busy(true,'모델 불러오는 중…');
@@ -266,6 +276,8 @@ async function update(nextWeapon,nextMode,nextLegacy=legacy){
   }
   mode=nextMode;
   $('feet').hidden=mode!=='frames'||!models[0].actions.has('dash');
+  $('effectsLabel').hidden=!models[0].actions.has('dash')&&!models[0].clips.beam?.muzzle;
+  $('legacy').checked=legacy;
   if($('feet').hidden&&focus==='feet')framing('full');
   caption();busy(false);
  }catch(e){
@@ -300,7 +312,7 @@ $('peak').onclick=()=>{
  play(false);$('time').value=1000*(selected().clips[$('motion').value]?.peak??.5);draw();
 };
 $('mini').onchange=()=>{$('zoom').disabled=$('mini').checked;draw()};
-$('props').onchange=$('yaw').oninput=$('pitch').oninput=$('zoom').oninput=draw;
+$('effects').onchange=$('props').onchange=$('yaw').oninput=$('pitch').oninput=$('zoom').oninput=draw;
 function elevation(yaw){return +yaw===30?6:0}
 function angle(yaw){
  $('yaw').value=yaw;$('pitch').value=elevation(yaw);draw();
@@ -374,10 +386,10 @@ try{
   const pose=requestedPose(params,models[0].clips);
   if([...$('motion').options].some(o=>o.value===pose)){
    $('motion').value=pose;motionControls();
-   if(models[0].clips.dash)play(true);
+   if(models[0].clips.dash||models[0].clips.beam?.muzzle)play(true);
   }
   if($('motion').value==='dash'){$('zoom').value=dashZoom();play(true)}
-  else if(models[0].clips.dash)$('zoom').value=({lance:68,cannon:86})[weapon]??100;
+  else if(models[0].clips.dash)$('zoom').value=({lance:68,spire:86})[weapon]??100;
   if(!$('feet').hidden&&params.get('focus')==='feet')$('feet').click();
   if(mode==='plates'&&['upper','shoulder'].includes(params.get('focus')))framing(params.get('focus'));
   const initialYaw=mode==='plates'?(focus==='shoulder'?65:48):30;

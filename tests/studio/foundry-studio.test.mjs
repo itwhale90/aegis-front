@@ -17,7 +17,7 @@ function armor(parts,hide){
  }
  return hash.digest('hex');
 }
-for(const unit of lib.units)test('제작실 · '+unit.name+' · 무장 7종 전환 중 좌우 부품·체형·도색 유지',()=>{
+for(const unit of lib.units)test('제작실 · '+unit.name+' · 무장 8종 전환 중 좌우 부품·체형·도색 유지',()=>{
  let r=lib.applyKit(unit.recipe,'fenrir');
  r=lib.equipGroup(r,'legs',key('rampart'));
  r=lib.equip(r,'shoulderL',key('swift'));
@@ -26,7 +26,7 @@ for(const unit of lib.units)test('제작실 · '+unit.name+' · 무장 7종 전�
  r.colors.crimson='#432105';
  const bare=lib.build(r,{merge:false}),original=unpack(bare.bytes),saved=structuredClone(r);
  const choices=lib.options(r,'weapon');
- assert.equal(choices.length,8);
+ assert.equal(choices.length,9);
  for(const {id} of choices){
   const next=lib.equipGroup(r,'weapon',id);
   assert.deepEqual(next,{...saved,parts:{...saved.parts,weapon:id}});

@@ -96,6 +96,7 @@ function factory(){
  // Keep the same line slot and save schema. New sorties start on the central road.
  positions.a1.x=3;
  positions.a3={team:'ally',x:4,y:6,...profile('heron')};
+ Object.assign(positions.a4,profile('heronCannon'));
  // Retain the first seven squad IDs and order in existing save files.
  positions.a7={team:'ally',x:5,y:5,...profile('fenrir')};
  const reserves=factoryOperation().units;

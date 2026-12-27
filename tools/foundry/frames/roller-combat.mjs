@@ -2,6 +2,8 @@ import {Quaternion as Q,Vector3 as V} from '../../../assets/three/three.module.m
 import {wheelScale} from '../../../production/parts/kits/heron-d/roller.mjs';
 import {localLinks} from '../../../production/parts/kits/limbs/fit.mjs';
 import {solveLeg} from './dash.mjs';
+import {addFiringClips,rollerRifle} from './roller-rifle.mjs';
+import {heavyStance} from '../weapons/heavy-cannon.mjs';
 
 const pitch=a=>new Q().setFromAxisAngle(new V(1,0,0),a);
 function ease(a,b,t){
@@ -31,6 +33,7 @@ function weight(t,name,grip,{peak:p,shots}){
   return {drop:6*brace+2*catchHit,split:7*brace,surge:3*brace-3.5*catchHit,lean:.16*brace-.085*catchHit};
  }
  if(shots){
+  if(grip==='heavyGun')return heavyStance(name,t);
   const beam=name==='beam',last=shots.at(-1);
   const aim=hold(0,shots[0]-.038,last+.115,.97);
   const recoil=Math.max(...shots.map(s=>hold(s,s+.031,s+.031,s+(beam?.23:.098))));
@@ -59,13 +62,17 @@ function motionSlice(clip,dash,start,end,duration){
  });
 }
 
-export function bakeRollerCombat(rig,frame,axles,grip,clips){
+export function bakeRollerCombat(rig,frame,axles,grip,clips,rifle='hybrid'){
  const links=localLinks(rig.nodes),scale=wheelScale[frame];
  const dash=rig.animations.find(c=>c.name==='dash');
  const rest=rig.animations.find(c=>c.name==='hover');
+ const grounded=grip==='rifle'&&rifle==='hybrid';
+ if(grounded)addFiringClips(rig,clips);
  const movement={boost:[0,1,'지상 기동'],accelerate:[0,.5,'롤러 가속'],brake:[.5,1,'롤러 제동']};
  clips.hover={...clips.hover,label:'지상 대기'};
- for(const clip of rig.animations){
+ // Resolve the planted idle first so both firing clips return to the
+ // same grip even if the donor stores its animations in a different order.
+ for(const clip of [rest,...rig.animations.filter(c=>c!==rest)]){
   const {name}=clip;
   if(clip===dash)continue;
   if(movement[name]){
@@ -75,6 +82,8 @@ export function bakeRollerCombat(rig,frame,axles,grip,clips){
    continue;
   }
   const {input}=clip.samplers[0];
+  const fire=grounded&&['attack','rollingShot'].includes(name)
+   ?rollerRifle(rig,frame,links,clips[name].shots):null;
   // The lance idle omits the stationary waist channel.
   if(!clip.channels.some(c=>rig.nodes[c.target.node].name==='waist'&&c.target.path==='rotation')){
    const output=Float32Array.from({length:input.length*4},(_,i)=>i%4===3?1:0);
@@ -103,9 +112,10 @@ export function bakeRollerCombat(rig,frame,axles,grip,clips){
   input.forEach((time,i)=>{
    const get=id=>new Q().fromArray(tracks[id+'/rotation'],4*i);
    const set=(id,q)=>q.toArray(tracks[id+'/rotation'],4*i);
-   const {drop,split=0,surge=0,roll=0,lean=0}=weight(time/input.at(-1),name,grip,clips[name]);
+   const t=time/input.at(-1);
+   const {drop,split=0,spread=0,surge=0,roll=0,lean=0,road=0}=fire?fire(t,name==='rollingShot',set):weight(t,name,grip,clips[name]);
    const sink=(1.9+drop)*(frame==='heavy'?.87:1);
-   const source=get('Hull').multiply(get('waist'));
+   const source=fire?get('waist'):get('Hull').multiply(get('waist'));
    const torso=pitch(lean).multiply(source);
    const counter=torso.clone().invert().multiply(source);
    set('Hull',new Q());
@@ -128,12 +138,13 @@ export function bakeRollerCombat(rig,frame,axles,grip,clips){
      }
     }
     const a=new V(...links['knee'+side]),b=new V(...links['ankle'+side]);
-    const d=a.clone().add(b).add(new V(s*1.4,sink,s*3+(s*split-surge)*scale));
+    const d=a.clone().add(b).add(new V(s*(1.4+spread*scale),sink,s*3+(s*split-surge)*scale));
     const {up,lo}=solveLeg(a,b,d);
     set('hip'+side,up);
     set('knee'+side,up.clone().invert().multiply(lo));
     set('ankle'+side,lo.clone().invert());
-    for(const {id,radius} of axles)set(id+side,pitch((roll+s*split)/radius));
+    const travel=fire?road+roll:roll;
+    for(const {id,radius} of axles)set(id+side,pitch((travel+s*split)/radius));
     for(const jet of ['nozzle','vernier'])tracks[jet+side+'/scale']?.fill(.001,i*3,i*3+3);
    }
   });

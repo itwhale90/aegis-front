@@ -25,6 +25,7 @@ var projectile_starts:Array[Vector3]=[]
 var beats:Array=[]
 var damage_clock:Dictionary={}
 var pass_through:=false
+var rolling_shot:=false
 var edge_traces:Array=[]
 
 func camera(cam:Camera3D):
@@ -85,9 +86,13 @@ func play(g,frame:Dictionary):
 	if sword:beats=[.13,.34,.61] if combo else [.39]
 	var attack:=not moving and style!="shield"
 	var clip:=""
+	# Use the actual order state, not the previous animation. Cancelling a
+	# route restores the stationary shot, including after a save/restore.
+	rolling_shot=style=="burst" and body is Roller and body.profile.clips.has("rollingShot") and frame.before.units[e.id].moved
 	if body is TacticalRig and attack:
 		var key:="beam" if style=="beam" else "attack"
-		clip=body.profile.clips[key]
+		clip=body.profile.clips.rollingShot if rolling_shot else body.profile.clips[key]
+		if rolling_shot:body.start_burst()
 		duration=body.duration(clip)
 		beats=body.profile.beats[key]
 		# A burst has several visual contacts but applies its single result once.
@@ -101,6 +106,11 @@ func play(g,frame:Dictionary):
 	if body is Roller:delta.y=0.
 	var heading:=actor.rotation.y
 	var yaw:=atan2(delta.x,delta.z) if delta.length()>.1 else heading
+	var rest_yaw:=yaw
+	var ground_fire:=body is Roller and style in ["burst","shot","beam"]
+	if ground_fire:
+		# Diagonal aim has to rejoin the cardinal field facing before sync_field.
+		rest_yaw={"E":PI/2,"W":-PI/2,"N":PI,"S":0.0}.get(frame.after.units[e.id].facing,heading)
 	var forward:=Vector3.BACK.rotated(Vector3.UP,yaw)
 	var ram:bool=style=="bash" and body is Roller
 	var reach:float=body.bash_distance(actor,target,yaw,contact) if ram else 0.
@@ -115,7 +125,7 @@ func play(g,frame:Dictionary):
 	var home:Vector3=g.goal
 	var zoom:float=g.desired
 	var midpoint:=(origin+target)*Vector3(.5,0,.5)
-	var heavy:=style in ["salvo","beam","sniper","bash"]
+	var heavy:=style in ["salvo","beam","sniper","bash"] or (ground_fire and style=="shot")
 	var track:bool=g.cinematic and attack
 	g.move_key=e.id
 	g.progress=0.
@@ -186,6 +196,8 @@ func play(g,frame:Dictionary):
 			actor.rotation.x=0.0 if body is TacticalRig else .24*arc-.14*sin(TAU*t)*arc
 		else:
 			actor.rotation.y=lerp_angle(heading,yaw,smoothstep(0.,.18,t))
+			if t>.76 and ground_fire:
+				actor.rotation.y=lerp_angle(yaw,rest_yaw,smoothstep(.76,1.,t))
 			var kick:=0.
 			for beat in beats:kick=maxf(kick,wave(t,beat,.09 if beats.size()>1 else .22))
 			if pass_through:
@@ -223,6 +235,8 @@ func play(g,frame:Dictionary):
 						edge_traces.pop_front()
 				elif ram:
 					body.bash(g,actor,t,contact)
+				elif rolling_shot:
+					body.burst_trail(g,actor,t)
 				elif style in ["melee","bash"]:
 					var correction:Vector3=target+Vector3.UP*.74-body.contact_point()
 					actor.position+=correction*(1.-smoothstep(.01,.18,absf(t-contact)))
@@ -370,6 +384,7 @@ func draw(hud,g):
 	var start:=cam.unproject_position(actor.position+Vector3.UP*.68)
 	var aim:=cam.unproject_position(target+Vector3.UP*.74)
 	var age:=t-contact
+	if rolling_shot:g.rigs[e.id].draw_run(hud,cam,actor)
 	if style=="bash" and g.rigs[e.id] is Roller:
 		g.rigs[e.id].draw_run(hud,cam,actor)
 		var face:Vector2=cam.unproject_position(g.rigs[e.id].contact_point())
@@ -433,26 +448,36 @@ func draw(hud,g):
 		if age>=0.:
 			for tile in e.get("tanks",[]):spark(hud,g.board_pos(tile),Color("ff7024"),age/.31,45.)
 	elif style in ["shot","burst","sniper","beam"]:
+		var handheld:=style in ["shot","beam"] and g.rigs[e.id] is Roller
+		if handheld and style=="beam" and t<beats[0]:
+			# Track the actual muzzle during the lift. The charge dies as the beam ignites.
+			var port:=cam.unproject_position(g.rigs[e.id].contact_point(true))
+			var charge:=smoothstep(float(beats[0])-.24,float(beats[0]),t)
+			if charge>.01:
+				var glow:=Color(g.rigs[e.id].profile.color)
+				hud.draw_circle(port,18.*charge,Color(glow,.28*charge))
+				hud.draw_arc(port,19.-12.*charge,0.,TAU,18,Color(glow,charge),1.6,true)
+				hud.draw_circle(port,6.*charge,WHITE)
 		for i in projectile_starts.size():
 			var origin:=cam.unproject_position(projectile_starts[i])
 			if style=="beam" and g.rigs[e.id] is TacticalRig:
 				origin=cam.unproject_position(g.rigs[e.id].contact_point(true))
 			var launch:float=beats[i]
-			var life:=(t-launch)/(.39 if style=="beam" else .2 if style=="sniper" else .12)
+			var life:=(t-launch)/((.24 if handheld else .39) if style=="beam" else .2 if style=="sniper" else .12)
 			if life<0. or life>1.:continue
 			var c:=GOLD if style in ["shot","burst"] else VIOLET if style=="beam" else ICE
 			if g.rigs[e.id] is TacticalRig and style=="beam":c=Color(g.rigs[e.id].profile.color)
 			var bolt:=aim+Vector2(0.,(i%3-1)*2.5 if style=="burst" else 0.)
-			var tip:=origin.lerp(bolt,minf(1.,life*(5.6 if style=="beam" else 2.0)))
+			var tip:=origin.lerp(bolt,clampf((t-launch)/maxf(.001,contact-launch),0.,1.) if handheld else minf(1.,life*(5.6 if style=="beam" else 2.0)))
 			var tail:=origin.lerp(bolt,smoothstep(.25,1.,life) if style!="beam" else 0.)
-			var w:=11. if style=="beam" else 6. if style=="sniper" else 3.5
+			var w:=11. if style=="beam" else 6. if style=="sniper" or handheld else 3.5
 			hud.draw_line(tail,tip,Color(c,.28*(1.-life)),w*1.9,true)
 			hud.draw_line(tail,tip,Color(c,1.-life*life),w,true)
 			hud.draw_line(tail,tip,Color(WHITE,1.-life),w*.4,true)
 			hud.draw_circle(origin,w*(1.-life),WHITE)
-			if style=="burst" and g.rigs[e.id] is Roller and life<.52:
+			if style in ["burst","shot"] and g.rigs[e.id] is Roller and life<.52:
 				var axis:Vector2=(bolt-origin).normalized()
-				var bloom:=1.-life/.52
+				var bloom:=(1.-life/.52)*(1.55 if handheld else 1.)
 				var side:=axis.orthogonal()*5.*bloom
 				hud.draw_circle(origin,10.*bloom,Color(GOLD,.34*bloom))
 				hud.draw_colored_polygon(PackedVector2Array([origin-axis*2.,origin+side,origin+axis*21.*bloom,origin-side]),Color(GOLD,bloom))

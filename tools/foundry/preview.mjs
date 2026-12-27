@@ -72,7 +72,7 @@ export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>f
   sample(key,t);
   animate?.(key,t);
   const small=mini(),size=small?fieldFrame.size:resolution;
-  const grounded=!!roller&&!small&&!frame.focus;
+  const grounded=!!roller?.floor&&!small&&!frame.focus;
   if(canvas.classList?.contains('grounded')!==grounded)canvas.classList?.toggle('grounded',grounded);
   roller?.animate(key,t,jetsOn()&&!small);
   for(const {o} of jets)o.visible=key!=='rest'&&jetsOn();
@@ -88,7 +88,7 @@ export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>f
   camera.updateProjectionMatrix();
   if(canvas.width!==size||canvas.height!==size)canvas.width=canvas.height=size;
   ink(renderer,scene,camera,canvas.getContext('2d'),size,small?fieldFrame.lines:lines);
-  if(!small&&!frame.focus)roller?.floor(canvas,camera,key,t,jetsOn());
+  if(!small&&!frame.focus)roller?.floor?.(canvas,camera,key,t,jetsOn());
  }
  function jointPosition(key,t,name){
   sample(key,t);

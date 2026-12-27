@@ -16,12 +16,41 @@ func settle():
 		var rig:Roller=g.rigs.a3
 		var actor:Node3D=g.units.a3
 		var kind:String=g.active.event.kind
-		if kind not in ["move","bash","shot","shield"]:continue
+		if kind not in ["move","bash","shot","shield","beam"]:continue
 		if kind!="move":
 			check(absf(actor.position.y-g.yard.point(g.state.units.a3).y-Roller.CLEARANCE)<.005,"grounded "+kind)
-			if t>=.22:shot("rd-"+kind+"-wind")
-			if t>=(.5 if kind=="bash" else .4):shot("rd-"+kind)
-			if t>=.63:shot("rd-"+kind+"-settle")
+			var label:="rd-"+kind
+			if capture in ["rd-cannon-shot","rd-cannon-beam"]:
+				label=capture
+				var beam:=kind=="beam"
+				var phase:float=rig.profile.beats["beam" if beam else "attack"][0]
+				if t>.02 and t<.99:
+					check(rig.mixer.current_animation==("beam" if beam else "attack"),"selected "+label)
+					check(rig.contact_point().distance_to(rig.contact_point(true))<.001,"one bore")
+				if t>=phase and not sampled.has(label):
+					check(g.director.projectile_starts.size()==1,"single launch")
+					check(g.director.projectile_starts[0].distance_to(rig.contact_point(beam))<.002,"launch from hand cannon")
+					sampled[label]=true
+				if t>=phase+.04:shot(label+"-recoil")
+				if t>=phase+.075:shot(label+"-impact")
+				if t>=.9:shot(label+"-return")
+			elif kind=="shot":
+				var moving:=capture=="rd-shot-c"
+				label=capture
+				if t>.02 and t<.99:
+					check(rig.mixer.current_animation==("rollingShot" if moving else "attack"),"selected "+label)
+					var feet:Vector3=g.yard.point(g.state.units.a3)+Vector3.UP*Roller.CLEARANCE
+					check(actor.position.distance_to(feet)<.005,"no double travel")
+				if t>=.12:shot(label+"-lift")
+				if t>=.44:shot(label+"-recoil")
+				if t>=.88:
+					shot(label+"-return")
+					sampled[label]=true
+				if t>.98 and not moving:
+					check(absf(wrapf(actor.rotation.y-PI/2,-PI,PI))<.025,"diagonal shot returned east")
+			if t>=.22:shot(label+"-wind")
+			if t>=(.5 if kind=="bash" else .4):shot(label)
+			if t>=.63:shot(label+"-settle")
 			if kind=="bash" and absf(t-.5)<.018:
 				var gap:Vector3=rig.contact_point()-g.yard.cell(5,7)
 				check(Vector2(gap.x,gap.z).length()<.45,"shield contact "+str(gap))
@@ -86,8 +115,12 @@ func run(host):
 	check(g.unit().x==5 and g.unit().y==6,"short roll")
 	await click(g.board_pos({"x":7,"y":6}))
 	check(g.unit().x==7,"retarget")
+	capture="rd-shot-c"
 	await fire(11,6,"e1")
-	check(g.director.projectile_starts.size()==5 and g.state.units.a3.acted,"five rounds")
+	check(sampled.has(capture) and g.director.projectile_starts.size()==5 and g.state.units.a3.acted,"rolling volley")
+	check(g.rigs.a3.braking and not g.rigs.a3.trail.is_empty(),"rolling burst brake")
+	capture=""
+	await shot("rd-shot-c-rest")
 	await press("pick/a1")
 	await click(g.board_pos({"x":5,"y":6}))
 	check(g.state.pending=="a1","hover move")
@@ -97,6 +130,23 @@ func run(host):
 	await press("confirm")
 	check(g.state.turn==2,"enemy turn")
 	await shot("rd-turn-two")
+	await press("reset")
+	await press("retry")
+	await press("pick/a3")
+	await press("pick/a3")
+	g.command("left")
+	g.command("zoom_in")
+	g.command("zoom_in")
+	await frames(20)
+	await click(g.board_pos({"x":5,"y":6}))
+	await press("back")
+	check(not g.unit().moved and g.unit().x==4,"cancel before stationary shot")
+	capture="rd-shot-b"
+	await fire(5,7,"e4")
+	check(sampled.has(capture) and g.director.projectile_starts.size()==5 and g.state.units.a3.acted,"stationary volley")
+	capture=""
+	await shot("rd-shot-b-rest")
+	await frames(10)
 	await press("reset")
 	await press("lobby")
 	await press("edit")
@@ -130,6 +180,39 @@ func run(host):
 	check(g.state.units.a3.guarding,"brace")
 	await frames(16)
 	await shot("rd-braced")
+	# Slot five retains the standard loadout. Bring the same gun up to slot
+	# four to test a clear eastward line and a diagonal target in range.
+	await press("reset")
+	await press("lobby")
+	await press("edit")
+	index=g.hangar.roster.keys().find("heronCannon")
+	await press("page/"+str(index/g.hangar.CARD_COUNT))
+	await press("slot/3")
+	await press("unit/"+str(index))
+	await shot("rd-cannon-hangar")
+	await press("deploy")
+	await press("replace")
+	for kind in ["shot","beam"]:
+		if kind=="beam":
+			await press("reset")
+			await press("retry")
+		await press("pick/a3")
+		check(g.unit().model=="heronCannon" and g.rigs.a3 is Roller,"cannon sortie")
+		await press("pick/a3")
+		g.command("left")
+		g.command("zoom_in")
+		g.command("zoom_in")
+		await frames(20)
+		if kind=="beam":
+			await click(g.board_pos({"x":6,"y":6}))
+			await press("beam")
+		capture="rd-cannon-"+kind
+		if kind=="beam":await fire(8,6,"e1")
+		else:await fire(5,7,"e4")
+		check(sampled.has(capture) and g.director.projectile_starts.size()==1 and g.state.units.a3.acted,"cannon "+kind)
+		await shot(capture+"-rest")
+		capture=""
+		await frames(8)
 	print("ROLLER REVIEW PASS ",checks)
 	g.get_tree().quit()
 

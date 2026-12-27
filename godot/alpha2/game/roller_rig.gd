@@ -63,6 +63,16 @@ func bash(g,actor:Node3D,t:float,contact:float):
 	var clock:=.76*smoothstep(.20,contact,t)+.24*smoothstep(contact,contact+.23,t)
 	track_wheels(g,actor,clock)
 
+func start_burst():
+	reset_wheels()
+	strength=.46
+
+func burst_trail(g,actor:Node3D,t:float):
+	# The bench has a scrolling road. Here the shot stays on the acting
+	# tile, so drive each wheel from the actual movement of its axle.
+	var clock:=.60*smoothstep(.13,.60,t)+.40*smoothstep(.60,.82,t)
+	track_wheels(g,actor,clock)
+
 func start_run(g,actor:Node3D,path:Array,finish:String)->float:
 	course.clear()
 	reset_wheels()
@@ -124,7 +134,6 @@ func roll(g,actor:Node3D,clock:float):
 	track_wheels(g,actor,t)
 
 func track_wheels(g,actor:Node3D,t:float):
-	phase=t
 	# Integrate each axle separately. A leading foot, the inside wheel on a
 	# bend and the back wheel all travel different distances in the same frame.
 	for n:Node3D in wheels:
@@ -132,6 +141,10 @@ func track_wheels(g,actor:Node3D,t:float):
 		data[1]+=(n.global_position-data[0]).dot(actor.global_basis.z)/data[2]
 		data[0]=n.global_position
 		n.rotation.x=data[1]
+	sample_trail(g,t)
+
+func sample_trail(g,t:float):
+	phase=t
 	if not braking and t>=.64:
 		braking=true
 		g.sound.extra("skid",-14.+4.*strength,1.18)

@@ -10,11 +10,13 @@ const sockets={
 };
 const plate={axis:[0,0,1],width:44,height:78};
 const front=[0,0,19];
+const muzzle={node:'weapon',offset:[0,3,88],side:'L'};
 export const trials={
  heron:{
   ...heron,id:'42-heron-rd',name:'헤론 RD',type:'line',actions:{},
   field:{ability:'precision',trait:'정밀 사격',effect:'이동하지 않고 소총으로 공격하면 피해 +1.'},
   weapon:'소총 5연사',file:'res://models/heron.glb',weight:1,span:.2,
+  clips:{...heron.clips,rollingShot:'rollingShot'},
   beats:{attack:[.22,.31,.40,.49,.58]},
   sockets:{...sockets,tips:[{node:'weapon',offset:[0,6,48.35],side:'L'}]}
  },
@@ -25,9 +27,18 @@ export const trials={
   beats:{attack:[.5]},
   sockets:{...sockets,tips:[{...plate,node:'shieldR',offset:front,side:'R'}]},
   guard:{...plate,clip:'block',peak:.4,front}
+ },
+ heronCannon:{
+  ...heron,id:'42-heron-cannon',name:'헤론 중포',type:'cannon',actions:{},
+  field:{ability:'chain',trait:'연쇄 관통',effect:'충전 빔이 맞힌 적 중 두 번째 적부터 피해 +1.',attack:'중포 사격'},
+  weapon:'중포 사격',file:'res://models/heronCannon.glb',weight:1.34,span:.26,color:'65deff',
+  clips:{...heron.clips,beam:'beam'},
+  beats:{attack:[.46],beam:[.5]},
+  sockets:{...sockets,tips:[muzzle]}
  }
 };
 export const sources={
  heron:'../../production/parts/kits/heron-d/rd-02',
- heronGuard:'../../production/parts/kits/heron-d/rd-02-guard'
+ heronGuard:'../../production/parts/kits/heron-d/rd-02-guard',
+ heronCannon:'../../production/parts/kits/heron-d/rd-02-cannon'
 };

@@ -10,7 +10,8 @@ func target(hit:Dictionary)->Vector3:
 func contact_point(beam:=false)->Vector3:
 	# Use the precise muzzle offset, including hollow barrels whose collision
 	# surface would resolve to the breech.
-	var spec:Dictionary=profile.sockets.tips[1 if beam else 0]
+	# The handheld cannon uses a single bore for both rounds and beams.
+	var spec:Dictionary=profile.sockets.tips[1 if beam and profile.sockets.tips.size()>1 else 0]
 	return tip_nodes[spec.node].to_global(vector(spec.offset))
 
 func duration(clip:String)->float:
