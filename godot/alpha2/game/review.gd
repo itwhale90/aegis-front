@@ -179,6 +179,21 @@ func run(host):
 	await press("deploy")
 	check(g.state.selected=="a1" and g.units.size()==12,"factory")
 	await shot("factory")
+	var initial_mix:int=g.sound.combat.slot
+	for i in 4:
+		g.command("sfx")
+		check(g.sound.combat.slot==(initial_mix+i+1)%4,"bank switch")
+		if g.sound.combat.slot:
+			check(g.sound.combat.bank.size()==17,"complete combat bank")
+			g.sound.combat.fire(g.sound,"block")
+			g.command("mute")
+			g.sound.combat.fire(g.sound,"blast")
+			check(g.sound.voices.all(func(v):return not v.playing),"muted combat")
+			g.command("mute")
+			g.sound.combat.fire(g.sound,"blast")
+			g.command("skip")
+			check(g.sound.voices.all(func(v):return not v.playing),"skip clears tails")
+			g.skip=false
 	await press("info")
 	await shot("info")
 	await press("close")
@@ -326,5 +341,11 @@ func run(host):
 	check(g.state.pending=="","move committed")
 	check(g.dialog=="result" and g.state.outcome=="victory","objective")
 	await shot("victory")
+	await release_audio()
 	print("ALPHA REVIEW PASS ",checks)
 	g.get_tree().quit()
+
+func release_audio():
+	# Flush the audio mixer before test shutdown, even at uncapped review FPS.
+	g.sound.stop_all()
+	await g.get_tree().create_timer(.16).timeout

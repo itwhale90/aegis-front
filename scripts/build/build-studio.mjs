@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {pageCatalog} from '../../studio/page-catalog.mjs';
 import {review} from '../../studio/local/review.mjs';
 
-const assets=['art/vfx','tools/foundry','production/parts','art/characters/portraits','art/factions','story/atlas'];
+const assets=['art/audio/combat','art/vfx','tools/foundry','production/parts','art/characters/portraits','art/factions','story/atlas'];
 const files=[
  ...['00A','00B','00C','01','02','02B','03A','03B','04','05','05A','05B','08'].map(id=>'art/events/prologue/CG-'+id+'.png'),
  ...['05','05A','05B','05C'].map(id=>'art/events/prologue/v02/CG-'+id+'.png'),
@@ -15,7 +15,7 @@ const files=[
  ...['09','19'].map(age=>'art/characters/drafts/01-hero/liber-E-age'+age+'-v01.png'),
  'studio/voice-ui.mjs','art/audio/voices/catalog.json',
  ...['A','B','C'].flatMap(cast=>['border','ruins','peace','lead'].map(id=>'art/audio/voices/'+cast+'/01_'+id+'.wav')),
- 'studio/audio-ui.mjs','art/audio/catalog.json',
+ 'studio/audio-ui.mjs','studio/combat-audio.mjs','art/audio/catalog.json',
  ...JSON.parse(await readFile(new URL('../../art/audio/catalog.json',import.meta.url),'utf8')).items
   .flatMap(item=>[item.src,item.original]).filter(Boolean).map(path=>{
    if(!/^\/art\/audio\/(original|prologue)\/[a-z0-9_-]+\.wav$/.test(path))throw Error(path);
@@ -55,11 +55,12 @@ export async function buildStudio(root,out){
   for(const entry of await readdir(new URL(dir+'/',root),{withFileTypes:true})){
    if(entry.name.startsWith('.'))continue;
    const source=dir+'/'+entry.name;
+   if(source==='art/audio/combat/context.json')continue;
    if(source.endsWith('.html')&&!activePages.has(source))continue;
    if(retired.test(source)||/^production\/parts\/kits\/heron-d\/rd-02.*\.glb$/.test(source))continue;
    if(entry.isDirectory()){
     await tree(source);
-   }else if(entry.isFile()&&runtime.test(source)&&!tooling.test(source))await emit(source);
+   }else if(entry.isFile()&&(runtime.test(source)||/^art\/audio\/combat\/(?:original|A|B|C)\/[a-z0-9_-]+\.wav$/.test(source))&&!tooling.test(source))await emit(source);
   }
  }
  for(const name of ['weapon2','impact2','weapon0','duel/pass'])await emit('godot/shared/sfx/'+name+'.wav','art/vfx/sfx/'+name+'.wav');

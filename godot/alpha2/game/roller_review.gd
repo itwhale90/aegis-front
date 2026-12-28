@@ -58,5 +58,6 @@ func run(host):
 	await settle()
 	check(int(g.state.turn)==2,"enemy phase")
 	await shot("issue-turn2")
+	await release_audio()
 	print("ROLLER REVIEW PASS ",checks)
 	g.get_tree().quit()

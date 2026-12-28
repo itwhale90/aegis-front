@@ -252,11 +252,12 @@ func play(g,frame:Dictionary):
 	if first_steps:
 		duration=1.48
 		g.sound.extra("weapon2",-16,.69)
-	elif rolling:g.sound.extra("pass",-10,1.12)
-	elif moving:g.sound.extra("jet0",-10)
-	elif ram:g.sound.extra("weapon2",-15,.88)
-	elif style=="shield":g.sound.extra("weapon2",-11,.84)
-	elif style=="sniper" or style=="beam":g.sound.extra("jet1",-13,1.35)
+	elif not g.sound.combat.slot:
+		if rolling:g.sound.extra("pass",-10,1.12)
+		elif moving:g.sound.extra("jet0",-10)
+		elif ram:g.sound.extra("weapon2",-15,.88)
+		elif style=="shield":g.sound.extra("weapon2",-11,.84)
+		elif style=="sniper" or style=="beam":g.sound.extra("jet1",-13,1.35)
 	projectile_starts.clear()
 	for change in frame.changes:
 		var victim:String=change.id
@@ -295,7 +296,9 @@ func play(g,frame:Dictionary):
 	var released:=0
 	var struck:=false
 	var ignited:=false
-	var blade_voice:AudioStreamPlayer=BladeSound.play(g.sound) if blades else null
+	var custom:bool=g.sound.combat.slot!=0 and not first_steps
+	if custom:g.sound.combat.plan(self,frame,moving)
+	var blade_voice:AudioStreamPlayer=BladeSound.play(g.sound) if blades and not custom else null
 	while elapsed<duration+lock and not g.skip:
 		if blade_voice:blade_voice.pitch_scale=g.sound.speed
 		var step:float=g.dt()
@@ -304,6 +307,7 @@ func play(g,frame:Dictionary):
 		var t:=minf((elapsed-held)/duration,1.)
 		if held>0. and held<lock:t=lock_at
 		g.progress=t
+		if custom:g.sound.combat.advance(g.sound,t)
 		if air:air.restore_waist(body)
 		if not body is Roller and not (air and air.native_clip):body.hover(g.clock)
 		if rolling:
@@ -334,7 +338,7 @@ func play(g,frame:Dictionary):
 			for beat in beats:kick=maxf(kick,wave(t,beat,.09 if beats.size()>1 else .22))
 			if pass_through and not blades:
 				flyby(actor,origin,forward,strike,t,landing)
-				if not ignited and t>=contact-.19:
+				if not custom and not ignited and t>=contact-.19:
 					g.sound.extra("jet1",-10,1.48)
 					ignited=true
 			elif ram:
@@ -342,7 +346,7 @@ func play(g,frame:Dictionary):
 				var run:=clampf((t-.235)/(contact-.235),0.,1.)
 				var charge:=run*run*(1.-smoothstep(contact+.14,1.,t))
 				actor.position=origin+forward*reach*charge
-				if not ignited and t>=.23:
+				if not custom and not ignited and t>=.23:
 					g.sound.extra("pass",-13,1.32)
 					ignited=true
 			elif style in ["melee","bash"] and not blades:
@@ -392,9 +396,9 @@ func play(g,frame:Dictionary):
 						port=body.tip_nodes[tube.node].to_global(body.vector(tube.offset))
 					else:port=body.contact_point(style=="beam")
 				projectile_starts.append(port)
-				if not ram and not blades:g.sound.extra("eteru_sonic_boom_1" if style=="beam" else "weapon0" if style=="burst" else "weapon1",-14. if style=="beam" else -13. if beats.size()>1 else -6.,1.34 if style=="salvo" else .81 if heavy else 1.)
+				if not custom and not ram and not blades:g.sound.extra("eteru_sonic_boom_1" if style=="beam" else "weapon0" if style=="burst" else "weapon1",-14. if style=="beam" else -13. if beats.size()>1 else -6.,1.34 if style=="salvo" else .81 if heavy else 1.)
 				released+=1
-		if t>=contact and not struck and not blades:
+		if not custom and t>=contact and not struck and not blades:
 			struck=true
 			if style=="beam" and beam_fx.has_contact:
 				g.sound.extra("eteru_impact_lightning_1",-9.)

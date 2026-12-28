@@ -1,8 +1,9 @@
 {
   "format": 1,
   "project": "AEGIS FRONT",
-  "scope": "Godot Alpha 2 도입부와 10년 뒤 지도 회상. 나머지 전투음은 미검토.",
+  "scope": "Godot Alpha 2 도입부와 10년 뒤 지도 회상. 전투 단발음은 combat/source.md 참조.",
   "references": {
+    "combat": {"context":"combat/context.json","role":"combat","version":"C"},
     "boots": {
       "context": "prologue/context.json",
       "role": "boots",

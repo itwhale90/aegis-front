@@ -56,5 +56,6 @@ func run(host):
 	await frames(8)
 	check(count<1200,"beam action completes")
 	check(g.director.projectile_starts.size()==1,"beam launched from gun")
+	await release_audio()
 	print("BEAM REVIEW PASS")
 	g.get_tree().quit()

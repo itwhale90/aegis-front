@@ -1,3 +1,4 @@
+import {mountCombatAudio} from './combat-audio.mjs';
 import {mountVoices} from './voice-ui.mjs';
 
 const dbText=value=>(value>0?'+':'')+value.toFixed(1)+' dB';
@@ -12,6 +13,7 @@ export function mountAudio(main,{host,api,hosted,data,notify}){
     }).join('')}</select><button class="aud-run">Godot 실행 ↗</button>
     <button class="primary aud-save">변경 저장</button>`}</div>
   </div>
+  <section class="wb-card combat-lab"></section>
   <details class="wb-card voice-lab"><summary>한국어 음성 연구실 · 황제 연설과 제국군 복창</summary><div></div></details>
   <div class="wb-line aud-mix">
    <strong>장면 비교</strong>
@@ -40,11 +42,12 @@ export function mountAudio(main,{host,api,hosted,data,notify}){
   audio:()=>context??=new AudioContext(),
   changed(dirty,saving){voiceDirty=dirty;voiceBusy=saving;update()}
  });
+ const combat=mountCombatAudio($('.combat-lab'),{hosted,notify,stop,context:()=>context??=new AudioContext(),sample,music:data.items.find(i=>i.id==='empire')});
  const eventPick=$('.aud-event');
  for(const item of data.items.filter(i=>i.kind==='sfx'))eventPick.add(new Option(item.name,item.id));
  eventPick.value='column';
  async function sample(url){
-  if(!samples.has(url))samples.set(url,fetch(url).then(r=>{if(!r.ok)throw Error(url);return r.arrayBuffer()}).then(b=>context.decodeAudioData(b)));
+  if(!samples.has(url))samples.set(url,fetch(url).then(r=>{if(!r.ok)throw Error(url);return r.arrayBuffer()}).then(b=>context.decodeAudioData(b)).catch(e=>{samples.delete(url);throw e}));
   return samples.get(url);
  }
  async function compare(button){
@@ -83,6 +86,7 @@ export function mountAudio(main,{host,api,hosted,data,notify}){
  for(const button of main.querySelectorAll('[data-listen]'))button.onclick=()=>compare(button);
  for(const selector of main.querySelectorAll('.aud-mix select'))selector.onchange=stop;
  function stop(){
+  combat.stop();
   voices.stop();
   generation++;clearTimeout(timer);
   for(const {sound} of scheduled.splice(0)){sound.stop();sound.disconnect()}
@@ -104,6 +108,7 @@ export function mountAudio(main,{host,api,hosted,data,notify}){
  host.dispose=()=>{
   stop();
   document.removeEventListener('visibilitychange',visibility);
+  combat.dispose();
   context?.close();
  };
  stopButton.onclick=stop;

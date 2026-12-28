@@ -1,0 +1,24 @@
+{
+  "current": {
+    "accepted": null,
+    "in_game": "C",
+    "resume_from": "C"
+  },
+  "catalog": "catalog.json",
+  "feedback": [
+    {
+      "request": "기존 효과음은 유지하고 Studio에서 기존·A·B·C를 픽셀+ 이펙트와 함께 비교할 수 있게 해줘.",
+      "target": "Godot 전술 전투",
+      "conditions": "픽셀+, 절전, 일반 및 배속"
+    }
+  ],
+  "observations": [
+    "원본 지원 사격에는 전용 음원이 없어 비교할 때 무음이다.",
+    "초안의 미사일 착탄이 금속 타격과 비슷해 별도 폭발음을 추가했다. 방패 전개음의 음정 변화를 줄이고 잠금음을 보강했다.",
+    "고정 30fps 테스트에서 C 미사일·저격 구간 AlphaEffects 버스 피크 -7.95dBFS. 휴대폰 실청과 발열 미확인."
+  ],
+  "proposals": [
+    "사용자 청취 후 기본 시안 및 반복 피로 평가"
+  ],
+  "timing": "Studio는 초 단위 예시다. 전장에서는 실제 모션 및 damage_clock에 맞추며 동시 피격은 합친다. 무음과 스킵은 즉시 정지한다."
+}

@@ -196,3 +196,15 @@
 .plus-grid canvas{display:block;width:100%;image-rendering:pixelated}
 .fxlab [data-ui=color]{padding:0;width:36px;height:26px;vertical-align:middle}
 @container(max-width:530px){.plus-grid figcaption{font-size:10px}.plus-grid canvas{margin-top:17px}}
+.combat-lab{margin-bottom:14px;container-type:inline-size}
+.combat-lab>.wb-line{margin-top:0}
+.combat-grid{display:grid;grid-template-columns:minmax(240px,440px) 1fr;gap:18px;align-items:center}
+.combat-grid canvas{display:block;image-rendering:pixelated;width:100%;height:auto}
+.combat-grid label,.combat-grid summary{cursor:pointer;font-size:14px}
+.combat-grid summary{color:#93d8f8}
+.combat-banks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.combat-banks button{font-size:14px;padding:9px 3px}
+.combat-layer{display:grid;grid-template-columns:42px minmax(70px,1fr) 60px;align-items:center;gap:4px;padding:3px 0}
+.combat-layer output{text-align:right}
+.combat-grid input[type=range]{accent-color:var(--gold);width:100%;padding:0}
+@container(max-width:800px){.combat-grid{grid-template-columns:minmax(0,1fr);gap:8px}.combat-grid canvas{max-width:440px;justify-self:center}.combat-banks button{font-size:12px}.combat-grid .wb-line{gap:5px}.combat-grid .wb-line :is(button,select){padding:8px}}

@@ -117,20 +117,26 @@ func ring(p:Vector2,r:float,c:Color):
 	for i in 21:path.append(p+Vector2(cos(i*PI/10)*r,sin(i*PI/10)*r*.43))
 	draw_polyline(path,Color(0,.03,.1,.64),3.5,true)
 	draw_polyline(path,c,1.7,true)
-func boundary(cells:Array,c:Color,dashed:=false,opacity:=0.0):
+func boundary(cells:Array,c:Color,dashed:=false,opacity:=0.0,underlay:Dictionary={}):
 	var region:={}
 	for tile in cells:region[Vector2i(tile.x,tile.y)]=tile
 	for cell in region:
 		var v:PackedVector2Array=game.poly(cell.x,cell.y)
+		var shared:=underlay.has(cell)
 		if opacity>0:
 			var mid:=v[0].lerp(v[2],.5)
 			var face:=PackedVector2Array()
-			for corner in v:face.append(corner.lerp(mid,.055))
+			for corner in v:face.append(corner.lerp(mid,.28 if shared else .055))
 			draw_colored_polygon(face,Color(c,opacity))
 		var dirs:=[Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]
 		for i in 4:
 			if region.has(cell+dirs[i]):continue
-			if dashed:draw_dashed_line(v[i],v[(i+1)%4],c,2.,6.,true,true)
+			# Offset only coincident edges so both outlines remain readable.
+			if shared and not underlay.has(cell+dirs[i]):
+				var offset:=v[(i+3)%4].lerp(v[(i+2)%4],.5)-v[i].lerp(v[(i+1)%4],.5)
+				offset=offset.normalized()*3.5
+				edge(v[i]+offset,v[(i+1)%4]+offset,c,2.)
+			elif dashed:draw_dashed_line(v[i],v[(i+1)%4],c,2.,6.,true,true)
 			else:edge(v[i],v[(i+1)%4],c,2. if opacity>0 else 1.55)
 		if c==CYAN:draw_circle(game.board_pos(region[cell]),2.2,CYAN)
 func mark(p,c:Color):
@@ -160,15 +166,20 @@ func selected_tile(g):
 func ranges(g):
 	var m:Dictionary=g.packet.menu
 	var firing:bool=g.show_fire_range()
-	if not firing:
+	var pending:bool=g.state.get("pending","")!="" and firing
+	var destinations:={}
+	if not firing or pending:
 		var walks:Array=m.moves.filter(func(p):return not p.jump)
 		var jumps:Array=m.moves.filter(func(p):return p.jump)
-		if not jumps.is_empty():boundary(jumps,JUMP,true,.14)
-		boundary(walks,WALK,false,.16)
-	elif g.mode!="shield" and g.plan.is_empty():
+		if pending:
+			for p in m.moves:destinations[Vector2i(p.x,p.y)]=true
+		var dimmed:bool=pending and not g.aim.is_empty()
+		if not jumps.is_empty():boundary(jumps,Color(JUMP,.65 if dimmed else 1.),true,.08 if dimmed else .14)
+		boundary(walks,Color(WALK,.60 if dimmed else 1.),false,.07 if dimmed else .16)
+	if firing and g.mode!="shield" and g.plan.is_empty():
 		var options:Array=m.get(g.target_mode(),[])
 		var aiming:bool=not g.aim.is_empty()
-		boundary(options,Color(FIRE,.64 if aiming else 1.),false,.075 if aiming else .16)
+		boundary(options,Color(FIRE,.64 if aiming else 1.),false,.075 if aiming else .16,destinations)
 		if not aiming:
 			var enemies:={}
 			for p in options:
@@ -507,6 +518,7 @@ func toolbar(g):
 	if settings:
 		var quality:String=["자동","고화질","절전"][g.quality]
 		if g.quality==0 and g.yard.economy:quality+=" 절전"
+		button("sfx",384,82,194,68,"효과음 · "+g.sound.combat.BANKS[g.sound.combat.slot])
 		button("quality",584,82,190,68,"화질 · "+quality)
 		button("vfx",778,82,196,68,"효과 · "+["기존","원본","픽셀","혼합","픽셀+"][g.director.fx_index])
 		button("mute",978,82,188,68,"소리 끔" if g.sound.muted else "소리 켬")

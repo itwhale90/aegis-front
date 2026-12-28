@@ -1,5 +1,6 @@
 extends "res://v5/audio.gd"
 
+var combat:=preload("res://combat_sound.gd").new()
 var bed:=AudioStreamPlayer.new()
 
 var score:=AudioStreamPlayer.new()
@@ -21,6 +22,10 @@ func _channel(label:String)->int:
 
 func _ready():
 	super()
+	var bank:=3
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--sfx="):bank=maxi(0,combat.BANKS.find(arg.trim_prefix("--sfx=")))
+	combat.select(bank)
 	add_child(bed)
 	add_child(score)
 	var catalog=JSON.parse_string(FileAccess.get_file_as_string("res://sfx/catalog.json"))
@@ -83,6 +88,15 @@ func stop_speech():
 	_restore_background()
 	while AudioServer.get_bus_effect_count(speech_bus)>0:
 		AudioServer.remove_bus_effect(speech_bus,0)
+
+func finish_action():
+	# Let only short combat reports decay between orders. Always stop on scene changes.
+	var tails:=combat.bank.values()
+	for v in voices:
+		if not tails.has(v.stream):v.stop()
+	stop_speech()
+	bed.stop()
+	bed.stream_paused=false
 
 func stop_all():
 	super()

@@ -1,0 +1,885 @@
+{
+  "levels": {
+    "rifle": -8,
+    "support": -13,
+    "shield": -9,
+    "bash": -6,
+    "blades": -6,
+    "beam": -7,
+    "charged": -12,
+    "cannon": -6,
+    "missile": -12,
+    "detonate": -11,
+    "sniper": -5,
+    "hit": -10,
+    "pierce": -9,
+    "block": -6,
+    "blast": -6,
+    "boost": -12,
+    "brake": -12
+  },
+  "scenes": [
+    {
+      "id": "rifle",
+      "label": "소총",
+      "duration": 1.4,
+      "events": [
+        {
+          "at": 0.22,
+          "key": "rifle",
+          "role": "attack",
+          "fx": "rifle",
+          "db": -8,
+          "skipOriginal": false,
+          "originalKey": "weapon0",
+          "originalDb": -13,
+          "originalPitch": 1
+        },
+        {
+          "at": 0.28,
+          "key": "hit",
+          "role": "hit",
+          "fx": "impact",
+          "db": -10,
+          "skipOriginal": false,
+          "originalKey": "impact0",
+          "originalDb": -7.5,
+          "originalPitch": 1
+        },
+        {
+          "at": 0.28,
+          "key": "hit",
+          "role": "hit",
+          "fx": "",
+          "db": -10,
+          "skipOriginal": false,
+          "originalKey": "punch",
+          "originalDb": -6.5,
+          "originalPitch": 1,
+          "originalOnly": true
+        },
+        {
+          "at": 0.31,
+          "key": "rifle",
+          "role": "attack",
+          "fx": "rifle",
+          "db": -8,
+          "skipOriginal": false,
+          "originalKey": "weapon0",
+          "originalDb": -13,
+          "originalPitch": 1
+        },
+        {
+          "at": 0.4,
+          "key": "rifle",
+          "role": "attack",
+          "fx": "rifle",
+          "db": -8,
+          "skipOriginal": false,
+          "originalKey": "weapon0",
+          "originalDb": -13,
+          "originalPitch": 1
+        },
+        {
+          "at": 0.46,
+          "key": "hit",
+          "role": "hit",
+          "fx": "impact",
+          "db": -14,
+          "skipOriginal": true
+        },
+        {
+          "at": 0.49,
+          "key": "rifle",
+          "role": "attack",
+          "fx": "rifle",
+          "db": -8,
+          "skipOriginal": false,
+          "originalKey": "weapon0",
+          "originalDb": -13,
+          "originalPitch": 1
+        },
+        {
+          "at": 0.58,
+          "key": "rifle",
+          "role": "attack",
+          "fx": "rifle",
+          "db": -8,
+          "skipOriginal": false,
+          "originalKey": "weapon0",
+          "originalDb": -13,
+          "originalPitch": 1
+        },
+        {
+          "at": 0.64,
+          "key": "hit",
+          "role": "hit",
+          "fx": "impact",
+          "db": -13,
+          "skipOriginal": true
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "label": "지원 사격",
+      "duration": 1,
+      "events": [
+        {
+          "at": 0.2,
+          "key": "support",
+          "role": "attack",
+          "fx": "rifle",
+          "db": -13,
+          "skipOriginal": true
+        },
+        {
+          "at": 0.28,
+          "key": "hit",
+          "role": "hit",
+          "fx": "impact",
+          "db": -15,
+          "skipOriginal": true
+        }
+      ]
+    },
+    {
+      "id": "shield",
+      "label": "방패 전개",
+      "duration": 1,
+      "events": [
+        {
+          "at": 0.117,
+          "key": "shield",
+          "role": "attack",
+          "fx": "shield",
+          "db": -9,
+          "skipOriginal": false,
+          "originalKey": "weapon2",
+          "originalDb": -11,
+          "originalPitch": 0.84,
+          "originalAt": 0
+        }
+      ]
+    },
+    {
+      "id": "bash",
+      "label": "방패 돌진",
+      "duration": 1.5,
+      "events": [
+        {
+          "at": 0.14,
+          "key": "boost",
+          "role": "attack",
+          "fx": "jet",
+          "db": -12,
+          "skipOriginal": false,
+          "originalKey": "weapon2",
+          "originalDb": -15,
+          "originalPitch": 0.88,
+          "originalAt": 0
+        },
+        {
+          "at": 0.276,
+          "key": "boost",
+          "role": "attack",
+          "fx": "",
+          "db": -12,
+          "skipOriginal": false,
+          "originalKey": "pass",
+          "originalDb": -13,
+          "originalPitch": 1.32,
+          "originalOnly": true
+        },
+        {
+          "at": 0.6,
+          "key": "bash",
+          "role": "attack",
+          "fx": "shield",
+          "db": -6,
+          "skipOriginal": true
+        },
+        {
+          "at": 0.6,
+          "key": "hit",
+          "role": "hit",
+          "fx": "impact",
+          "db": -10,
+          "skipOriginal": false,
+          "originalKey": "impact2",
+          "originalDb": -7.5,
+          "originalPitch": 1
+        },
+        {
+          "at": 0.6,
+          "key": "hit",
+          "role": "hit",
+          "fx": "",
+          "db": -10,
+          "skipOriginal": false,
+          "originalKey": "slam",
+          "originalDb": -6.5,
+          "originalPitch": 1,
+          "originalOnly": true
+        }
+      ]
+    },
+    {
+      "id": "blades",
+      "label": "통과 베기",
+      "duration": 1.7,
+      "events": [
+        {
+          "at": 0.3,
+          "key": "boost",
+          "role": "attack",
+          "fx": "jet",
+          "db": -12,
+          "skipOriginal": false,
+          "originalKey": "blade",
+          "originalDb": -5,
+          "originalPitch": 1,
+          "originalAt": 0
+        },
+        {
+          "at": 0.55,
+          "key": "blades",
+          "role": "attack",
+          "fx": "blades",
+          "db": -6,
+          "skipOriginal": true,
+          "lead": 0.042
+        },
+        {
+          "at": 0.7,
+          "key": "pierce",
+          "role": "hit",
+          "fx": "impact",
+          "db": -9,
+          "skipOriginal": true
+        },
+        {
+          "at": 1.06,
+          "key": "brake",
+          "role": "tail",
+          "fx": "dust",
+          "db": -12,
+          "skipOriginal": true
+        }
+      ]
+    },
+    {
+      "id": "beam",
+      "label": "관통 빔",
+      "duration": 2.4,
+      "events": [
+        {
+          "at": 0.525,
+          "key": "boost",
+          "role": "attack",
+          "fx": "beam",
+          "db": -17,
+          "skipOriginal": false,
+          "originalKey": "jet1",
+          "originalDb": -13,
+          "originalPitch": 1.35,
+          "originalAt": 0
+        },
+        {
+          "at": 0.875,
+          "key": "beam",
+          "role": "attack",
+          "fx": "beam",
+          "db": -7,
+          "skipOriginal": false,
+          "originalUrl": "/art/vfx/eteru-audio/sonic_boom_1.ogg",
+          "originalDb": -14
+        },
+        {
+          "at": 1.0415,
+          "key": "pierce",
+          "role": "hit",
+          "fx": "impact",
+          "db": -9,
+          "skipOriginal": false,
+          "originalUrl": "/art/vfx/eteru-audio/impact_lightning_1.ogg",
+          "originalDb": -11.5
+        },
+        {
+          "at": 1.0415,
+          "key": "pierce",
+          "role": "hit",
+          "fx": "",
+          "db": -9,
+          "skipOriginal": false,
+          "originalUrl": "/art/vfx/eteru-audio/impact_seismic_1.ogg",
+          "originalDb": -18.5,
+          "originalOnly": true
+        },
+        {
+          "at": 1.0415,
+          "key": "pierce",
+          "role": "hit",
+          "fx": "",
+          "db": -9,
+          "skipOriginal": false,
+          "originalKey": "punch",
+          "originalDb": -10.5,
+          "originalPitch": 1,
+          "originalOnly": true
+        }
+      ]
+    },
+    {
+      "id": "charged",
+      "label": "충전 빔",
+      "duration": 2.4,
+      "events": [
+        {
+          "at": 0.525,
+          "key": "charged",
+          "role": "attack",
+          "fx": "beam",
+          "db": -12,
+          "skipOriginal": false,
+          "originalKey": "jet1",
+          "originalDb": -13,
+          "originalPitch": 1.35,
+          "originalAt": 0
+        },
+        {
+          "at": 0.875,
+          "key": "beam",
+          "role": "attack",
+          "fx": "beam",
+          "db": -5,
+          "skipOriginal": false,
+          "originalUrl": "/art/vfx/eteru-audio/sonic_boom_1.ogg",
+          "originalDb": -14
+        },
+        {
+          "at": 1.0415,
+          "key": "pierce",
+          "role": "hit",
+          "fx": "impact",
+          "db": -9,
+          "skipOriginal": false,
+          "originalUrl": "/art/vfx/eteru-audio/impact_lightning_1.ogg",
+          "originalDb": -11.5
+        },
+        {
+          "at": 1.0415,
+          "key": "pierce",
+          "role": "hit",
+          "fx": "",
+          "db": -9,
+          "skipOriginal": false,
+          "originalUrl": "/art/vfx/eteru-audio/impact_seismic_1.ogg",
+          "originalDb": -18.5,
+          "originalOnly": true
+        },
+        {
+          "at": 1.0415,
+          "key": "pierce",
+          "role": "hit",
+          "fx": "",
+          "db": -9,
+          "skipOriginal": false,
+          "originalKey": "punch",
+          "originalDb": -10.5,
+          "originalPitch": 1,
+          "originalOnly": true
+        }
+      ]
+    },
+    {
+      "id": "cannon",
+      "label": "중포",
+      "duration": 1.9,
+      "events": [
+        {
+          "at": 0.621,
+          "key": "cannon",
+          "role": "attack",
+          "fx": "cannon",
+          "db": -6,
+          "skipOriginal": false,
+          "originalKey": "weapon1",
+          "originalDb": -6,
+          "originalPitch": 0.81
+        },
+        {
+          "at": 0.746,
+          "key": "pierce",
+          "role": "hit",
+          "fx": "impact",
+          "db": -9,
+          "skipOriginal": false,
+          "originalKey": "impact2",
+          "originalDb": -7.5,
+          "originalPitch": 1
+        },
+        {
+          "at": 0.746,
+          "key": "pierce",
+          "role": "hit",
+          "fx": "",
+          "db": -9,
+          "skipOriginal": false,
+          "originalKey": "slam",
+          "originalDb": -6.5,
+          "originalPitch": 1,
+          "originalOnly": true
+        }
+      ]
+    },
+    {
+      "id": "missile",
+      "label": "미사일",
+      "duration": 2.7,
+      "events": [
+        {
+          "at": 0.55,
+          "key": "missile",
+          "role": "attack",
+          "fx": "jet",
+          "db": -12,
+          "skipOriginal": false,
+          "pitch": 1,
+          "originalKey": "weapon1",
+          "originalDb": -13,
+          "originalPitch": 1.34,
+          "originalOnly": false
+        },
+        {
+          "at": 0.638,
+          "key": "missile",
+          "role": "attack",
+          "fx": "jet",
+          "db": -14,
+          "skipOriginal": false,
+          "pitch": 1.017,
+          "originalKey": "weapon1",
+          "originalDb": -13,
+          "originalPitch": 1.34,
+          "originalOnly": true
+        },
+        {
+          "at": 0.726,
+          "key": "missile",
+          "role": "attack",
+          "fx": "jet",
+          "db": -14,
+          "skipOriginal": false,
+          "pitch": 1.034,
+          "originalKey": "weapon1",
+          "originalDb": -13,
+          "originalPitch": 1.34,
+          "originalOnly": false
+        },
+        {
+          "at": 0.814,
+          "key": "missile",
+          "role": "attack",
+          "fx": "jet",
+          "db": -14,
+          "skipOriginal": false,
+          "pitch": 1.051,
+          "originalKey": "weapon1",
+          "originalDb": -13,
+          "originalPitch": 1.34,
+          "originalOnly": true
+        },
+        {
+          "at": 0.902,
+          "key": "missile",
+          "role": "attack",
+          "fx": "jet",
+          "db": -14,
+          "skipOriginal": false,
+          "pitch": 1.068,
+          "originalKey": "weapon1",
+          "originalDb": -13,
+          "originalPitch": 1.34,
+          "originalOnly": false
+        },
+        {
+          "at": 0.99,
+          "key": "missile",
+          "role": "attack",
+          "fx": "jet",
+          "db": -14,
+          "skipOriginal": false,
+          "pitch": 1,
+          "originalKey": "weapon1",
+          "originalDb": -13,
+          "originalPitch": 1.34,
+          "originalOnly": true
+        },
+        {
+          "at": 1.0015,
+          "key": "detonate",
+          "role": "hit",
+          "fx": "missile",
+          "db": -8,
+          "skipOriginal": true,
+          "pitch": 0.93
+        },
+        {
+          "at": 1.0015,
+          "key": "hit",
+          "role": "hit",
+          "fx": "",
+          "db": -10,
+          "skipOriginal": false,
+          "originalKey": "impact2",
+          "originalDb": -7.5,
+          "originalPitch": 1,
+          "originalOnly": true
+        },
+        {
+          "at": 1.0015,
+          "key": "hit",
+          "role": "hit",
+          "fx": "",
+          "db": -10,
+          "skipOriginal": false,
+          "originalKey": "slam",
+          "originalDb": -6.5,
+          "originalPitch": 1,
+          "originalOnly": true
+        },
+        {
+          "at": 1.078,
+          "key": "missile",
+          "role": "attack",
+          "fx": "jet",
+          "db": -14,
+          "skipOriginal": false,
+          "pitch": 1.017,
+          "originalKey": "weapon1",
+          "originalDb": -13,
+          "originalPitch": 1.34,
+          "originalOnly": false
+        },
+        {
+          "at": 1.166,
+          "key": "missile",
+          "role": "attack",
+          "fx": "jet",
+          "db": -14,
+          "skipOriginal": false,
+          "pitch": 1.034,
+          "originalKey": "weapon1",
+          "originalDb": -13,
+          "originalPitch": 1.34,
+          "originalOnly": true
+        },
+        {
+          "at": 1.1775,
+          "key": "detonate",
+          "role": "hit",
+          "fx": "missile",
+          "db": -13,
+          "skipOriginal": true,
+          "pitch": 0.9800000000000001
+        },
+        {
+          "at": 1.254,
+          "key": "missile",
+          "role": "attack",
+          "fx": "jet",
+          "db": -14,
+          "skipOriginal": false,
+          "pitch": 1.051,
+          "originalKey": "weapon1",
+          "originalDb": -13,
+          "originalPitch": 1.34,
+          "originalOnly": false
+        },
+        {
+          "at": 1.342,
+          "key": "missile",
+          "role": "attack",
+          "fx": "jet",
+          "db": -14,
+          "skipOriginal": false,
+          "pitch": 1.068,
+          "originalKey": "weapon1",
+          "originalDb": -13,
+          "originalPitch": 1.34,
+          "originalOnly": true
+        },
+        {
+          "at": 1.3535,
+          "key": "detonate",
+          "role": "hit",
+          "fx": "missile",
+          "db": -13,
+          "skipOriginal": true,
+          "pitch": 1.03
+        },
+        {
+          "at": 1.43,
+          "key": "missile",
+          "role": "attack",
+          "fx": "jet",
+          "db": -14,
+          "skipOriginal": false,
+          "pitch": 1,
+          "originalKey": "weapon1",
+          "originalDb": -13,
+          "originalPitch": 1.34,
+          "originalOnly": false
+        },
+        {
+          "at": 1.518,
+          "key": "missile",
+          "role": "attack",
+          "fx": "jet",
+          "db": -14,
+          "skipOriginal": false,
+          "pitch": 1.017,
+          "originalKey": "weapon1",
+          "originalDb": -13,
+          "originalPitch": 1.34,
+          "originalOnly": true
+        },
+        {
+          "at": 1.5295,
+          "key": "detonate",
+          "role": "hit",
+          "fx": "missile",
+          "db": -13,
+          "skipOriginal": true,
+          "pitch": 0.9550000000000001
+        },
+        {
+          "at": 1.7055,
+          "key": "detonate",
+          "role": "hit",
+          "fx": "missile",
+          "db": -13,
+          "skipOriginal": true,
+          "pitch": 1.0050000000000001
+        },
+        {
+          "at": 1.8815,
+          "key": "detonate",
+          "role": "hit",
+          "fx": "missile",
+          "db": -8,
+          "skipOriginal": true,
+          "pitch": 0.93
+        }
+      ]
+    },
+    {
+      "id": "sniper",
+      "label": "저격",
+      "duration": 2,
+      "events": [
+        {
+          "at": 0,
+          "key": "boost",
+          "role": "attack",
+          "fx": "",
+          "db": -12,
+          "skipOriginal": false,
+          "originalKey": "jet1",
+          "originalDb": -13,
+          "originalPitch": 1.35,
+          "originalOnly": true
+        },
+        {
+          "at": 0.825,
+          "key": "sniper",
+          "role": "attack",
+          "fx": "sniper",
+          "db": -5,
+          "skipOriginal": false,
+          "originalKey": "weapon1",
+          "originalDb": -6,
+          "originalPitch": 0.81
+        },
+        {
+          "at": 0.99,
+          "key": "pierce",
+          "role": "hit",
+          "fx": "impact",
+          "db": -9,
+          "skipOriginal": false,
+          "originalKey": "impact2",
+          "originalDb": -7.5,
+          "originalPitch": 1
+        },
+        {
+          "at": 0.99,
+          "key": "pierce",
+          "role": "hit",
+          "fx": "",
+          "db": -9,
+          "skipOriginal": false,
+          "originalKey": "slam",
+          "originalDb": -6.5,
+          "originalPitch": 1,
+          "originalOnly": true
+        }
+      ]
+    },
+    {
+      "id": "hit",
+      "label": "장갑 피격",
+      "duration": 1.55,
+      "events": [
+        {
+          "at": 0.16,
+          "key": "hit",
+          "role": "hit",
+          "fx": "impact",
+          "db": -10,
+          "skipOriginal": false,
+          "originalKey": "impact0",
+          "originalDb": -7.5,
+          "originalPitch": 1
+        },
+        {
+          "at": 0.16,
+          "key": "hit",
+          "role": "hit",
+          "fx": "",
+          "db": -10,
+          "skipOriginal": false,
+          "originalKey": "punch",
+          "originalDb": -6.5,
+          "originalPitch": 1,
+          "originalOnly": true
+        }
+      ]
+    },
+    {
+      "id": "pierce",
+      "label": "관통",
+      "duration": 1.55,
+      "events": [
+        {
+          "at": 0.16,
+          "key": "pierce",
+          "role": "hit",
+          "fx": "impact",
+          "db": -9,
+          "skipOriginal": false,
+          "originalKey": "impact0",
+          "originalDb": -7.5,
+          "originalPitch": 1
+        },
+        {
+          "at": 0.16,
+          "key": "pierce",
+          "role": "hit",
+          "fx": "",
+          "db": -9,
+          "skipOriginal": false,
+          "originalKey": "punch",
+          "originalDb": -6.5,
+          "originalPitch": 1,
+          "originalOnly": true
+        }
+      ]
+    },
+    {
+      "id": "block",
+      "label": "호위 차단",
+      "duration": 1.55,
+      "events": [
+        {
+          "at": 0.16,
+          "key": "block",
+          "role": "hit",
+          "fx": "shield",
+          "db": -6,
+          "skipOriginal": false,
+          "originalKey": "impact0",
+          "originalDb": -7.5,
+          "originalPitch": 1
+        },
+        {
+          "at": 0.16,
+          "key": "block",
+          "role": "hit",
+          "fx": "",
+          "db": -6,
+          "skipOriginal": false,
+          "originalKey": "punch",
+          "originalDb": -6.5,
+          "originalPitch": 1,
+          "originalOnly": true
+        }
+      ]
+    },
+    {
+      "id": "blast",
+      "label": "격파",
+      "duration": 1.55,
+      "events": [
+        {
+          "at": 0.16,
+          "key": "hit",
+          "role": "hit",
+          "fx": "impact",
+          "db": -10,
+          "skipOriginal": false,
+          "originalKey": "impact0",
+          "originalDb": -7.5,
+          "originalPitch": 1
+        },
+        {
+          "at": 0.16,
+          "key": "hit",
+          "role": "hit",
+          "fx": "",
+          "db": -10,
+          "skipOriginal": false,
+          "originalKey": "punch",
+          "originalDb": -6.5,
+          "originalPitch": 1,
+          "originalOnly": true
+        },
+        {
+          "at": 0.26,
+          "key": "blast",
+          "role": "tail",
+          "fx": "blast",
+          "db": -6,
+          "skipOriginal": true
+        }
+      ]
+    },
+    {
+      "id": "boost",
+      "label": "가속 · 제동",
+      "duration": 1.5,
+      "events": [
+        {
+          "at": 0.07,
+          "key": "boost",
+          "role": "attack",
+          "fx": "jet",
+          "db": -12,
+          "skipOriginal": false,
+          "originalKey": "pass",
+          "originalDb": -10,
+          "originalPitch": 1.12
+        },
+        {
+          "at": 0.76,
+          "key": "brake",
+          "role": "tail",
+          "fx": "dust",
+          "db": -12,
+          "skipOriginal": true
+        }
+      ]
+    }
+  ]
+}

@@ -176,6 +176,7 @@ func tick(dt:float):
 		went_down=true
 		fx.gold=Color("ff9627")
 		fx.burst(actors[1].position+Vector3.UP*.59,Vector3.UP,1.95)
-		sound.extra("crash",-3)
+		if sound.combat.slot:sound.combat.fire(sound,"blast")
+		else:sound.extra("crash",-3)
 		shock=1.2
 	update_fx(t,dt)

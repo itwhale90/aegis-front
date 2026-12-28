@@ -122,6 +122,7 @@ func _ready():
 		inspector.call_deferred("run",self)
 
 func lobby():
+	sound.stop_all()
 	hud.settings=false
 	var in_story:=story.running
 	if in_story:story.leave()
@@ -540,7 +541,7 @@ func commit_attack():
 	submit({"op":"act","cmd":expected.cmd})
 
 func command(key:String):
-	if key not in ["settings","quality","mute","fx","vfx"]:hud.settings=false
+	if key not in ["settings","quality","mute","fx","vfx","sfx"]:hud.settings=false
 	if not busy and dialog=="" and key in ["attack","beam","salvo","focus","charge","shield"]:reset_preview()
 	if story.running and story.command(key):return
 	if key=="isolate" and dialog=="info" and not busy and not story.running:
@@ -551,7 +552,7 @@ func command(key:String):
 		return
 	if dialog!="" and key not in ["back","close","confirm","friendly","retry","lobby"]:return
 	if key=="speed":rate=(rate+1)%SPEED.size();sound.speed=pace();return
-	if key=="skip":skip=true;return
+	if key=="skip":skip=true;sound.stop_all();return
 	if busy:return
 	if key=="settings":hud.settings=not hud.settings;return
 	if key=="threats":
@@ -566,6 +567,12 @@ func command(key:String):
 	if key=="move_confirm" and preview_locked and plan.is_empty():click_cell(preview_tile);return
 	if key=="info":inspected="";dialog="info";return
 	if key=="quality":choose_quality((quality+1)%3);return
+	if key=="sfx":
+		for voice in sound.voices:
+			voice.stop()
+			voice.stream=null
+		sound.combat.select((sound.combat.slot+1)%4)
+		return
 	if key=="vfx":director.choose_fx((director.fx_index+1)%director.FX_MODES.size());return
 	if key=="lobby":lobby();return
 	if key=="retry":submit(deployment);return
@@ -924,7 +931,8 @@ func submit(cmd:Dictionary):
 	sync_field()
 	if story.running:await story.present(result,cmd)
 	if launching:sample_start=Time.get_ticks_msec()
-	sound.stop_all()
+	if skip or story.running or launching or sound.combat.slot==0:sound.stop_all()
+	else:sound.finish_action()
 	if story.running and state.outcome=="win" and cmd.op in ["end","act"]:sound.extra("weapon2",-16,1.38)
 	busy=false
 	if (launching or state.selected!=previous) and state.units.has(state.selected):

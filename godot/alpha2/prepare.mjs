@@ -64,6 +64,14 @@ mkdirSync('game/sfx/eteru',{recursive:true});
 for(const name of ['sonic_boom_1','impact_lightning_1','impact_seismic_1'])
  sync('../../art/vfx/eteru-audio/'+name+'.ogg','game/sfx/eteru/'+name+'.ogg');
 buildCinemaSounds();
+const combatRoot='../../art/audio/combat/';
+const {levels}=JSON.parse(readFileSync(combatRoot+'catalog.json','utf8'));
+for(const version of ['A','B','C']){
+ const dest='game/sfx/combat/'+version+'/';
+ mkdirSync(dest,{recursive:true});
+ for(const key of Object.keys(levels))sync(combatRoot+version+'/'+key+'.wav',dest+key+'.wav');
+}
+writeFileSync('game/sfx/combat/levels.json',JSON.stringify(levels));
 const voices='../../art/audio/voices/';
 const voiceCatalog=JSON.parse(readFileSync(voices+'catalog.json','utf8'));
 if(!['A','B','C'].includes(voiceCatalog.cast)||!['small','large'].includes(voiceCatalog.crowd))throw Error('Invalid voice selection');
