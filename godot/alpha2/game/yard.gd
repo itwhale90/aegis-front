@@ -8,6 +8,9 @@ var tiles:Array
 var heights:Array
 var rng:=RandomNumberGenerator.new()
 var batches:={}
+var compact_yard:=not (OS.get_cmdline_user_args().has("--baseline") or OS.get_cmdline_user_args().has("--first-skin"))
+var unit_box:BoxMesh
+var surfaces:={}
 var sparks:=[]
 var flames:=[]
 var map_key:=""
@@ -115,7 +118,8 @@ func flush(parent:Node3D):
 		var multi:=MultiMesh.new()
 		multi.transform_format=MultiMesh.TRANSFORM_3D
 		multi.use_colors=true
-		multi.mesh=BoxMesh.new()
+		if compact_yard and unit_box==null:unit_box=BoxMesh.new()
+		multi.mesh=unit_box if compact_yard else BoxMesh.new()
 		multi.instance_count=batches[lit].size()
 		for i in multi.instance_count:
 			var spec:Array=batches[lit][i]
@@ -123,13 +127,16 @@ func flush(parent:Node3D):
 			multi.set_instance_color(i,spec[1])
 		var node:=MultiMeshInstance3D.new()
 		node.multimesh=multi
-		var mat:=StandardMaterial3D.new()
-		mat.vertex_color_use_as_albedo=true
-		mat.roughness=.84
-		if lit:
-			mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-			mat.albedo_color=Color(1.75,1.75,1.75)
-			node.cast_shadow=0
+		var mat:StandardMaterial3D=surfaces.get(lit)
+		if mat==null:
+			mat=StandardMaterial3D.new()
+			mat.vertex_color_use_as_albedo=true
+			mat.roughness=.84
+			if lit:
+				mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+				mat.albedo_color=Color(1.75,1.75,1.75)
+			if compact_yard:surfaces[lit]=mat
+		if lit:node.cast_shadow=0
 		node.material_override=mat
 		parent.add_child(node)
 	batches.clear()
@@ -241,8 +248,11 @@ func build(s:Dictionary):
 						box(p+Vector3(d.x*1.035+d.y*(k-4.5)*.217,.028,d.y*1.035+d.x*(k-4.5)*.217),Vector3(.175,.066,.2),"192334" if k%2 else "ffb634",false,.24)
 			var prop:=tile in ["cover","tank","rubble","wreck"]
 			var origin:=p
+			# Keep movable props independent without splitting the static ground at every prop.
+			var ground:=batches
 			if prop:
-				flush(factory)
+				if compact_yard:batches={}
+				else:flush(factory)
 				p=Vector3.ZERO
 			match tile:
 				"cover":
@@ -272,10 +282,13 @@ func build(s:Dictionary):
 				obstacle.position=origin
 				props[obstacle]=origin
 				flush(obstacle)
+				if compact_yard:batches=ground
+		if compact_yard and y%4==3:flush(factory)
 	flush(factory)
 	for y in height:
 		for x in width:
 			if tiles[y][x] in ["depot","relay","silo"]:building(tiles[y][x],cell(x,y))
+	if compact_yard:_update_flames()
 
 func fire(p:Vector3):
 	if sparks.size()>12:return
@@ -285,7 +298,29 @@ func fire(p:Vector3):
 	light.light_color=Color("ff661e")
 	light.light_energy=1.42
 	factory.add_child(light)
+	var groups:={}
 	for j in 17:
+		if compact_yard:
+			# Three identical-material groups per tile. Air remains visible in economy mode.
+			var group:int=2 if j%4==1 else j%2
+			if not groups.has(group):
+				var batch:=MultiMeshInstance3D.new()
+				var mesh:=MultiMesh.new()
+				mesh.transform_format=MultiMesh.TRANSFORM_3D
+				if unit_box==null:unit_box=BoxMesh.new()
+				mesh.mesh=unit_box
+				mesh.instance_count=[9,4,4][group]
+				batch.multimesh=mesh
+				var surface:=StandardMaterial3D.new()
+				surface.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+				surface.albedo_color=Color(2.3,1.1,.19) if j%2 else Color(2.3,.31,.035)
+				batch.material_override=surface
+				batch.visible=not economy or group==2
+				batch.cast_shadow=0
+				factory.add_child(batch)
+				groups[group]=batch
+			flames.append([groups[group],p+Vector3(rng.randf_range(-.53,.53),.09,rng.randf_range(-.4,.4)),rng.randf_range(.79,1.6),rng.randf(),group==2,j>>1 if group==0 else j>>2])
+			continue
 		var flame:=MeshInstance3D.new()
 		var mat:=StandardMaterial3D.new()
 		mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -300,12 +335,21 @@ var flame_clock:=0.
 func _process(delta):
 	if not visible:return
 	flame_clock+=delta
+	_update_flames()
+
+func _update_flames():
 	for entry in flames:
 		var n:Node3D=entry[0]
 		if not n.visible:continue
 		var t:=fposmod(flame_clock*entry[2]+entry[3],1.)
 		var air:bool=entry[4]
 		var size:=maxf(.003,(.052 if air else .25)*(1.-t))
-		n.scale=Vector3(size,size*(1.15 if air else 2.65),size)
-		n.position=entry[1]+Vector3(.29*t*t,t*(1.64 if air else .97),.08*t)
-		n.rotation=Vector3(.17,t*1.55,-.3*t)
+		var dims:=Vector3(size,size*(1.15 if air else 2.65),size)
+		var pos:Vector3=entry[1]+Vector3(.29*t*t,t*(1.64 if air else .97),.08*t)
+		var rot:=Vector3(.17,t*1.55,-.3*t)
+		if compact_yard:
+			(n as MultiMeshInstance3D).multimesh.set_instance_transform(entry[5],Transform3D(Basis.from_euler(rot).scaled_local(dims),pos))
+		else:
+			n.scale=dims
+			n.position=pos
+			n.rotation=rot

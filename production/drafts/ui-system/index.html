@@ -1,0 +1,64 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preload" as="image" href="field.png"><link rel="preload" as="image" href="aim.png"><link rel="preload" as="image" href="../../../art/backdrops/hangar.png"><title>AEGIS FRONT · 디자인 비교</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10141b;color:#edf3fb;font:14px "Malgun Gothic",sans-serif}button{font:inherit;cursor:pointer;border:0;color:inherit;background:none;white-space:nowrap;font-weight:700}button:focus-visible{outline:3px solid #58fdff;outline-offset:-3px}button:hover{filter:brightness(1.2);text-decoration:underline}header,nav,.bar,.row,footer{display:flex;align-items:center;gap:8px}header{padding:16px 3%;border-bottom:1px solid #303642;flex-wrap:wrap;justify-content:space-between}header b{font:bold italic 21px Arial;letter-spacing:1px}header b span{color:#ffd16a}nav{gap:3px}nav button{color:#a5b3c6;padding:9px 13px;border-radius:5px}nav .on{background:#344255;color:white}main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5vw;padding:2vw}main.single{display:block;max-width:1180px;margin:auto}article{min-width:0;container-type:inline-size;--ink:#f8faff;--bg:#101d2a;--dim:#a5bdcb;--line:#496173;--accent:#ffc755;--sub:#74ddf0;--radius:0px;--font:"Malgun Gothic",sans-serif}
+.B{--ink:#192c48;--bg:#fff9eb;--line:#bc9d60;--dim:#62563e;--accent:#224c82;--sub:#8e5227;--font:Georgia,"Batang",serif}
+.C{--ink:#fff;--bg:#17212a;--dim:#a6bcc7;--line:#3f515b;--accent:#9cfcd8;--sub:#ffbb85;--radius:1cqw}
+.bar{justify-content:space-between;margin:0 0 13px}.bar button{font-size:16px;padding:0}.bar i{color:#99a8bb;font:12px monospace}
+.screen{isolation:isolate;position:relative;overflow:hidden;background:var(--bg);color:var(--ink);font:700 3cqw var(--font);aspect-ratio:16/11;border:1px solid var(--line)}
+.screen>*{position:absolute}small{font:700 2.35cqw Consolas,monospace;letter-spacing:.08em;color:var(--sub)}h2,h3{margin:0}h2{font-size:4.8cqw}h3{font-size:3.25cqw}svg{width:4cqw;height:4cqw;vertical-align:middle;fill:currentColor}.screen button{font:700 3cqw "Malgun Gothic",sans-serif;padding:0}
+.back{inset:0;background:linear-gradient(90deg,#09121dfc 25%,#07142433 85%),url(../../../art/backdrops/hangar.png) center/cover;z-index:-2}
+.title{top:4%;left:4%;display:flex;align-items:center;gap:2cqw}.title svg{color:var(--accent)}.hero{object-fit:contain;image-rendering:pixelated;width:58%;height:71%;left:40%;top:8%;filter:drop-shadow(0 2cqw 1cqw #0007)}
+.stats{left:4%;bottom:6%;display:grid;gap:1cqw}.stats div{color:var(--dim);font:700 2.65cqw "Malgun Gothic",sans-serif}
+.list{display:grid;gap:.8cqw}.list button{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;gap:1.5cqw}.list img{height:100%;width:9cqw;object-fit:contain;image-rendering:pixelated}.list button.sel,.primary{background:var(--accent);color:var(--bg)}.primary{bottom:5%;right:4%;width:25%;height:13%;border-radius:var(--radius)}.A .primary{clip-path:polygon(10% 0,100% 0,100% 100%,0 100%)}.A .list{left:4%;top:19%;width:32%;grid-auto-rows:6cqw}.A .list button{justify-content:flex-start;padding-left:2cqw}.A .list button:not(.sel){background:#122331ec;border-left:3px solid var(--line)}.A .stats{left:38%;white-space:nowrap}.A .stats div{color:#fff}.A .title{border-left:1cqw solid var(--accent);padding-left:2cqw}.A .title svg{display:none}
+.B .back{background:radial-gradient(ellipse at 32% 52%,#fefdf4 0%,#e7e0cb 47%,#fffbef 48%)}.B .hero{left:2%;top:16%;width:54%;height:76%}.B .title{left:6%;right:6%;justify-content:center;border-bottom:1px solid var(--line);padding-bottom:1cqw}.B .title:before,.B .title:after{content:"◆";color:var(--line);font-size:2cqw;margin:0 3cqw}.B .list{right:5%;width:39%;top:20%;grid-template-columns:1fr 1fr;grid-auto-rows:9cqw}.B .list button{border-width:0 0 1px;font-size:2.8cqw;gap:.3cqw}.B .list img{width:8cqw}.B .stats{left:56%;bottom:19%}.B .primary{width:39%;right:5%;outline:1px solid #c4a15b;outline-offset:-.9cqw}
+.C .back{background:radial-gradient(circle at 67% 32%,#3b5768,transparent 45%),repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 4cqw),#101920}.C .hero{top:1%;left:43%;height:66%;width:51%}.C .list{left:3%;right:3%;bottom:5%;grid-template-columns:repeat(6,1fr);grid-auto-rows:16cqw}.C .list button{flex-direction:column;gap:.1cqw;font-size:2.55cqw}.C .list img{height:10cqw;width:12cqw}.C .primary{left:4%;bottom:36%}.C .stats{bottom:54%}.C h2{font-size:6cqw}
+.field{background:#162434 url(field.png) center 64%/auto 136% no-repeat}.field .tile{background:var(--bg);padding:1.4cqw 2cqw;border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 1cqw 2cqw #0004}.field .turn{left:2%;top:3%}.field .end{right:2%;top:3%;width:19%;height:10%}.field .unit{left:2%;bottom:3%;display:flex;align-items:center;gap:2cqw}.unit img{height:10cqw;width:12cqw;object-fit:contain;image-rendering:pixelated}.meter{display:block;margin-top:1cqw;background:repeating-linear-gradient(90deg,var(--sub) 0 17%,transparent 17% 20%);height:1.4cqw;width:15cqw}.field .act{right:2%;bottom:3%;display:flex;gap:1cqw}.act button{padding:2cqw!important;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius)}.act button.on{background:var(--accent);color:var(--bg)}.B .field .unit{border:3px double var(--line)}.B .field .turn{left:38%}.C .field .act{right:2%;bottom:16%;flex-direction:row}.C .field .unit{padding:.5cqw 2cqw}.C .field .end{left:auto;top:auto;bottom:3%}
+footer{margin-top:14px;color:#bac7d6;font-size:13px;justify-content:space-between;flex-wrap:wrap}footer span{display:flex;gap:4px}footer i{width:20px;height:20px;border-radius:3px;border:1px solid #ffffff29}a{color:#a9bcd3;text-decoration:none;font-size:12px}a:hover{text-decoration:underline}
+@media(max-width:1080px){main:not(.single){grid-template-columns:1fr;max-width:720px;margin:auto;gap:36px}}@media(max-width:700px){main,main.single{padding:16px 10px}header{padding:10px;gap:6px}header b{width:100%}nav button{padding:7px 10px}}
+</style><link rel="stylesheet" href="industrial.css">
+<header><b>AEGIS <span>FRONT</span></b><nav id="mode"></nav><nav id="variants"></nav></header><main></main>
+<script>
+const designs=[
+ ['A','전술 콘솔','각진 패널 · 장비 중심','FRONT MISSION 1st','https://store.steampowered.com/app/2399730/'],
+ ['B','백익기사단','상아색 바탕 · 금색 테두리','Fire Emblem Engage','https://www.nintendo.com/au/games/nintendo-switch/fire-emblem-engage/'],
+ ['C','필드 링크','콤팩트 HUD · 행동 중심','Into the Breach','https://store.steampowered.com/app/590380/'],
+ ['D','산업 전술','사선 패널 · 주황 강조','','']]
+const units=['shield','scout','line','cannon','tempest','sniper'],names=['방어형','기동형','일반형','관통형','포격형','저격형'],weapons=['방패 돌진','쌍날 베기','소총 사격','관통 빔','미사일 일제사격','정밀 사격']
+const params=new URLSearchParams(location.search)
+let selected=5,view=params.has('aim')?2:0,variant=params.has('d')?4:0,action=0
+const main=document.querySelector('main')
+const mech=(i,cls='')=>'<img class="'+cls+'" src="../../../godot/alpha2/cards/RN-'+units[i]+'.png" alt="">'
+const mark='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 2l8 4 3 7 3-7 8-4-2 6-5 3 4-1-2 5-4 1-2 6-2-6-4-1-2-5 4 1-5-3z"/></svg>'
+function menu(id,items,value){document.querySelector('#'+id).innerHTML=items.map((t,i)=>'<button data-'+id+'="'+i+'" aria-pressed="'+(value===i)+'" class="'+(value===i?'on':'')+'">'+t+'</button>').join('')}
+function render(){
+ menu('mode',['편성','전장','정밀 조준'],view);menu('variants',['전체','A','B','C','D'],variant)
+ main.className=variant?'single':''
+ main.innerHTML=designs.map(([key,name,note,game,url],i)=>{
+ if(variant&&variant!==i+1)return ''
+ const buttons=names.map((n,j)=>'<button data-unit="'+j+'" class="'+(j===selected?'sel':'')+'" aria-pressed="'+(j===selected)+'">'+mech(j)+n+'</button>').join('')
+ const label='<h3>'+names[selected]+'</h3>'
+ const squad='<div class="screen"><div class="back"></div><div class="title">'+mark+'<h2>기체 편성</h2></div>'+mech(selected,'hero')+'<div class="list">'+buttons+'</div><div class="stats"><small>RN-01</small>'+label+'<div>'+weapons[selected]+'</div></div><button class="primary" data-mode="1">출격</button></div>'
+ const field='<div class="screen field"><div class="tile turn">01 <small>/ 10 턴</small></div><button class="primary end" data-end>턴 종료</button><button class="tile unit" data-mode="0">'+mech(selected)+'<div>'+label+'<span class="meter"></span></div></button><div class="act">'+[weapons[selected],'방어','대기'].map((v,k)=>k===1&&selected!==0?'':'<button data-action="'+k+'" class="'+(k===action?'on':'')+'">'+v+'</button>').join('')+'</div></div>'
+ const aim='<div class="screen aim"><div class="roof"><div class="phase">아군 턴　01 / 10</div><div class="mission">폐쇄된 군수 산업단지</div></div><div class="vector"></div><div class="lock"></div><div class="prediction">체력 4 → 1</div><div class="orders">'+mech(5)+'<strong>저격형</strong><span>정밀 사격</span><button data-mode="1">조준 취소</button><button class="fire" data-shot>공격 확정</button></div></div>'
+ return '<article class="'+key+'"><div class="bar"><button data-variants="'+(variant?0:i+1)+'">'+key+'　'+name+' '+(variant?'↙':'↗')+'</button><i>'+note+'</i></div>'+(view===2?aim:view?field:squad)+'<footer><span>'+['bg','ink','accent','sub','line'].map(c=>'<i style="background:var(--'+c+')"></i>').join('')+'</span>'+(url?'<a href="'+url+'" target="_blank" rel="noopener">'+game+' ↗</a>':'')+'</footer></article>'
+ }).join('')
+}
+let turn=1
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return
+ const d=b.dataset
+ if('unit'in d){selected=+d.unit;action=0}
+ if('mode'in d){view=+d.mode;if(view===2){selected=5;turn=1;action=0}}
+ if('variants'in d)variant=+d.variants
+ if('action'in d){action=+d.action;if(selected===5&&action===0)view=2}
+ if('shot'in d){
+  document.querySelectorAll('.aim').forEach(a=>{a.querySelector('.prediction').textContent='체력 1';a.querySelector('.lock').animate([{background:'#ffce82',opacity:1},{opacity:0}],380);a.querySelector('.orders').innerHTML='<strong>피해 3</strong><button data-mode="1" style="margin-left:auto">전장</button>'})
+  return
+ }
+ if('end'in d)turn=turn%10+1
+ render()
+ document.querySelectorAll('.turn').forEach(t=>t.firstChild.data=String(turn).padStart(2,'0')+' ')
+})
+render()
+</script></html>

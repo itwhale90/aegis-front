@@ -1,11 +1,11 @@
 extends "res://review.gd"
 
-# Two independent launches with --disable-vsync --fixed-fps 30 -- --bench-issue
-# and --baseline for the original. The simulation is fixed, the timer is real.
-const WARMUP := 60
-const SAMPLES := 120
+# Independent launches with --disable-vsync --fixed-fps 30 -- --bench-issue
+# plus --baseline, --first-skin or neither. Fixed simulation, real timer.
+const WARMUP := 120
+const SAMPLES := 180
 const ROUNDS := 3
-var variant := "baseline" if "--baseline" in OS.get_cmdline_user_args() else "optimized"
+var variant := "baseline" if "--baseline" in OS.get_cmdline_user_args() else ("first" if "--first-skin" in OS.get_cmdline_user_args() else "optimized")
 var report := {}
 
 func reset_clocks():
@@ -29,8 +29,17 @@ func geometry():
 	report.meshes=total
 	report.surfaces=surfaces
 	report.by_model=details
-	report.static_bytes=Performance.get_monitor(Performance.MEMORY_STATIC)
-	report.video_bytes=Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)
+
+func measure(view:Dictionary):
+	reset_clocks()
+	await frames(WARMUP)
+	view.distance=g.desired
+	view.static_bytes=Performance.get_monitor(Performance.MEMORY_STATIC)
+	view.video_bytes=Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)
+	view.buffer_bytes=Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED)
+	view.texture_bytes=Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
+	for i in ROUNDS:
+		view.rounds.append(await sample_idle())
 
 func sample_idle():
 	var times:Array[int]=[]
@@ -98,19 +107,25 @@ func run(host):
 	await press("deploy")
 	check(g.units.size()==12 and g.review,"isolated factory deployment")
 	g.choose_quality(1)
-	reset_clocks()
-	await frames(WARMUP)
 	report={"variant":variant,"adapter":RenderingServer.get_video_adapter_name(),
 		"resolution":str(g.get_window().size),"quality":g.quality,"units":g.units.size(),
 		"warmup":WARMUP,"samples_per_round":SAMPLES,"rounds":[]}
+	await measure(report)
 	geometry()
-	for i in ROUNDS:
-		var sample:Dictionary=await sample_idle()
-		report.rounds.append(sample)
 	# Readback, disk I/O and worker latency stay outside the measured interval.
 	reset_clocks()
 	await frames(12)
 	await shot("bench-"+variant+"-field")
+	g.desired=g.max_distance
+	g.distance=g.desired
+	report.far={"rounds":[]}
+	await measure(report.far)
+	reset_clocks()
+	await frames(12)
+	await shot("bench-"+variant+"-far")
+	g.desired=report.distance
+	g.distance=g.desired
+	await frames(8)
 	g.command("zoom_in")
 	g.command("zoom_in")
 	await attack("a5",Vector2i(6,7),"salvo")

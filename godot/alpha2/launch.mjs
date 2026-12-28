@@ -29,11 +29,11 @@ try{
  console.log('[3/4] Importing Godot resources');
  runGodot(consoleExe,'import',['--headless','--import']);
  if(benchmark){
-  console.log('[4/4] Comparing both versions of the same deployment');
-  for(const variant of ['baseline','optimized']){
+  console.log('[4/4] Comparing three versions of the same deployment');
+  for(const variant of ['baseline','first','optimized']){
    const result=runGodot(consoleExe,'bench-'+variant,['--resolution','1280x720','--disable-vsync',
-    '--audio-driver','Dummy','--fixed-fps','30','--quit-after','2200','--','--bench-issue',
-    ...(variant==='baseline'?['--baseline']:[])]);
+    '--audio-driver','Dummy','--fixed-fps','30','--quit-after','3600','--','--bench-issue',
+    ...(variant==='baseline'?['--baseline']:variant==='first'?['--first-skin']:[])]);
    if(!result.includes('ISSUE_BENCH '))throw Error('Benchmark did not finish: '+variant);
   }
   console.log('http://127.0.0.1:4179/godot/alpha2/compare.html');

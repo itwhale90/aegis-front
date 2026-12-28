@@ -5,7 +5,11 @@ const Roller=preload("res://roller_rig.gd")
 func run(host):
 	g=host
 	await frames(8)
+	await shot("issue-title")
 	await press("maps")
+	await shot("issue-maps")
+	await press("edit")
+	await shot("issue-squad")
 	await press("deploy")
 	await frames(15)
 	check(g.units.size()==12 and g.fight.catalog.models.size()==12,"twelve standard frames")

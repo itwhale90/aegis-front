@@ -1,17 +1,18 @@
 extends Control
-const CYAN=Color("72e4ff")
-const TEAL=Color("62ead3")
+const CYAN=Color("81edfa")
+const TEAL=Color("ff792b")
 const RED=Color("ff7568")
-const GOLD=Color("ffc75e")
-const TEXT=Color("eff6ff")
-const DIM=Color("a0b9d3")
-const DARK=Color("0a1726")
-const LINE=Color("395169")
+const GOLD=Color("ff771c")
+const TEXT=Color("ebe7df")
+const DIM=Color("c4ccd1")
+const DARK=Color("111418")
+const LINE=Color("535a62")
 const PAGE=8
 var mission:=preload("res://story/mission_hud.gd").new()
 var FONT:=FontVariation.new()
 var roster:Dictionary
 var game
+var settings:=false
 var hits:={}
 var faces:={}
 func _ready():
@@ -30,12 +31,49 @@ func panel(x,y,w,h,stroke:=LINE,fill:=DARK):
 	var r:=Rect2(x,y,w,h)
 	draw_rect(r,fill)
 	draw_rect(r,stroke,false,1)
+func slab(r:Rect2,fill:Color,cut:=12.0):
+	var a:=r.position
+	var b:=r.end
+	draw_colored_polygon(PackedVector2Array([a+Vector2(cut,0),Vector2(b.x,a.y),b-Vector2(cut,0),Vector2(a.x,b.y)]),fill)
+
 func button(k:String,x,y,w,h,label:String,c:=TEXT,on:=false):
 	var r:=Rect2(x,y,w,h)
 	hits[k]=r
-	var hot:=r.has_point(get_local_mouse_position())
-	panel(x,y,w,h,c if hot or on else LINE,c if on else Color("263f56") if hot else Color("112235"))
-	center(x,y+h*.5+6,w,label,DARK if on else c,19 if game.web else 16)
+	var hot:bool=not game.web and r.has_point(get_local_mouse_position())
+	var primary:bool=k in ["fire","friendly","confirm"] or on or (k in ["attack","salvo"] and game.mode=="move")
+	var action:bool=y>=700 and not game.busy and not k.begins_with("pick/")
+	var fill:=GOLD if primary else TEXT if action else Color("323941") if hot else DARK
+	var ink:=DARK if primary or action else c
+	var cut:=minf(16 if action else 9,w*.11)
+	slab(r,Color("ff9442") if hot else LINE,cut)
+	slab(r.grow(-1),fill,cut)
+	var arrow:bool=k in ["fire","friendly"] and w>=165
+	var usable:float=w-cut*2-4-(29 if arrow else 0)
+	var sz:=26 if action or primary else 23
+	while sz>14 and FONT.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x>usable:sz-=1
+	center(x+cut+2,y+h*.5+sz*.36,usable,label,ink,sz)
+	if arrow:
+		for j in 2:
+			var p:=Vector2(x+w-cut-26+j*9,y+h*.5)
+			draw_polyline(PackedVector2Array([p+Vector2(-5,-8),p+Vector2(2,0),p+Vector2(-5,8)]),ink,3,true)
+
+func lock_target(g):
+	var target:Vector2=g.board_pos(g.aim)
+	var start:Vector2=g.board_pos(g.unit())
+	var radius:=clampf(1620./g.distance,27,54)
+	start.y-=radius*.66
+	target.y-=radius*.66
+	var dir:=start.direction_to(target)
+	if target.distance_to(start)>radius*2:
+		edge(start+dir*radius*.55,target-dir*radius,GOLD,2.3)
+	draw_arc(target,radius,0,TAU,64,Color("101215a0"),4,true)
+	draw_arc(target,radius,0,TAU,64,TEXT,1.4,true)
+	for j in 4:
+		var a:=j*PI*.5
+		var v:=Vector2.from_angle(a)
+		edge(target+v*(radius-6),target+v*(radius+8),TEXT,1.7)
+		draw_arc(target,radius+6,a+.2,a+1.05,18,GOLD,3.6,true)
+
 func bar(x:float,y:float,u:Dictionary,c:Color,width:float):
 	var step:=width/int(u.max)
 	for i in int(u.max):
@@ -112,13 +150,26 @@ func render_field():
 		elif u.acted and u.team=="ally":text(pos.x+19,pos.y+5,18,"•",TEXT,15)
 	if g.busy and not g.active.is_empty():draw_action()
 	if ready and not g.aim.is_empty() and g.mode!="charge":
+		if g.mode!="shield" and g.aim.has("x") and g.aim.has("y") and not g.aim.changes.is_empty():lock_target(g)
+		var labels:Array[Rect2]=[]
 		for change in g.aim.changes:
 			var pos:Vector2=g.board_pos(s.units[change.id])
-			var label:="HP %d → %d"%[change.hp,change.after]
+			var label:="체력 %d → %d"%[change.hp,change.after]
 			if change.shield!=change.left:label="실드 %d → %d   "%[change.shield,change.left]+label
-			var w:=FONT.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+16
-			panel(pos.x-w/2,pos.y+11,w,27,GOLD)
-			center(pos.x-w/2,pos.y+30,w,label,GOLD,15)
+			var w:=FONT.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x+42
+			var box:=Rect2(clampf(pos.x-w/2,4,1436-w),clampf(pos.y+14,84,660),w,39)
+			for attempt in 16:
+				if not overlaps_label(box,labels):break
+				box.position.y+=41
+				if box.position.y>664:box.position.y=85
+			labels.append(box)
+			slab(box,DARK)
+			center(box.position.x,box.position.y+28,w,label,GOLD,25)
+
+func overlaps_label(box:Rect2,labels:Array[Rect2])->bool:
+	for other in labels:
+		if box.intersects(other):return true
+	return false
 
 func draw_action():
 	game.director.draw(self,game)
@@ -136,7 +187,7 @@ func draw_fight():
 		var c:=CYAN if u.team=="ally" else RED
 		if faces.has(u.model):draw_texture_rect(faces[u.model],Rect2(x,y+4,76,76),false)
 		text(x+86,y+34,156,g.hangar.unit_name(u),TEXT,16)
-		text(x+251,y+34,95,"HP  %d"%u.hp,c)
+		text(x+251,y+34,95,"체력 %d"%u.hp,c)
 		bar(x+86,y+55,u,c,237)
 	center(400,y+34,640,f.move.title,TEXT,22)
 	var phase:String="방어 차단" if p.guard else "공중 추격" if f.aerial and f.player.hits==2 else "지면 충돌" if f.aerial and done else "용광로 격파" if f.furnace and done else "충돌" if f.collision and done else "지면 제동" if f.braking and done else "적중" if done else "첫 타격" if f.player.hits else "공격 준비"
@@ -156,7 +207,7 @@ func draw_fight():
 		center(546,720,348,msg,GOLD,19)
 	panel(0,766,1440,44)
 	draw_rect(Rect2(0,764,g.progress*1440,3),TEAL)
-	text(22,795,650,"ALPHA    /    AEGIS FRONT      +      "+g.state.title,DIM,15)
+	text(22,795,650,g.state.title,DIM,15)
 	button("speed",1186,771,90,33,str(g.pace())+"×",CYAN)
 	button("skip",1286,771,135,33,"건너뛰기",TEAL)
 
@@ -171,73 +222,53 @@ func _draw():
 		return
 	if g.fighting:draw_fight();return
 	render_field()
-	panel(17,15,295,59)
-	draw_rect(Rect2(17,15,4,59),TEAL)
-	text(33,39,270,s.title,TEXT,clampi(int(260./maxi(1,s.title.length())),13,18))
-	var quality:String=["자동","고화질","절전"][g.quality]
-	if g.quality==0 and g.yard.economy:quality+=" 절전"
-	button("quality",17,80,183,53,quality+("   ·   %d FPS"%g.fps if g.fps else ""),DIM)
-	if not g.packet.menu.is_empty():button("info",204,80,108,53,g.fight.catalog.traits[g.unit().model].name+"  +",CYAN)
-	button("vfx",318,80,160,53,"효과 · "+["기존","원본","픽셀","혼합"][g.director.fx_index],CYAN)
-	text(33,62,276,"거점 점령  /  적 전멸     ·     %02d / 10 턴"%int(s.turn),CYAN,14)
-	if g.web:
-		for side in [-1,1]:
-			var x:=550 if side<0 else 693
-			button("zoom_out" if side<0 else "zoom_in",x,15,74,57,"",CYAN)
-			draw_rect(Rect2(x+25,42,24,3),CYAN)
-			if side>0:draw_rect(Rect2(x+35.5,31.5,3,24),CYAN)
-		panel(624,15,69,57)
-		center(624,50,69,"%d%%"%roundi(100.*g.default_distance/g.desired),TEXT,18)
-		button("left",794,16,64,57,"좌회전")
-		button("right",862,16,64,57,"우회전")
-	else:
-		button("left",836,16,44,40,"↶")
-		button("right",884,16,44,40,"↷")
-	button("camera",932,16,84,57,"전체 보기")
-	button("mute",1020,16,89,57,"소리 끔" if g.sound.muted else "소리 켬")
-	button("fx",1113,16,118,57,"근접 연출" if g.cinematic else "전술 연출",CYAN)
-	button("speed",1235,16,76,57,str(g.pace())+"×")
-	button("reset",1315,16,108,57,"작전 메뉴")
+	slab(Rect2(-20,0,338,74),TEXT,30)
+	for j in 2:slab(Rect2(10+15*j,15,25,43),GOLD,15)
+	text(58,32,234,"아군 턴   %02d / 10"%int(s.turn) if not g.busy else "전투 중   %02d / 10"%int(s.turn),DARK,25)
+	text(58,60,230,"거점 점령 또는 적 전멸",DARK,18)
+	if not g.busy:
+		toolbar(g)
+		if not g.packet.menu.is_empty():button("info",12,82,155,60,g.fight.catalog.traits[g.unit().model].name+"  +",CYAN)
 	if g.busy:
 		hits={}
 		button("skip",1273,742,150,47,"건너뛰기",TEAL)
 		return
-	panel(17,724,1406,72)
-	var x:=29
+	draw_rect(Rect2(0,711,1440,99),DARK)
+	var x:=10
 	var allies:Array=s.units.values().filter(func(u):return u.team=="ally")
-	var stride:=minf(116.,816./clampi(allies.size(),1,PAGE))
-	if allies.size()>PAGE:
+	var stride:=minf(126.,764./clampi(allies.size(),1,PAGE))
+	if allies.size()>PAGE and g.aim.is_empty():
 		if g.page>0:button("prev",17,671,90,44,"이전")
 		if allies.size()>PAGE*(g.page+1):button("next",116,671,90,44,"다음")
-	for u in allies.slice(g.page*PAGE,g.page*PAGE+PAGE):
+	for u in allies.slice(g.page*PAGE,g.page*PAGE+PAGE) if g.aim.is_empty() else []:
 		var chosen:bool=u.id==s.selected
 		var c:=GOLD if chosen else DIM if u.acted or u.hp<=0 else CYAN
 		var k:String="pick/"+u.id
-		panel(x,732,stride-4,56,c if chosen else LINE,Color("393023") if chosen else Color("102339"))
-		hits[k]=Rect2(x,732,stride-4,56)
-		if faces.has(u.model):draw_texture_rect(faces[u.model],Rect2(x+3,735,31,31),false,Color.WHITE if not u.acted else DIM)
-		var title:String=g.hangar.unit_name(u).replace(" · 부유","↑")
-		center(x+32,756,stride-36,title,c,12 if title.length()>7 else 14 if title.length()>4 else 15)
-		if u.hp<=0 or u.acted:center(x,778,stride-4,"격파" if u.hp<=0 else "완료",DIM,13)
-		else:bar(x+15,771,u,c,stride-34)
+		slab(Rect2(x,720,stride-2,80),GOLD if chosen else Color("262c32"),8)
+		hits[k]=Rect2(x,715,stride-2,91)
+		if faces.has(u.model):draw_texture_rect(faces[u.model],Rect2(x+4,727,43,43),false,Color.WHITE if not u.acted else DIM)
+		var title:String=g.hangar.unit_name(u).trim_prefix("RN-01 ").replace(" · 부유","↑")
+		center(x+43,758,stride-49,title,DARK if chosen else c,mini(24,int((stride-50)/maxi(1,title.length()))))
+		if u.hp<=0 or u.acted:center(x,792,stride-4,"격파" if u.hp<=0 else "완료",DARK if chosen else DIM,18)
+		else:bar(x+15,779,u,DARK if chosen else c,stride-34)
 		x+=int(stride)
 	if not g.packet.menu.is_empty():
 		var u:Dictionary=g.unit()
 		if not g.aim.is_empty():
-			button("fire",855,733,217,54,"공격 확정",RED,true)
-			button("back",1081,733,106,54,"조준 취소")
+			button("fire",995,720,256,80,"공격 확정",GOLD,true)
+			button("back",788,720,205,80,"조준 취소")
 		else:
 			if not u.get("withdraw",false):
 				var weapon:String=roster[u.model].weapon
-				if u.type=="tempest":button("salvo",852,733,220,54,"지면 조준 중" if g.mode=="salvo" else weapon,RED,g.mode=="salvo")
-				else:button("attack",852,733,119,54,weapon,RED,g.mode=="attack")
+				if u.type=="tempest":button("salvo",778,720,262,80,"지면 조준 중" if g.mode=="salvo" else weapon,RED,g.mode=="salvo")
+				else:button("attack",778,720,145,80,weapon,RED,g.mode=="attack")
 				match u.type:
-					"shield":button("shield",979,733,93,54,"방어",CYAN)
-					"cannon":button("beam",979,733,93,54,"관통 빔",CYAN,g.mode=="beam")
+					"shield":button("shield",924,720,118,80,"방어",CYAN)
+					"cannon":button("beam",924,720,118,80,"관통 빔",CYAN,g.mode=="beam")
 			else:center(850,765,218,"이탈할 칸 선택",CYAN)
-			button("wait",1080,733,83,54,"대기")
-			if s.pending!="" or g.mode!="move":button("back",1171,733,98,54,"취소")
-	button("end",1281,733,130,54,"턴 종료",TEAL,true)
+			button("wait",1044,720,102,80,"대기")
+			if s.pending!="" or g.mode!="move":button("back",1148,720,102,80,"취소")
+	button("end",1252,720,181,80,"턴 종료")
 	if not g.aim.is_empty():
 		var hint:String=g.fight.catalog.actions[g.aim.action].title if g.fight.catalog.actions.has(g.aim.action) else {"beam":"관통 빔","salvo":"미사일 일제사격"}.get(g.mode,roster[g.unit().model].weapon)
 		var e:Dictionary=g.aim.event
@@ -251,9 +282,11 @@ func _draw():
 			var pos:Vector2=g.board_pos(wall)
 			panel(pos.x-71,pos.y+10,142,29,GOLD)
 			center(pos.x-71,pos.y+30,142,"구조물  %d → %d"%[wall.hp,wall.after],GOLD,17)
-		panel(542,662,356,43,RED)
-		center(542,690,356,hint,TEXT,18)
-	if g.status!="":
+		var model:String=g.unit().model
+		if faces.has(model):draw_texture_rect(faces[model],Rect2(18,716,88,88),false)
+		text(120,771,250,g.hangar.unit_name(g.unit()),GOLD,28)
+		text(383,769,400,hint,TEXT,23)
+	if g.status!="" and not settings:
 		panel(430,89,580,45,RED)
 		center(430,119,580,g.status,RED,19)
 	if g.dialog!="":
@@ -265,7 +298,7 @@ func _draw():
 			panel(265,217,910,376,LINE)
 			draw_rect(Rect2(265,217,910,5),GOLD)
 			draw_texture_rect(faces[u.model],Rect2(301,246,75,75),false)
-			text(400,291,600,((("발테르 제국군  " if u.team=="enemy" else "로엔 공국군  ") if u.model in g.fight.catalog.models and g.fight.catalog.models[u.model].action=="tactical" else "")+g.hangar.unit_name(u))+"    /    "+info.name+"    ·    HP %d / %d"%[u.hp,u.max],TEXT,27)
+			text(400,291,600,((("발테르 제국군  " if u.team=="enemy" else "로엔 공국군  ") if u.model in g.fight.catalog.models and g.fight.catalog.models[u.model].action=="tactical" else "")+g.hangar.unit_name(u))+"    /    "+info.name+"    ·    체력 %d / %d"%[u.hp,u.max],TEXT,27)
 			text(304,352,830,"병종   +   "+info.trait,CYAN,21)
 			text(304,388,830,info.effect,TEXT,18)
 			text(304,441,830,"고유   +   "+info.unique,GOLD,21)
@@ -274,8 +307,7 @@ func _draw():
 			return
 		panel(478,287,484,228,LINE)
 		if g.dialog=="friendly":
-			center(480,355,480,"아군도 피해를 받습니다",RED,23)
-			center(480,388,480,"이대로 공격할까요?",DIM)
+			center(480,371,480,"아군도 피해를 받습니다",RED,23)
 			button("close",527,428,176,51,"돌아가기")
 			button("friendly",737,428,176,51,"공격 확정",RED,true)
 		elif g.dialog=="reset" or g.dialog=="result":
@@ -285,7 +317,25 @@ func _draw():
 			button("lobby",732,397,182,48,"작전 선택",CYAN)
 			if not s.outcome:button("close",652,462,136,36,"돌아가기")
 		else:
-			center(480,355,480,"아군 턴을 종료할까요?",TEXT,23)
-			center(480,388,480,"미확정 이동은 취소됩니다" if s.pending!="" else "다음 차례에 적이 행동합니다",DIM)
+			center(480,355 if s.pending!="" else 371,480,"턴을 종료할까요?",TEXT,23)
+			if s.pending!="":center(480,388,480,"미확정 이동은 취소됩니다",DIM)
 			button("close",527,428,176,51,"돌아가기")
 			button("confirm",737,428,176,51,"턴 종료",TEAL,true)
+
+func toolbar(g):
+	button("settings",548,10,117,66,"설정",TEXT,settings)
+	button("left",672,10,96,66,"좌회전")
+	button("right",773,10,96,66,"우회전")
+	button("camera",874,10,128,66,"전체 보기")
+	if not g.busy:
+		button("zoom_out",1008,10,80,66,"－")
+		button("zoom_in",1092,10,80,66,"＋")
+	button("reset",1180,10,140,66,"작전 메뉴")
+	button("speed",1324,10,105,66,str(g.pace())+"×")
+	if settings:
+		var quality:String=["자동","고화질","절전"][g.quality]
+		if g.quality==0 and g.yard.economy:quality+=" 절전"
+		button("quality",584,82,190,68,"화질 · "+quality)
+		button("vfx",778,82,196,68,"효과 · "+["기존","원본","픽셀","혼합"][g.director.fx_index])
+		button("mute",978,82,188,68,"소리 끔" if g.sound.muted else "소리 켬")
+		button("fx",1170,82,256,68,"핵심 연출" if g.cinematic else "간편 연출")

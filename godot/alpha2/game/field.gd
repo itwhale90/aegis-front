@@ -8,6 +8,7 @@ var yard:=Yard.new()
 var fight:=Fight.new()
 var sound:=preload("res://cinema_audio.gd").new()
 var cam:=Camera3D.new()
+var perf:=preload("res://performance_panel.gd").new()
 var hud:=preload("res://overlay.gd").new()
 var packet:Dictionary
 var state:Dictionary
@@ -62,6 +63,7 @@ var inspector
 var story:=preload("res://story/story_director.gd").new()
 var story_review:="--review-story" in OS.get_cmdline_user_args()
 var roller_review:="--review-roller" in OS.get_cmdline_user_args()
+var first_skin:="--first-skin" in OS.get_cmdline_user_args()
 var benchmark_original:="--baseline" in OS.get_cmdline_user_args()
 var bench_issue:="--bench-issue" in OS.get_cmdline_user_args()
 var review:=bench_issue or story_review or roller_review or "--review" in OS.get_cmdline_user_args()
@@ -97,6 +99,8 @@ func _ready():
 	hangar.load_roster(fight.catalog)
 	hud.game=self
 	add_child(hud)
+	add_child(perf)
+	perf.setup(self)
 	add_child(hangar)
 	story.setup(self)
 	hangar.setup(self,fight.catalog.missions,not saved.is_empty())
@@ -116,6 +120,7 @@ func _ready():
 		inspector.call_deferred("run",self)
 
 func lobby():
+	hud.settings=false
 	var in_story:=story.running
 	if in_story:story.leave()
 	busy=false
@@ -175,7 +180,7 @@ func measure():
 	samples+=1
 	if frame_time>=1.:
 		fps=roundi(samples/frame_time)
-		if quality==0 and not yard.economy and not fighting:
+		if quality==0 and not yard.economy and not fighting and (not perf.enabled or perf.target_fps>30):
 			low_seconds=low_seconds+1. if fps<26 else 0.
 			if low_seconds>=3.:set_scale_3d(true)
 		if profile:print("ALPHA FPS ",fps," calls ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," eco ",yard.economy)
@@ -271,10 +276,15 @@ func _process(delta):
 			# Leave separate luminous blade surfaces at their authored bias.
 			if not benchmark_original and not rigs[id].profile.get("passThrough",false):
 				var far_idle:bool=distance>68 and id!=state.selected and id!=move_key and not director.hits.has(id) and active.is_empty()
-				if distant_lod.get(id,false)!=far_idle:
+				var bias:=.75 if far_idle else 1.
+				if not first_skin and id!=state.selected and id!=move_key and not director.hits.has(id) and active.is_empty():
+					var height_px:=location.distance_to(cam.unproject_position(units[id].global_position+Vector3.UP*2.0))
+					if height_px<45:bias=.48
+					elif height_px<75:bias=.72
+				if distant_lod.get(id,-1.0)!=bias:
 					for mesh in fades[id]:
-						if mesh is MeshInstance3D:mesh.lod_bias=.75 if far_idle else 1.
-					distant_lod[id]=far_idle
+						if mesh is MeshInstance3D:mesh.lod_bias=bias
+					distant_lod[id]=bias
 			if id==move_key or director.hits.has(id):continue
 			if not Rect2(-100,-100,1640,1010).has_point(location):continue
 			var u:Dictionary=state.units[id]
@@ -393,11 +403,13 @@ func clear_aim():
 	status=""
 
 func command(key:String):
+	if key not in ["settings","quality","mute","fx","vfx"]:hud.settings=false
 	if story.running and story.command(key):return
 	if dialog!="" and key not in ["back","close","confirm","friendly","retry","lobby"]:return
 	if key=="speed":rate=(rate+1)%SPEED.size();sound.speed=pace();return
 	if key=="skip":skip=true;return
 	if busy:return
+	if key=="settings":hud.settings=not hud.settings;return
 	if key=="info":dialog="info";return
 	if key=="quality":choose_quality((quality+1)%3);return
 	if key=="vfx":director.choose_fx((director.fx_index+1)%director.FX_MODES.size());return
@@ -491,6 +503,7 @@ func touch_input(e):
 		goal=pinch_anchor-ground_offset(center,desired)
 
 func activate_at(pos:Vector2):
+	if perf.tap(pos):return
 	if story.report.visible:
 		story.report.tap(pos)
 		return
@@ -502,9 +515,13 @@ func activate_at(pos:Vector2):
 		return
 	for key in hud.hits:
 		if hud.hits[key].has_point(pos):command(key);return
-	if not busy and dialog=="":click_cell(pick(pos))
+	if hud.settings:
+		hud.settings=false
+		return
+	if not busy and dialog=="" and (story.running or pos.y<711):click_cell(pick(pos))
 
 func _input(e):
+	if e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouseButton or e is InputEventKey:perf.interaction()
 	if chooser and chooser.visible:return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_F3:
 		profile=not profile

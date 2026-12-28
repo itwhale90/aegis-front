@@ -95,6 +95,7 @@ for(const [type,{base,weapon}] of Object.entries(corps)){
   if(recipe.parts.weapon!==weapon)throw Error(key+' incorrect service weapon');
   const original=studio.build(recipe);
   if(process.argv.includes('--baseline'))writeFileSync('game/models/'+key+'_base.glb',original.bytes);
+  if(process.argv.includes('--baseline'))writeFileSync('game/models/'+key+'_first.glb',gameSkin(original.bytes,{first:true}));
   const {info,clips}=original;
   const bytes=gameSkin(original.bytes);
   const target='game/models/'+key+'.glb';
@@ -102,6 +103,15 @@ for(const [type,{base,weapon}] of Object.entries(corps)){
   const sockets={...donor.sockets,jets:donor.sockets.jets.map(j=>({...j,node:j.node.replace('vernier','booster')}))};
   for(const {node} of [...sockets.tips,...sockets.jets])if(!info.nodes.some(n=>n.name===node))throw Error(key+' missing socket '+node);
   if(!existsSync(target)||!readFileSync(target).equals(bytes))writeFileSync(target,bytes);
+  // Untextured rigid armor needs neither normal-map tangents nor a second shadow mesh.
+  const meta=target+'.import';
+  const prior=existsSync(meta)?readFileSync(meta,'utf8'):'';
+  let params=prior||'[remap]\nimporter="scene"\ntype="PackedScene"\n\n[params]\n';
+  for(const name of ['ensure_tangents','create_shadow_meshes','generate_lods']){
+   const key='meshes/'+name+'=',value=key+(name==='generate_lods');
+   params=params.includes(key)?params.replace(new RegExp(key+'(true|false)'),value):params+'\n'+value+'\n';
+  }
+  if(params!==prior)writeFileSync(meta,params);
   const art='cards/'+nation+'-'+type+'.png';
   sync(art,'game/art/'+key+'.png');
   sync(art,'game/models/'+key+'.png');

@@ -1,5 +1,6 @@
 // Single influence per vertex. Keep joint-local positions and normals as authored:
 // identity inverse binds make the evaluated vertex exactly jointWorld * local.
+import {trimArmor} from './mobile-geometry.mjs';
 import {pack,unpack} from './glb.mjs';
 
 function rigidSkin(g,parts,joints,append){
@@ -26,8 +27,9 @@ function rigidSkin(g,parts,joints,append){
   for(const {part:p,color} of items){
    const joint=joints.get(p.parent);
    if(joint==null)throw Error('Missing bone '+p.parent);
-   const remap=[];
+   const remap=[],used=new Set(p.indices);
    for(let i=0;i<p.positions.length;i+=3){
+    if(!used.has(i/3))continue;
     const v=p.positions.subarray(i,i+3),n=p.normals.subarray(i,i+3);
     const key=joint+'|'+v+'|'+n+'|'+color;
     if(!seen.has(key)){
@@ -35,7 +37,7 @@ function rigidSkin(g,parts,joints,append){
      positions.push(...v);normals.push(...n);colors.push(...color);
      bones.push(joint,0,0,0);weights.push(255,0,0,0);
     }
-    remap.push(seen.get(key));
+    remap[i/3]=seen.get(key);
    }
    for(const i of p.indices)indices.push(remap[i]);
   }
@@ -74,8 +76,9 @@ function compact(s){
  }
  if(times.length<s.input.length){s.input=new Float32Array(times);s.output=new Float32Array(values)}
 }
-export function gameSkin(bytes){
+export function gameSkin(bytes,{first=false}={}){
  const data=unpack(bytes);
+ if(!first)trimArmor(data.parts);
  for(const clip of data.animations)for(const s of clip.samplers)compact(s);
  return pack(data,{skin:rigidSkin});
 }

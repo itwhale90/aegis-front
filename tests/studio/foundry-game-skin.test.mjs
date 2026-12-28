@@ -46,7 +46,11 @@ for(const nation of nations)for(const role of issueRoles)test('스킨 · '+natio
   for(let k=0;k<b.length;k+=4)if(b[k]>=src.nodes.length||w[k]!==255||w[k+1]+w[k+2]+w[k+3])assert.fail('non-rigid vertex');
   triangles+=values(p.indices).length/3;
  }
- assert.equal(triangles,src.parts.reduce((n,p)=>n+p.indices.length/3,0));
+ const total=src.parts.reduce((n,p)=>n+p.indices.length/3,0);
+ const first=read(gameSkin(bytes,{first:true}));
+ assert.equal(first.g.meshes[0].primitives.reduce((n,p)=>n+first.values(p.indices).length/3,0),total);
+ assert.ok(triangles>total*.65&&triangles<total);
+ assert.deepEqual(g.animations,first.g.animations);
 });
 test('제작실 · 모든 공용 무장과 체형 내보내기',()=>{
  for(const frame of ['light','standard','heavy'])for(const {id} of lib.options(null,'weapon')){

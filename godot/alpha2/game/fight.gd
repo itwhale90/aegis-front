@@ -96,7 +96,7 @@ func _ready():
 	add_child(debris)
 	var baseline:="--baseline" in OS.get_cmdline_user_args() and not OS.has_feature("web")
 	for key in catalog.models:
-		models[key]=load("res://models/"+key+"_base.glb" if baseline else catalog.models[key].file)
+		models[key]=load("res://models/"+key+"_base.glb" if baseline else ("res://models/"+key+"_first.glb" if "--first-skin" in OS.get_cmdline_user_args() and not OS.has_feature("web") else catalog.models[key].file))
 
 func configure(data:Dictionary):
 	clear_effects()
