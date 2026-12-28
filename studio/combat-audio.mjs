@@ -1,3 +1,4 @@
+import {mountFurnaceScore} from './furnace-score.mjs';
 const base='/art/audio/combat/';
 const banks={original:'기존',A:'A · 합성',B:'B · Eteru',C:'C · 혼합'};
 const layers={attack:'발사',hit:'피격',tail:'잔향'};
@@ -12,13 +13,15 @@ export function mountCombatAudio(panel,{hosted,notify,stop,context,sample,music}
  <div class="wb-line"><button class="combat-play primary" disabled>재생</button>
  <select aria-label="전투 배속"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
  <label><input type="checkbox" name="repeat">반복</label>
- <label><input type="checkbox" name="music">BGM</label><label><input type="checkbox" name="duck" checked disabled>자동 감쇠</label>
+ <label><input type="checkbox" name="effects" checked>효과음</label>
+ <label><input type="checkbox" name="duck" checked>자동 감쇠</label>
  <label><input type="checkbox" name="phone">모바일 EQ</label></div>
  <details><summary>믹서 · 이 기기</summary>${Object.entries(layers).map(([role,name])=>'<label class="combat-layer">'+name+'<input type="range" min="-30" max="6" step="1" value="0" name="'+role+'"><output></output></label>').join('')}<button class="combat-reset">초기화</button></details>
- </div></div>`;
+ </div></div><div class="furnace-score"></div>`;
  const $=q=>panel.querySelector(q),canvas=$('canvas'),g=canvas.getContext('2d'),images=new Map();
  const [pick,speed]=panel.querySelectorAll('select'),buttons=panel.querySelectorAll('[data-bank]'),play=$('.combat-play');
- const [repeat,bed,duck,phone]=panel.querySelectorAll('[type=checkbox]');
+ const [repeat,effects,duck,phone]=panel.querySelectorAll('[type=checkbox]');
+ const score=mountFurnaceScore($('.furnace-score'),{context,notify,music,phone,duck,stopOther:()=>{if(play.textContent!=='정지')stop(true)}});
  let generation=0,session,raf,disposed=false,scenes=[],index=0,bank='C',levels={};
  try{levels=JSON.parse(localStorage.getItem(pref))||{}}catch{}
  const cardBase=hosted?'/art/service/':'/godot/alpha2/cards/';
@@ -70,6 +73,7 @@ export function mountCombatAudio(panel,{hosted,notify,stop,context,sample,music}
  function halt(){
   generation++;cancelAnimationFrame(raf);
   if(session){
+   score.release();
    for(const node of session.sources){node.stop();node.disconnect()}
    session.out.disconnect();session=null;
   }
@@ -90,7 +94,7 @@ export function mountCombatAudio(panel,{hosted,notify,stop,context,sample,music}
   }
  }
  async function start(){
-  stop();
+  stop(true);
   const token=generation,scene=scenes[index],rate=+speed.value,old=bank==='original';
   play.textContent='정지';
   try{
@@ -98,42 +102,28 @@ export function mountCombatAudio(panel,{hosted,notify,stop,context,sample,music}
    if(token!==generation)return;
    const events=scene.events.filter(e=>old?!e.skipOriginal:!e.originalOnly).map(e=>({
     url:old&&e.originalUrl||base+bank+'/'+(old&&e.originalKey||e.key)+'.wav',
-    at:old?e.originalAt??e.at:e.at-(e.lead||0),db:old?e.originalDb??e.db:e.db,pitch:old?e.originalPitch??1:e.pitch??1,role:e.role
+    key:e.key,at:old?e.originalAt??e.at:e.at-(e.lead||0),db:old?e.originalDb??e.db:e.db,pitch:old?e.originalPitch??1:e.pitch??1,role:e.role
    }));
-   if(bed.checked&&music)events.push({url:music.src,at:0,db:music.base+music.db,pitch:1,music:true});
    await Promise.all(events.map(async e=>{e.buffer=await sample(e.url)}));
    if(token!==generation)return;
    const mix=ctx.createGain(),out=ctx.createGain(),gains={},sources=[];
-   session={ctx,out,sources,gains};
-   let bus=mix;
-   if(phone.checked){
-    for(const [type,hz] of [['highpass',220],['lowpass',7300]]){
-     const eq=ctx.createBiquadFilter();eq.type=type;eq.frequency.value=hz;bus=bus.connect(eq);
-    }
-   }
-   const limiter=ctx.createDynamicsCompressor();
-   limiter.threshold.value=-4;limiter.knee.value=2;limiter.ratio.value=16;limiter.attack.value=.001;
-   bus.connect(limiter).connect(out).connect(ctx.destination);
+   session={ctx,out,sources,gains,mix};
+   mix.gain.value=effects.checked?1:0;
+   mix.connect(out).connect(score.output());
    for(const role in layers){gains[role]=ctx.createGain();gains[role].connect(mix)}
    sync();
    const zero=ctx.currentTime+.05;
+   if(effects.checked)score.duckEvents(events,zero,rate);
    let end=zero+scene.duration/rate;
    for(const e of events){
     const src=ctx.createBufferSource(),volume=ctx.createGain();
-    src.buffer=e.buffer;src.loop=!!e.music;
-    src.playbackRate.value=e.music?1:rate*e.pitch;
+    src.buffer=e.buffer;
+    src.playbackRate.value=rate*e.pitch;
     volume.gain.value=gain(e.db??0);
-    if(e.music&&duck.checked&&events.length>1){
-     const times=events.filter(v=>!v.music).map(v=>v.at/rate);
-     const first=zero+Math.min(...times),last=zero+Math.max(...times);
-     const level=volume.gain.value;
-     volume.gain.setValueAtTime(level,first-.035).linearRampToValueAtTime(level*.5,first)
-      .setValueAtTime(level*.5,last+.1).linearRampToValueAtTime(level,last+.33);
-    }
     src.connect(volume).connect(gains[e.role]||mix);
     const when=zero+e.at/rate;
     src.start(when);sources.push(src);
-    if(!e.music)end=Math.max(end,when+e.buffer.duration/src.playbackRate.value);
+    end=Math.max(end,when+e.buffer.duration/src.playbackRate.value);
    }
    out.gain.setValueAtTime(.9,end-.05).linearRampToValueAtTime(0,end);
    for(const src of sources)src.stop(end);
@@ -149,7 +139,11 @@ export function mountCombatAudio(panel,{hosted,notify,stop,context,sample,music}
  for(const button of buttons)button.onclick=()=>{bank=button.dataset.bank;sync();start()};
  play.onclick=()=>play.textContent==='정지'?halt():start();
  pick.onchange=()=>{halt();index=pick.selectedIndex;sync();draw(-1)};
- for(const field of [speed,bed,duck,phone])field.onchange=()=>{duck.disabled=!bed.checked;if(play.textContent==='정지')start()};
+ speed.onchange=()=>{if(play.textContent==='정지')start()};
+ effects.onchange=()=>{
+  if(session)session.mix.gain.setTargetAtTime(effects.checked?1:0,session.ctx.currentTime,.008);
+  if(!effects.checked)score.release();
+ };
  function save(){try{localStorage.setItem(pref,JSON.stringify(levels))}catch{}sync()}
  for(const role in layers){
   const slider=$('[name='+role+']');
@@ -163,5 +157,5 @@ export function mountCombatAudio(panel,{hosted,notify,stop,context,sample,music}
   for(const el of [pick,play,...buttons])el.disabled=false;
   sync();draw(-1);
  }).catch(()=>{if(!disposed)panel.textContent='전투 음원 목록을 불러올 수 없습니다.'});
- return {stop:halt,dispose(){disposed=true;halt();images.clear()}};
+ return {stop(keepScore){halt();if(!keepScore)score.stop()},dispose(){disposed=true;halt();score.dispose();images.clear()}};
 }

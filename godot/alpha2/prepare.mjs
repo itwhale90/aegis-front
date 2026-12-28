@@ -64,6 +64,10 @@ mkdirSync('game/sfx/eteru',{recursive:true});
 for(const name of ['sonic_boom_1','impact_lightning_1','impact_seismic_1'])
  sync('../../art/vfx/eteru-audio/'+name+'.ogg','game/sfx/eteru/'+name+'.ogg');
 buildCinemaSounds();
+// Studio holds the alternate arrangements. Ship only the field mix and cues.
+mkdirSync('game/sfx/furnace',{recursive:true});
+for(const name of ['D','danger','offense','sortie','victory','defeat'])
+ sync('../../art/audio/furnace/'+name+'.ogg','game/sfx/furnace/'+name+'.ogg');
 const combatRoot='../../art/audio/combat/';
 const {levels}=JSON.parse(readFileSync(combatRoot+'catalog.json','utf8'));
 for(const version of ['A','B','C']){

@@ -85,8 +85,8 @@ export function mountAudio(main,{host,api,hosted,data,notify}){
  }
  for(const button of main.querySelectorAll('[data-listen]'))button.onclick=()=>compare(button);
  for(const selector of main.querySelectorAll('.aud-mix select'))selector.onchange=stop;
- function stop(){
-  combat.stop();
+ function stop(keepScore){
+  combat.stop(keepScore===true);
   voices.stop();
   generation++;clearTimeout(timer);
   for(const {sound} of scheduled.splice(0)){sound.stop();sound.disconnect()}

@@ -208,3 +208,12 @@
 .combat-layer output{text-align:right}
 .combat-grid input[type=range]{accent-color:var(--gold);width:100%;padding:0}
 @container(max-width:800px){.combat-grid{grid-template-columns:minmax(0,1fr);gap:8px}.combat-grid canvas{max-width:440px;justify-self:center}.combat-banks button{font-size:12px}.combat-grid .wb-line{gap:5px}.combat-grid .wb-line :is(button,select){padding:8px}}
+.furnace-score{border-top:1px solid #46494e;margin-top:16px;padding-top:4px}
+.furnace-score output,.score-time span{font-size:13px;font-variant-numeric:tabular-nums;color:#bfc7ce}
+.score-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.score-time{display:grid;grid-template-columns:auto minmax(50px,1fr) auto;gap:10px;align-items:center;margin:10px 0}
+.furnace-score .wb-line:last-child{margin-bottom:0}
+.furnace-score input[type=range]{width:100%;accent-color:var(--gold);padding:0}
+.furnace-score :is(button,select){font-size:14px;padding:8px 5px;min-height:40px}
+.furnace-score button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#382b21}
+@container(max-width:500px){.furnace-score :is(button,select,label){font-size:12px;padding:5px 1px}.furnace-score .wb-line{gap:5px}.score-options{gap:3px}.score-time{gap:6px}.score-time span{font-size:12px}}

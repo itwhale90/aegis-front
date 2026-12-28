@@ -397,6 +397,9 @@ func play(g,frame:Dictionary):
 					else:port=body.contact_point(style=="beam")
 				projectile_starts.append(port)
 				if not custom and not ram and not blades:g.sound.extra("eteru_sonic_boom_1" if style=="beam" else "weapon0" if style=="burst" else "weapon1",-14. if style=="beam" else -13. if beats.size()>1 else -6.,1.34 if style=="salvo" else .81 if heavy else 1.)
+				if not custom and g.sound.furnace.active:
+					var report:String={"burst":"rifle","shot":"cannon","salvo":"missile","melee":"blades"}.get(style,style)
+					g.sound.furnace.duck(report)
 				released+=1
 		if not custom and t>=contact and not struck and not blades:
 			struck=true

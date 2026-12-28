@@ -16,6 +16,8 @@ const files=[
  'studio/voice-ui.mjs','art/audio/voices/catalog.json',
  ...['A','B','C'].flatMap(cast=>['border','ruins','peace','lead'].map(id=>'art/audio/voices/'+cast+'/01_'+id+'.wav')),
  'studio/audio-ui.mjs','studio/combat-audio.mjs','art/audio/catalog.json',
+ 'studio/furnace-score.mjs','art/audio/furnace/catalog.json',
+ ...['A','B','C','D','danger','offense','sortie','victory','defeat'].map(id=>'art/audio/furnace/'+id+'.ogg'),
  ...JSON.parse(await readFile(new URL('../../art/audio/catalog.json',import.meta.url),'utf8')).items
   .flatMap(item=>[item.src,item.original]).filter(Boolean).map(path=>{
    if(!/^\/art\/audio\/(original|prologue)\/[a-z0-9_-]+\.wav$/.test(path))throw Error(path);

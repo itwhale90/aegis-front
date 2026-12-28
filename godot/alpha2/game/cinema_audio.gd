@@ -1,6 +1,7 @@
 extends "res://v5/audio.gd"
 
 var combat:=preload("res://combat_sound.gd").new()
+var furnace:=preload("res://furnace_score.gd").new()
 var bed:=AudioStreamPlayer.new()
 
 var score:=AudioStreamPlayer.new()
@@ -42,6 +43,7 @@ func _ready():
 	limiter.ceiling_db=-1.5
 	AudioServer.add_bus_effect(bus,limiter)
 	background_bus=_channel("AlphaBackground")
+	add_child(furnace)
 	speech_bus=_channel("AlphaSpeech")
 	for player in voices:player.bus="AlphaBackground"
 	bed.bus="AlphaBackground"
@@ -101,12 +103,15 @@ func finish_action():
 func stop_all():
 	super()
 	stop_speech()
-	if muted:score_cue("")
+	if muted:
+		score_cue("")
+		furnace.clear()
 	bed.stop()
 	bed.stream_paused=false
 
 func pause_all(active:bool):
 	super(active)
+	furnace.suspend(active)
 	speech.stream_paused=active
 	bed.stream_paused=active
 	score.stream_paused=active
@@ -130,6 +135,7 @@ func _weight(heavy:bool,level:float):
 func cue(kind:String,h:Dictionary,variant:int,guard:bool):
 	super(kind,h,variant,guard)
 	if kind=="impact":
+		furnace.duck("block" if guard else "blades")
 		_weight(guard or h.power>=1. or variant==2,-8. if h.power<.8 else -5.)
 
 func score_cue(id:String):

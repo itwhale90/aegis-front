@@ -68,7 +68,8 @@ var beam_review:="--review-beam" in OS.get_cmdline_user_args()
 var first_skin:="--first-skin" in OS.get_cmdline_user_args()
 var benchmark_original:="--baseline" in OS.get_cmdline_user_args()
 var bench_issue:="--bench-issue" in OS.get_cmdline_user_args()
-var review:=bench_issue or story_review or roller_review or beam_review or "--review" in OS.get_cmdline_user_args()
+var score_review:="--review-furnace-score" in OS.get_cmdline_user_args()
+var review:=bench_issue or story_review or roller_review or beam_review or score_review or "--review" in OS.get_cmdline_user_args()
 var tick:=0
 var distant_lod:={}
 var web:=OS.has_feature("web")
@@ -118,10 +119,12 @@ func _ready():
 		elif story_review:inspector=preload("res://story/run_review.gd").new()
 		elif roller_review:inspector=preload("res://roller_review.gd").new()
 		elif beam_review:inspector=preload("res://beam_review.gd").new()
+		elif score_review:inspector=preload("res://furnace_review.gd").new()
 		else:inspector=preload("res://review.gd").new()
 		inspector.call_deferred("run",self)
 
 func lobby():
+	sound.furnace.clear()
 	sound.stop_all()
 	hud.settings=false
 	var in_story:=story.running
@@ -601,7 +604,11 @@ func command(key:String):
 		else:
 			instant=false
 			cinematic=true
-	if key=="mute":sound.muted=not sound.muted;sound.stop_all()
+	if key=="mute":
+		sound.muted=not sound.muted
+		sound.stop_all()
+		if not sound.muted:sound.furnace.update_battle(state)
+		return
 	if key.begins_with("pick/"):
 		var id:=key.get_slice("/",1)
 		if state.units[id].acted or state.units[id].hp<=0:return
@@ -933,6 +940,8 @@ func submit(cmd:Dictionary):
 	if launching:sample_start=Time.get_ticks_msec()
 	if skip or story.running or launching or sound.combat.slot==0:sound.stop_all()
 	else:sound.finish_action()
+	if not sound.muted and not story.running and (launching or cmd.op in ["act","end"]):
+		sound.furnace.update_battle(state,launching,cmd.op=="deploy")
 	if story.running and state.outcome=="win" and cmd.op in ["end","act"]:sound.extra("weapon2",-16,1.38)
 	busy=false
 	if (launching or state.selected!=previous) and state.units.has(state.selected):
@@ -945,6 +954,7 @@ func submit(cmd:Dictionary):
 
 func _exit_tree():
 	transport.stop()
+	sound.furnace.clear()
 	sound.stop_all()
 	for voice in sound.voices:voice.stream=null
 

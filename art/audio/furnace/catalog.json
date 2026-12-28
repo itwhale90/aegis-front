@@ -1,0 +1,90 @@
+{
+  "tracks": [
+    {
+      "id": "A",
+      "seconds": 68.5714375,
+      "bytes": 1048125,
+      "peak": 0.545,
+      "boundary_delta": 0.00219,
+      "rms_db": -19.2,
+      "title": "백익의 행군",
+      "bpm": 112,
+      "bars": 32
+    },
+    {
+      "id": "B",
+      "seconds": 61.93547916666667,
+      "bytes": 949842,
+      "peak": 0.5467,
+      "boundary_delta": 0.00094,
+      "rms_db": -19.25,
+      "title": "압연선",
+      "bpm": 124,
+      "bars": 32
+    },
+    {
+      "id": "C",
+      "seconds": 73.84614583333334,
+      "bytes": 1105947,
+      "peak": 0.5791,
+      "boundary_delta": 0.00408,
+      "rms_db": -19.21,
+      "title": "재 아래의 신호",
+      "bpm": 104,
+      "bars": 32
+    },
+    {
+      "id": "D",
+      "seconds": 64.0,
+      "bytes": 976765,
+      "peak": 0.5564,
+      "boundary_delta": 0.00324,
+      "rms_db": -19.2,
+      "title": "강철의 경계",
+      "bpm": 120,
+      "bars": 32
+    }
+  ],
+  "extras": [
+    {
+      "id": "danger",
+      "seconds": 64.0,
+      "bytes": 750845,
+      "peak": 0.2677,
+      "boundary_delta": 0.00766,
+      "rms_db": -24.02
+    },
+    {
+      "id": "offense",
+      "seconds": 64.0,
+      "bytes": 794007,
+      "peak": 0.2788,
+      "boundary_delta": 0.0005,
+      "rms_db": -24.05
+    },
+    {
+      "id": "sortie",
+      "seconds": 5.0,
+      "bytes": 55632,
+      "peak": 0.4761,
+      "boundary_delta": 0.00024,
+      "rms_db": -18.23
+    },
+    {
+      "id": "victory",
+      "seconds": 5.0,
+      "bytes": 68035,
+      "peak": 0.4992,
+      "boundary_delta": 0.00034,
+      "rms_db": -18.21
+    },
+    {
+      "id": "defeat",
+      "seconds": 5.0,
+      "bytes": 47952,
+      "peak": 0.4385,
+      "boundary_delta": 0.00065,
+      "rms_db": -18.2
+    }
+  ]
+}

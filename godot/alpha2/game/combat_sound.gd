@@ -123,3 +123,4 @@ func fire(sound,key:String,delta:=0.,pitch:=1.):
 	chosen.volume_db=float(levels[key])+delta-minf(4.,active*.85)
 	chosen.pitch_scale=pitch*sqrt(sound.speed)
 	chosen.play()
+	sound.furnace.duck(key)

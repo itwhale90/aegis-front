@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "scene": "용광로 횡단 작전",
+  "roles": {
+    "battle": {
+      "event": "전장 진입과 교전",
+      "keep": "로엔의 단3도와 발테르의 반음 응답, 무장별 발사와 명중 단서",
+      "vary": "편성과 리듬 밀도",
+      "current": {
+        "accepted": null,
+        "resume_from": "D",
+        "in_game": "D"
+      }
+    }
+  },
+  "feedback": [
+    {
+      "target": "전투 BGM",
+      "request": "기존 BGM은 유지하고 SynthDive로 용광로 횡단 작전의 전투 BGM A~D를 각각 60~90초로 만들어서 Studio에서 픽셀+ 이펙트와 효과음을 함께 비교할 수 있게 해줘."
+    }
+  ]
+}
