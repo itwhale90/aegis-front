@@ -24,6 +24,10 @@
 
 [PC 실행](../../Run-Game.cmd) · [로컬 웹](http://127.0.0.1:4392/) · [공용 전투 자료](../shared/)
 
+### 빔 포격 이펙트 시안
+
+관통형의 지면 지정 빔에 3D 충전광, 포신을 따라가는 다층 광선, 명중 링과 파편을 적용했다. 발사와 명중에는 Eteru 원본 OGG 효과음 3개를 사용한다. 시각 효과는 Eteru GIF를 재생하는 방식이 아니라 Godot 전장 좌표와 무기 소켓에 맞춰 새로 구현했다. `node godot/alpha2/prepare.mjs`로 사운드를 준비한 뒤 `Run-Game.cmd --review-beam`으로 저장 기록에 영향 없이 자동 시연할 수 있다. [발사](../../art/vfx/beam-preview/launch.png)와 [명중](../../art/vfx/beam-preview/impact.png) 캡처를 보관하며 실행할 때마다 `godot/alpha2/review/`에도 새 캡처를 저장한다. 음원 출처와 상업 사용 조건은 [연구실 효과음 기록](../../art/vfx/eteru-audio/README.md)에 있다.
+
 저장소 전체가 있는 Windows x64 PC에서 루트의 **Run-Game.cmd**를 실행한다. 필요한 도구와 공용 리소스는 첫 실행에서 준비한다.
 
 - **프롤로그 · 공국의 마지막 날**에서 시작하면 남문 수비대, 수도 방어, 마지막 피난로를 거쳐 10년 뒤 정비소로 이어진다. 첫 출격 후 회수 대화와 전투 결과가 이번 시연의 끝이다.

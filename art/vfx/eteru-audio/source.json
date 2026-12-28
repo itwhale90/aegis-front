@@ -1,0 +1,393 @@
+{
+  "origin": "Atelier Eteru, original layered game effects from local AI takes and offline processing",
+  "license": "Atelier Eteru game audio. Source models and layers: Stable Audio 3 Small SFX and Stable Audio 3 Medium (Stability Community License)",
+  "engine": "stable_audio_3_small_sfx",
+  "format": "Ogg Vorbis",
+  "files": [
+    {
+      "file": "wind_slash_1.ogg",
+      "id": "audio/power_wind_slash_field_01",
+      "sha256": "ded4f5cab84fff38ec043850b1d011fdbc796d49d5d3aabd7746928d1726f123",
+      "description": "Narrow whip of air with a sharp cloth edge and a fading slipstream.",
+      "seed": 51260,
+      "prompt": "powerful fast gust of wind passing from left to right with a deep quick swoosh"
+    },
+    {
+      "file": "wind_slash_2.ogg",
+      "id": "audio/power_wind_slash_field_02",
+      "sha256": "654bdf0bbea1ae8ffc5ef68545b78fc08c01d34e2b07497b1266f5a3e493e2ee",
+      "description": "Narrow whip of air with a sharp cloth edge and a fading slipstream.",
+      "seed": 51261,
+      "prompt": "powerful fast gust of wind passing from left to right with a deep quick swoosh"
+    },
+    {
+      "file": "wind_slash_3.ogg",
+      "id": "audio/power_wind_slash_field_03",
+      "sha256": "f00e97f57fc89b9b9f0bd6201a629b4d82749f5bd6c7c995de0fb09104ef11fb",
+      "description": "Narrow whip of air with a sharp cloth edge and a fading slipstream.",
+      "seed": 51262,
+      "prompt": "powerful fast gust of wind passing from left to right with a deep quick swoosh"
+    },
+    {
+      "file": "impact_staff_1.ogg",
+      "id": "audio/power_impact_staff_field_01",
+      "sha256": "8566c0c74860966a7edd73ab8599f52ff2fdc5927129a921fb14eabf1d2879a5",
+      "description": "Compact wooden knock over a low, damped body impact.",
+      "seed": 61110,
+      "prompt": "leather boots walking slowly across old hollow wooden floorboards, dry close isolated footsteps"
+    },
+    {
+      "file": "impact_staff_2.ogg",
+      "id": "audio/power_impact_staff_field_02",
+      "sha256": "a2276a4cb13dc592bc2f1943955bea5d3d33f3ec7cb2e0e9b0db31edf7e21e90",
+      "description": "Compact wooden knock over a low, damped body impact.",
+      "seed": 61111,
+      "prompt": "leather boots walking slowly across old hollow wooden floorboards, dry close isolated footsteps"
+    },
+    {
+      "file": "impact_staff_3.ogg",
+      "id": "audio/power_impact_staff_field_03",
+      "sha256": "9885d5685db9d462836e6e43bf8732f03f26679a5e3eec8408197fb8f52c607d",
+      "description": "Compact wooden knock over a low, damped body impact.",
+      "seed": 61112,
+      "prompt": "leather boots walking slowly across old hollow wooden floorboards, dry close isolated footsteps"
+    },
+    {
+      "file": "impact_frost_1.ogg",
+      "id": "audio/power_impact_frost_field_01",
+      "sha256": "3ae521e5ea5a64e48b2e7e6ae83c36d3f74f99a3e91f5d8fe66216aa88216726",
+      "description": "Short frost contact at the impact point, with a solid core and material debris.",
+      "seed": 51220,
+      "prompt": "thick lake ice cracking and splintering rapidly, sharp snaps and brittle crackling fragments, close up"
+    },
+    {
+      "file": "impact_frost_2.ogg",
+      "id": "audio/power_impact_frost_field_02",
+      "sha256": "5b9b099ae45e48fdf24df05636e53de19d52533c483c9cd7598242df96cb6272",
+      "description": "Short frost contact at the impact point, with a solid core and material debris.",
+      "seed": 51221,
+      "prompt": "thick lake ice cracking and splintering rapidly, sharp snaps and brittle crackling fragments, close up"
+    },
+    {
+      "file": "impact_lightning_1.ogg",
+      "id": "audio/power_impact_lightning_field_01",
+      "sha256": "da782d13e514768463fc6483e17f3f3e7d86733708e2c78ab69b1d4259a85397",
+      "description": "A single hard snap, air pressure and a short splinter of static.",
+      "seed": 51080,
+      "prompt": "large tree trunk splintering and cracking loudly as a tree is torn from the ground, close up"
+    },
+    {
+      "file": "impact_lightning_2.ogg",
+      "id": "audio/power_impact_lightning_field_02",
+      "sha256": "eb0e2c8d1cd40288924af0e3b663bafff0103ef7f82cb8d30664bc4de78b820a",
+      "description": "A single hard snap, air pressure and a short splinter of static.",
+      "seed": 51081,
+      "prompt": "large tree trunk splintering and cracking loudly as a tree is torn from the ground, close up"
+    },
+    {
+      "file": "impact_seismic_1.ogg",
+      "id": "audio/power_impact_seismic_field_01",
+      "sha256": "29b866954be75b9e632f20c4aece16da902e713c1aee40b76675df4e671ac889",
+      "description": "Short seismic contact at the impact point, with a solid core and material debris.",
+      "seed": 51271,
+      "prompt": "rockslide, huge boulders breaking apart and crashing, powerful deep rumble, dust and falling pebbles"
+    },
+    {
+      "file": "impact_seismic_2.ogg",
+      "id": "audio/power_impact_seismic_field_02",
+      "sha256": "cf2218a28803604fdf9d95ffb0fa55b234c1008ad775455dec8da7ee478cf5d3",
+      "description": "Short seismic contact at the impact point, with a solid core and material debris.",
+      "seed": 51271,
+      "prompt": "rockslide, huge boulders breaking apart and crashing, powerful deep rumble, dust and falling pebbles"
+    },
+    {
+      "file": "impact_fire_1.ogg",
+      "id": "audio/power_impact_fire_field_01",
+      "sha256": "971ae95e9cf9b4a1c276ddbf7b524f5bed324a0297e0fef9f7add744382357df",
+      "description": "Short fire contact at the impact point, with a solid core and material debris.",
+      "seed": 71212,
+      "prompt": "sudden burst of flames, explosive fireball whoosh and fierce crackling burning embers"
+    },
+    {
+      "file": "impact_fire_2.ogg",
+      "id": "audio/power_impact_fire_field_02",
+      "sha256": "c51cb1fbfe1dd104a51bfaa1d1fc18f9ea3e8ca616cb76c34250eb21d3326baf",
+      "description": "Short fire contact at the impact point, with a solid core and material debris.",
+      "seed": 71212,
+      "prompt": "sudden burst of flames, explosive fireball whoosh and fierce crackling burning embers"
+    },
+    {
+      "file": "incant_break_1.ogg",
+      "id": "audio/power_incant_break_field_01",
+      "sha256": "e35607b9b2798ca1a70097205c4118ed7df2e82ee15ac53c37dc5ccd36851524",
+      "description": "Crystalline shell breaking apart.",
+      "seed": 51220,
+      "prompt": "thick lake ice cracking and splintering rapidly, sharp snaps and brittle crackling fragments, close up"
+    },
+    {
+      "file": "incant_break_2.ogg",
+      "id": "audio/power_incant_break_field_02",
+      "sha256": "9d7e2116d8b2bbe2294d5824dfd87dedb8c76e97d88c5b00c2f666725fceee88",
+      "description": "Crystalline shell breaking apart.",
+      "seed": 51221,
+      "prompt": "thick lake ice cracking and splintering rapidly, sharp snaps and brittle crackling fragments, close up"
+    },
+    {
+      "file": "incant_release_1.ogg",
+      "id": "audio/power_incant_release_field_01",
+      "sha256": "c5bf818330f2a9d2ac255c3f984659fc7b69ba34d9c3ed558e4c5c930ca042e4",
+      "description": "Incantation opens in an airy pulse.",
+      "seed": 71260,
+      "prompt": "powerful fast gust of wind passing from left to right with a deep quick swoosh"
+    },
+    {
+      "file": "portal_cast_1.ogg",
+      "id": "audio/power_portal_cast_field_01",
+      "sha256": "c39189f98d1419453fe34256924a882a95dd50f0ac06d16bd47afe185c39cce9",
+      "description": "A broad spatial tear opening into turbulent air, distinct from passage.",
+      "seed": 65171,
+      "prompt": "massive tree cracking slowly as the trunk breaks and the branches fall"
+    },
+    {
+      "file": "time_bubble_1.ogg",
+      "id": "audio/power_time_bubble_field_01",
+      "sha256": "264ea77b3e64013369c07b221a15ea349b4232f00a7f8bb53401c5e72045cc5c",
+      "description": "Time field closes with a reversed surge and a muffled pop.",
+      "seed": 51260,
+      "prompt": "powerful fast gust of wind passing from left to right with a deep quick swoosh"
+    },
+    {
+      "file": "fire_1.ogg",
+      "id": "audio/power_fire_field_01",
+      "sha256": "054d1adb357a83442f1151ad695201c5e74299162dba48d6b9e6b018dfdbe25d",
+      "description": "Combustion blooms rapidly, breaking into a stream of sparks.",
+      "seed": 71212,
+      "prompt": "sudden burst of flames, explosive fireball whoosh and fierce crackling burning embers"
+    },
+    {
+      "file": "fire_2.ogg",
+      "id": "audio/power_fire_field_02",
+      "sha256": "aa5edea4cf50a09327b5b581f6d30c674919557c4290067e56ceafb4c12696d6",
+      "description": "Combustion blooms rapidly, breaking into a stream of sparks.",
+      "seed": 71212,
+      "prompt": "sudden burst of flames, explosive fireball whoosh and fierce crackling burning embers"
+    },
+    {
+      "file": "blink_teleport_1.ogg",
+      "id": "audio/power_blink_teleport_field_01",
+      "sha256": "23abf376f996236dc031ec8dfb7df390b842ee9bfd1ca26f600f12ad2742dfaa",
+      "description": "Fast, tight inward rush with a short vacuum pop.",
+      "seed": 51260,
+      "prompt": "powerful fast gust of wind passing from left to right with a deep quick swoosh"
+    },
+    {
+      "file": "blink_teleport_2.ogg",
+      "id": "audio/power_blink_teleport_field_02",
+      "sha256": "c92836d6d9d02c1ee1b00082845265888be803bf9015bd4bd745bcf5803149ff",
+      "description": "Fast, tight inward rush with a short vacuum pop.",
+      "seed": 51261,
+      "prompt": "powerful fast gust of wind passing from left to right with a deep quick swoosh"
+    },
+    {
+      "file": "lightning_arc_1.ogg",
+      "id": "audio/power_lightning_arc_field_01",
+      "sha256": "8f4628eb30ad4b83efd8e9b376b71a5a0f17b9bb6de391107ae00d5c0db94b76",
+      "description": "Forking electrical discharge and rapid fine sparks around the hand.",
+      "seed": 65131,
+      "prompt": "frozen lake cracking, brittle ice creaks and reverberates across the lake"
+    },
+    {
+      "file": "select_1.ogg",
+      "id": "audio/power_select_field_01",
+      "sha256": "2aff246285972b268c0f87344a1a9d7561ae3d90d8661adefb67e50751181b27",
+      "description": "Short dry flick as the selected power changes.",
+      "seed": 71390,
+      "prompt": "hands grasping a rough stone ledge with cloth friction and scraping grit, isolated foley"
+    },
+    {
+      "file": "select_2.ogg",
+      "id": "audio/power_select_field_02",
+      "sha256": "aafcc0a3ee12304f15cf1fb0f6eb6f834f9546c21ac7e215bb2a9122bd758486",
+      "description": "Short dry flick as the selected power changes.",
+      "seed": 71391,
+      "prompt": "hands grasping a rough stone ledge with cloth friction and scraping grit, isolated foley"
+    },
+    {
+      "file": "frost_1.ogg",
+      "id": "audio/power_frost_field_01",
+      "sha256": "fd31d5d8a1063a5032696b4c3bf4ccf362978dc7920700ff3be48f930d8b665d",
+      "description": "A hard ice shard bursts into crystalline fragments.",
+      "seed": 51220,
+      "prompt": "thick lake ice cracking and splintering rapidly, sharp snaps and brittle crackling fragments, close up"
+    },
+    {
+      "file": "enhance_buff_1.ogg",
+      "id": "audio/power_enhance_buff_field_01",
+      "sha256": "669f4dca7ee348dd54ea063349608d1072816db0c12d44131683bb2d89ffb2af",
+      "description": "Protective energy expanding over a mantle of cloth.",
+      "seed": 71050,
+      "prompt": "short fast rush of thick fabric swishing through the air, close dry foley"
+    },
+    {
+      "file": "life_heal_1.ogg",
+      "id": "audio/power_life_heal_field_01",
+      "sha256": "79833030db13b22cfc863c8c30e705a13db99107f8ad53685fce9c4f4ee773fd",
+      "description": "A gentle updraft over small beads of water, opening softly without a bell.",
+      "seed": 71240,
+      "prompt": "powerful wave of water jetting past and splashing, close wash of foamy water and droplets"
+    },
+    {
+      "file": "gravity_well_1.ogg",
+      "id": "audio/power_gravity_well_field_01",
+      "sha256": "6a41e6a6adb757c1fbea038e8a182eeacb22d022e181cefdceea84c3307d7069",
+      "description": "Air collapsing into a deep central pressure well and stones rattling inward.",
+      "seed": 51271,
+      "prompt": "rockslide, huge boulders breaking apart and crashing, powerful deep rumble, dust and falling pebbles"
+    },
+    {
+      "file": "incant_chime_1.ogg",
+      "id": "audio/power_incant_chime_field_01",
+      "sha256": "e940190f74cb57fc760f1d5525c73fe994266b6555c40efe43d9c04f984c39c0",
+      "description": "Muted crystalline tap of a rune settling.",
+      "seed": 61160,
+      "prompt": "slow boots walking on a hard frozen pond, ice crackling with each footstep, close"
+    },
+    {
+      "file": "incant_chime_2.ogg",
+      "id": "audio/power_incant_chime_field_02",
+      "sha256": "001a051b0f340f6d3918dc15bd298abbcf6aca79983e741a3ad8db884145fdbe",
+      "description": "Muted crystalline tap of a rune settling.",
+      "seed": 61161,
+      "prompt": "slow boots walking on a hard frozen pond, ice crackling with each footstep, close"
+    },
+    {
+      "file": "incant_chime_3.ogg",
+      "id": "audio/power_incant_chime_field_03",
+      "sha256": "f50c9795ec23b38052f52c2fe0a8a0d6b2e8d8e00422b4ceef1fc240a4c61313",
+      "description": "Muted crystalline tap of a rune settling.",
+      "seed": 61162,
+      "prompt": "slow boots walking on a hard frozen pond, ice crackling with each footstep, close"
+    },
+    {
+      "file": "aether_scan_1.ogg",
+      "id": "audio/power_aether_scan_field_01",
+      "sha256": "d49f7c9f57c73cbdb900311dad522a80337abfa1478cc18908f4335bfa64380b",
+      "description": "A pressure pulse spreading out, returning as a thin, fading wash.",
+      "seed": 61210,
+      "prompt": "swirling airy vortex, deep hollow reverse whoosh, sudden vacuum implosion with fading air rush"
+    },
+    {
+      "file": "crater_1.ogg",
+      "id": "audio/power_crater_field_01",
+      "sha256": "c1be22b43c7c71dabf6a4177664e2c56d6bd36c499fc16b45ce72cc3c1ff4a3a",
+      "description": "Massive rock impact throws a spray of burning rubble.",
+      "seed": 71070,
+      "prompt": "huge heavy sandbag dropping on packed dirt with a deep punchy thud and scattering small stones"
+    },
+    {
+      "file": "thunder_strike_1.ogg",
+      "id": "audio/power_thunder_strike_field_01",
+      "sha256": "388d4a3bc1c28d0c56980784acbf26f28ce7a21661308b80d23a35d592f6886e",
+      "description": "Short electrical leader leaving the caster, without the separately timed strike or thunder.",
+      "seed": 65281,
+      "prompt": "crisp fire crackles, sparks flying and embers hissing from burning wood"
+    },
+    {
+      "file": "block_1.ogg",
+      "id": "audio/power_block_field_01",
+      "sha256": "a254edea5c46e789d1b345d8fc53eb9f0a575c7358edab4aa555a6777a96c3b7",
+      "description": "Hard block with a short, dull armoured recoil.",
+      "seed": 61230,
+      "prompt": "deep shield block, heavy armoured impact with a sharp blunt clunk and short decay"
+    },
+    {
+      "file": "block_2.ogg",
+      "id": "audio/power_block_field_02",
+      "sha256": "a730866681f9d84f6963ca5b10f16489f5a21e58b7f609da7f648fce0fa55d2f",
+      "description": "Hard block with a short, dull armoured recoil.",
+      "seed": 61231,
+      "prompt": "deep shield block, heavy armoured impact with a sharp blunt clunk and short decay"
+    },
+    {
+      "file": "block_3.ogg",
+      "id": "audio/power_block_field_03",
+      "sha256": "0cd655bbedd62e3bef8e1c3bde8d3b9ce79f3a4c4524eacea5c57106c0bb1e9f",
+      "description": "Hard block with a short, dull armoured recoil.",
+      "seed": 61232,
+      "prompt": "deep shield block, heavy armoured impact with a sharp blunt clunk and short decay"
+    },
+    {
+      "file": "staff_melee_1.ogg",
+      "id": "audio/power_staff_melee_field_01",
+      "sha256": "9a0bd91903da995abbf653f5948101a9021f76c3685c7d0bb6814fb97e756d7b",
+      "description": "Close cloth, a wooden shaft slicing the air and the grip twisting at the stop.",
+      "seed": 71050,
+      "prompt": "short fast rush of thick fabric swishing through the air, close dry foley"
+    },
+    {
+      "file": "staff_melee_2.ogg",
+      "id": "audio/power_staff_melee_field_02",
+      "sha256": "e51987093cf1fcacd0ef4c0cd2eb7ae42e609226153976d980d1122d34998209",
+      "description": "Close cloth, a wooden shaft slicing the air and the grip twisting at the stop.",
+      "seed": 71051,
+      "prompt": "short fast rush of thick fabric swishing through the air, close dry foley"
+    },
+    {
+      "file": "summon_spirits_1.ogg",
+      "id": "audio/power_summon_spirits_field_01",
+      "sha256": "d32c23fcec3f7f14ae6e85c268cd7f2a4bad15e8d7bf3eedebc4a91998aca4ba",
+      "description": "Several soft currents of air gathering into a gently shimmering presence.",
+      "seed": 71260,
+      "prompt": "powerful fast gust of wind passing from left to right with a deep quick swoosh"
+    },
+    {
+      "file": "vampiric_drain_1.ogg",
+      "id": "audio/power_vampiric_drain_field_01",
+      "sha256": "bd2d81c6b232c5bfbdc43fc5158f7eb51b52a2ede359568e971507da52d765ce",
+      "description": "A wet, inward pull with a raspy inhaling finish.",
+      "seed": 51380,
+      "prompt": "gentle hand strokes through water, close rhythmic small splashes and trickles, clean foley"
+    },
+    {
+      "file": "barrier_ground_1.ogg",
+      "id": "audio/power_barrier_ground_field_01",
+      "sha256": "d255bd98c9aef016d4231d035d5ca9a193a8c84b3fae0eecc4e7d8794e97a9f6",
+      "description": "Stone locks to the ground as a hard protective shell settles above it.",
+      "seed": 61100,
+      "prompt": "slow heavy boots walking on a stone tiled floor, distinct dry footsteps, close foley"
+    },
+    {
+      "file": "sonic_boom_1.ogg",
+      "id": "audio/flight_sonic_boom_field_01",
+      "sha256": "8f5e82dc0e9f5fbc14ba8aef29acb5136350f4f1894a20a1591dfef1af037965",
+      "description": "Sharp supersonic double shock with an open air tail.",
+      "seed": 51330,
+      "prompt": "supersonic jet flyby with a huge double sonic boom, low explosion, outdoor echo"
+    },
+    {
+      "file": "forest_night_1.ogg",
+      "id": "audio/ambient_forest_night_field_01",
+      "sha256": "1f7a40550c00f5bdf8cd9bc8e62ab6f0865734dcb63f2caba84ef5e4f22dfb97",
+      "description": "Sustained ambient forest night, overlapping independent textures and a crossfade across the seam.",
+      "seed": 65232,
+      "prompt": "whispering soft steady wind in bare treetops, quiet airy gusts"
+    },
+    {
+      "file": "count_roar_1.ogg",
+      "id": "audio/count_roar",
+      "sha256": "22db592d88017731f82e3d21c2d1a84aec3ec82a5a855e550c10afe6d2ef143f",
+      "description": "Crimson Wing Count, two overlapping vocal layers with a downward pitch bend, sub impact and a short stereo tail.",
+      "engine": "stable_audio_3_medium",
+      "revision": "d4d3579395a8ac0df4ab13b5b1d7138ce7290f81",
+      "seed": 79141,
+      "prompt": "Huge mythical dragon unleashing a single powerful roar. A deep chesty growl rises into a harsh, sustained and very loud bellow, then decays to silence. Cinematic creature sound effect, dry isolated studio recording.",
+      "layers": [
+        {
+          "seed": 81131,
+          "prompt": "Single monstrous war cry like a giant barbarian warrior roaring in rage. Starting with an explosive WAAARRRGH yell and ending with a deep gravelly breath. Raw and guttural cinematic creature vocal, isolated studio recording with no music."
+        }
+      ],
+      "mix": "12 steps, cfg 1. Dragon 108 to 66%, war cry 85.6 to 45.6%, 44 Hz impact, seeded stereo reflections (81520)."
+    }
+  ]
+}

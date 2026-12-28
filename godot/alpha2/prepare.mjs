@@ -60,6 +60,9 @@ for(const name of ['CG-05A','CG-05','CG-05C'])
 for(const name of ['02-father','01-hero','03-mentor','04-pilot','05-guardian','06-leader','08-black-knight'])
  sync('../../art/characters/portraits/'+name+'.png','game/production/story/'+name+'.png');
 prepareCombat(new URL('./game/',import.meta.url));
+mkdirSync('game/sfx/eteru',{recursive:true});
+for(const name of ['sonic_boom_1','impact_lightning_1','impact_seismic_1'])
+ sync('../../art/vfx/eteru-audio/'+name+'.ogg','game/sfx/eteru/'+name+'.ogg');
 buildCinemaSounds();
 const voices='../../art/audio/voices/';
 const voiceCatalog=JSON.parse(readFileSync(voices+'catalog.json','utf8'));

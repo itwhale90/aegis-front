@@ -15,6 +15,12 @@ function hex(x,y){
 function sample(id,x,y,t){
  const r=hypot(x,y),a=atan2(y,x);
  const fade=(1-smooth(.22,.98,t))*(1-smooth(.88,.99,r));
+ if(id==='beam'){
+  const pulse=gauss(r*5),ring=gauss((hypot(x*2.7,y)-.16-.82*t)*22);
+  const flare=gauss(x*26)*gauss(y*2.6)+gauss(y*22)*gauss(x*2.1);
+  const rays=gauss(sin(a*7+t*4)*9)*gauss((r-.25-t*.55)*6);
+  return [pulse*2+flare+.55*ring,(pulse*2+flare+ring*.85+rays)*fade];
+ }
  if(id==='shield'){
   const d=hex(x*4.6,y*4.6);
   const grid=1-smooth(.008,.056,d);
@@ -33,7 +39,7 @@ function sample(id,x,y,t){
  return [core*1.6+star*.5+cross*.55+ring*.4,(rays+ring*(flash?.32:1))*fade];
 }
 function raster(id,mode){
- const pixels=Buffer.alloc(512*512*4),shield=id==='shield';
+ const pixels=Buffer.alloc(512*512*4),shield=id==='shield'||id==='beam';
  const mid=shield?[60,208,255]:id==='blades'?[35,250,217]:[255,151,44];
  const low=shield?[32,107,255]:id==='blades'?[12,105,255]:[252,55,11];
  for(let f=0;f<16;f++)for(let y=0;y<128;y++)for(let x=0;x<128;x++){
@@ -69,7 +75,7 @@ function png(pixels,step){
   chunk('IHDR',Buffer.concat([u32(width),u32(width),Buffer.from([8,6,0,0,0])])),
   chunk('IDAT',deflateSync(rows,{level:9})),chunk('IEND',Buffer.alloc(0))]);
 }
-for(const id of ['cannon','shield','rifle','blades'])for(const mode of ['original','pixel','hybrid']){
+for(const id of ['cannon','beam','shield','rifle','blades'])for(const mode of ['original','pixel','hybrid']){
  const name=id+'-'+mode+'.png';
  writeFileSync(new URL('../../art/vfx/'+name,import.meta.url),png(raster(id,mode),mode==='pixel'?4:1));
 }

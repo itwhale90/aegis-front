@@ -12,6 +12,7 @@
     "pan": 22,
     "sound": "weapon2"
   },
+  "beam": {"label":"빔 포격","clip":"beam","duration":1.75,"hits":[0.5],"life":0.49,"size":46,"span":265,"pan":45,"sound":"sonic_boom_1"},
   "shield": {
     "label": "방패 차단",
     "clip": "block",

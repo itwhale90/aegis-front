@@ -64,10 +64,11 @@ var inspector
 var story:=preload("res://story/story_director.gd").new()
 var story_review:="--review-story" in OS.get_cmdline_user_args()
 var roller_review:="--review-roller" in OS.get_cmdline_user_args()
+var beam_review:="--review-beam" in OS.get_cmdline_user_args()
 var first_skin:="--first-skin" in OS.get_cmdline_user_args()
 var benchmark_original:="--baseline" in OS.get_cmdline_user_args()
 var bench_issue:="--bench-issue" in OS.get_cmdline_user_args()
-var review:=bench_issue or story_review or roller_review or "--review" in OS.get_cmdline_user_args()
+var review:=bench_issue or story_review or roller_review or beam_review or "--review" in OS.get_cmdline_user_args()
 var tick:=0
 var distant_lod:={}
 var web:=OS.has_feature("web")
@@ -116,6 +117,7 @@ func _ready():
 		if bench_issue:inspector=preload("res://benchmark_issue.gd").new()
 		elif story_review:inspector=preload("res://story/run_review.gd").new()
 		elif roller_review:inspector=preload("res://roller_review.gd").new()
+		elif beam_review:inspector=preload("res://beam_review.gd").new()
 		else:inspector=preload("res://review.gd").new()
 		inspector.call_deferred("run",self)
 

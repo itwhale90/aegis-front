@@ -9,7 +9,7 @@ test('Eteru credits',()=>{
  assert.match(file('LICENSE').toString(),/Apache License/);
  assert.match(file('NOTICE').toString(),/SunneV/);
 });
-for(const id of ['cannon','shield','rifle','blades'])test(id+' atlas and timing',()=>{
+for(const id of ['cannon','beam','shield','rifle','blades'])test(id+' atlas and timing',()=>{
  const {hits,duration,life}=catalog[id];
  assert.ok(hits.length&&hits.every(t=>t>0&&t<1)&&life>0&&life<duration);
  const sheets=new Set();

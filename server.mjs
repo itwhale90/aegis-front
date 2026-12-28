@@ -10,7 +10,7 @@ import {createStudioAPI} from './studio/local/api.mjs';
 const root=await realpath(fileURLToPath(new URL('.',import.meta.url)));
 const studioAPI=createStudioAPI(root,studioPort);
 const archive='archive/web-prototypes';
-const types={'.wav':'audio/wav','.html':'text/html; charset=utf-8','.md':'text/plain; charset=utf-8','.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.json':'application/json','.glb':'model/gltf-binary','.woff2':'font/woff2'};
+const types={'.wav':'audio/wav','.ogg':'audio/ogg','.html':'text/html; charset=utf-8','.md':'text/plain; charset=utf-8','.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.gif':'image/gif','.webp':'image/webp','.jpg':'image/jpeg','.json':'application/json','.glb':'model/gltf-binary','.woff2':'font/woff2'};
 const invalid=name=>name.split(/[\\/]/).some(part=>part.startsWith('.')||part.includes(':'));
 // Check both the request and the resolved file, including Windows aliases.
 async function localFile(name){

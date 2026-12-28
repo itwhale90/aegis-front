@@ -19,7 +19,7 @@ const mode=process.argv[2]||'';
 const benchmark=mode==='--bench-issue';
 const studio=/^--studio-scene=(0[1-9]|1[0-3])$/.test(mode);
 try{
- if(!benchmark&&!studio&&!['','--check','--review-story','--review-roller'].includes(mode))throw Error('Usage: Run-Alpha.cmd [--bench-issue | --check | --review-story | --review-roller | --studio-scene=01..13]');
+ if(!benchmark&&!studio&&!['','--check','--review-story','--review-roller','--review-beam'].includes(mode))throw Error('Usage: Run-Alpha.cmd [--bench-issue | --check | --review-story | --review-roller | --review-beam | --studio-scene=01..13]');
  console.log('[1/4] Node.js '+process.version+' / Godot 4.8');
  const {gui,consoleExe}=await godot();
  console.log('[2/4] Building battle rules and assets');
@@ -42,11 +42,11 @@ try{
   run(process.execPath,['verify-alpha.mjs']);
   const checks=mode==='--check'?['--review-story','--review-roller']:[mode];
   for(const check of checks){
-   const roller=check==='--review-roller';
-   const display=mode==='--check'?['--headless']:['--resolution',roller?'1280x720':'1008x567'];
-   const output=runGodot(consoleExe,roller?'check-roller':'check',[...display,
-    '--audio-driver','Dummy','--fixed-fps','30','--quit-after','9000','--',check]);
-   if(!output.includes(roller?'ROLLER REVIEW PASS':'STORY PASS'))throw Error('Playthrough did not finish. '+output.slice(-450));
+   const roller=check==='--review-roller',beam=check==='--review-beam';
+   const display=mode==='--check'?['--headless']:['--resolution',roller||beam?'1280x720':'1008x567'];
+   const output=runGodot(consoleExe,roller?'check-roller':beam?'check-beam':'check',[...display,
+    ...(beam?[]:['--audio-driver','Dummy']),'--fixed-fps','30','--quit-after','9000','--',check]);
+   if(!output.includes(roller?'ROLLER REVIEW PASS':beam?'BEAM REVIEW PASS':'STORY PASS'))throw Error('Playthrough did not finish. '+output.slice(-450));
    console.log(output.trim().split('\n').at(-1));
   }
  }else{

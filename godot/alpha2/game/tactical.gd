@@ -8,6 +8,7 @@ const Roller=preload("res://roller_rig.gd")
 const AirRoute=preload("res://air_route.gd")
 var air:AirRoute
 const BladeSound=preload("res://blade_sound.gd")
+const BeamFx=preload("res://beam_fx.gd")
 const GOLD=Color("ffbd54")
 const ICE=Color("59ecff")
 const VIOLET=Color("ad87ff")
@@ -215,6 +216,10 @@ func play(g,frame:Dictionary):
 		if e.has("collision") and victim!=e.get("targetId",""):delay=.14
 		damage_clock[victim]=contact+delay
 	clip_seconds=duration
+	var beam_fx:Node3D=null
+	if style=="beam":
+		beam_fx=BeamFx.new()
+		g.add_child(beam_fx)
 	var elapsed:=0.
 	# Freeze a shield at contact and a cannon at ignition, before rollback.
 	var lock:=.075 if ram else .044 if cannon else 0.
@@ -320,12 +325,18 @@ func play(g,frame:Dictionary):
 						port=body.tip_nodes[tube.node].to_global(body.vector(tube.offset))
 					else:port=body.contact_point(style=="beam")
 				projectile_starts.append(port)
-				if not ram and not blades:g.sound.extra("weapon0" if style=="burst" else "weapon1",-13 if beats.size()>1 else -6,1.34 if style=="salvo" else .81 if heavy else 1.)
+				if not ram and not blades:g.sound.extra("eteru_sonic_boom_1" if style=="beam" else "weapon0" if style=="burst" else "weapon1",-14. if style=="beam" else -13. if beats.size()>1 else -6.,1.34 if style=="salvo" else .81 if heavy else 1.)
 				released+=1
 		if t>=contact and not struck and not blades:
 			struck=true
-			if attack:g.sound.extra("impact2" if heavy else "impact0",-5)
+			if style=="beam":
+				g.sound.extra("eteru_impact_lightning_1",-9.)
+				g.sound.extra("eteru_impact_seismic_1",-16.)
+			elif attack:g.sound.extra("impact2" if heavy else "impact0",-5)
 			elif not frame.changes.is_empty():g.sound.extra("impact1",-7)
+		if beam_fx:
+			var bore:Vector3=body.contact_point(true) if body is TacticalRig else projectile_starts[0] if not projectile_starts.is_empty() else origin+Vector3.UP*.76
+			beam_fx.sample(t,float(beats[0]),contact,bore,target+Vector3.UP*.52)
 		if track:
 			push_in=(3.0 if heavy else 1.65)*smoothstep(0.,contact,t)*(1.-smoothstep(contact+.09,1.,t))
 			var kick_cam:=wave(t,contact+.04,.15)*(.14 if heavy else .075)
@@ -350,6 +361,7 @@ func play(g,frame:Dictionary):
 			if t>=damage_clock[victim]:recoil(g,frame,victim,t,origin)
 		await g.get_tree().process_frame
 	if blade_voice and g.skip:blade_voice.stop()
+	if beam_fx:beam_fx.queue_free()
 	hits.clear()
 	if pass_through:
 		actor.rotation.z=0.0
@@ -696,7 +708,7 @@ func draw(hud,g):
 			if style=="beam" and g.rigs[e.id] is TacticalRig:
 				origin=cam.unproject_position(g.rigs[e.id].contact_point(true))
 			var launch:float=beats[i]
-			if handheld:overlay_fx(hud,"cannon",origin,t-launch,g.distance)
+			if handheld and style!="beam":overlay_fx(hud,"cannon",origin,t-launch,g.distance)
 			elif style=="sniper":overlay_fx(hud,"rifle",origin,t-launch,g.distance,(aim-origin).angle())
 			elif style=="burst" and g.rigs[e.id] is TacticalRig and g.rigs[e.id].profile.clips.has("rollingShot"):
 				var bore:=cam.unproject_position(g.rigs[e.id].contact_point())

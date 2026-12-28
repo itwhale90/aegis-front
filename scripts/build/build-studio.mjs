@@ -8,7 +8,9 @@ const assets=['art/vfx','tools/foundry','production/parts','art/characters/portr
 const files=[
  ...['00A','00B','00C','01','02','02B','03A','03B','04','05','05A','05B','08'].map(id=>'art/events/prologue/CG-'+id+'.png'),
  ...['05','05A','05B','05C'].map(id=>'art/events/prologue/v02/CG-'+id+'.png'),
- 'studio/vfx.mjs','art/vfx/LICENSE','art/vfx/NOTICE',
+ 'studio/vfx.mjs','studio/eteru-lab.mjs','studio/godot-beam.mjs','art/vfx/LICENSE','art/vfx/NOTICE',
+ 'art/vfx/eteru-audio/LICENSE.txt','art/vfx/eteru-audio/NOTICE.txt',
+ 'art/vfx/eteru-previews/LICENSE.txt','art/vfx/eteru-previews/NOTICE.txt',
  'art/characters/drafts/duchy/ranks.png',
  ...['09','19'].map(age=>'art/characters/drafts/01-hero/liber-E-age'+age+'-v01.png'),
  'studio/voice-ui.mjs','art/audio/voices/catalog.json',
@@ -27,7 +29,7 @@ const files=[
 ];
 // A new draft must never become public just because it was committed.
 const guides=JSON.parse(await readFile(new URL('./studio-docs.json',import.meta.url),'utf8'));
-const runtime=/\.(?:m?js|css|html|png|webp|jpg|svg|glb|json)$/i;
+const runtime=/\.(?:m?js|css|html|png|webp|jpg|gif|svg|glb|json|ogg)$/i;
 const retired=/^tools\/foundry\/(?:examples\/(?:view|pattern-view)|imperial|frames\/(?:legs|leg-studies|air|idle|run|run-map|run-model)|flight\/flight|rifle\/rifle)\.mjs$/;
 const tooling=/\/(?:build|check|draw|sheets|extract-head|hero-arms|hero-legs|velka)\.mjs$/;
 

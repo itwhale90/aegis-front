@@ -28,6 +28,8 @@ func _ready():
 		mix_levels[entry.id]=float(entry.base)+float(entry.db)
 	for id in ["rain","sync","hailen","slam","punch","boots","tune","cinders","salute","column","switch"]:
 		samples[id]=load("res://sfx/"+id+".wav")
+	for id in ["sonic_boom_1","impact_lightning_1","impact_seismic_1"]:
+		samples["eteru_"+id]=load("res://sfx/eteru/"+id+".ogg")
 	var bus:=AudioServer.bus_count
 	AudioServer.add_bus()
 	AudioServer.set_bus_name(bus,"AlphaEffects")
@@ -103,7 +105,7 @@ func extra(id:String,level:float,pitch:=1.0):
 		bed.volume_db=level
 		bed.play()
 		return
-	var hit:=id.begins_with("impact") or id=="crash"
+	var hit:=id.begins_with("impact") or id.begins_with("eteru_impact") or id=="crash"
 	super(id,level-2.5 if hit else level,pitch)
 	if hit and level>=-14.:
 		_weight(id=="crash" or id=="impact2" or pitch<.9,level)

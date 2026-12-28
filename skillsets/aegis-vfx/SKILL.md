@@ -11,3 +11,9 @@ description: AEGIS FRONT 전투 시각 효과 제작, Studio 4종 비교, Godot 
 4. node scripts/vfx/bake.mjs 실행 후 node --test tests/studio/vfx.test.mjs로 검사한다. 효과음 변경에는 aegis-audio를 사용한다.
 5. Studio #vfx에서 기존·원본·픽셀·하이브리드를 같은 프레임으로 검수한다. 발광이 얼굴, 방패 국장, 체력, 피격 수치를 가리지 않게 한다. 작은 화면에서도 반복 재생한다.
 6. 승인된 무장만 godot/alpha2/prepare.mjs와 game/tactical.gd에 연결한다. Godot에서 실제 접촉과 반동을 검수하고 픽셀을 기본으로 사용하고 비교 옵션을 유지한다. 물리 기기와 브라우저 모의 검수를 구분해 보고한다.
+
+## Eteru 원본 참고 자료
+
+- Studio `#vfx` 하단에서 Eteru의 공식 애니메이션 8장과 Survival 효과음 47종을 확인한다. 영상은 원본 장면이며 AEGIS FRONT 기체에 적용된 결과가 아니다.
+- 원본 파일, 커밋, 라이선스와 개별 효과음 출처는 `art/vfx/eteru-previews/README.md`, `art/vfx/eteru-audio/README.md`, `art/vfx/eteru-audio/source.json`에 기록한다. 효과음의 Stability Community License는 Apache 2.0 코드 라이선스와 따로 확인한다.
+- 새 기체에 적용할 때는 GIF를 전장 영상처럼 재사용하지 않는다. 발사점, 무기 궤도, 접촉 프레임, 카메라 거리와 음향 타이밍을 Godot에서 재구성한 뒤 전장 캡처로 검수한다.
