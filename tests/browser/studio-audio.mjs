@@ -52,6 +52,27 @@ try{
  assert.equal(await slider.inputValue(),expected);
  await page.click('[data-kind=bgm]');
  assert.equal(await page.locator('.aud-row:visible').count(),2);
+ await page.click('.voice-lab summary');
+ await page.waitForSelector('.voice-line',{timeout:4000});
+ assert.equal(await page.locator('.crowd-play:disabled').count(),2);
+ for(const button of await page.locator('.voice-line button:not(.crowd-play),.voice-all').all()){
+  await button.click();
+  await page.waitForFunction(()=>document.querySelector('.voice-status').textContent.includes('재생 중'),null,{timeout:4000});
+  await page.click('.voice-stop');
+ }
+ // A silent WAV exercises the local file path without recording or uploading speech.
+ const silence=Buffer.alloc(1644);
+ silence.write('RIFF'); silence.writeUInt32LE(1636,4); silence.write('WAVEfmt ',8);
+ silence.writeUInt32LE(16,16);silence.writeUInt16LE(1,20);silence.writeUInt16LE(1,22);
+ silence.writeUInt32LE(8000,24);silence.writeUInt32LE(16000,28);
+ silence.writeUInt16LE(2,32);silence.writeUInt16LE(16,34);
+ silence.write('data',36);silence.writeUInt32LE(1600,40);
+ await page.setInputFiles('.chant',{name:'silence.wav',mimeType:'audio/wav',buffer:silence});
+ for(const button of await page.locator('.crowd-play').all()){
+  await button.click();
+  await page.waitForFunction(()=>document.querySelector('.voice-status').textContent.includes('재생 중'),null,{timeout:4000});
+  await page.click('.voice-stop');
+ }
  await page.setViewportSize({width:390,height:800});
  await page.waitForTimeout(250);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

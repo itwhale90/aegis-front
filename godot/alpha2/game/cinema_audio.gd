@@ -6,6 +6,18 @@ var score:=AudioStreamPlayer.new()
 var mix_levels:Dictionary={}
 var theme:=""
 var ramp:Tween
+var speech:=AudioStreamPlayer.new()
+var voice_mix:Dictionary
+var transcripts:={}
+var background_bus:int
+var speech_bus:int
+
+func _channel(label:String)->int:
+	var slot:=AudioServer.bus_count
+	AudioServer.add_bus()
+	AudioServer.set_bus_name(slot,label)
+	AudioServer.set_bus_send(slot,"AlphaEffects")
+	return slot
 
 func _ready():
 	super()
@@ -22,17 +34,64 @@ func _ready():
 	var limiter:=AudioEffectHardLimiter.new()
 	limiter.ceiling_db=-1.5
 	AudioServer.add_bus_effect(bus,limiter)
-	for player in voices:player.bus="AlphaEffects"
-	bed.bus="AlphaEffects"
-	score.bus="AlphaEffects"
+	background_bus=_channel("AlphaBackground")
+	speech_bus=_channel("AlphaSpeech")
+	for player in voices:player.bus="AlphaBackground"
+	bed.bus="AlphaBackground"
+	score.bus="AlphaBackground"
+	add_child(speech)
+	speech.bus="AlphaSpeech"
+	voice_mix=JSON.parse_string(FileAccess.get_file_as_string("res://sfx/voice.json"))
+	for line in voice_mix.lines:transcripts[line.id]=line.text
+	speech.finished.connect(_restore_background)
+
+func speech_clip(id:String,words:String)->AudioStreamWAV:
+	if muted or transcripts.get(id)!=words:return null
+	var path:="res://sfx/"+id+".wav"
+	return load(path) as AudioStreamWAV if ResourceLoader.exists(path) else null
+
+func speak(id:String,clip:AudioStreamWAV):
+	if muted or not clip or DisplayServer.get_name()=="headless":return
+	if voice_mix.space:
+		if id in ["01_lead","01_chorus"]:
+			var plaza:=AudioEffectReverb.new()
+			plaza.room_size=.78
+			plaza.predelay_msec=55.
+			plaza.wet=.19
+			plaza.dry=1.
+			AudioServer.add_bus_effect(speech_bus,plaza)
+		else:
+			var high:=AudioEffectHighPassFilter.new()
+			high.cutoff_hz=180.
+			var low:=AudioEffectLowPassFilter.new()
+			low.cutoff_hz=4300.
+			AudioServer.add_bus_effect(speech_bus,high)
+			AudioServer.add_bus_effect(speech_bus,low)
+	AudioServer.set_bus_volume_db(background_bus,-8.)
+	speech.stream=clip
+	speech.volume_db=-3.+float(voice_mix.crowdDb if id=="01_chorus" else voice_mix.voiceDb)
+	speech.play()
+
+func _restore_background():
+	AudioServer.set_bus_volume_db(background_bus,0.)
+
+func stop_speech():
+	speech.stop()
+	speech.stream_paused=false
+	_restore_background()
+	while AudioServer.get_bus_effect_count(speech_bus)>0:
+		AudioServer.remove_bus_effect(speech_bus,0)
 
 func stop_all():
 	super()
+	stop_speech()
+	if muted:score_cue("")
 	bed.stop()
 	bed.stream_paused=false
 
 func pause_all(active:bool):
 	super(active)
+	speech.stream_paused=active
 	bed.stream_paused=active
 	score.stream_paused=active
 

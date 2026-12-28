@@ -11,6 +11,8 @@ const assets=[
  'art/mechs/empire-roller/A-frames','art/characters','art/events','art/factions','story/atlas'
 ];
 const files=[
+ 'studio/voice-ui.mjs','art/audio/voices/catalog.json',
+ ...['A','B','C'].flatMap(cast=>['border','ruins','peace','lead'].map(id=>'art/audio/voices/'+cast+'/01_'+id+'.wav')),
  'studio/audio-ui.mjs','art/audio/catalog.json',
  ...JSON.parse(await readFile(new URL('../../art/audio/catalog.json',import.meta.url),'utf8')).items
   .flatMap(item=>[item.src,item.original]).filter(Boolean).map(path=>{

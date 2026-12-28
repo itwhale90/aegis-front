@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {createEditor} from './editor.mjs';
-import {createAudioCatalog} from './audio.mjs';
+import {createAudioCatalog,createVoiceCatalog} from './audio.mjs';
 import {createAutomation} from './automation.mjs';
 import {review} from './review.mjs';
 
@@ -23,9 +23,11 @@ async function bodyOf(req){
 // No browser-provided file names, command lines or remote targets.
 export function createStudioAPI(root,port){
  const session=randomUUID();
- const editor=createEditor(root),ops=createAutomation(root),audio=createAudioCatalog(root);
+ const editor=createEditor(root),ops=createAutomation(root),audio=createAudioCatalog(root),voices=createVoiceCatalog(root);
  const actions={
   session:()=>({session}),
+  voices:voices.read,
+  'voices-save':voices.save,
   audio:audio.read,
   'audio-save':audio.save,
   review:()=>review(root),
@@ -61,11 +63,11 @@ export function createStudioAPI(root,port){
     fail(403,'로컬 Studio를 다시 열어 주세요.');
    if(!Object.hasOwn(actions,action))fail(404,'지원하지 않는 작업입니다.');
    const data=await bodyOf(req);
-   const write=['save','audio-save','restore','run','handoff','publish','playScene'].includes(action);
+   const write=['save','audio-save','voices-save','restore','run','handoff','publish','playScene'].includes(action);
    if(write&&writing)fail(409,'진행 중인 작업을 마친 뒤 다시 시도하세요.');
    if(write)writing=true;
    try{
-    if(['save','audio-save','restore','publish','playScene'].includes(action)&&(await ops.overview()).active)
+    if(['save','audio-save','voices-save','restore','publish','playScene'].includes(action)&&(await ops.overview()).active)
      fail(409,'빌드나 검사가 끝난 후 저장하세요.');
     reply(200,await actions[action](data));
    }finally{if(write)writing=false}

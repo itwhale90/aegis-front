@@ -24,6 +24,7 @@
 
 ## 프로젝트 공통 규칙
 
+- 한국어 대사·군중 음성은 [aegis-voice](skillsets/aegis-voice/SKILL.md)로 설계하고 검수한다.
 - 앞으로 모든 효과음·환경음·BGM의 제작과 수정은 [aegis-audio](skillsets/aegis-audio/SKILL.md)에 따라 SynthDive로 진행한다. 국가·인물 테마와 장면별 재생 시점, 음량, 출처를 함께 검수한다.
 
 - 재미·복잡성·구현 비용·부작용과 대안을 검토하고 무조건 동의하지 않는다.

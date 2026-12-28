@@ -32,6 +32,9 @@ var concealed:=false
 var automatic:=false
 var speed:=1
 var age:=0.
+var speech_clip:AudioStreamWAV
+var speech_started:=false
+var speech_gap:=0.
 var shot_age:=0.
 var revealed:=0.
 var messages:Array=[]
@@ -93,7 +96,14 @@ func clear_radio():
 	flash=""
 	queue_redraw()
 
+func _stop_voice():
+	game.sound.stop_speech()
+	speech_clip=null
+	speech_started=false
+	speech_gap=0.
+
 func reset():
+	_stop_voice()
 	game.sound.score_cue("")
 	history=[]
 	clear_radio()
@@ -133,6 +143,8 @@ func _begin():
 		track="empire"
 	elif (scene=="intro" and (key.begins_with("01_") or key.begins_with("02_")) and key not in ["01_border","01_watch","02_west","02_duty","02_again","02_back"]) or key in ["11_pin","11_fix","11_wrong","11_keep","11_lib","11_loud","11_reply","11_dinner","11_all","11_try","11_last","11_brake"]:
 		track="roen"
+	_stop_voice()
+	speech_clip=game.sound.speech_clip(key,library.lines[key].text)
 	game.sound.score_cue(track)
 	if game.sound.bed.stream in [game.sound.samples.boots,game.sound.samples.cinders,game.sound.samples.salute,game.sound.samples.column]:game.sound.bed.stop()
 	promise_hold=0.
@@ -143,6 +155,7 @@ func _begin():
 	queue_redraw()
 
 func _finish():
+	_stop_voice()
 	game.sound.score_cue("")
 	promise_hold=0.
 	game.sound.bed.stop()
@@ -250,6 +263,7 @@ func cutin(id:String):
 	queue_redraw()
 
 func _process(dt:float):
+	game.sound.speech.stream_paused=modal!="" or concealed
 	game.sound.bed.stream_paused=modal!="" or concealed
 	game.sound.score.stream_paused=modal!="" or concealed
 	if modal!="" or concealed:return
@@ -269,6 +283,11 @@ func _process(dt:float):
 			queue_redraw()
 			return
 		var count:int=library.lines[line_ids[index]].text.length()
+		if speech_clip and game.sound.muted:_stop_voice()
+		if speech_clip:
+			_spoken_line(line_ids[index],count,dt)
+			queue_redraw()
+			return
 		revealed=count if RATES[speed]==0 or shots[index].mode in ["title","call","reply"] else minf(count,revealed+dt*RATES[speed])
 		var hold:=float(beat.get("seconds",0.))
 		if hold>0.:
@@ -286,6 +305,22 @@ func _process(dt:float):
 			radio_age=0.
 	elif not radio_visible:return
 	queue_redraw()
+
+func _spoken_line(id:String,count:int,dt:float):
+	if not speech_started:
+		speech_started=true
+		game.sound.speak(id,speech_clip)
+	var duration:=speech_clip.get_length()
+	var elapsed:=age-(1.1 if id=="01_border" else 0.)
+	if game.sound.speech.playing:
+		elapsed=game.sound.speech.get_playback_position()
+	# Keep manual reveal and instant mode. A silent review uses the same clip clock.
+	var progress:=clampf((elapsed+.12)/maxf(.01,duration-.12),0.,1.)
+	revealed=count if RATES[speed]==0 else maxf(revealed,ceilf(count*progress))
+	if game.sound.speech.playing or elapsed<duration:return
+	speech_gap+=dt
+	var pause:=.38 if id=="01_lead" else 1.15 if id=="01_chorus" else .8
+	if automatic and speech_gap>=pause:_advance()
 
 func _text(x:float,y:float,w:float,value:String,sz:int,c:=PALE,align:=HORIZONTAL_ALIGNMENT_LEFT):
 	while sz>17 and font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x>w:sz-=1
@@ -407,7 +442,7 @@ func _draw_scene():
 		draw_texture_rect(image,Rect2((1.-zoom)*SCREEN.size*focus+Vector2(0,shake),SCREEN.size*zoom),false)
 		if shot.mode=="ruins":
 			_draw_atlas("ruins")
-		if shot.mode in ["call","reply"] and not concealed:_motto(shot.mode,words)
+		if shot.mode in ["call","reply"] and not concealed:_motto(shot.mode,fragment)
 	elif shot.mode in ["conquest","paper","worn"]:
 		_draw_atlas(shot.mode)
 	elif shot.mode=="hailen":

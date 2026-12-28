@@ -148,3 +148,14 @@
 @media(max-height:540px){.aud-bar{position:static}}
 
 .aud-mix{margin:8px 0 14px;padding:14px;background:var(--panel,#111f30);border:1px solid #354963;border-radius:10px;flex-wrap:wrap}.aud-mix strong{color:#85e6db}.aud-mix small{color:#a6bad0}.aud-mix button[aria-pressed=true]{background:#83e6dc;color:#0b1b26}
+.voice-lab{margin-bottom:14px;container-type:inline-size}
+.voice-lab summary{cursor:pointer;color:#85e6db;font-weight:700}
+.voice-lab label{font-size:14px}
+.voice-lab .voice-state,.voice-lab .voice-status{color:var(--gold);font-size:13px}
+.voice-levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px 24px}
+.voice-line{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;border-top:1px solid #304764;padding:10px 0;line-height:1.55;word-break:keep-all}
+.voice-line small{margin:0;color:var(--blue)}
+.voice-line .wb-line{margin:0;flex:none;gap:6px}
+.voice-line:has([aria-pressed=true]){background:#14263e}
+.voice-lab input[type=file]{width:220px}
+@container(max-width:580px){.voice-line{align-items:stretch;flex-direction:column}.voice-line button{flex:1}}

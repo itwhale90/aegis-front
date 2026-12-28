@@ -62,6 +62,18 @@ for(const name of ['02-father','01-hero','03-mentor','04-pilot','05-guardian','0
  sync('../../art/characters/portraits/'+name+'.png','game/production/story/'+name+'.png');
 prepareCombat(new URL('./game/',import.meta.url));
 buildCinemaSounds();
+const voices='../../art/audio/voices/';
+const voiceCatalog=JSON.parse(readFileSync(voices+'catalog.json','utf8'));
+if(!['A','B','C'].includes(voiceCatalog.cast)||!['small','large'].includes(voiceCatalog.crowd))throw Error('Invalid voice selection');
+for(const id of ['01_border','01_ruins','01_peace','01_lead','01_chorus']){
+ if(!voiceCatalog.lines.some(line=>line.id===id&&line.text))throw Error('Missing voice transcript '+id);
+ if(id==='01_chorus'&&!existsSync(voices+voiceCatalog.crowd+'/'+id+'.wav')){
+  voiceCatalog.lines=voiceCatalog.lines.filter(line=>line.id!==id);
+  continue;
+ }
+ sync(voices+(id==='01_chorus'?voiceCatalog.crowd:voiceCatalog.cast)+'/'+id+'.wav','game/sfx/'+id+'.wav');
+}
+writeFileSync('game/sfx/voice.json',JSON.stringify(voiceCatalog));
 sync('../../art/audio/catalog.json','game/sfx/catalog.json');
 for(const id of ['empire','roen'])sync('../../art/audio/prologue/'+id+'.wav','game/sfx/'+id+'.wav');
 sync('../../art/backdrops/hangar.png','game/art/hangar.png');

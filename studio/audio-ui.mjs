@@ -1,3 +1,5 @@
+import {mountVoices} from './voice-ui.mjs';
+
 const dbText=value=>(value>0?'+':'')+value.toFixed(1)+' dB';
 
 export function mountAudio(main,{host,api,hosted,data,notify}){
@@ -10,6 +12,7 @@ export function mountAudio(main,{host,api,hosted,data,notify}){
     }).join('')}</select><button class="aud-run">Godot 실행 ↗</button>
     <button class="primary aud-save">변경 저장</button>`}</div>
   </div>
+  <details class="wb-card voice-lab"><summary>한국어 음성 연구실 · 황제 연설과 제국군 복창</summary><div></div></details>
   <div class="wb-line aud-mix">
    <strong>장면 비교</strong>
    <select aria-label="비교할 효과음" class="aud-event"></select>
@@ -32,7 +35,11 @@ export function mountAudio(main,{host,api,hosted,data,notify}){
  let context,gain,source,media,active,kind='',busy=false;
  const rows=[];
  const samples=new Map(),scheduled=[];
- let generation=0,timer;
+ let generation=0,timer,voiceDirty=false,voiceBusy=false;
+ const voices=mountVoices($('.voice-lab'),{api,hosted,notify,stop,dbText,
+  audio:()=>context??=new AudioContext(),
+  changed(dirty,saving){voiceDirty=dirty;voiceBusy=saving;update()}
+ });
  const eventPick=$('.aud-event');
  for(const item of data.items.filter(i=>i.kind==='sfx'))eventPick.add(new Option(item.name,item.id));
  eventPick.value='column';
@@ -76,6 +83,7 @@ export function mountAudio(main,{host,api,hosted,data,notify}){
  for(const button of main.querySelectorAll('[data-listen]'))button.onclick=()=>compare(button);
  for(const selector of main.querySelectorAll('.aud-mix select'))selector.onchange=stop;
  function stop(){
+  voices.stop();
   generation++;clearTimeout(timer);
   for(const {sound} of scheduled.splice(0)){sound.stop();sound.disconnect()}
   if(media){
@@ -130,12 +138,12 @@ export function mountAudio(main,{host,api,hosted,data,notify}){
  }
  function update(){
   const count=rows.filter(r=>r.item.db!==r.input.valueAsNumber).length;
-  if(count)host.dataset.dirty='true';else delete host.dataset.dirty;
+  if(count||voiceDirty)host.dataset.dirty='true';else delete host.dataset.dirty;
   status.textContent=busy?'처리 중…':count?'미저장 '+count+'건':rows.filter(r=>!r.row.hidden).length+'개';
   if(!hosted){
    save.disabled=busy||!count;
-   run.disabled=busy||!!count;
-   run.title=count?'변경을 먼저 저장하세요.':'진행 기록 없이 선택한 장면 실행';
+   run.disabled=busy||!!count||voiceDirty||voiceBusy;
+   run.title=count||voiceDirty?'변경을 먼저 저장하세요.':'진행 기록 없이 선택한 장면 실행';
   }
   for(const {row,item,input,reset} of rows){
    input.disabled=hosted||busy;

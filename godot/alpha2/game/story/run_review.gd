@@ -76,10 +76,45 @@ func advance():
 	g._input(event)
 	await settle()
 
+func check_voice(id:String):
+	var sound=g.sound
+	var words:String=talk.library.lines[id].text
+	if id=="01_realm":
+		check(not sound.speech.playing and AudioServer.get_bus_volume_db(sound.background_bus)==0.,"voice cleanup")
+		return
+	if id not in ["01_border","01_ruins","01_peace","01_lead","01_chorus"]:return
+	check(sound.speech_clip(id,words+"!") == null,"edited transcript "+id)
+	if sound.muted or sound.transcripts.get(id)!=words:
+		check(talk.speech_clip==null and not sound.speech.playing,"silent fallback "+id)
+		return
+	check(talk.speech_clip!=null and talk.speech_clip.get_length()>0.,"speech "+id)
+	if shots and sound.speech.playing:
+		check(sound.speech.stream==talk.speech_clip and AudioServer.get_bus_volume_db(sound.background_bus)<0.,"speech mix "+id)
+		var effects:=1 if id in ["01_lead","01_chorus"] else 2
+		check(AudioServer.get_bus_effect_count(sound.speech_bus)==(effects if sound.voice_mix.space else 0),"space "+id)
+
 func chapter():
 	for i in 90:
 		if not talk.blocking:break
 		var id:String=talk.line_ids[talk.index]
+		check_voice(id)
+		if id=="01_lead" and talk.speech_clip and not captured.has("voice_pause"):
+			captured.voice_pause=true
+			var elapsed:float=talk.age
+			talk.key(KEY_H)
+			await frames(2)
+			check(talk.concealed and talk.age==elapsed,"voice pause")
+			talk.key(KEY_H)
+			if not shots:
+				var auto_before:bool=talk.automatic
+				talk.automatic=true
+				talk.age=talk.speech_clip.get_length()
+				talk._process(.1)
+				check(talk.line_ids[talk.index]==id,"hold after speech")
+				talk._process(.3)
+				check(talk.line_ids[talk.index]!=id,"advance after speech")
+				talk.automatic=auto_before
+				continue
 		if shots and not g.sound.muted and id in ["01_ruins","01_watch","01_map","11_pin"]:
 			var expected:="empire" if id=="01_ruins" else "" if id=="01_watch" else "roen"
 			check(g.sound.theme==expected and g.sound.score.playing==(expected!=""),"score "+id)
