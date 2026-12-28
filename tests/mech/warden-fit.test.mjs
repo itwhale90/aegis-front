@@ -4,7 +4,7 @@ import {frames,makeFrame} from '../../tools/frame/humanoid-frame.mjs';
 import {attachBlender} from '../../tools/warden/warden-sockets.mjs';
 import {ref,fields,preset,fitPose,measure} from '../../tools/warden/warden-fit-data.mjs';
 const rig=makeFrame(frames.find(f=>f.id==='W'));
-const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(await readFile(new URL('../../assets/warden/warden-x.glb',import.meta.url))).buffer,'');
+const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(await readFile(new URL('../../tmp/initial-mechs/assets/warden/warden-x.glb',import.meta.url))).buffer,'');
 attachBlender(rig,scene);
 import {test} from 'node:test';
 import assert from 'node:assert/strict';

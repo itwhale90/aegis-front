@@ -158,8 +158,8 @@ func tip(g)->String:
 		if s.shots.any(func(r):return r.targetId=="L" and r.protectedId!=""):return "차량 엄호 중   ·   방패를 펼치면 받는 피해도 줄어듭니다"
 		if s.pending=="":return "파란 칸으로 이동해 피난차를 노리는 사선을 막으세요"
 	if s.selected=="R" and s.turn==2:
-		if not m.attack.is_empty():return "사거리 안의 적을 두 번 눌러 창 찌르기"
-		return "적과 일직선으로 1~2칸 거리에 이동하세요   ·   창 찌르기 준비"
+		if not m.attack.is_empty():return "사거리 안의 적을 두 번 눌러 쌍날 베기"
+		return "적과 일직선으로 1~2칸 거리에 이동하세요   ·   쌍날 베기 준비"
 	if s.pending!="":return "다른 칸을 눌러 재이동   ·   현재 칸을 다시 누르면 대기"
 	if s.turn==1:return "파란 선 안에서 이동   ·   공격 전까지 취소 가능"
 	if warning(g)=="":return "피난차가 모두 도착하면 적이 남아 있어도 승리합니다"
@@ -226,7 +226,7 @@ func draw(h,g):
 		h.button("back",1075,730,130,58,"조준 취소")
 	else:
 		var lead:bool=s.selected=="R"
-		h.button("attack",725,730,128,58,"창 찌르기" if lead else "방패 타격",RED,g.mode=="attack")
+		h.button("attack",725,730,128,58,"쌍날 베기" if lead else "방패 타격",RED,g.mode=="attack")
 		h.button("charge" if lead else "shield",861,730,148,58,"관통 돌진" if lead else "방패 전개",GOLD if lead else BLUE,g.mode in ["charge","shield"])
 		h.button("wait",1017,730,86,58,"대기")
 		if g.mode!="move" or s.pending!="":h.button("back",1111,730,108,58,"취소")
@@ -261,7 +261,7 @@ func modal(h,g):
 		var r:bool=s.selected=="R"
 		var pilot:Dictionary=g.story.pilots[s.selected]
 		title="%s  ·  %s   /   %s   ·   이동 %d"%[pilot.name,pilot.mech,pilot.role,5 if r else 3]
-		sub="창 찌르기   ·   직선 1~2칸의 첫 적을 격파" if r else "방패 타격   ·   인접한 적 한 기 격파"
+		sub="쌍날 베기   ·   직선 1~2칸의 첫 적을 격파" if r else "방패 타격   ·   인접한 적 한 기 격파"
 		h.center(430,398,580,"전용 돌진   ·   2~6칸 사이의 적을 뚫고 빈칸에 정지" if r else "방패 전개   ·   다음 적 사격을 한 발당 2씩 경감",GOLD,19)
 		h.center(430,435,580,"봉쇄대는 차량 이동 후 사선의 첫 대상에게 사격합니다.",h.DIM,18)
 		h.button("close",604,463,232,56,"닫기",MINT,true)
@@ -273,13 +273,13 @@ func modal(h,g):
 			for id in s.cars:
 				if s.cars[id].hp==0:sub="피난차 %s 파괴   ·   붉은 사선을 막아 주세요."%id
 			for id in ["R","L"]:
-				if s.units.has(id) and s.units[id].hp==0:sub=("레오니스" if id=="R" else "방패 기사")+" 전투 불능   ·   두 기사를 모두 지키세요."
+				if s.units.has(id) and s.units[id].hp==0:sub=("기사단장기" if id=="R" else "방패 기사")+" 전투 불능   ·   두 기사를 모두 지키세요."
 		if dialog=="result" and s.scenario==GATE:
 			title="남문 대피로 확보" if victory else s.reason
 			sub="1차 대피 완료" if victory else "두 기체와 양쪽 횡단로의 시민을 모두 지키세요."
 		elif dialog=="result" and s.scenario==LAST:
 			title="임무 달성   ·   민간인 대피 완료" if victory else "후속차 손실" if s.units.R.hp else "기사단장 전투 불능"
-			if not victory:sub="레오니스와 후속 수송차 세 대를 모두 지켜야 합니다."
+			if not victory:sub="기사단장기와 후속 수송차 세 대를 모두 지켜야 합니다."
 			if victory:sub="후속 수송차 3 / 3   ·   "+("전 차량 무피해" if g.story.slot.result.intact else "안전선 통과")
 		h.button("continue" if victory else "restart_story",464,407,244,56,"계속" if victory else "전투 재시도",MINT,true)
 		h.button("lobby",732,407,244,56,"타이틀로")

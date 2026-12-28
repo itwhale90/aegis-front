@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {mkdir} from 'node:fs/promises';
 const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_PATH).href);
-const out='godot/alpha/review/';
+const out='godot/alpha2/review/';
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({args:process.env.ALPHA_SOFTWARE?['--enable-unsafe-swiftshader']:['--enable-gpu','--use-angle=d3d11']});
 const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
 const errors=[];
 page.on('pageerror',e=>{console.log(e.message);errors.push(e.message)});
 page.on('console',m=>{if(m.type()==='error')errors.push(m.text());if(m.type()==='error'||m.text().includes('ALPHA '))console.log(m.text().slice(0,250))});
-const url=process.argv[2]||'http://127.0.0.1:4390/';
+const url=process.argv[2]||'http://127.0.0.1:4392/';
 const screen=name=>page.screenshot({path:out+'web-'+name+'.png'});
 const delay=n=>page.waitForTimeout(n);
 async function ready(){
@@ -50,7 +50,7 @@ try{
  await screen('import');
  await tap(1250,722,'deploy');
  await screen('custom');
- const slot=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('aegis-front:godot-alpha:v1')));
+ const slot=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('aegis-front:godot-alpha2:v1')));
  assert.equal((await slot()).raw.mapId,'custom');
  await tap(732,43);
  await delay(650);

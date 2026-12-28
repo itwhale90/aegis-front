@@ -95,8 +95,8 @@ export async function mount(main,{api,host,notify}){
    command.textContent=info.tasks.find(t=>t.id===id).command;
    hint.textContent=id==='build:alpha2'?'Alpha 2의 roster.mjs와 로컬 전투 규칙을 갱신합니다. 필요한 도구를 내려받을 수 있습니다.':
     id.startsWith('build:')?'dist 폴더를 다시 만들고 기체 색인과 생성 데이터를 갱신합니다. 원격 배포는 실행하지 않습니다.':
-    id==='test:public'?'먼저 웹 게임 단독 빌드를 실행하세요. 현재 dist를 검사합니다.':
-    id==='test:hosted'?'먼저 게임과 Studio 통합 빌드를 실행하세요. 현재 dist를 검사합니다.':
+    id==='test:public'?'먼저 공개 사이트 빌드를 실행하세요. 현재 dist를 검사합니다.':
+    id==='test:hosted'?'먼저 공개 사이트와 Studio 통합 빌드를 실행하세요. 현재 dist를 검사합니다.':
     id==='test'?'현재 작업 폴더에서 단위 검사를 실행합니다.':'Playwright 전용 Chromium을 사용합니다. 로컬 서버가 필요합니다.';
   };
   select.onchange();

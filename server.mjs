@@ -1,8 +1,9 @@
+import {archivedSource} from './scripts/build/initial-mechs.mjs';
 import http from 'node:http';
 import {readFile,readdir,realpath} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import {alphaURL,alpha2URL,available,studioHealth,studioPort,studioURL} from './studio/services.mjs';
+import {alpha2URL,available,studioHealth,studioPort,studioURL} from './studio/services.mjs';
 import {pageCatalog} from './studio/page-catalog.mjs';
 import {createStudioAPI} from './studio/local/api.mjs';
 
@@ -14,13 +15,13 @@ const invalid=name=>name.split(/[\\/]/).some(part=>part.startsWith('.')||part.in
 // Check both the request and the resolved file, including Windows aliases.
 async function localFile(name){
  if(path.isAbsolute(name))throw Error();
- const file=await realpath(path.resolve(root,name));
+ const file=await realpath(path.resolve(root,archivedSource(name)));
  const relative=path.relative(root,file);
  if(path.isAbsolute(relative)||invalid(relative)||/^(?:studio[\\/]local|test-output[\\/]studio-v4)(?:[\\/]|$)/i.test(relative))throw Error();
  return readFile(file);
 }
 async function catalog(){
- const docs=['README.md','LESSONS.md','godot/alpha/README.md','godot/alpha/MECH_GUIDE.md','story/README.md','mechs/README.md','production/README.md','tools/README.md','scripts/README.md','tmp/README.md'];
+ const docs=['README.md','LESSONS.md','godot/alpha2/README.md','godot/alpha2/MECH_GUIDE.md','story/README.md','mechs/README.md','production/README.md','tools/README.md','scripts/README.md','tmp/README.md'];
  for(const dir of ['기획문서','docs','에이전트']){
   const paths=await readdir(path.join(root,dir),{recursive:true});
   docs.push(...paths.filter(p=>!invalid(p)&&p.endsWith('.md')).sort().map(p=>dir+'/'+p.replaceAll('\\','/')));
@@ -57,7 +58,7 @@ http.createServer(async(req,res)=>{
   const file=pathname==='/'?'index.html':pathname==='/studio/'?'studio/index.html':pathname.slice(1);
   let body;
   if(file==='studio/health.json')body=JSON.stringify(studioHealth);
-  else if(file==='studio/alpha.json')body=JSON.stringify({ready:await available(alphaURL)});
+
   else if(file==='studio/alpha2.json')body=JSON.stringify({ready:await available(alpha2URL)});
   else if(file==='studio/pages.json')body=JSON.stringify(await pageCatalog(root,checkPage));
   else if(file==='studio/catalog.json')body=JSON.stringify(await catalog());
@@ -76,6 +77,7 @@ http.createServer(async(req,res)=>{
     res.writeHead(302,{Location:'/'+old+url.search}).end();return;
    }
   }else body=await localFile(file);
+  if(['index.html','map-editor.html'].includes(file)&&await available(alpha2URL))body=body.toString().replace('https://aegis-front-alpha2.vercel.app/',alpha2URL);
   res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'}).end(body);
  }catch{res.writeHead(404).end('Not found')}
 }).listen(studioPort,'127.0.0.1',()=>console.log('Aegis Front:',studioURL));

@@ -18,13 +18,14 @@
 - [공용 부품](production/README.md), 신규 초안 production/drafts, 기존 tmp와 정식 mechs를 구분한다. 신규 폴더에 옛 작업본을 복제하지 않는다. 로컬 전용 기능은 공개 빌드에서 제외한다.
 - 경로를 변경한 뒤 npm test, npm run test:studio, npm run test:browser, npm run build:web, npm run test:public과 영향받는 Alpha 실행을 검수한다. 문서 링크는 [기획 목차](기획문서/README.md)와 [개발 목차](docs/README.md)를 함께 확인한다.
 
-- 현재 게임은 `godot/alpha/`, 공용 전투 자료는 `godot/shared/`에서 관리한다. Alpha 실행 경로에서 `godot/archive/`에 의존하지 않는다. 과거 대결판의 동작 비교는 별도 검증으로 유지한다.
-- 웹 공개 범위는 [빌드 목록](scripts/build/build-vercel.mjs)으로 정한다. 제작진용 기록실과 제작실은 로컬에서 열고 배포물에는 포함하지 않는다. 이전 웹 시안은 `archive/web-prototypes/`로 분리하고 로컬 주소를 확인한다.
+- 게임은 godot/alpha2 하나에서 개발한다. 새 버전 폴더를 복제하지 않는다. PC와 Web은 같은 소스를 사용하며 공용 전투 자료는 godot/shared에 둔다.
+- 웹 공개 범위는 [빌드 목록](scripts/build/build-vercel.mjs)으로 정한다. Studio 테스트 빌드에만 공개 목록의 기록실과 제작실을 포함한다. 이전 웹 시안은 `archive/web-prototypes/`로 분리하고 로컬 주소를 확인한다.
 - [검수와 보관 기준](scripts/README.md)을 따른다. 생성물 정리 전에 최신 실행본, 배포 연결, 사용자 데이터, 원본과 비교 자료를 확인한다. 폴더 이름만으로 미사용을 판단하지 않는다.
 
 ## 프로젝트 공통 규칙
 
 - 한국어 대사·군중 음성은 [aegis-voice](skillsets/aegis-voice/SKILL.md)로 설계하고 검수한다.
+- 전투 시각 효과 제작과 비교 검수는 [aegis-vfx](skillsets/aegis-vfx/SKILL.md)를 따른다.
 - 앞으로 모든 효과음·환경음·BGM의 제작과 수정은 [aegis-audio](skillsets/aegis-audio/SKILL.md)에 따라 SynthDive로 진행한다. 국가·인물 테마와 장면별 재생 시점, 음량, 출처를 함께 검수한다.
 
 - 재미·복잡성·구현 비용·부작용과 대안을 검토하고 무조건 동의하지 않는다.
@@ -100,3 +101,6 @@
 - 우클릭 드래그의 상하 기울기 조절은 기본으로 끄고 메뉴에서 선택한다. 잠금은 현재 기울기를 유지하며 좌우 회전과 기본 각도 복귀를 허용한다.
 - 사선 보기의 가까운 기체는 본체만 최대 8% 확대한다. 기체가 겹치면 뒤 기체의 이름·체력 대신 피아색 발판과 점선 윤곽을 표시하며 논리 타일과 클릭 위치는 유지한다.
 - 인간형 3D 메카는 기획문서/02_메카/07_메카닉 제작 표준 가이드.md에 따라 공용 뼈대와 장갑·자세·시점을 분리하고 정면 및 8방향으로 검수한다. 이전 시안을 유지하고 전장 적용은 별도 요청 시 진행한다.
+
+## 게임 실행 전 확인
+- 게임 본편이나 전장을 직접 실행하기 전에 사용자에게 먼저 물어보고 동의를 받은 뒤 실행한다. 제작실 단독 검수와 게임을 실행하지 않는 데이터 검사는 구분한다.

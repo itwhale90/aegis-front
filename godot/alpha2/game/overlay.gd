@@ -21,7 +21,7 @@ func _ready():
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	roster=game.hangar.roster
 	for k in roster:
-		faces[k]=load("res://models/"+k+".png") if game.fight.models.has(k) else load("res://art/%s.png"%("line" if k=="sniper" else k))
+		faces[k]=load("res://models/"+k+".png")
 
 func text(x:float,y:float,w:float,label:String,c:=TEXT,sz:=17,align:=HORIZONTAL_ALIGNMENT_LEFT):
 	draw_string(FONT,Vector2(x,y),label,align,w,sz,c)
@@ -74,7 +74,7 @@ func render_field():
 			var jumps:Array=g.packet.menu.moves.filter(func(m):return m.jump)
 			if not jumps.is_empty():boundary(jumps+walks,Color("dbb670ad"))
 			boundary(walks,CYAN)
-		if g.mode!="shield" and (g.mode!="move" or not g.aim.is_empty()):boundary(g.packet.menu.get("attack" if g.mode=="move" else g.mode,[]),RED)
+		if g.mode!="shield" and (g.mode!="move" or not g.aim.is_empty()):boundary(g.packet.menu.get(g.target_mode(),[]),RED)
 		mark(g.unit(),GOLD)
 		if not g.aim.is_empty():
 			var e:Dictionary=g.aim.event
@@ -135,7 +135,7 @@ func draw_fight():
 		var x:int=21 if i==0 else 1090
 		var c:=CYAN if u.team=="ally" else RED
 		if faces.has(u.model):draw_texture_rect(faces[u.model],Rect2(x,y+4,76,76),false)
-		text(x+86,y+34,156,roster[u.model].name,TEXT,21)
+		text(x+86,y+34,156,g.hangar.unit_name(u),TEXT,16)
 		text(x+251,y+34,95,"HP  %d"%u.hp,c)
 		bar(x+86,y+55,u,c,237)
 	center(400,y+34,640,f.move.title,TEXT,22)
@@ -149,7 +149,7 @@ func draw_fight():
 		if p.event.has("anchored"):msg+="    ·    밀치기 무효"
 		elif f.collision:
 			msg+="    ·    충돌"
-			if g.third!="":msg+="    /    "+roster[g.state.units[g.third].model].name+"  −1"
+			if g.third!="":msg+="    /    "+g.hangar.unit_name(g.state.units[g.third])+"  −1"
 		elif p.fatal:msg+="    ·    격파"
 		elif f.push>0:msg+="    ·    한 칸 밀침"
 		panel(546,692,348,42,Color("55697e"),Color("091323eb"))
@@ -178,6 +178,7 @@ func _draw():
 	if g.quality==0 and g.yard.economy:quality+=" 절전"
 	button("quality",17,80,183,53,quality+("   ·   %d FPS"%g.fps if g.fps else ""),DIM)
 	if not g.packet.menu.is_empty():button("info",204,80,108,53,g.fight.catalog.traits[g.unit().model].name+"  +",CYAN)
+	button("vfx",318,80,160,53,"효과 · "+["기존","원본","픽셀","혼합"][g.director.fx_index],CYAN)
 	text(33,62,276,"거점 점령  /  적 전멸     ·     %02d / 10 턴"%int(s.turn),CYAN,14)
 	if g.web:
 		for side in [-1,1]:
@@ -215,8 +216,8 @@ func _draw():
 		panel(x,732,stride-4,56,c if chosen else LINE,Color("393023") if chosen else Color("102339"))
 		hits[k]=Rect2(x,732,stride-4,56)
 		if faces.has(u.model):draw_texture_rect(faces[u.model],Rect2(x+3,735,31,31),false,Color.WHITE if not u.acted else DIM)
-		var title:String=roster[u.model].name
-		center(x+32,756,stride-36,title,c,14 if title.length()>4 else 15)
+		var title:String=g.hangar.unit_name(u).replace(" · 부유","↑")
+		center(x+32,756,stride-36,title,c,12 if title.length()>7 else 14 if title.length()>4 else 15)
 		if u.hp<=0 or u.acted:center(x,778,stride-4,"격파" if u.hp<=0 else "완료",DIM,13)
 		else:bar(x+15,771,u,c,stride-34)
 		x+=int(stride)
@@ -228,12 +229,11 @@ func _draw():
 		else:
 			if not u.get("withdraw",false):
 				var weapon:String=roster[u.model].weapon
-				if u.get("comboReady",false):weapon=g.fight.catalog.actions[g.fight.catalog.models[u.model].actions.bonus].title
-				button("attack",852,733,119,54,weapon,RED,g.mode=="attack")
+				if u.type=="tempest":button("salvo",852,733,220,54,"지면 조준 중" if g.mode=="salvo" else weapon,RED,g.mode=="salvo")
+				else:button("attack",852,733,119,54,weapon,RED,g.mode=="attack")
 				match u.type:
 					"shield":button("shield",979,733,93,54,"방어",CYAN)
 					"cannon":button("beam",979,733,93,54,"관통 빔",CYAN,g.mode=="beam")
-					"tempest":button("salvo",979,733,93,54,"일제사격",CYAN,g.mode=="salvo")
 			else:center(850,765,218,"이탈할 칸 선택",CYAN)
 			button("wait",1080,733,83,54,"대기")
 			if s.pending!="" or g.mode!="move":button("back",1171,733,98,54,"취소")
@@ -265,7 +265,7 @@ func _draw():
 			panel(265,217,910,376,LINE)
 			draw_rect(Rect2(265,217,910,5),GOLD)
 			draw_texture_rect(faces[u.model],Rect2(301,246,75,75),false)
-			text(400,291,600,roster[u.model].name+"    /    "+info.name+"    ·    HP %d / %d"%[u.hp,u.max],TEXT,27)
+			text(400,291,600,((("발테르 제국군  " if u.team=="enemy" else "로엔 공국군  ") if u.model in g.fight.catalog.models and g.fight.catalog.models[u.model].action=="tactical" else "")+g.hangar.unit_name(u))+"    /    "+info.name+"    ·    HP %d / %d"%[u.hp,u.max],TEXT,27)
 			text(304,352,830,"병종   +   "+info.trait,CYAN,21)
 			text(304,388,830,info.effect,TEXT,18)
 			text(304,441,830,"고유   +   "+info.unique,GOLD,21)

@@ -17,7 +17,7 @@ export const gate={
  scenario:'ST-P00',title:'수도 수비대의 항전',tiles,rubble,heights:tiles.map(row=>row.map(()=>0)),
  crossings:[{id:'C',x:2,y:4},{id:'G',x:6,y:4}],reinforcements,steps:Object.values(directions)
 };
-function unit(data,model='flint',mobility=0,shieldHp=0){
+function unit(data,model='line',mobility=0,shieldHp=0){
  const max=mobility?5:4;
  return {...data,team:mobility?'ally':'enemy',model,type:model==='shield'?'shield':'line',
   hp:max,max,mobility,shieldHp,acted:false,guarding:false};

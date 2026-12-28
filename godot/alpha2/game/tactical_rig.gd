@@ -2,6 +2,23 @@ extends "res://v5/rig.gd"
 
 func seek(id:String,t:float):
 	super.seek(id,t)
+	# After each launch the tactical arc owns the projectile. Restore
+	# all rounds and the stowed pod angle even on a skipped attack.
+	if profile.get("type","")=="tempest":
+		var firing:bool=id==profile.clips.attack
+		for side in ["L","R"]:
+			var pod:String="Pod_"+side
+			if not firing:
+				joints[pod].position=Vector3.ZERO
+				joints[pod].quaternion=Quaternion(Vector3.RIGHT,-.06)
+			for i in 6:
+				var round_node:Node3D=joints[pod+"Round"+str(i)]
+				var beat:float=profile.beats.attack[i*2+(1 if side=="R" else 0)]
+				round_node.visible=not firing or t<beat or t>.91
+				if not firing:
+					round_node.position.z=15.
+					round_node.scale=Vector3.ONE
+					joints[pod+"Round"+str(i)+"Jet"].scale=Vector3.ONE*.001
 	# Both airborne and roller Herons key the blade lengths only in attack.
 	# A skipped cut must extinguish even if its final key was never visited.
 	if profile.get("passThrough",false) and id!=profile.clips.attack:

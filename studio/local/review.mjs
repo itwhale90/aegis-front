@@ -123,7 +123,7 @@ async function exists(root,file){
 }
 const textAt=(root,path)=>readFile(join(root,path),'utf8');
 const jsonAt=async(root,path)=>JSON.parse(await textAt(root,path));
-const trialWeapons={heron:'rifle',heronGuard:'shield',heronCannon:'cannon',heronBlades:'blades'};
+const trialWeapons={heronMissiles:'missiles',heronSniper:'sniper',heron:'rifle',heronGuard:'shield',heronCannon:'cannon',heronBlades:'blades'};
 async function machines(root,prepare,gallery,campaign,hosted){
  const rows=[];
  const keys=Object.keys({...trials,...roster}).sort((a,b)=>Number(b==='heronBlades')-Number(a==='heronBlades'));
@@ -133,21 +133,21 @@ async function machines(root,prepare,gallery,campaign,hosted){
   const home='mechs/'+def.id+'/';
   const meta=trial?null:await jsonAt(root,home+'mech.json');
   const match=prepare.match(new RegExp("\\b"+base+":\\s*'([a-z0-9-]+/v\\d+)'"));
-  const art=trial?(match?'assets/special-mechs/game-ready/'+match[1]+'/base.png':''):home+meta.images.find(i=>i.id==='main').file;
-  const model=air?'':trial?sources[base].replace(/^\.\.\/\.\.\//,'')+'.glb':home+meta.model;
+  const art=trial?(hosted?'art/service/':alpha+'cards/')+'RN-'+def.type+'.png':home+meta.images.find(i=>i.id==='main').file;
+  const model=air?'':trial&&!sources[base]?'tools/foundry/weapons/specialists.mjs':trial?sources[base].replace(/^\.\.\/\.\.\//,'')+'.glb':home+meta.model;
   const motion=trial?(air?'web/src/mechs/sd-flight.mjs':'tools/foundry/frames/roller-combat.mjs'):home+'05-motion/motion.mjs';
   const catalog=gallery.entries.find(e=>e.id===def.id||e.variants.some(v=>v.file===art));
   const ref=trial?(air?/studio\.build\(recipe\)/:/sync\(sources\[base\]/):/sync\(path\+model/;
-  const evidence=numberAt(prepare,ref);
+  const evidence=numberAt(prepare,trial?/studio\.build\(recipe\)/:ref);
   const weapon=trialWeapons[base];
-  const tool=trial?'/tools/foundry/index.html?kit=heron-d&frame=standard&legs='+(air?'base':'roller2')+'&weapon='+weapon:'/'+catalog?.detailPage;
-  const paths=[art,model,motion,...(weapon==='blades'?['tools/foundry/weapons/beam-blades.mjs']:[])].filter(Boolean);
+  const tool=trial&&!air?'/tools/foundry/index.html?issue=RN/'+def.type:trial?'/tools/foundry/index.html?kit=heron-d&frame=standard&legs='+(air?'base':'roller2')+'&weapon='+weapon:'/'+catalog?.detailPage;
+  const paths=[trial?alpha+'cards/RN-'+def.type+'.png':art,model,motion,...(weapon==='blades'?['tools/foundry/weapons/beam-blades.mjs']:[])].filter(Boolean);
   const files=await Promise.all(paths.map(async path=>({path,found:await exists(root,path)})));
   const stages=Object.entries(campaign.stages).filter(([,s])=>Object.values(s.crew).some(c=>c.model===key)).map(([id])=>id);
   const output=alpha+'game/models/'+key+'.glb';
   rows.push({id:def.id,key,name:def.name,trial:!!trial,art,version:trial?match?.[1].split('/')[1].toUpperCase():meta.version,
    tool:trial||catalog?.detailPage?tool:null,web:catalog?.id,viewer:!!catalog?.detailPage,stages,files,evidence,
-   built:hosted?null:await exists(root,output),generated:!!air,
+   built:hosted?null:await exists(root,output),generated:!!trial,
    motion:trial?Object.values(def.clips):Object.values(def.actions),
    weapon:trial?.weapon??meta.battle?.attack??meta.role,role:trial?(air?'부유형':'롤러 대시형'):meta.role,
    trait:trial?.field?.trait??meta.battle?.trait,description:trial?.field?.effect??meta.battle?.effect});

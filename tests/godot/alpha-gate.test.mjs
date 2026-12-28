@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dispatch,dispatchJSON,start} from '../../godot/alpha/engine.mjs';
+import {dispatch,dispatchJSON,start} from '../../godot/alpha2/engine.mjs';
 
 const deploy={op:'deploy',mode:'ST-P00'};
 const begin=()=>dispatch(null,deploy);

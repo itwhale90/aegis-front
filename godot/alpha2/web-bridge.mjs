@@ -21,6 +21,16 @@ window.sendOrder=payload=>{
  }catch{window.battleResult='{}'}
 };
 window.mapResult='';
+// The editor hands off a draft in the fragment. Never send it to the server.
+try{
+ const host=window.parent;
+ const hash=host.location.hash;
+ if(hash.startsWith('#map=')&&hash.length<3145728){
+  const data=decodeURIComponent(hash.slice(5));
+  host.history.replaceState(null,'',host.location.pathname+host.location.search);
+  if(new TextEncoder().encode(data).length<=1048576)window.mapResult=data;
+ }
+}catch{/* An embedded field may have a cross-origin parent. */}
 window.pickDesign=()=>{
  window.mapResult='';
  const file=document.createElement('input');

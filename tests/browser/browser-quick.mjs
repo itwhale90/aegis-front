@@ -3,9 +3,9 @@ import './chromium-cache.mjs';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
-import {initial} from '../../core/maps/stages.mjs';
+
 import {check as checkModels} from './browser-mech-pipeline.mjs';
-import {check as checkCombat} from './browser-command-impact.mjs';
+
 
 const {chromium}=await import(process.env.PLAYWRIGHT_PATH?pathToFileURL(process.env.PLAYWRIGHT_PATH).href:'playwright');
 const out='test-output/browser-current/';
@@ -17,22 +17,10 @@ try{
  page.setDefaultTimeout(15000);
  page.on('pageerror',e=>errors.push(e.message));
  page.on('response',res=>{if(res.status()>=400&&!res.url().endsWith('/favicon.ico'))errors.push(res.url())});
- const origin='http://127.0.0.1:4179/';
+ const origin='http://127.0.0.1:'+(process.env.AEGIS_STUDIO_PORT||4179)+'/';
  const shot=name=>page.screenshot({path:out+name+'.png'});
- const idle=()=>page.waitForFunction(()=>document.body.dataset.busy==='false');
- // Migrate a pre-factory save once and verify both slots through the game menu.
- await page.addInitScript(s=>{
-  if(!localStorage.getItem('aegis-front:v1'))localStorage.setItem('aegis-front:v1',JSON.stringify(s));
- },initial());
- await page.goto(origin);await idle();
- assert.deepEqual(await page.evaluate(()=>['aegis-front:v1','aegis-front:other-battle:v1'].map(k=>JSON.parse(localStorage.getItem(k)).mapId)),['factory','legacy']);
- await page.click('#open-game-menu');await page.click('#resume-other');await idle();
- await page.waitForSelector('#board [data-unit=a1]');
- assert.equal(await page.locator('#board [data-unit=a6]').count(),0);
- await page.goto(origin);await idle();
- await page.waitForSelector('#board [data-unit=a6] canvas');
- await shot('factory');
- await page.click('#open-game-menu');
+ await page.goto(origin);
+ await page.waitForSelector('#launch');
  const atlas=page.locator('#story-atlas-link');
  assert.ok(await atlas.isVisible());
  const url=new URL(await atlas.getAttribute('href'),origin);
@@ -66,8 +54,8 @@ try{
  await page.waitForFunction(()=>document.querySelector('#reader[open] .paper')?.innerText.length>100);
  assert.deepEqual(errors,[]);
  await page.close();
- console.log('PASS factory, legacy save, SD-02 frames, atlas, prologue and archive documents');
+ console.log('PASS game launch, foundry, atlas, prologue and archive documents');
  await checkModels(browser);
- await checkCombat(browser);
- console.log('PASS codex, map editor, test battle, combat effects and camera');
+
+ console.log('PASS codex, map editor, Godot map handoff');
 } finally {await browser.close()}

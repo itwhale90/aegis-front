@@ -105,7 +105,8 @@ function solver(rig,id,grip){
    const shin=p.Hull.clone().multiply(p[hip]).multiply(p[knee]);
    const thrust=pulse(t,.061,.18,.6,.729);
    const tuck=j===0?0:style?pulse(t,.07,.205,.59,.73):id==='mix'?pulse(t,.26,.45,.59,.71):0;
-   const plume=turn(14+67*thrust-70*brake-46*tuck,0,s*(11+13*brake));
+   // Ease back through vertical before braking. Keep the tucked jet clear of the other leg.
+   const plume=turn(14+64*thrust-58*brake-35*tuck,0,s*(11+10*brake+5*tuck));
    const vector='vector'+side,mount='jetMount'+side,nozzle='nozzle'+side;
    if(rest[vector]){
     const neutral=rest.Hull.clone().multiply(rest[hip]).multiply(rest[knee]).multiply(rest[vector]);
@@ -119,7 +120,7 @@ function solver(rig,id,grip){
    }
    for(const jet of ['vernier'+side+'Scale',nozzle+'Scale']){
     if(rest[jet])p[jet]=rest[jet].clone().lerp(new V(1.1+.38*launchPulse,
-     1+(.96+.1*Math.sin(52*t))*thrust+1.02*launchPulse+1.5*brake-.88*tuck,1.1+.38*launchPulse),w);
+     1+(.94+.065*Math.sin(52*t+j*.7))*thrust+.88*launchPulse+1.18*brake-.72*tuck,1.1+.38*launchPulse),w);
    }
    const plate='pauldron'+side;
    if(rest[plate])p[plate]=rest[plate].clone().multiply(turn(-7*launchPulse,0,s*3*w));

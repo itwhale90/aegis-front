@@ -25,7 +25,8 @@ export function rollerShield(rig,links,frame,beat){
   const wind=pulse(.008,.218,.24,.408);
   const drive=pulse(.20,.402,beat,beat+.142);
   const strike=pulse(beat-.115,beat,beat,beat+.085);
-  const shock=pulse(beat,beat+.066,beat+.072,.728);
+  const shock=pulse(beat,beat+.055,beat+.073,.728);
+  const absorb=pulse(beat,beat+.038,beat+.062,.685)*(broad?.75:1);
   const brake=pulse(beat+.025,beat+.159,.685,.96);
   const stride=pulse(.05,.315,.665,.986);
   const run=Math.min(1,Math.max(0,(t-.235)/(beat-.235)));
@@ -44,10 +45,10 @@ export function rollerShield(rig,links,frame,beat){
   mix('shoulderL',inv.clone().multiply(upper));
   mix('elbowL',upper.invert().multiply(lower));
   mix('wristL',new Q());
-  const center=new V(3*wind+3*brake,5.8+2*drive-2*shock,35+5*drive+3*strike-4*shock);
+  const center=new V(3*wind+3*brake,5.8+2*drive-2*shock,35+5*drive+3*strike-4*shock-2*absorb);
   center.multiplyScalar(size).applyQuaternion(inv);
   center.sub(arm.shoulder).clampLength(0,arm.max).add(arm.shoulder);
-  const face=turn(-.095*wind+.105*drive*(1-strike)-.12*shock,.08*wind+.09*brake);
+  const face=turn(-.095*wind+.105*drive*(1-strike)-.085*absorb,.08*wind+.09*brake);
   arm.place(center,inv.multiply(face),mix);
   return {drop,split:(broad?9:13)*stride,spread:6*stride,surge,roll,drive,wind,shock,brake};
  };

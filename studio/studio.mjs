@@ -14,7 +14,7 @@ for(const tool of workspaces)groups[tool.category]=[tool.name,tool.icon];
 const storage='aegis-studio:v1';
 let state={};
 try{state=JSON.parse(localStorage.getItem(storage))||{}}catch{}
-for(const k of ['tabs','recent','stars'])state[k]=Array.isArray(state[k])?[...new Set(state[k].filter(x=>typeof x==='string'))]:[];
+for(const k of ['tabs','recent','stars'])state[k]=Array.isArray(state[k])?[...new Set(state[k].filter(x=>typeof x==='string'&&x!=='/'))]:[];
 const save=()=>{try{localStorage.setItem(storage,JSON.stringify(state))}catch{notify('저장 공간을 확인하세요.')}};
 let timer;
 function notify(text){
@@ -83,6 +83,7 @@ function home(){
 }
 const modes={all:'전체',registered:'등록 화면',pages:'웹페이지',docs:'문서',new:'미등록',archive:'보관',template:'템플릿',issues:'확인 필요'};
 function results(){
+ if(section==='games')return;
  const match={
   registered:p=>p.registered,pages:p=>p.kind==='page',docs:p=>p.type==='doc',new:unlisted,
   archive:archived,template:p=>p.kind==='template',issues:bad,all:()=>true
@@ -98,25 +99,22 @@ function results(){
  if(section==='world')keys.push(...pages.filter(p=>['cast','prologue','portraits'].includes(p.id)).map(toKey));
  keys=[...new Set(keys)].filter(k=>[info(k).name,k,info(k).source,...info(k).tags||[]].join(' ').toLowerCase().includes(query.toLowerCase()));
  const warnings=section==='library'&&filter==='issues'?issues.filter(i=>i.toLowerCase().includes(query.toLowerCase())):[];
- $('#count').textContent=section==='games'?'':(warnings.length||keys.length)+'개';
+ $('#count').textContent=(warnings.length||keys.length)+'개';
  $('#results').innerHTML=warnings.map(i=>'<p class="warn">'+esc(i)+'</p>').join('')+(warnings.length&&!keys.length?'':rows(keys,section==='favorites'?'목록의 별을 눌러 자주 쓰는 자료를 고정하세요.':undefined));
 }
-const alphaWeb='https://aegis-front-alpha.vercel.app/';
+const alphaWeb='https://aegis-front-alpha2.vercel.app/';
 async function connect(){
  if(hosted===undefined)return;
  const host=$('#versions');
  if(hosted){
-  $('#connections').textContent='웹 전장 · Godot Alpha 2 · Alpha ›';
-  if(host)host.innerHTML='<div><b>Godot Alpha 2</b><p>웹 테스트 버전</p><a id="alpha2" class="gold" target="_blank" rel="noopener" href="https://aegis-front-alpha2.vercel.app/">웹 실행 ↗</a></div>'+
-   '<div><b>Godot Alpha</b><p>이전 버전</p><a id="alpha" target="_blank" rel="noopener" href="'+alphaWeb+'">웹 실행 ↗</a></div>';
+  $('#connections').textContent='Godot Alpha 2 ›';
+  if(host)host.innerHTML='<div><b>Godot Alpha 2</b><p>웹 테스트</p><a id="alpha2" class="gold" target="_blank" rel="noopener" href="'+alphaWeb+'">웹 실행 ↗</a></div>';
   return;
  }
- const ready=async name=>fetch('/studio/'+name+'.json',{cache:'no-store'}).then(r=>r.json()).then(x=>x.ready).catch(()=>false);
- const [second,first]=await Promise.all([ready('alpha2'),ready('alpha')]);
- $('#connections').innerHTML=[['Alpha 2',second],['Alpha',first]].map(([name,on])=>'<span class="'+(on?'ready':'offline')+'">'+name+' '+(on?'연결됨':'오프라인')+'</span>').join('');
+ const ready=await fetch('/studio/alpha2.json',{cache:'no-store'}).then(r=>r.json()).then(x=>x.ready).catch(()=>false);
+ $('#connections').innerHTML='<span class="'+(ready?'ready':'offline')+'">Alpha 2 웹 '+(ready?'연결됨':'오프라인')+'</span>';
  if(!host?.isConnected)return;
- host.innerHTML='<div><b>Godot Alpha 2</b><p>PC · Run-Alpha2.cmd</p>'+(second?'<a class="gold" target="_blank" rel="noopener" href="http://127.0.0.1:4392/">웹 실행 ↗</a>':'<span>웹 연결 안 됨 · 4392</span> <button id="how">실행 안내</button>')+'</div>'+
- '<div><b>Godot Alpha</b><p>PC · Run-Game.cmd</p><a id="alpha" target="_blank" rel="noopener" href="'+(first?'http://127.0.0.1:4390/':alphaWeb)+'">'+(first?'로컬 웹':'알파 플레이 · 배포본')+' ↗</a></div>';
+ host.innerHTML='<div><b>Godot Alpha 2</b><p>PC · Run-Game.cmd</p>'+(ready?'<a id="alpha2" class="gold" target="_blank" rel="noopener" href="http://127.0.0.1:4392/">웹 실행 ↗</a>':'<a id="alpha2" class="gold" target="_blank" rel="noopener" href="'+alphaWeb+'">웹 실행 · 배포본 ↗</a> <button id="how">로컬 웹 실행 안내</button>')+'</div>';
  host.querySelector('#how')?.addEventListener('click',()=>$('#guide').showModal());
 }
 window.addEventListener('focus',()=>{if(!hosted&&(section==='games'||section==='home'))connect()});
@@ -127,7 +125,7 @@ function listing(){
  (all?'<div id="modes">'+Object.entries(modes).map(([k,v])=>'<a href="#library/'+k+'" aria-current="'+(filter===k)+'">'+v+'</a>').join('')+'</div>':'')+
  '<input type="search" id="search" placeholder="이 목록에서 제목, 경로, 태그 검색" aria-label="목록 검색">'+
  (all?'<p class="hint">↗ 화면은 독립 실행합니다. HTML 파일 하나에 여러 진입점이 있을 수 있습니다. 미등록에서 보관본과 빌드 템플릿은 제외합니다.</p>':'')+
- (section==='games'?'<p class="hint">웹 전장은 전투 입력과 저장을 분리하기 위해 새 창에서 실행합니다.</p>':'')+
+ (section==='games'?'<p class="hint">웹 실행은 새 창에서 열립니다. PC판과 웹판의 저장 데이터는 별개입니다.</p>':'')+
  (section==='tools'||section==='mecha'||section==='maps'?'<p class="hint">↗ 표시는 자체 렌더링이나 전투 입력을 사용하는 화면으로 새 창에서 실행합니다.</p>':'')+'<div id="results"></div>';
  $('#search').hidden=section==='games';
  $('#search').value=query;$('#search').oninput=e=>{query=e.target.value;results()};
@@ -242,11 +240,14 @@ function mount(k,hash){
 }
 function route(){
  $('#notice').hidden=true;
- const raw=location.hash.slice(1);
+ let raw=location.hash.slice(1);
  let hash='';
  current='';query='';body.classList.remove('drawer','wide');
  if(raw.startsWith('open/')){
   try{[current,hash='']=raw.slice(5).split('#').map(decodeURIComponent)}catch{current=''}
+ }
+ if(current==='/'){
+  current='';raw='games';history.replaceState(null,'','#games');
  }
  if(workspaces.some(p=>p.category===raw))current='@'+raw;
  if(current){

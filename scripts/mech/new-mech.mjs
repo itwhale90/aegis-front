@@ -1,7 +1,7 @@
 import {mkdirSync,readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {drawing} from './mech-datum.mjs';
-import {drafts,draftFolder} from './draft-paths.mjs';
+import {drafts,draftFolder,productionFolder} from './draft-paths.mjs';
 import {parents,proportions,bodyDefaults} from '../../web/src/mechs/humanoid.mjs';
 import {abilities,roster} from '../../core/battle/roster.mjs';
 
@@ -33,7 +33,7 @@ export function scaffold(id,name,type,base=drafts,frame='standard',weapon=type==
  write('presentation.json.example',json({...example,enabled:false}));
  write('06-production/source.json',json({script:'build.py',weapon}));
  // Retain a local source so a promoted draft can be rebuilt in isolation.
- if(rifle)write('06-production/rifle.blend',readFileSync(new URL('06-production/flint.blend',donor)));
+ if(rifle)write('06-production/rifle.blend',readFileSync(new URL('flint.blend',productionFolder('37-flint'))));
  write('06-production/README.md',`# ${name} · 제작 원본
 
 Blender 4.5.3과 Node 24에서 저장소 루트의 \`npm run mech:build -- ${id}\`로 초안을 만든다.

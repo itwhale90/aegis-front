@@ -8,7 +8,7 @@ import {sockets,attachBlender} from '../../tools/warden/warden-sockets.mjs';
 import {restore} from '../../tools/warden/warden-fit-data.mjs';
 
 for(const [id,{values}] of Object.entries(models))test(id+' · Blender pivots and balanced front survive edits',async()=>{
- const bytes=await readFile(new URL('../../assets/mechs/'+id+'-standard.glb',import.meta.url));
+ const bytes=await readFile(new URL('../../tmp/initial-mechs/assets/mechs/'+id+'-standard.glb',import.meta.url));
  const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer,'');
  const m=frame(),nodes=sockets(m);
  assert.equal(Object.keys(nodes).length,23);

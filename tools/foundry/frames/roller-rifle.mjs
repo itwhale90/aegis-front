@@ -60,18 +60,19 @@ export function rollerRifle(rig,frame,links,shots){
    const onset=Math.ceil(s*60)/60;
    return (last?1.32:1)*pulse(t-delay,onset,s+.034,s+.043,s+(last?.135:.088));
   }));
-  const kick=impulse(0),settle=impulse(.014);
+  const mass=(shots.length===1?1.45:1)*{light:1.1,standard:1,heavy:.94}[frame];
+  const kick=mass*impulse(0),settle=mass*impulse(.018);
   const lean=.228+.29*drive-.24*brake-.032*settle;
   const waist=yaw(-config.turn).multiply(pitch(lean));
   const gun=waist.clone().invert().multiply(pitch(-.05*kick));
   const handle=gripOffset(trigger,gun);
   const seat=new V(...config.seat).applyQuaternion(gun);
-  const hand=new V(...config.grip).sub(handle).add(new V(0,0,-1.28*kick).applyQuaternion(gun));
+  const hand=new V(...config.grip).sub(handle).add(new V(0,0,-1.45*kick).applyQuaternion(gun));
   constrain(hand,seat.clone().add(handle),trigger,support);
   const pose={waist,neck:waist.clone().invert().multiply(pitch(.045-.015*kick))};
   const write=(k,q)=>pose[k]=q.clone();
   trigger.place(hand,gun,write,handle);
-  support.place(hand.clone().add(handle).add(seat),gun.clone().multiply(pitch(.1)),write);
+  support.place(hand.clone().add(handle).add(seat),gun.clone().multiply(pitch(.075+.025*settle)),write);
   for(const [key,q] of Object.entries(pose)){
    // The support arm catches up before the first round and releases first.
    const blend=key.endsWith('R')?pulse(t,.012,.181,.70,.947):ready;

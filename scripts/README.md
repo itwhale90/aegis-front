@@ -1,6 +1,6 @@
 # 실행 환경과 검수 결과 관리
 
-저장소 루트에서 명령을 실행한다. Windows PC에서 게임만 할 때는 [Run-Alpha.cmd](../godot/alpha/Run-Alpha.cmd)를 실행하면 된다.
+저장소 루트에서 명령을 실행한다. Windows PC에서 게임만 할 때는 [Run-Game.cmd](../Run-Game.cmd)를 실행하면 된다.
 
 ## 자동화와 테스트
 
@@ -20,12 +20,12 @@
 
 | 위치 | 보관 기준 |
 | --- | --- |
-| [현재 게임](../godot/alpha/) · [공용 자료](../godot/shared/) | 대사·전투 규칙·폰트·효과음·모션 원본. 이전 실험판 없이 시작할 수 있어야 한다. |
+| [현재 게임](../godot/alpha2/) · [공용 자료](../godot/shared/) | 대사·전투 규칙·폰트·효과음·모션 원본. 이전 실험판 없이 시작할 수 있어야 한다. |
 | [정식 기체](../mechs/README.md) · [새 초안](../production/drafts/) · [기존 작업본](../tmp/README.md) | `npm run mech:new`는 새 초안 폴더에 만든다. `npm run mech:build`와 `npm run mech:plan -- NN-slug --draft`는 새 초안을 먼저 찾고 없으면 기존 작업본을 찾는다. |
 | [미확정 원화](../art/concepts/README.md) · [과거 조형](../archive/mech-studies/README.md) | 재사용 후보와 제작 이력을 보존한다. |
-| [이전 Godot](../godot/README.md) · [웹 시안](../archive/web-prototypes/README.md) | 과거 버전 재현과 비교에 사용한다. 로컬 웹 시안은 기존 루트 URL로 열 수 있다. |
+| [웹 시안](../archive/web-prototypes/README.md) | 과거 버전 재현과 비교에 사용한다. 로컬 웹 시안은 기존 루트 URL로 열 수 있다. |
 | `.local/` | PC별 개발 도구. Git과 웹 배포에서 제외한다. |
-| `godot/shared/runtime/` · `godot/alpha/runtime/` | 엔진, 웹 내보내기 템플릿, PC용 도구와 규칙 번들. 오프라인 실행에 필요할 수 있다. |
+| `godot/shared/runtime/` · `godot/alpha2/runtime/` | 엔진, 웹 내보내기 템플릿, PC용 도구와 규칙 번들. 오프라인 실행에 필요할 수 있다. |
 | `test-output/` | 검수 결과와 실행용 웹 빌드. 폴더 전체 삭제 금지. |
 | `dist/` | `npm run build:web`으로 다시 생성하는 웹 공개본. 원본을 두지 않는다. |
 
@@ -42,7 +42,7 @@
 2. `godot\alpha\Run-Alpha.cmd --check`로 프롤로그를 검증한다. `--review-story`는 화면 검수에 쓴다. [이전 버전 검사](../godot/Verify-All.ps1)는 별도다.
 3. `npm start` 후 다른 터미널에서 `npm run test:browser`로 웹 전장, 구 저장 이어하기, 제작실, 기록실, 도감, 맵 편집을 검사한다. `node tests/browser/browser-studio.mjs`로 무장 교체와 내보내기를 확인한다.
 4. `npm run mech:smoke -- standard rifle`로 Blender 초안을 만들고 `npm run mech:verify`로 기체 등록·전투 접점·원상 복귀를 확인한다.
-5. `npm run build:web`은 공개 페이지와 링크를 검사한다. `npm run test:public`은 로컬 서버를 사용하지 않고 공개본의 모든 HTML을 전용 Chromium으로 연다. Alpha 웹은 [별도 빌드](../godot/alpha/README.md) 후 `node tests/browser/browser-prologue.mjs`로 확인한다.
+5. `npm run build:web`은 공개 페이지와 링크를 검사한다. `npm run test:public`은 로컬 서버를 사용하지 않고 공개본의 모든 HTML을 전용 Chromium으로 연다. Alpha 웹은 [별도 빌드](../godot/alpha2/README.md) 후 `node tests/browser/browser-prologue.mjs`로 확인한다.
 
 ## 결과 정리
 

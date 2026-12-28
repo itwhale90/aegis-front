@@ -24,7 +24,7 @@ export function startSortie(){
   units[a.id]={...a,type:a.model,team:'ally',hp:a.max,acted:false,guarding:false};
  }
  for(const e of sortie.enemies){
-  units[e.id]={...e,type:'line',model:'flint',team:'enemy',hp:3,max:3,mobility:0,
+  units[e.id]={...e,type:'line',model:'line',team:'enemy',hp:3,max:3,mobility:0,
    shieldHp:0,guard:0,acted:false,guarding:false};
  }
  return {scenario,turn:1,phase:'clear',selected:'S',pending:null,outcome:null,reason:'',cars:{},units,

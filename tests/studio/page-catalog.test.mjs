@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {pageCatalog} from '../../studio/page-catalog.mjs';
-import {available,alphaURL,alpha2URL} from '../../studio/services.mjs';
+import {available,alpha2URL} from '../../studio/services.mjs';
 
 const atlas={id:'atlas',name:'기록실',category:'world',status:'active',source:'story/atlas/index.html',url:'/story/atlas/index.html',display:'embedded',tags:['설정']};
 async function fixture(t,registry){
@@ -65,10 +65,12 @@ test('Studio excludes directory links and keeps registration status separate fro
  assert.ok(issues[0].includes('연결 실패'));
 });
 
-test('Alpha 2 and Alpha endpoints check independent service identities',async t=>{
+test('Only the current game endpoint accepts the correct service identity',async t=>{
  t.mock.method(globalThis,'fetch',async()=>new Response('<title>AEGIS FRONT · ALPHA 2 · 전술 작전실</title>'));
  assert.equal(await available(alpha2URL),true);
- assert.equal(await available(alphaURL),false);
+ assert.equal(await available('http://127.0.0.1:4390/'),false);
+ fetch.mock.mockImplementation(async()=>new Response('<title>AEGIS FRONT · ALPHA · 전술 작전실</title>'));
+ assert.equal(await available(alpha2URL),false);
  assert.equal(await available('https://example.invalid/'),false);
  assert.equal(fetch.mock.callCount(),2);
 });
@@ -95,7 +97,7 @@ test('Studio flags archived index aliases shadowed by the live web root',async t
  await add('archive/web-prototypes/index.html');
  const {pages}=await pageCatalog(root);
  assert.equal(pages.find(p=>p.url==='/index.html').health,'conflict');
- assert.equal(pages.find(p=>p.url==='/').health,'unknown');
+ assert.equal(pages.some(p=>p.url==='/'),false);
 });
 
 test('Studio production registry resolves local pages and keeps Heron motion comparisons in tabs',async()=>{
@@ -104,6 +106,7 @@ test('Studio production registry resolves local pages and keeps Heron motion com
  const {pages,issues}=await pageCatalog(root);
  const live=pages.filter(p=>p.registered);
  assert.equal(live.length,registry.length,issues.join('\n'));
+ assert.equal(live.some(p=>p.category==='games'||p.url==='/'),false);
  for(const p of live){
   assert.equal(p.health,'ok',p.source);
   assert.equal(p.kind,'page');

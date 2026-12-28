@@ -31,9 +31,8 @@ test('Studio test port changes only its own loopback endpoint',async()=>{
   process.env.AEGIS_STUDIO_PORT='24301';
   const custom=await import('../../studio/services.mjs?local');
   assert.equal(custom.studioURL,'http://127.0.0.1:24301/studio/');
-  assert.equal(custom.alphaURL,'http://127.0.0.1:4390/');
   assert.equal(custom.alpha2URL,'http://127.0.0.1:4392/');
-  for(const [i,port] of ['4390','4392','0','65536','4179@host','4179/path'].entries()){
+  for(const [i,port] of ['4392','0','65536','4179@host','4179/path'].entries()){
    process.env.AEGIS_STUDIO_PORT=port;
    await assert.rejects(import('../../studio/services.mjs?bad='+i),/AEGIS_STUDIO_PORT/);
   }

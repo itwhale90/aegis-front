@@ -199,6 +199,7 @@ export function shoulderFinish(items,donor,side,ivory,mark){
  const heron=donor.id==='heron-d';
  const plaque=m.mode==='plate'&&m.id!=='none';
  const parts=items.filter(p=>!/^Paul_Bars/.test(p.name)
+  &&(m.mode!=='plate'||!p.name.startsWith('VK_Flank'))
   &&(!heron||m.mode==='plate'||!heronMount.test(p.name))
   &&!(donor.frameBase&&/^(Stripe|Chevron|Signal)/.test(p.name))
   &&(plaque||!/_(Socket|Bezel|Enamel)[LR]$/.test(p.name)));
@@ -208,7 +209,8 @@ export function shoulderFinish(items,donor,side,ivory,mark){
   parts[idx]={...parts[idx],name:'Badge_Enamel'+side};
  }
  if(m.id==='none')return parts;
- const seat=heron&&plaque?heronPlate:seatFor(donor);
+ const seat=heron&&plaque?heronPlate:parts.some(p=>p.name.startsWith('VK_Flank'))?
+  {mesh:/^VK_Flank/,flank:true,x:0,y:3.6,width:10,height:8.4}:seatFor(donor);
  const shells=parts.filter(p=>seat.mesh.test(p.name.replace(/^(regulus|fenrir|paladin|rampart)_/,'')));
  return applyStamp(parts,shells,seat,side,m,{...ivory,parent:'pauldron'+side},donor.badge);
 }

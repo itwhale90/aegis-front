@@ -4,6 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import {bakeModel,blenderPath} from '../mech/build-draft.mjs';
+import {productionFolder} from '../mech/draft-paths.mjs';
 import {finalPlan} from '../mech/final-plan.mjs';
 
 // Repeat the original export in a fresh project tree with no tmp/ or published GLB.
@@ -28,9 +29,10 @@ for(const id of ids){
   'scripts/mech/draft-paths.mjs','scripts/mech/final-plan.mjs','scripts/mech/orthographic.mjs','scripts/mech/bake-clips.mjs']){
   cpSync(join(root,path),join(cwd,path),{recursive:true});
  }
- for(const file of ['mech.json','05-motion','06-production']){
+ for(const file of ['mech.json','05-motion']){
   cpSync(join(src,file),join(dir,file),{recursive:true,filter:f=>!f.endsWith('.glb')});
  }
+ cpSync(productionFolder(id),tools,{recursive:true,filter:f=>!f.endsWith('.glb')});
  mkdirSync(join(dir,'04-model'));
  const plans=join(src,'02-blueprint');
  for(const file of readdirSync(plans).filter(f=>f.endsWith('.json')&&f!=='final.json')){

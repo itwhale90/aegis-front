@@ -209,6 +209,18 @@ $('#load').onclick=()=>{
 };
 $('#close').onclick=()=>$('dialog').close();
 $('#play').onclick=()=>{
- try{checkDesign(d);checkTeams(d);if(cache())location.assign('./?field=test');}catch(e){say(e.message);}
+ try{
+  checkDesign(d);checkTeams(d);
+  if(!cache())return;
+  const game=document.querySelector('header a').href;
+  const target=new URL(game);
+  if(target.hostname==='127.0.0.1'&&target.port==='4392'){
+   target.hash='map='+encodeURIComponent(JSON.stringify(d));
+   window.open(target.href,'_blank','noopener');
+  }else{
+   $('#export-map').click();
+   say('맵 파일을 내려받았습니다. 게임 실행 → 자유 작전 → 맵 파일 불러오기에서 선택하세요.');
+  }
+ }catch(e){say(e.message);}
 };
 render();

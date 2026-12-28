@@ -5,11 +5,10 @@ import {spawnSync} from 'node:child_process';
 import {resolve,join,basename} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
 import {readPackages} from '../mech/mech-packages.mjs';
 import {catalogOf,glbInfo,rosterForAlpha,rosterSourceForAlpha} from '../mech/mech-presentation.mjs';
 import {template} from '../../core/maps/map-design.mjs';
-import {roster} from '../../godot/alpha/roster.mjs';
+import {roster} from '../../godot/alpha2/roster.mjs';
 
 process.chdir(fileURLToPath(new URL('../../',import.meta.url)));
 const root=resolve('test-output');
@@ -17,20 +16,9 @@ mkdirSync(root,{recursive:true});
 const out=mkdtempSync(join(root,'presentation-'));
 console.log('Review',out);
 const game=join(out,'game');
-// Freeze the original results separately from Alpha, whose Fenrir has a live ability.
-for(const [version,expected] of [
- ['duel-v4','6bd0278d8529bb6809a3b2e3cc0c09254430e59eb5991cb80e1bc489475a4b9d'],
- ['duel-v5','711d3befa5c637bd84a250bfd6800237fec6ebbbcdf9a55dfee68bd3fca66796']
-]){
- const build=spawnSync(process.execPath,['godot/archive/'+version+'/prepare.mjs'],{encoding:'utf8'});
- assert.equal(build.status,0,build.stderr);
- const {results,playlist,actions}=JSON.parse(readFileSync('godot/archive/'+version+'/game/catalog.json'));
- assert.equal(createHash('sha256').update(JSON.stringify({results,playlist,actions})).digest('hex'),expected,version);
- console.log(version,playlist.length,'baseline results and timelines OK');
-}
 const packages=readPackages();
 const normal=catalogOf(packages);
-const published=readFileSync('godot/alpha/game/catalog.json');
+const published=readFileSync('godot/alpha2/game/catalog.json');
 const catalog=JSON.parse(published);
 assert.deepEqual(catalog.models,normal,'Prepare Alpha first');
 const source=packages.find(p=>p.mech.id==='05-regulus').mech;
@@ -57,7 +45,7 @@ raw.copy(chunk);
 const bytes=Buffer.concat([file.subarray(0,20),chunk,file.subarray(20+file.readUInt32LE(12))]);
 bytes.writeUInt32LE(bytes.length,8);
 bytes.writeUInt32LE(chunk.length,12);
-cpSync('godot/alpha/game',game,{recursive:true,filter:p=>basename(p)!=='.godot'});
+cpSync('godot/alpha2/game',game,{recursive:true,filter:p=>basename(p)!=='.godot'});
 writeFileSync(join(game,'models/probe.glb'),bytes);
 for(const path of ['models','art'])cpSync(join(game,path,'regulus.png'),join(game,path,'probe.png'));
 const fixture=join(out,'mechs',probe.id);
@@ -69,7 +57,7 @@ const expanded=catalogOf([...packages,...readPackages(pathToFileURL(join(out,'me
 assert.deepEqual(expanded.probe.poseSource,{file:normal.regulus.file,clip:'thrust'});
 // The isolated process enrolls the test unit before loading the battle rules.
 Object.assign(roster,rosterForAlpha(expanded));
-const {dispatch}=await import('../../godot/alpha/engine.mjs');
+const {dispatch}=await import('../../godot/alpha2/engine.mjs');
 function matrix(models){
  const results={};
  for(const [a,attacker] of Object.entries(models))for(const [b,defender] of Object.entries(models)){
@@ -146,7 +134,7 @@ for(const [tag,models] of [['original',normal],['probe',expanded],['restored',no
   ...(tag==='probe'?['--fallback','--formation']:[]),...(render?['--frames','--sockets']:[])]);
 }
 assert.ok(readFileSync(join(out,'original.jsonl')).equals(readFileSync(join(out,'restored.jsonl'))));
-assert.ok(published.equals(readFileSync('godot/alpha/game/catalog.json')));
-assert.equal(readFileSync('godot/alpha/roster.mjs','utf8').replaceAll('\r\n','\n'),rosterSourceForAlpha(normal));
+assert.ok(published.equals(readFileSync('godot/alpha2/game/catalog.json')));
+assert.equal(readFileSync('godot/alpha2/roster.mjs','utf8').replaceAll('\r\n','\n'),rosterSourceForAlpha(normal));
 console.log('PASS · isolated registration, contact, rewind, restore');
 finishReview(out);

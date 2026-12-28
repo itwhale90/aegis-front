@@ -123,9 +123,8 @@ try{
  await click('#modes a[href="#library/new"]');
  await page.waitForSelector('#modes a[href="#library/new"][aria-current="true"]');
  assert.ok(!(await page.locator('#results').innerText()).includes('템플릿'));
- await nav('games');await page.waitForSelector('#alpha');
- assert.equal(await page.getAttribute('#alpha','href'),(await get('alpha')).ready?'http://127.0.0.1:4390/':'https://aegis-front-alpha.vercel.app/');
- assert.equal(await page.locator('#versions [href*="4392"]').count(),(await get('alpha2')).ready?1:0);
+ await nav('games');await page.waitForSelector('#alpha2');
+ assert.equal(await page.getAttribute('#alpha2','href'),(await get('alpha2')).ready?'http://127.0.0.1:4392/':'https://aegis-front-alpha2.vercel.app/');
  await page.route('**/studio/alpha2.json',r=>r.fulfill({json:{ready:false}}));await nav('home');await nav('games');await click('#how');
  await page.keyboard.press('Escape');await page.unroute('**/studio/alpha2.json');
  assert.equal(await page.evaluate(()=>localStorage.getItem('aegis-front:v1')),'studio-save-sentinel');
@@ -138,8 +137,8 @@ try{
  await tab('통합 운영툴');await doc.locator('h1').waitFor();await page.waitForSelector('#tabs .selected button');
  await shot('mobile-reader');await click('#tabs .selected button');
  await page.setViewportSize({width:844,height:390});
- await click('#menu');await nav('games');await page.waitForSelector('#alpha');await shot('landscape');
- assert.ok((await page.locator('#results a[href="/"]').boundingBox()).y<390);
+ await click('#menu');await nav('games');await page.waitForSelector('#alpha2');await shot('landscape');
+ assert.ok((await page.locator('#alpha2').boundingBox()).y<390);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await page.evaluate(()=>location.hash='open/'+encodeURIComponent('/deleted.html'));
  await page.waitForSelector('.failure');await click('#actions .star');await click('.failure .reload');await page.waitForSelector('#notice');
@@ -158,9 +157,9 @@ try{
  }
  for(const path of ['/.git/config','/.local/','/%2egit/config'])assert.equal((await page.request.get(origin+path)).status(),404);
  const fresh=await browser.newPage();
- await fresh.goto(base+'#games');await fresh.waitForSelector('#alpha');
- const [game]=await Promise.all([fresh.waitForEvent('popup'),fresh.click('#results a[href="/"]')]);
- await game.waitForSelector('#board [data-unit=a6]',{timeout:30000});await game.close();
+ await fresh.goto(base+'#games');await fresh.waitForSelector('#alpha2');
+ assert.equal(await fresh.locator('#alpha').count(),0);
+ assert.equal(await fresh.getAttribute('#alpha2','href'),(await get('alpha2')).ready?'http://127.0.0.1:4392/':'https://aegis-front-alpha2.vercel.app/');
  assert.deepEqual(errors,[]);
  console.log('STUDIO PASS',docs.length,'docs',registered.length,'registered',prototypes.length,'prototypes');
 }finally{await browser.close()}

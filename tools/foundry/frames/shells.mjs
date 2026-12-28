@@ -1,3 +1,8 @@
+import {fitWaist} from '../waists.mjs';
+import {fitArm} from '../arms.mjs';
+import {dressShoulder} from '../shoulders.mjs';
+import {shapeChest} from '../chests.mjs';
+import {headFit} from '../heads.mjs';
 // SD-02 owns all anchors. Donors contribute rigid surfaces in socket space,
 // never a skeleton, a weapon or an animation.
 import {Matrix3,Matrix4,Quaternion,Vector3} from '../../../assets/three/three.module.min.js';
@@ -52,10 +57,18 @@ export function shells(library,frame,rig,armor,recipe,heronPlate='A'){
  for(const {id,label} of library.slots){
   if(id==='weapon')continue;
   const key=recipe.parts[id],shoulder=id.startsWith('shoulder');
+  const arm=/^(upper|forearm)[LR]$/.test(id);
+  const fitShell=items=>{
+   if(id==='waist')return fitWaist(items,key,frame,links,transform);
+   if(arm)return fitArm(items,id,key,frame,links,transform);
+   if(id==='chest')return shapeChest(items,frame,key,rig.nodes.find(n=>n.name==='neck').translation,transform);
+   const spec=id==='head'&&headFit(key,frame);
+   return spec?transform(items,diagonal(spec.scale),new Vector3(0,spec.lift,spec.back)):items;
+  };
   const finish=(items,source)=>shoulder?shoulderFinish(items,source,id.at(-1),ivory,recipe.mark):
    id==='chest'?chestFinish(items,source,ivory,recipe.mark):items;
   if(key==='base'){
-   parts.push(...finish(base[id],{frameBase:frame}));
+   parts.push(...fitShell(finish(base[id],{frameBase:frame})));
    if(id==='jets')parts.push(...flint.modules.jets.filter(p=>p.parent.startsWith('nozzle')));
    continue;
   }
@@ -64,20 +77,22 @@ export function shells(library,frame,rig,armor,recipe,heronPlate='A'){
   if(donor.id==='heron-d'){
    const shaped=finish(items,donor);
    const fitted=shoulder?studyPlate(shaped,id.at(-1),donor.plate??heronPlate):shaped;
-   const surfaces=fitHeron(donor,fitted,id,frame,links,rig,recipe.parts.weapon,transform);
-   parts.push(...(donor.roller?rollerBoots(rig,links,frame,surfaces,donor.templates,donor.roller):surfaces));
+   const styled=shoulder?dressShoulder(fitted,key,frame,id.at(-1),donor.plate??heronPlate,transform):fitted;
+   const surfaces=fitHeron(donor,styled,id,frame,links,rig,recipe.parts.weapon,transform);
+   parts.push(...((arm||id==='chest'||id==='waist')?fitShell(surfaces):donor.roller?rollerBoots(rig,links,frame,surfaces,donor.templates,donor.roller):surfaces));
   }else if(id==='back'||id==='jets'){
    parts.push(...propulsion(id,items,source,links));
   }else if(shoulder||id==='head'||id==='chest'){
-   if(id==='chest')parts.push(...base.chest.filter(p=>/^(Spine|NeckSeal)/.test(p.name)));
+
    const shaped=finish(items,donor);
    // The original Velka shell and its detailed kit share the same seat.
    const spec=donor.chassis?library.kits.find(k=>k.markKind===donor.kind):donor;
    const scale=spec?.fit?.[fitKind[frame]]?.[shoulder?'shoulder':id];
-   parts.push(...(scale?transform(shaped,diagonal(scale)):shaped));
+   const fitted=scale?transform(shaped,diagonal(scale)):shaped;
+   parts.push(...fitShell(id==='chest'?[...base.chest.filter(p=>/^(Spine|NeckSeal)/.test(p.name)),...fitted]:fitted));
   }else{
    const kit=donor.chassis?{id:donor.id.slice(3),limbModules:donor.modules}:donor;
-   parts.push(...library.fit(kit,[id],frame,links));
+   parts.push(...fitShell(library.fit(kit,[id],frame,links)));
   }
  }
  // The editor reserves gold for the independent insignia colour. SD-02's

@@ -88,6 +88,13 @@ export function bakeIdle({nodes,animations},{idle,frame,weapon,rifle,roller}){
     const upper=oldRoot.clone().multiply(read(hip));
     const next=turn((drive?11:0)-front*p.step*.36,0,s*(p.width-3)*1.4).multiply(upper);
     write(hip,local(pelvis,next));
+    if(idle==='C'){
+     const bend=({light:2,standard:3,heavy:4})[frame]+.45*lag;
+     const flexion=turn(bend,0,0);
+     write(knee,read(knee).multiply(flexion));
+     const point={light:4,standard:2,heavy:-2}[frame]+.65*lag;
+     write(ankle,flexion.invert().multiply(read(ankle)).multiply(turn(point,s*2)));
+    }
     write('jetMount'+side,local(next,upper.multiply(read('jetMount'+side))));
    }
    const shoulder='shoulder'+side,elbow='elbow'+side;

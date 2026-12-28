@@ -4,7 +4,7 @@
 
 [프로젝트](../README.md) · [기획문서](../기획문서/README.md) · [기체 제작](../mechs/README.md) · [세계관 원본](../story/README.md)
 
-실행할 때는 [Godot Alpha 안내](../godot/alpha/README.md)를, 기체를 등록할 때는 [제작 가이드](../godot/alpha/MECH_GUIDE.md)를 먼저 확인한다. 아래 날짜는 폴더 정리 직전 `695a313` 기준으로 각 원본을 마지막으로 변경한 기록이다.
+실행할 때는 [Godot Alpha 안내](../godot/alpha2/README.md)를, 기체를 등록할 때는 [제작 가이드](../godot/alpha2/MECH_GUIDE.md)를 먼저 확인한다. 아래 날짜는 폴더 정리 직전 `695a313` 기준으로 각 원본을 마지막으로 변경한 기록이다.
 
 | 문서 | 상태와 적용 범위 | 관련 자료 | Git 최종 변경 |
 |---|---|---|---|

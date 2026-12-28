@@ -194,15 +194,15 @@ if selected:
         exec(compile(script.read_text(encoding='utf-8-sig'),str(script),'exec'))
         if v==selected[0]:
             break
-source=root/'art/warden/source'
-output=root/'assets/warden'
+source=root/'tmp/initial-mechs/art/warden/source'
+output=root/'tmp/initial-mechs/assets/warden'
 if standard:
     stem=standard+'-standard'
     scene.name=stem
     script=root/'scripts'/'blender'/(stem+'.py')
     exec(compile(script.read_text(encoding='utf-8-sig'),str(script),'exec'))
-    source=root/'art/mechs'/standard
-    output=root/'assets/mechs'
+    source=root/'tmp/initial-mechs/art/mechs'/standard
+    output=root/'tmp/initial-mechs/assets/mechs'
     for directory in (source,output):
         directory.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(source/(stem+'.blend')),compress=True)

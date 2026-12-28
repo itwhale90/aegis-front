@@ -1,14 +1,12 @@
+import {designation,corps,imperialKey,issue,archiveKeys,roles} from './service.mjs';
 import {buildCinemaSounds} from './cinema-sfx.mjs';
 import {readFileSync,writeFileSync,copyFileSync,mkdirSync,existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {exportStandards} from './standard.mjs';
 import {profile} from './stages.mjs';
-import {trials,sources,airKits} from './trials.mjs';
+import {trials} from './trials.mjs';
 import {fieldFlight} from '../../tools/foundry/frames/air-motion.mjs';
 import {mechOf,classTraits} from '../../core/battle/traits.mjs';
 import {start,dispatch,missions} from './engine.mjs';
-import {readPackages} from '../../scripts/mech/mech-packages.mjs';
-import {catalogOf,rosterSourceForAlpha} from '../../scripts/mech/mech-presentation.mjs';
 import {swordActions} from './sword-actions.mjs';
 import {prepareCombat} from '../shared/resources.mjs';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
@@ -77,58 +75,43 @@ writeFileSync('game/sfx/voice.json',JSON.stringify(voiceCatalog));
 sync('../../art/audio/catalog.json','game/sfx/catalog.json');
 for(const id of ['empire','roen'])sync('../../art/audio/prologue/'+id+'.wav','game/sfx/'+id+'.wav');
 sync('../../art/backdrops/hangar.png','game/art/hangar.png');
-for(const key of ['line','scout','shield','tempest','cannon'])sync('../../assets/roster/'+key+'.png','game/art/'+key+'.png');
+for(const name of ['LICENSE','NOTICE'])sync('../../art/vfx/'+name,'game/art/eteru-'+name+'.txt');
+for(const effect of ['cannon','shield','rifle','blades']) for(const mode of ['original','pixel','hybrid']){
+ const atlas=effect+'-'+mode+'.png';
+ sync('../../art/vfx/'+atlas,'game/art/vfx-'+atlas);
+}
 const actions=JSON.parse(readFileSync('../shared/combat/actions.json'));
 Object.assign(actions,swordActions);
-const models=catalogOf(readPackages());
-if(readFileSync('roster.mjs','utf8').replaceAll('\r\n','\n')!==rosterSourceForAlpha(models))
- throw Error('Roster changed. Run node build-rules.mjs before preparing Alpha.');
-for(const [key,def] of Object.entries(models)){
- for(const action of Object.values(def.actions))if(!actions[action])throw Error(def.id+' · missing timeline '+action);
- const path='../../mechs/'+def.id+'/';
- const {model,images}=JSON.parse(readFileSync(path+'mech.json'));
- sync(path+images.find(i=>i.id==='main').file,'game/art/'+key+'.png');
- sync(path+model,'game/models/'+key+'.glb');
- sync(path+images.find(i=>i.id==='face').file,'game/models/'+key+'.png');
-}
-// Use the approved SD art in the hangar, keeping the foundry renders independent.
-const sdRoot='../../assets/special-mechs/game-ready/';
-const trialArt={
- heron:'roen-rd-02/v001',
- heronGuard:'roen-rd-02-guard/v001',
- heronBlades:'roen-rd-02-blades/v002',
- heronCannon:'roen-rd-02-cannon/v001'
-};
-// Build flying trials from the same foundry recipes for desktop and web.
-// Only the resulting GLBs enter the export, never the workstation modules.
 const {loadStudio}=await import('../../tools/foundry/design.mjs');
-const studio=await loadStudio();
-for(const [key,def] of Object.entries(trials)){
- if(Object.hasOwn(models,key))throw Error('Duplicate field trial '+key);
- models[key]=def;
- const air=airKits[key],base=air?.base??key;
- const target='game/models/'+key+'.glb';
- if(air){
-  const recipe=studio.preset(new URLSearchParams({kit:'heron-d',frame:'standard',legs:'base',weapon:air.weapon}));
+const {assembleIssue}=await import('../../tools/foundry/issue.mjs');
+const studio=await loadStudio(),models={},traits={};
+for(const [type,{base,weapon}] of Object.entries(corps)){
+ const donor=trials[base],def=mechOf(profile(base));
+ const {trait,effect}=classTraits[type];
+ traits[type]={name:roles[type],trait,effect:type==='tempest'?'미사일은 건물과 높은 지형을 넘어 떨어진다.':effect,unique:def.trait,extra:def.effect};
+ for(const [nation,key] of [['RN',base],['VT',imperialKey(type)]]){
+  const recipe=assembleIssue(studio,nation+'/'+type);
+  if(recipe.parts.weapon!==weapon)throw Error(key+' incorrect service weapon');
   const {bytes,info,clips}=studio.build(recipe);
-  for(const name of Object.values(def.clips))if(!info.animations.some(a=>a.name===name))
-   throw Error(key+' · missing foundry clip '+name);
-  const beats=clips.attack.shots??clips.attack.cuts;
-  if(JSON.stringify(beats)!==JSON.stringify(def.beats.attack))throw Error(key+' · mismatched attack beats');
+  const target='game/models/'+key+'.glb';
+  for(const name of Object.values(donor.clips))if(!info.animations.some(a=>a.name===name))throw Error(key+' missing clip '+name);
+  const sockets={...donor.sockets,jets:donor.sockets.jets.map(j=>({...j,node:j.node.replace('vernier','booster')}))};
+  for(const {node} of [...sockets.tips,...sockets.jets])if(!info.nodes.some(n=>n.name===node))throw Error(key+' missing socket '+node);
   if(!existsSync(target)||!readFileSync(target).equals(bytes))writeFileSync(target,bytes);
- }else sync(sources[base]+'.glb',target);
- const art=trialArt[base]?sdRoot+trialArt[base]+'/base.png':sources[base]+'-main.png';
- sync(art,'game/art/'+key+'.png');
- const portrait=base==='heronCannon'||base==='heronBlades'?sources.heron:sources[base];
- sync(portrait+'-face.png','game/models/'+key+'.png');
+  const art='cards/'+nation+'-'+type+'.png';
+  sync(art,'game/art/'+key+'.png');
+  sync(art,'game/models/'+key+'.png');
+  if(nation==='RN')sync(art,'game/art/'+type+'.png');
+  const factor={light:.92,standard:1,heavy:1.16}[recipe.frame];
+  const axles={rollerDrive:6*factor,rollerGuide:(recipe.parts.feet.endsWith('RD01')?5:2.5)*factor};
+  const color=recipe.colors.ion.slice(1);
+  models[key]={...donor,sockets,id:nation==='RN'?donor.id:key,name:designation(type,nation==='VT'),file:'res://models/'+key+'.glb',
+   motion:{drive:'roller',axles},color,jet:color,beats:{...donor.beats,attack:clips.attack.shots??clips.attack.cuts??donor.beats.attack}};
+  traits[key]=traits[type];
+ }
 }
-const traits={};
-for(const key of [...Object.keys(classTraits),...Object.keys(models)]){
- const def=mechOf(profile(key));
- const {name,trait,effect}=classTraits[def.type];
- traits[key]={name,trait,effect,unique:def.trait,extra:def.effect};
-}
-const catalog={models,actions,traits,flight:fieldFlight(),missions:missions(),node:process.execPath,initial:dispatch(start(),{})};
+const service={issue,archiveKeys,names:Object.fromEntries(Object.keys(roles).map(t=>[t,[designation(t),designation(t,true)]]))};
+const catalog={service,models,actions,traits,flight:fieldFlight(),missions:missions(),node:process.execPath,initial:dispatch(start(),{})};
 writeFileSync('game/catalog.json',JSON.stringify(catalog));
-writeFileSync('game/standard.json',JSON.stringify(exportStandards()));
+
 console.log('Alpha ready',Object.keys(catalog.initial.state.units).length,'units');

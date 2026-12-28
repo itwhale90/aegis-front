@@ -83,7 +83,7 @@ export function rollerEffects(scene,clips,animations=[]){
  const rifle=node('weapon'),cannon=node('cannon'),twin=node('shieldL'),shield=node('shieldR'),blades=node('bladeR');
  const heavy=rifle&&clips?.beam?.muzzle&&heavyFlash(rifle,clips);
  const sweep=clips?.attack?.cuts&&bladeSweep(scene,clips.attack,animations.find(a=>a.name==='attack'));
- if(!grounded&&!heavy&&!sweep&&!clips?.rollingShot&&!(shield&&!twin))return;
+ if(!grounded&&!heavy&&!sweep&&!clips?.attack?.tip&&!clips?.rollingShot&&!(shield&&!twin))return;
  const sparks=[];
  function ray(parent,offset,size,angle,tone,trigger){
   const o=new Mesh(new OctahedronGeometry(),new MeshBasicMaterial());
@@ -92,8 +92,8 @@ export function rollerEffects(scene,clips,animations=[]){
   o.position.fromArray(offset);o.rotation.z=angle;o.visible=false;
   parent.add(o);sparks.push({o,trigger});
  }
- if(!heavy&&clips?.attack?.shots&&rifle){
-  const at=[0,6,cannon?31.53:48.35];
+ if(!heavy&&clips?.attack?.shots&&!clips.attack.salvo&&rifle){
+  const at=clips.attack.tip??[0,6,cannon?31.53:48.35];
   ray(rifle,at,[3.4,3.4,9],0,'core','attack');
   for(const a of [.4,1.97])ray(rifle,at,[6,.9,3],a,'ion','attack');
  }

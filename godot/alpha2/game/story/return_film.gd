@@ -62,7 +62,7 @@ func play(fx):
 func stage():
 	var yard=g.yard
 	root.add_child(knight)
-	brace=preload("res://standard.gd").new(knight,"shield",false)
+	brace=g.fight.spawn_standard(knight,g.hangar.issued("shield"))
 	root.add_child(bridge)
 	# Suspended cantilever hinged on the west stair tower.
 	bridge.position=Vector3(-6.5,3.05,14.18)
@@ -131,9 +131,8 @@ func rescue(t:float):
 	bridge.rotation.z=-.24+.035*lift-.263*drop+strain*.23
 	knight.position=Vector3(-1.78,.08+.09*load_factor+strain,14.13+.26*smoothstep(0.,2.,t)-2.4*smoothstep(9.56,11.36,t))
 	knight.rotation.y=.42+2.65*smoothstep(9.17,10.21,t)
-	brace.hover(t)
-	brace.brace(.44*load_factor,true)
-	brace.joints.arm1.rotation.x-=1.46*load_factor
+	brace.seek(brace.profile.guard.clip,brace.profile.guard.peak*load_factor)
+	brace.joints.shoulderR.rotation.x-=.65*load_factor
 	for i in civilians.size():
 		var p:=civilians[i]
 		var f:=maxf(0.,t-(7.4-i*.43))

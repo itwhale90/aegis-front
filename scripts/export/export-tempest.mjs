@@ -53,5 +53,5 @@ for(const [i,clip] of loaded.animations.entries()){
  }
  mixer.stopAllAction();
 }
-await writeFile(new URL('../../assets/tempest.glb',import.meta.url),new Uint8Array(data));
+await writeFile(new URL('../../tmp/initial-mechs/assets/tempest.glb',import.meta.url),new Uint8Array(data));
 console.log(data.byteLength,clips);

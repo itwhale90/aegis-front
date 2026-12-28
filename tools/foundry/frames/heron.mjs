@@ -1,3 +1,5 @@
+import {glove} from './hand-motion.mjs';
+import {fist} from '../../../production/parts/kits/heron-d/fist.mjs';
 // D06 is a suit on SD-02. Only its surfaces, relaxed fingers and calf sockets
 // are imported. The complete RD-02 lower assembly also adjusts knee height.
 import {Matrix3,Quaternion,Vector3} from '../../../assets/three/three.module.min.js';
@@ -108,6 +110,8 @@ const scales={
 export function fitHeron(kit,items,id,frame,links,rig,weapon,transform){
  const {source}=kit;
  if(id==='jets')mountJets(rig,source,links,frame);
+ if(kit.handStyle)return glove(kit,id.at(-1),weapon==='sniper'?'rifle':weapon,frame);
+ if(kit.fist&&id.startsWith('hand')&&weapon!=='none')items=fist(items,id.at(-1),weapon);
  if(id.startsWith('hand')&&weapon==='none')items=kit.relaxed[id];
  if(frame==='standard')return items;
  const {head,shoulder,chest,belt,capY,neckY}=scales[frame];
@@ -167,7 +171,8 @@ export function fitTrailingLegs(rig,parts,joints,frame,transform){
   for(let i=0;i<positions.length;i+=3){
    const h=positions[i+1]-lift-y0;
    const t=Math.max(0,Math.min(1,h/19));
-   const f=.70+.3*t,df=t>0&&t<1?.3/19:0;
+   const cut={light:.4,standard:.36,heavy:.31}[frame];
+   const f=1-cut+cut*t*t*(3-2*t),df=cut*6*t*(1-t)/19;
    const x=positions[i]-x0,z=positions[i+2]-z0;
    positions[i]=x0+x*f;
    positions[i+1]-=lift;

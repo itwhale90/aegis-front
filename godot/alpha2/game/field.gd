@@ -1,6 +1,5 @@
 extends Node3D
 const Yard=preload("res://yard.gd")
-const Standard=preload("res://standard.gd")
 const Rig=preload("res://v5/rig.gd")
 const Roller=preload("res://roller_rig.gd")
 const Fight=preload("res://fight.gd")
@@ -193,6 +192,8 @@ func sync_field():
 			fades.erase(id)
 	for id in state.units:
 		var u:Dictionary=state.units[id]
+		# Only the presentation snapshot changes. Saves and battle rules keep their IDs.
+		u.model=hangar.issued(u.type,u.team=="enemy")
 		if units.has(id) and units[id].get_meta("model")!=u.model:
 			units[id].free()
 			units.erase(id)
@@ -202,18 +203,7 @@ func sync_field():
 			yard.add_child(actor)
 			actor.set_meta("model",u.model)
 			units[id]=actor
-			if fight.models.has(u.model):
-				var profile:Dictionary=fight.catalog.models[u.model]
-				var model:Node3D=fight.models[u.model].instantiate()
-				actor.add_child(model)
-				model.scale=Vector3.ONE*profile.scale
-				var mixer:AnimationPlayer=model.find_children("*","AnimationPlayer",true,false)[0]
-				mixer.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-				rigs[id]=fight.create_rig(actor,mixer,profile)
-				if not review or "--unbatched" not in OS.get_cmdline_user_args():
-					preload("res://armor.gd").batch(actor,rigs[id],u.model)
-			else:
-				rigs[id]=Standard.new(actor,u.model,u.team=="enemy")
+			rigs[id]=fight.spawn_standard(actor,u.model,1.,not review or "--unbatched" not in OS.get_cmdline_user_args())
 			fades[id]=actor.find_children("*","GeometryInstance3D",true,false)
 		var node:Node3D=units[id]
 		node.visible=u.hp>0
@@ -336,9 +326,22 @@ func pick(cursor:Vector2)->Vector2i:
 			if Geometry2D.is_point_in_polygon(cursor,poly(x,y)):return Vector2i(x,y)
 	return result
 
+func target_mode()->String:
+	if mode!="move":return mode
+	return "salvo" if packet.menu.has("salvo") else "attack"
+
 func action_at(tile:Vector2i)->Dictionary:
 	if mode=="shield":return {}
-	for p in packet.menu.get("attack" if mode=="move" else mode,[]):
+	# In movement mode a nearby splash target must not steal an empty
+	# destination. Explicit salvo mode permits aiming at the ground.
+	if mode=="move" and target_mode()=="salvo":
+		var enemy_here:=false
+		for u in state.units.values():
+			if u.team=="enemy" and u.hp>0 and tile==Vector2i(u.x,u.y):
+				enemy_here=true
+				break
+		if not enemy_here:return {}
+	for p in packet.menu.get(target_mode(),[]):
 		if p.x==tile.x and p.y==tile.y and p.has("cmd"):return p
 	return {}
 
@@ -377,6 +380,7 @@ func command(key:String):
 	if busy:return
 	if key=="info":dialog="info";return
 	if key=="quality":choose_quality((quality+1)%3);return
+	if key=="vfx":director.choose_fx((director.fx_index+1)%director.FX_MODES.size());return
 	if key=="lobby":lobby();return
 	if key=="retry":submit(deployment);return
 	if key=="prev":page=maxi(0,page-1);return
@@ -406,6 +410,7 @@ func command(key:String):
 		if id!=state.selected:submit({"op":"select","id":id})
 		else:goal=yard.point(unit())*Vector3(1,0,1);desired=27
 	if packet.menu.is_empty():return
+	if key=="attack" and packet.menu.has("salvo"):key="salvo"
 	if key in ["attack","beam","salvo","charge"]:
 		mode="move" if mode==key else key
 		aim={}
@@ -567,11 +572,16 @@ func submit(cmd:Dictionary):
 			for i in hangar.missions.size():
 				if hangar.missions[i].id==deployment.mode:
 					hangar.selected=i
-					# Keep the current match intact. Include new reserve slots on retry only.
-					var defaults:Array=hangar.missions[i].allies
-					if deployment.mode=="factory" and deployment.squad.size()<defaults.size():
-						deployment.squad.append_array(defaults.slice(deployment.squad.size()))
-					hangar.squads[deployment.mode]=deployment.squad.duplicate()
+					# Old saves may contain reserve slots or retired kit IDs. Preserve
+					# the running match, but rebuild retry and picker slots by role.
+					var roster:Array=hangar.missions[i].allies.duplicate()
+					var slot_index:=0
+					for u in result.state.units.values():
+						if u.team!="ally" or slot_index>=roster.size():continue
+						roster[slot_index]=hangar.issued(u.type)
+						slot_index+=1
+					deployment.squad=roster
+					hangar.squads[deployment.mode]=roster.duplicate()
 					hangar.slot=0
 		page=0
 		hovered=Vector2i(-1,-1)
@@ -650,6 +660,7 @@ func closeup(frame:Dictionary):
 	fighting=true
 	fight.origin=Vector3(-3.675,.31,0)
 	fight.home=Vector3(1.125,lift(b),0)
+	plan.defender=state.units[b].model
 	fight.configure(plan)
 	third=plan.event.get("collision",{}).get("targetId","")
 	prior_height.clear()

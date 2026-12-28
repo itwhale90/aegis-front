@@ -27,7 +27,7 @@ export function bladeLoad(t,frame){
 
 // A split ceramic cuff, recessed charging slit and two jaws around each lens.
 // Both visible blades telescope from sockets on the hand, never the camera.
-export function mountBlades(fit,clips,id='roen'){
+export function mountBlades(fit,clips,id='roen',frame='standard'){
  const {rig}=fit,{beam,core}=spectra.find(s=>s.id===id);
  const parts=[],sample=fit.parts[0];
  for(const side of ['R','L']){
@@ -69,7 +69,7 @@ export function mountBlades(fit,clips,id='roen'){
   const output=new Float32Array(3*input.length);
   input.forEach((t,i)=>{
    const pulse=window(.12,.23,.235,.30,t),blade=window(.234,.3,1.01,1.105,t);
-   const width=.001+.99*blade+.61*pulse;
+   const width=.001+({light:.93,standard:1,heavy:1.15}[frame])*(.99*blade+.61*pulse);
    output.set([width,width,.001+.041*pulse+.999*blade],i*3);
   });
   const sampler=clip.samplers.push({input,output,interpolation:'LINEAR'})-1;
@@ -133,7 +133,7 @@ export function poseBlades(rig,ground){
    const q=interpolate(id,t),track=out[id+'/rotation'];
    // Round the corners of the swing over ~2 frames without pausing at
    // the contact keys. The two end poses remain exactly at idle.
-   const h=Math.min(.021,t,duration-t);
+   const h=Math.min(.032-.022*window(.465,.53,.57,.64,t),t,duration-t);
    if(h>0)q.slerp(interpolate(id,t-h).slerp(interpolate(id,t+h),.5),.5);
    q.normalize();
    if(i&&q.dot(new Q().fromArray(track,i*4-4))<0)q.set(-q.x,-q.y,-q.z,-q.w);

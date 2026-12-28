@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {check as checkFenrir} from './browser-fenrir-codex.mjs';
-import {check as checkBattle} from './browser-command-impact.mjs';
+
 
 export async function check(browser){
  await checkFenrir(browser);
@@ -10,7 +10,7 @@ export async function check(browser){
  page.on('response',res=>{if(res.status()>=400&&res.url().includes('/mechs/'))errors.push(res.url())});
  page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
  page.setDefaultTimeout(9000);
- const visit=path=>page.goto('http://127.0.0.1:4179/'+path);
+ const visit=path=>page.goto('http://127.0.0.1:'+(process.env.AEGIS_STUDIO_PORT||4179)+'/'+path);
  const shot=name=>page.screenshot({path:'test-output/'+name+'.png'});
  try{
   await visit('mech-viewer.html?id=05-regulus#final');
@@ -56,20 +56,15 @@ export async function check(browser){
   await page.fill('#name','QA 교환');await page.click('#save');
   await page.reload();await page.click('#load');await page.getByText('QA 교환',{exact:true}).click();
   await shot('mech-editor');
-  await page.click('#play');
-  await page.waitForSelector('#board [data-package] canvas');
-  await page.waitForSelector('#board [data-mech=scout] canvas');
-  await shot('mech-battle');
-  await page.locator('#squad [data-face=package] + .class-badge').first().click();
-  assert.match(await page.innerText('#regulus-info'),/돌진 가속/);
-  await page.click('#close-regulus');
-  await page.locator('#squad [data-face=scout] + .class-badge').first().click();
-  assert.match(await page.innerText('#regulus-info'),/도약 유격/);
+  const download=page.waitForEvent('download');
+  await page.click('#export-map');
+  assert.equal((await download).suggestedFilename(),'QA 교환.json');
+  assert.match(await page.getAttribute('header a','href'),/4392|aegis-front-alpha2/);
   assert.deepEqual(errors,[]);
  }finally{await page.close()}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_PATH).href);
  const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
- try{await check(browser);await checkBattle(browser);console.log('Browser checks passed')}finally{await browser.close()}
+ try{await check(browser);console.log('Browser checks passed')}finally{await browser.close()}
 }

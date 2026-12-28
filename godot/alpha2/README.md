@@ -1,8 +1,12 @@
 # AEGIS FRONT · Godot Alpha 2
 
-[PC 실행](../../Run-Alpha2.cmd) · [로컬 웹](http://127.0.0.1:4392/) · [기존 Alpha](../alpha/README.md) · [공용 전투 자료](../shared/)
+## 양산기 표기
 
-저장소 전체가 있는 Windows x64 PC에서 루트의 **Run-Alpha2.cmd**를 실행한다. 필요한 도구와 공용 리소스는 첫 실행에서 준비한다. 기존 Run-Game.cmd와 Studio의 기본 Alpha 링크는 계속 기존 버전을 연다.
+로엔 공국군은 RN, 발테르 제국군은 VT로 표시한다. 01은 공통 계열 번호이며 일반형·방어형·기동형·관통형·포격형·저격형은 뒤에 붙인다. 예를 들어 RN-01 저격형, VT-01 일반형으로 쓴다. 특수기는 고유명을 유지한다. service.mjs에서 관리하며 제작용 키와 저장 ID는 유지한다. 일반형·방어형·기동형·관통형에는 국가별 모델을 적용했다. 포격형과 저격형은 기존 모델을 사용한다.
+
+[PC 실행](../../Run-Game.cmd) · [로컬 웹](http://127.0.0.1:4392/) · [공용 전투 자료](../shared/)
+
+저장소 전체가 있는 Windows x64 PC에서 루트의 **Run-Game.cmd**를 실행한다. 필요한 도구와 공용 리소스는 첫 실행에서 준비한다.
 
 - **프롤로그 · 공국의 마지막 날**에서 시작하면 남문 수비대, 수도 방어, 마지막 피난로를 거쳐 10년 뒤 정비소로 이어진다. 첫 출격 후 회수 대화와 전투 결과가 이번 시연의 끝이다.
 - **첫 출격 연습**은 정비소부터 시작한다. 진행 기록을 바꾸지 않고 타이틀로 돌아올 수 있다. 연습 도중 앱을 닫으면 연습 상태는 남지 않는다.
@@ -32,7 +36,7 @@
 
 산업단지 새 편성의 **5번 헤론 중포**는 관통형이다. 양손으로 몸 앞에서 긴 포를 받치고, 발을 벌린 뒤 같은 포구로 [일반탄](http://127.0.0.1:4179/tools/foundry/index.html?kit=heron-d&legs=roller2&frame=standard&weapon=cannon&pose=attack)과 [관통 빔](http://127.0.0.1:4179/tools/foundry/index.html?kit=heron-d&legs=roller2&frame=standard&weapon=cannon&pose=beam)을 발사한다. [세 체형 비교](http://127.0.0.1:4179/tools/foundry/frames/index.html?kit=heron-d&legs=roller2&weapon=cannon&pose=beam&yaw=90)에서 자세와 효과를 확인할 수 있다. 제작실 SD-02의 `cannon`은 양손 중포로 열리고 이전 어깨포는 `spire`로 선택한다. 기존 알파 2 세이브의 랜서와 스파이어는 그대로 유지한다.
 
-저장 없이 자동으로 시연하려면 저장소 루트에서 `.\Run-Alpha2.cmd --review-roller`를 실행한다. 직진, 취소, 코너링, 이동 재지정, 5연사, 램파트의 부유 이동과 적 턴, 방패형 재편성, 용광로 밀치기와 방어를 재생한다. 마지막에는 4번에도 중포를 편성해 대각선 단발과 이동 후 지면 지정 빔을 확인한다. 전용 모델은 `node scripts/mech/build-heron-rd.mjs`로 재생성한다. 도감과 기존 Alpha의 등록 목록은 변경하지 않는다.
+저장 없이 자동으로 시연하려면 저장소 루트에서 `.\Run-Game.cmd --review-roller`를 실행한다. 직진, 취소, 코너링, 이동 재지정, 5연사, 램파트의 부유 이동과 적 턴, 방패형 재편성, 용광로 밀치기와 방어를 재생한다. 마지막에는 4번에도 중포를 편성해 대각선 단발과 이동 후 지면 지정 빔을 확인한다. 전용 모델은 `node scripts/mech/build-heron-rd.mjs`로 재생성한다. 도감의 등록 목록은 변경하지 않는다.
 
 ## 첫 출격 · 오늘 저녁은 내가 함
 
@@ -69,9 +73,9 @@ PC는 Alpha 2 전용 Godot 사용자 폴더에 story-1.json과 alpha-1.json을 �
 저장소 루트에서 실행한다. 자동 검수는 플레이어의 저장을 쓰지 않는다.
 
 ```powershell
-.\Run-Alpha2.cmd --check
-.\Run-Alpha2.cmd --review-story
-.\Run-Alpha2.cmd --review-roller
+.\Run-Game.cmd --check
+.\Run-Game.cmd --review-story
+.\Run-Game.cmd --review-roller
 node --test tests/godot/alpha2-sortie.test.mjs
 ```
 
@@ -81,7 +85,7 @@ node --test tests/godot/alpha2-sortie.test.mjs
 .\godot\shared\runtime\Godot_v4.8-stable_win64_console.exe --path godot/alpha2/game --resolution 1008x567 --audio-driver Dummy --fixed-fps 30 --quit-after 5000 -- --review-story --sortie-review
 ```
 
-웹은 기존 Alpha와 같은 Godot 4.8 Web 내보내기 템플릿을 사용한다. 출력은 test-output/alpha2-web이며 배포 설정은 기존 버전과 분리한다.
+웹은 Godot 4.8 Web 내보내기 템플릿을 사용한다. 출력은 test-output/alpha2-web이며 PC와 동일한 소스에서 빌드한다.
 
 ```powershell
 .\godot\alpha2\Build-Web.ps1

@@ -1,12 +1,13 @@
 // The editor, bundled missions and user imports share the same v2 terrain vocabulary.
 import {readDesign,checkTeams} from '../../core/maps/map-design.mjs';
-import {factoryBattle,factoryOperation,MAPS} from '../../core/maps/stages.mjs';
+import {factoryBase,MAPS} from '../../core/maps/stages.mjs';
 import {redCompanyDesign} from '../../core/maps/red-company.mjs';
-import {buildMap,legend,factoryReserves} from '../../core/maps/factory-map.mjs';
+import {buildMap,legend} from '../../core/maps/factory-map.mjs';
 import {valid} from '../../core/battle/storage.mjs';
 import {CLASSES} from '../../core/battle/data.mjs';
 import {mechOf,registerTrial} from '../../core/battle/roster.mjs';
 import {roster as packaged} from './roster.mjs';
+import {designation,issue} from './service.mjs';
 import {trials} from './trials.mjs';
 export const roster={...packaged,...trials};
 
@@ -50,7 +51,7 @@ const layouts=[
    ['#',2,10,3],['D',8,10],['T',12,10],['S',15,10],['R',3,13],
    ['G',6,12,9,2],['c',7,12],['c',13,13],['r',10,14,3],['D',17,14]
   ],
-  allies:[['sniper',5,3],['regulus',4,6],['rampart',4,8],['cannon',2,8],['fenrir',4,9],['tempest',3,12]],
+  allies:[['sniper',5,3],['scout',4,6],['shield',4,8],['cannon',2,8],['line',4,9],['tempest',3,12]],
   enemies:[['scout',9,3],['sniper',13,3],['line',9,6],['shield',11,8],['cannon',16,8],
    ['scout',10,11],['tempest',14,12],['line',14,4],['shield',17,5],['line',11,14]]
  },
@@ -66,7 +67,7 @@ const layouts=[
    ['D',6,12],['D',17,12],['#',2,12,2],['#',20,12,2],['c',8,14],['c',15,14],
    ['D',2,1],['D',21,1],['R',6,16],['S',17,16],['f',8,16],['f',15,16]
   ],
-  allies:[['regulus',6,9],['rampart',6,8],['fenrir',5,10],['tempest',4,11],
+  allies:[['scout',6,9],['shield',6,8],['line',5,10],['tempest',4,11],
    ['cannon',4,9],['scout',5,14],['sniper',4,6]],
   enemies:[['scout',10,3],['line',14,2],['cannon',17,3],['sniper',19,6],['shield',8,9],
    ['line',13,9],['cannon',18,9],['tempest',16,7],['scout',13,13],['shield',12,14],
@@ -90,39 +91,37 @@ function draw({name,size:[w,h],objective:[x,y],marks,allies,enemies}){
 }
 
 function factory(){
- const s=factoryBattle(),{name,tiles,heights,objective}=MAPS.factory;
- const slot=({x,y,team,type,mech})=>({x,y,team,type,...(mech?{mech}:{})});
- const positions=Object.fromEntries(Object.values(s.units).map(u=>[u.id,slot(u)]));
- // Keep the same line slot and save schema. New sorties start on the central road.
- positions.a1.x=3;
- positions.a3={team:'ally',x:4,y:6,...profile('heron')};
- Object.assign(positions.a4,profile('heronCannon'));
- // Retain the first seven squad IDs and order in existing save files.
- positions.a7={team:'ally',x:5,y:5,...profile('fenrir')};
- const reserves=factoryOperation().units;
- for(const {id} of factoryReserves)if(reserves[id])positions[id]=slot(reserves[id]);
+ const {name,tiles,heights,objective}=MAPS.factory;
+ const positions={};
+ // Same six chassis for each side. The gate, elevated rifle lane and rear
+ // launchers give both teams a place to use their specialist weapons.
+ const allies=[['shield',3,6],['scout',3,3],['line',4,6],['cannon',2,6],['tempest',3,8],['sniper',4,3]];
+ const enemies=[['shield',11,6],['cannon',12,5],['scout',6,8],['line',5,7],['sniper',9,2],['tempest',9,8]];
+ for(const [team,slots] of [['ally',allies],['enemy',enemies]]){
+  slots.forEach(([type,x,y],i)=>positions[team[0]+(i+1)]={x,y,team,type});
+ }
  return readDesign({version:2,name,tiles,heights,objective,positions});
 }
 
 const designs=new Map([['factory',factory()]]);
-// The original web save slot reserves a6 for Regulus and does not count Fenrir.
-// Validate the same terrain with flexible slots, without changing MAPS.factory.
 MAPS['alpha-factory']=buildMap(designs.get('factory'));
-const activeReserves=factoryReserves.filter(({id})=>designs.get('factory').positions[id]);
-MAPS['alpha-factory-legacy']={...MAPS['alpha-factory'],unitCount:MAPS['alpha-factory'].unitCount-activeReserves.length};
 for(const layout of layouts){
  const design=draw(layout);
  designs.set(layout.id,design);
  MAPS[layout.id]=buildMap(design);
 }
-designs.set('red-company',readDesign(redCompanyDesign()));
+const reserve=redCompanyDesign();
+reserve.name='국경 도로 방어전';
+for(const unit of Object.values(reserve.positions))delete unit.mech;
+designs.set('red-company',readDesign(reserve));
+MAPS['red-company']=buildMap(reserve);
 
 function metadata(id,{name,tiles,heights,objective,positions}){
  const slots=Object.values(positions);
  const allies=slots.filter(p=>p.team==='ally'),enemies=slots.filter(p=>p.team==='enemy');
  const cell=({x,y})=>({x,y});
  return {id,name,width:tiles[0].length,height:tiles.length,objective,tiles,heights,
-  allies:allies.map(modelKey),enemies:enemies.length,allyCells:allies.map(cell),enemyCells:enemies.map(cell)};
+  allies:allies.map(u=>issue[u.type][0]),enemies:enemies.length,allyCells:allies.map(cell),enemyCells:enemies.map(cell)};
 }
 export function missions(){
  return structuredClone(Array.from(designs,([id,d])=>metadata(id,d)));
@@ -134,7 +133,7 @@ function importDesign(value){
  // Keep only map data, never transport arbitrary extra editor properties into saves.
  const positions={};
  for(const [id,p] of Object.entries(d.positions)){
-  positions[id]={x:p.x,y:p.y,team:p.team,...profile(modelKey(p))};
+  positions[id]={x:p.x,y:p.y,team:p.team,type:profile(modelKey(p)).type};
  }
  return {version:2,name:d.name.trim(),objective:{x:d.objective.x,y:d.objective.y},tiles:d.tiles,heights:d.heights,positions};
 }
@@ -144,37 +143,42 @@ export function activate(raw,restore=false){
  if(!design)throw Error('저장된 전장을 찾을 수 없습니다.');
  if(raw.mapId==='custom')MAPS.custom=buildMap(design);
  if(restore){
-  const legacy=raw.mapId==='factory'&&activeReserves.every(({id})=>!raw.units?.[id]);
-  const mapId=legacy?'alpha-factory-legacy':raw.mapId==='factory'?'alpha-factory':raw.mapId;
-  if(!valid({...raw,mapId})||!Object.hasOwn(raw.units,raw.selected)||Object.values(raw.units).some(u=>!modelKey(u))||
-    Object.entries(design.positions).some(([id,p])=>{
-     if(legacy&&activeReserves.some(slot=>slot.id===id))return false;
-     return raw.units[id]?.team!==p.team;
-    }))
+  const count=Object.keys(raw.units??{}).length;
+  const legacy=raw.mapId==='factory'&&[15,16].includes(count);
+  const mapId=raw.mapId==='factory'?'alpha-factory':raw.mapId;
+  if(legacy)MAPS['alpha-factory-'+count]={...MAPS[mapId],unitCount:count};
+  if(!valid({...raw,mapId:legacy?'alpha-factory-'+count:mapId})||!Object.hasOwn(raw.units,raw.selected)||Object.values(raw.units).some(u=>!modelKey(u))||
+    Object.entries(design.positions).some(([id,p])=>raw.units[id]?.team!==p.team)||
+    legacy&&['a7','e7','e8',...(count===16?['a8']:[])].some(id=>raw.units[id]?.team!==(id[0]==='a'?'ally':'enemy')))
    throw Error('저장된 전장과 기체 배치를 확인하세요.');
+  raw.missileOnly=true;
+  for(const u of Object.values(raw.units)){
+   delete u.mech;
+   delete u.comboReady;
+   delete u.bladeGuard;
+   u.name=designation(u.type,u.team==='enemy');
+  }
+  if(raw.mapId==='custom')raw.design=design;
  }
 }
 
 export function deploy(mode='factory',squad,design){
  const d=mode==='custom'?importDesign(design):designs.get(mode);
  if(!d)throw Error('전장을 찾을 수 없습니다.');
- const s=factoryOperation();
- const base=s.units;
+ const s=factoryBase();
+ s.missileOnly=true;
  s.scenario=s.mapId=mode;
  s.objective={...d.objective};
  s.units={};
  let index=0;
  const count=Object.values(d.positions).filter(p=>p.team==='ally').length;
+ if(mode==="factory"&&Array.isArray(squad)&&[7,8].includes(squad.length))squad=squad.slice(0,count);
  if(squad!=null&&(!Array.isArray(squad)||squad.length!==count))throw Error('아군 배치 슬롯을 모두 채우세요.');
  for(const [id,{x,y,team,...model}] of Object.entries(d.positions)){
   const slot=team==='ally'&&squad?profile(squad[index++]):model;
-  if(mode==='factory'&&base[id]&&base[id].x===x&&base[id].y===y&&modelKey(slot)===modelKey(base[id])){
-   s.units[id]=base[id];
-   continue;
-  }
   const type=slot.type,def=CLASSES[type],facing=team==='ally'?'E':'W';
-  const name=(team==='enemy'?'적 ':'')+mechOf(slot).name;
-  s.units[id]={id,x,y,team,...slot,name,hp:def.hp,shieldHp:def.shieldHp??0,facing,spriteSide:facing,
+  const name=designation(type,team==='enemy');
+  s.units[id]={id,x,y,team,type,name,hp:def.hp,shieldHp:def.shieldHp??0,facing,spriteSide:facing,
    charged:type==='cannon',moved:false,acted:false,guarding:false,shield:null,slow:0};
  }
  s.selected=Object.values(s.units).find(u=>u.team==='ally').id;

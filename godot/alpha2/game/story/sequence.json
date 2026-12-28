@@ -10,18 +10,18 @@
     {"before":"11_lib","mode":"worn","label":"서부 산기슭   /   정비소","lines":["11_pin","11_fix","11_wrong","11_keep"]},
     {"before":"01_ask","mode":"cg","label":"로엔 공국   /   수도 하일렌","image":"CG-03A","focus":[0.62,0.49],"zoom":1.12,"lines":["01_city"]},
     {"before":"01_ask","mode":"cg","label":"하일렌   /   기사단 격납고","image":"CG-01","focus":[0.34,0.83],"zoom":1.28,"inset":true,"lines":["01_friend","01_race","01_laugh"]},
-    {"before":"02_wave","mode":"cg","label":"레오니스   /   조종석","image":"CG-02","focus":[0.67,0.44],"zoom":1.26,"lines":["02_cold"]},
-    {"before":"02_worry","mode":"cg","label":"레오니스   /   격납고 교신","image":"CG-02B","focus":[0.55,0.55],"zoom":1.065,"lines":["02_echo"]},
+    {"before":"02_wave","mode":"cg","label":"RN-01 기동형   /   조종석","image":"CG-02","focus":[0.67,0.44],"zoom":1.26,"lines":["02_cold"]},
+    {"before":"02_worry","mode":"cg","label":"RN-01 기동형   /   격납고 교신","image":"CG-02B","focus":[0.55,0.55],"zoom":1.065,"lines":["02_echo"]},
     {"before":"03_week","mode":"cg","label":"기사단 격납고   /   출격 준비","image":"CG-01","focus":[0.5,0.31],"zoom":1.07,"lines":["02_west","02_duty","02_again","02_back"]},
     {"before":"07_west","mode":"live","label":"","live":true,"lines":["07_signal"]}
   ],
   "scenes": {
     "intro": [
       {"mode":"cg","label":"로엔 공국   /   기사단 격납고","image":"CG-01","focus":[0.38,0.77],"inset":true,"sounds":[[0.15,"impact1",-30,1.5]],"lines":["01_ask","01_finger","01_seat"]},
-      {"mode":"cg","label":"레오니스   /   조종석","image":"CG-02","focus":[0.32,0.85],"inset":true,"lines":["02_wave","02_me"]},
-      {"mode":"link","label":"레오니스   /   조종석","image":"CG-02","focus":[0.05,1],"zoom":1.83,"inset":true,"sounds":[[0.32,"sync",-10,1]],"lines":["02_link"],"min":4.25},
-      {"mode":"cg","label":"레오니스   /   조종석","image":"CG-02","focus":[0.79,0.15],"zoom":1.8,"lines":["02_worry","02_stop"]},
-      {"mode":"cg","label":"레오니스   /   조종석","image":"CG-02","focus":[0.62,0.28],"lines":["02_mistake","02_reply","02_teach","02_promise","02_next"]},
+      {"mode":"cg","label":"RN-01 기동형   /   조종석","image":"CG-02","focus":[0.32,0.85],"inset":true,"lines":["02_wave","02_me"]},
+      {"mode":"link","label":"RN-01 기동형   /   조종석","image":"CG-02","focus":[0.05,1],"zoom":1.83,"inset":true,"sounds":[[0.32,"sync",-10,1]],"lines":["02_link"],"min":4.25},
+      {"mode":"cg","label":"RN-01 기동형   /   조종석","image":"CG-02","focus":[0.79,0.15],"zoom":1.8,"lines":["02_worry","02_stop"]},
+      {"mode":"cg","label":"RN-01 기동형   /   조종석","image":"CG-02","focus":[0.62,0.28],"lines":["02_mistake","02_reply","02_teach","02_promise","02_next"]},
       {"mode":"hailen","label":"","image":"CG-03A","sounds":[[0,"hailen",-6,1]],"seconds":7,"lines":["03_week"]}
     ],
     "west": [

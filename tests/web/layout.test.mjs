@@ -11,7 +11,7 @@ const archive='archive/web-prototypes/';
 const studies=readdirSync(posix.join(root,archive)).filter(name=>name.endsWith('.html'));
 const files=new Set(pages);
 for(const page of studies)files.add(archive+page);
-for(const dir of ['core','web/src','tools','mechs','assets/three','production/parts']){
+for(const dir of ['core','web/src','tools','mechs','assets/three','production/parts','tmp/initial-mechs/models']){
  for(const entry of readdirSync(posix.join(root,dir),{recursive:true})){
   files.add(dir+'/'+entry.replaceAll('\\','/'));
  }

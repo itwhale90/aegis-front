@@ -1,3 +1,4 @@
+import {archivedSource,initialRuntime,modelModules} from './initial-mechs.mjs';
 import {packages} from './build-mech-gallery.mjs';
 import {access,cp,lstat,mkdir,readFile,readdir,rm,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
@@ -14,9 +15,7 @@ const catalog='assets/special-mechs/gallery.json';
 const {entries}=JSON.parse(await readFile(new URL(catalog,root),'utf8'));
 const runtime=[
  'core','web/src','art/backdrops','assets/pixelfx','assets/roster','assets/three',catalog,
- 'assets/mechs-retro.png','assets/mechs-retro-walk.png','assets/mechs-retro-attack.png',
- 'assets/mechs-retro-boost.png','assets/mech-cannon-horizontal.png','assets/strider-amber-blade.png',
- 'assets/tempest-idle.png','assets/tempest.glb','tools/mechs/tempest-view.mjs',
+ ...initialRuntime,'tools/mechs/tempest-view.mjs',
  'tools/motion/flight-lab.mjs','tools/motion/flight-study.mjs','tools/motion/flight-lab.css',
  'tools/mech-viewer/viewer.mjs','tools/mech-viewer/viewer.css','tools/mech-viewer/finish-panel.mjs',
  'tools/mech-viewer/check.mjs','tools/mech-viewer/lineup.mjs',
@@ -39,7 +38,12 @@ await mkdir(dist);
 for(const file of new Set(runtime)){
  const target=new URL(file,dist);
  if(!target.href.startsWith(dist.href))throw Error('Outside web output: '+file);
- await cp(new URL(file,root),target,{recursive:true,filter:source=>!source.endsWith('.html')});
+ await cp(new URL(archivedSource(file),root),target,{recursive:true,filter:source=>!source.endsWith('.html')});
+}
+// Keep the archive out of dist. Inline the three archived implementations
+// at their public module paths, replacing the development re-exports.
+for(const name of modelModules){
+ await cp(new URL('tmp/initial-mechs/models/'+name,root),new URL('web/src/mechs/'+name,dist));
 }
 for(const page of pages){
  const html=(await readFile(new URL(page.includes('/')?page:'web/pages/'+page,root),'utf8'))

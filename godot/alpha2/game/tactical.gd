@@ -25,6 +25,47 @@ var contact:=.45
 var push_in:=0.
 var shake:=Vector2.ZERO
 var projectile_starts:Array[Vector3]=[]
+const FX_MODES=["legacy","original","pixel","hybrid"]
+const FX_LIFE={"cannon":.4,"shield":.5,"rifle":.105,"blades":.235}
+var fx_index:=0
+var sheets:Dictionary={}
+var clip_seconds:=1.
+
+func _init():
+	var mode:="pixel"
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--vfx="):mode=arg.trim_prefix("--vfx=")
+	choose_fx(FX_MODES.find(mode))
+
+func choose_fx(index:int):
+	sheets.clear()
+	fx_index=0
+	if index<=0:return
+	for key in FX_LIFE:
+		var path:="res://art/vfx-%s-%s.png"%[key,FX_MODES[index]]
+		if not ResourceLoader.exists(path):
+			sheets.clear()
+			push_warning("Missing VFX atlas "+path)
+			return
+		sheets[key]=load(path)
+	fx_index=index
+
+func overlay_fx(hud,key:String,point:Vector2,age:float,distance:float,angle:=0.):
+	var lifetime:float=FX_LIFE[key]
+	var seconds:=age*clip_seconds
+	if fx_index==0 or seconds<0 or seconds>=lifetime:return
+	var cell:=floori(seconds/lifetime*16.)
+	var texture:Texture2D=sheets[key]
+	var size:=texture.get_size()/4.
+	var radius:=clampf(2300./distance,38.,107.)
+	var target_size:=Vector2.ONE*radius*(.44 if key=="rifle" else .95 if key=="blades" else 1.)
+	if angle!=0.:
+		hud.draw_set_transform(point,angle)
+		point=Vector2.ZERO
+	hud.draw_texture_rect_region(texture,Rect2(point-target_size,2.*target_size),
+		Rect2(Vector2(cell%4,floori(cell/4.))*size,size),Color(1.,1.,1.,.74 if key=="shield" else 1.))
+	if angle!=0.:hud.draw_set_transform(Vector2.ZERO,0.)
+
 var beats:Array=[]
 var damage_clock:Dictionary={}
 var pass_through:=false
@@ -66,15 +107,16 @@ func play(g,frame:Dictionary):
 	var e:Dictionary=frame.event
 	var actor:Node3D=g.units[e.id]
 	var body=g.rigs[e.id]
-	var model:String=frame.before.units[e.id].model
+	var role:String=frame.before.units[e.id].type
 	var moving:bool=e.kind in ["move","jump"]
 	var rolling:bool=e.kind=="move" and body is Roller
-	var first_steps:bool=moving and frame.before.scenario=="ST-01-01" and frame.before.phase=="clear"
+	var first_steps:bool=moving and body is Standard and frame.before.scenario=="ST-01-01" and frame.before.phase=="clear"
 	var steps_done:=0
 	style=e.kind
 	if style=="shot":
 		if frame.before.units[e.id].type=="line":style="burst"
-		if model=="sniper":style="sniper"
+		if role=="sniper":style="sniper"
+		if role=="tempest":style="salvo"
 	var timing:Array=TIMING.get(style,[.5,.6])
 	var duration:float=timing[0]
 	contact=timing[1]
@@ -92,7 +134,7 @@ func play(g,frame:Dictionary):
 	var clip:=""
 	# Use the actual order state, not the previous animation. Cancelling a
 	# route restores the stationary shot, including after a save/restore.
-	rolling_shot=style=="burst" and body is TacticalRig and body.profile.clips.has("rollingShot") and frame.before.units[e.id].moved
+	rolling_shot=style=="burst" and body is TacticalRig and body.profile.clips.has("rollingShot") and frame.before.units[e.id].get("moved",false)
 	if body is TacticalRig and attack:
 		var key:="beam" if style=="beam" else "attack"
 		clip=body.profile.clips.rollingShot if rolling_shot else body.profile.clips[key]
@@ -104,6 +146,8 @@ func play(g,frame:Dictionary):
 		# The blade crosses on the attack key. The target reacts later,
 		# once the roller has cleared it, without a second swing.
 		if blades:contact=body.profile.release
+		if style=="sniper":contact=beats[0]+.10
+		if style=="salvo":contact=beats[0]+.215
 	if rolling:duration=body.start_run(g,actor,e.path,frame.after.units[e.id].facing)
 	elif moving and not first_steps:
 		air=AirRoute.new()
@@ -116,7 +160,7 @@ func play(g,frame:Dictionary):
 	var heading:=actor.rotation.y
 	var yaw:=atan2(delta.x,delta.z) if delta.length()>.1 else heading
 	var rest_yaw:=yaw
-	var ground_fire:=body is Roller and style in ["burst","shot","beam"]
+	var ground_fire:=body is Roller and style in ["burst","shot","beam","sniper","salvo"]
 	var cannon:=ground_fire and style in ["shot","beam"]
 	if cannon:
 		body.reset_wheels()
@@ -161,10 +205,15 @@ func play(g,frame:Dictionary):
 		hits[victim]=true
 		var p:Vector3=g.yard.point(frame.before.units[victim])
 		var delay:=0.
-		if style=="salvo":delay=clampf((p-target).length()*.025,0.,.12)
+		if style=="salvo":
+			for i in mini(beats.size(),e.get("cells",[]).size()):
+				if p.distance_squared_to(g.yard.point(e.cells[i]))<.01:
+					delay=beats[i]-beats[0]
+					break
 		if style=="beam":delay=-.07*(1.-clampf((p-origin).length()/maxf(.1,delta.length()),0.,1.))
 		if e.has("collision") and victim!=e.get("targetId",""):delay=.14
 		damage_clock[victim]=contact+delay
+	clip_seconds=duration
 	var elapsed:=0.
 	# Freeze a shield at contact and a cannon at ignition, before rollback.
 	var lock:=.075 if ram else .044 if cannon else 0.
@@ -264,7 +313,11 @@ func play(g,frame:Dictionary):
 				elif blades:port=body.cut_point
 				elif ram:port=body.contact_point()
 				elif pass_through:port=target+Vector3.UP*.74
-				elif body is TacticalRig:port=body.contact_point(style=="beam")
+				elif body is TacticalRig:
+					if style=="salvo":
+						var tube:Dictionary=body.profile.sockets.tips[released]
+						port=body.tip_nodes[tube.node].to_global(body.vector(tube.offset))
+					else:port=body.contact_point(style=="beam")
 				projectile_starts.append(port)
 				if not ram and not blades:g.sound.extra("weapon0" if style=="burst" else "weapon1",-13 if beats.size()>1 else -6,1.34 if style=="salvo" else .81 if heavy else 1.)
 				released+=1
@@ -353,14 +406,14 @@ func spark(hud,p:Vector2,c:Color,age:float,radius:float):
 		var tip:=p+dir*radius*(.65+.9*age)*(1.+.2*(i%2))
 		hud.draw_line(tip-dir*alpha*radius*.45,tip,Color(c,alpha),2.,true)
 
-func missile(hud,p:Vector2,q:Vector2,f:float,side:int):
-	var arc:=Vector2(46.*side,-119.)
+func missile(hud,p:Vector2,q:Vector2,f:float,side:int,tint:Color,zoom:float):
+	var arc:=Vector2(36.*side,-105.)*zoom
 	var tip:=p.lerp(q,f)+arc*sin(PI*f)
 	var trail:=maxf(0.,f-.19)
 	var tail:=p.lerp(q,trail)+arc*sin(PI*trail)
 	var axis:=(q-p+arc*PI*cos(PI*f)).normalized()
-	hud.draw_line(tail,tip,Color("ff96279a"),3.,true)
-	hud.draw_line(tip-axis*18.,tip,Color("ff7c2e"),5.,true)
+	hud.draw_line(tail,tip,Color(tint,.55),3.,true)
+	hud.draw_line(tip-axis*18.,tip,tint,5.,true)
 	hud.draw_line(tip-axis*10.,tip,WHITE,4.,true)
 	hud.draw_line(tip,tip+axis*4.,GOLD,3.,true)
 
@@ -551,12 +604,13 @@ func draw(hud,g):
 				var tip:=aim+ray*(10.+(32.+(i%3)*14.)*sqrt(f))+Vector2.DOWN*18.*f*f
 				hud.draw_line(tip-ray*(1.-f)*13.,tip,Color(GOLD,1.-f),2.2,true)
 	if style in ["move","jump"]:
-		if g.state.scenario=="ST-01-01" and g.state.phase=="clear":return
+		if g.rigs[e.id] is Standard and g.state.scenario=="ST-01-01" and g.state.phase=="clear":return
 		if g.rigs[e.id] is Roller and not air:g.rigs[e.id].draw_run(hud,cam,actor)
 		else:draw_jets(hud,cam,actor,g.rigs[e.id],t)
 	elif style=="shield":
 		if g.rigs[e.id] is Roller:start=cam.unproject_position(g.rigs[e.id].contact_point())
 		var extent:=smoothstep(.02,.47,t)
+		if g.rigs[e.id] is Roller:overlay_fx(hud,"shield",start,t-.18,g.distance)
 		var radius:=clampf(1750./g.distance,26.,76.)*extent
 		var shield:=PackedVector2Array()
 		for j in 6:shield.append(start+Vector2.from_angle(TAU*j/6.-PI*.5)*radius)
@@ -565,14 +619,23 @@ func draw(hud,g):
 			shield.append(shield[0])
 			hud.draw_polyline(shield,Color(ICE,1.-smoothstep(.66,1.,t)),3.,true)
 			hud.draw_arc(start,radius*1.16,0.,TAU*extent,32,Color(ICE,1.-t),1.8,true)
-	elif style=="sniper" and age<0.:
-		var k:=smoothstep(0.,.43,t)
-		var muzzle:Vector2=cam.unproject_position(g.rigs[e.id].muzzle())
-		hud.draw_line(muzzle,aim,Color(ICE,.65*k),1.15,true)
+	elif style=="sniper" and t<beats[0]:
+		var k:=smoothstep(.12,float(beats[0])-.035,t)
+		var rifle=g.rigs[e.id]
+		var muzzle:Vector2=cam.unproject_position(rifle.contact_point() if rifle is TacticalRig else rifle.muzzle())
+		var sight:=Color(rifle.profile.color) if rifle is TacticalRig else ICE
+		hud.draw_line(muzzle,aim,Color(sight,.65*k),1.15,true)
 		for j in 4:
 			var a:=j*PI*.5+.2
-			hud.draw_arc(aim,34.-19.*k,a,a+1.12,10,Color(ICE,k),2.,true)
-			hud.draw_line(aim+Vector2.from_angle(a)*9.,aim+Vector2.from_angle(a)*20.,ICE,1.5,true)
+			hud.draw_arc(aim,34.-19.*k,a,a+1.12,10,Color(sight,k),2.,true)
+			hud.draw_line(aim+Vector2.from_angle(a)*9.,aim+Vector2.from_angle(a)*20.,Color(sight,k),1.5,true)
+	# Start on blade crossing, not the delayed damage reaction. Reproject the
+	# locked contact while the pilot continues through the target.
+	if pass_through and not projectile_starts.is_empty() and g.rigs[e.id].profile.has("release"):
+		var cut:=projectile_starts[0]
+		var center:=cam.unproject_position(cut)
+		var direction:=cam.unproject_position(cut+actor.global_basis.z)-center
+		overlay_fx(hud,"blades",center,t-float(beats[0]),g.distance,direction.angle())
 	if pass_through and g.rigs[e.id] is Roller:
 		draw_cuts(hud,cam,actor,g.rigs[e.id],t)
 	elif pass_through:
@@ -601,11 +664,18 @@ func draw(hud,g):
 	if style=="salvo":
 		aim=cam.unproject_position(target)
 		for i in projectile_starts.size():
-			var f:=(t-(.15+.045*i))/.41
-			# First and last rockets hit the centre. The other four trace the actual blast cells.
-			var q:Vector2=cam.unproject_position(g.yard.point(e.cells[i])+Vector3.UP*.31) if i<e.cells.size() else aim
-			if f>=0. and f<=1.:missile(hud,cam.unproject_position(projectile_starts[i]),q,f,1 if i%2 else -1)
-			if f>1.:spark(hud,q,GOLD,(f-1.)*2.,20.)
+			var f:=(t-float(beats[i]))/(contact-float(beats[0]))
+			# Repeat the edge-clipped footprint. Damage lands only once per cell.
+			var cells:Array=e.get("cells",[])
+			var q:Vector2=cam.unproject_position(g.yard.point(cells[i%cells.size()])+Vector3.UP*.31) if not cells.is_empty() else aim
+			var port:=cam.unproject_position(projectile_starts[i])
+			var tint:=Color(g.rigs[e.id].profile.jet) if g.rigs[e.id] is TacticalRig else ICE
+			if f>=0. and f<=1.:
+				missile(hud,port,q,f,1 if i%2 else -1,tint,clampf(27./g.distance,.43,1.))
+				if f<.19:hud.draw_circle(port,7.*(1.-f/.19),Color(tint,.8))
+			if f>1. and f<1.26:
+				spark(hud,q,GOLD,(f-1.)/.26,20.)
+				hud.draw_arc(q,3.+78.*(f-1.),0.,TAU,16,Color(GOLD,1.-(f-1.)/.26),2.)
 		if age>=0.:
 			for tile in e.get("tanks",[]):spark(hud,g.board_pos(tile),Color("ff7024"),age/.31,45.)
 	elif style in ["shot","burst","sniper","beam"]:
@@ -624,10 +694,15 @@ func draw(hud,g):
 			if style=="beam" and g.rigs[e.id] is TacticalRig:
 				origin=cam.unproject_position(g.rigs[e.id].contact_point(true))
 			var launch:float=beats[i]
+			if handheld:overlay_fx(hud,"cannon",origin,t-launch,g.distance)
+			elif style=="sniper":overlay_fx(hud,"rifle",origin,t-launch,g.distance,(aim-origin).angle())
+			elif style=="burst" and g.rigs[e.id] is TacticalRig and g.rigs[e.id].profile.clips.has("rollingShot"):
+				var bore:=cam.unproject_position(g.rigs[e.id].contact_point())
+				overlay_fx(hud,"rifle",bore,t-launch,g.distance,(aim-bore).angle())
 			var life:=(t-launch)/((.24 if handheld else .39) if style=="beam" else .2 if style=="sniper" else .12)
 			if life<0. or life>1.:continue
 			var c:=GOLD if style in ["shot","burst"] else VIOLET if style=="beam" else ICE
-			if g.rigs[e.id] is TacticalRig and style=="beam":c=Color(g.rigs[e.id].profile.color)
+			if g.rigs[e.id] is TacticalRig and style in ["beam","sniper"]:c=Color(g.rigs[e.id].profile.color)
 			var bolt:=aim+Vector2(0.,(i%3-1)*2.5 if style=="burst" else 0.)
 			if handheld:
 				# The air front detaches at ignition even as the beam follows the bore.
@@ -657,6 +732,8 @@ func draw(hud,g):
 		var loss:int=change.hp-change.after+change.shield-change.left
 		var protected_hit:bool=change.shield>change.left or frame.before.units[id].guarding or (e.has("protectedId") or e.get("parried",false)) and id==e.targetId
 		var c:=ICE if protected_hit else GOLD
+		if protected_hit and g.rigs[id] is Roller and g.rigs[id].profile.has("guard"):
+			overlay_fx(hud,"shield",cam.unproject_position(g.rigs[id].contact_point()),t-hit_at,g.distance)
 		if protected_hit and d<.55:
 			hud.draw_arc(pos,22.+12.*d,0.,TAU,6,Color(ICE,1.-d/.55),3.,true)
 		spark(hud,pos,c,d*1.6,33. if change.after==0 else 21.)

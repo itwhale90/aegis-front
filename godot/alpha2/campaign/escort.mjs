@@ -12,9 +12,9 @@ const rolling=s=>Object.values(s.cars).filter(c=>!c.arrived);
 const at=(list,p)=>list.find(v=>same(v,p));
 const ready=u=>u?.team==='ally' && u.hp>0 && !u.acted;
 const stats={
- R:{team:'ally',model:'regulus-royal',type:'scout',max:8,mobility:5},
- L:{team:'ally',model:'rampart',type:'shield',max:6,mobility:3},
- enemy:{team:'enemy',model:'flint',type:'line',max:1,mobility:0}
+ R:{team:'ally',model:'scout',type:'scout',max:8,mobility:5},
+ L:{team:'ally',model:'shield',type:'shield',max:6,mobility:3},
+ enemy:{team:'enemy',model:'line',type:'line',max:1,mobility:0}
 };
 
 function mission(title,terrain,heroes,routes,waves){

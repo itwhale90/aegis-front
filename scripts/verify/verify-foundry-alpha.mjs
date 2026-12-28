@@ -9,7 +9,7 @@ import {spawnSync} from 'node:child_process';
 import {loadLibrary} from '../../tools/foundry/core.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
-const alpha=join(root,'godot/alpha');
+const alpha=join(root,'godot/alpha2');
 const engine=process.env.GODOT??join(root,'godot/shared/runtime/Godot_v4.8-stable_win64_console.exe');
 const output=join(root,'test-output');
 const graphics=process.argv.includes('--graphics');
@@ -19,7 +19,7 @@ const ids=['37-flint','38-crag','39-swift','40-spire'];
 const frames=['map','squad','bash','field','rifle','guard','blades','pass','bank','recover','beam'];
 const catalogFile=join(alpha,'game/catalog.json');
 const rules=join(alpha,'runtime/rules.cjs');
-assert.ok(existsSync(catalogFile)&&existsSync(rules),'Run godot/alpha/Build-Rules.ps1 and node godot/alpha/prepare.mjs first');
+assert.ok(existsSync(catalogFile)&&existsSync(rules),'Run godot/alpha2/Build-Rules.ps1 and node godot/alpha2/prepare.mjs first');
 const catalog=JSON.parse(readFileSync(catalogFile));
 // Only invoke the current Node executable, independent of the machine which prepared Alpha.
 catalog.node=process.execPath;
@@ -31,7 +31,7 @@ const inputs=ids.map(id=>{
  if(!kit)assert.ok(existsSync(assembled),'Missing foundry export '+assembled);
  assert.equal(catalog.models[key]?.id,id,'Stale Alpha catalog');
  assert.equal(catalog.models[key].file,'res://models/'+file);
- assert.ok(readFileSync(join(alpha,'game/models',file)).equals(readFileSync(stock)),id+' · run node godot/alpha/prepare.mjs first');
+ assert.ok(readFileSync(join(alpha,'game/models',file)).equals(readFileSync(stock)),id+' · run node godot/alpha2/prepare.mjs first');
  return {file,stock,assembled};
 });
 

@@ -3,6 +3,7 @@ import {icon} from './icons.mjs';
 export const workspaces=[
  ['review','자료 대조','check','원화 · 대사 · 적용 근거',['헤론','CG','프롤로그','기체','인물']],
  ['script','대본 연구실','story','신구 대본 · 인물별 말투',['언어 설계서','대사','감수','화법']],
+ ['vfx','이펙트 연구실','target','헤론 · 발사와 차단 비교',['VFX','중포','실드','방패']],
  ['audio','사운드 연구실','audio','효과음 · 배경음악 비교',['소리','음량','BGM','SFX']],
  ['editor','원본 편집','doc','Alpha 2 · 변경 검토와 복원',['대사','이미지','능력치','배치','백업']],
  ['ops','빌드 · 검증','target','Git 변경 · 검사와 인계',['테스트','미참조','자동화','인계','로그']]
@@ -23,7 +24,7 @@ async function api(action,data){
  return request(action,data,token);
 }
 export function projectSummary(host,hosted){
- host.innerHTML=workspaces.map(p=>'<a href="#'+p.category+'">'+icon(p.icon)+'<span><b>'+p.name+'</b><small>'+(hosted&&!['review','audio'].includes(p.category)?'로컬 PC 전용':p.source)+'</small></span>'+icon('next')+'</a>').join('');
+ host.innerHTML=workspaces.map(p=>'<a href="#'+p.category+'">'+icon(p.icon)+'<span><b>'+p.name+'</b><small>'+(hosted&&!['review','audio','vfx'].includes(p.category)?'로컬 PC 전용':p.source)+'</small></span>'+icon('next')+'</a>').join('');
  if(hosted)return;
  const line=document.createElement('a');
  line.href='#ops';line.className='production-line';
@@ -40,13 +41,16 @@ export async function mountWorkspace(host,mode,options){
  host.classList.add('wb');host.dataset.mode=mode;
  const main=document.createElement('div');
  main.className='wb-main';host.replaceChildren(main);
- if(hosted&&!['review','audio'].includes(mode)){
+ if(hosted&&!['review','audio','vfx'].includes(mode)){
   main.innerHTML='<h1>'+workspaces.find(p=>p.category===mode).name+'</h1><div class="wb-card"><h2>로컬 PC에서 사용할 수 있습니다</h2><p>프로젝트 폴더의 Run-Studio.cmd를 실행하세요. 공개 테스트에서는 원본 저장과 작업 실행을 지원하지 않습니다.</p><a href="#review">자료 대조 열기 ›</a></div>';
   return;
  }
  main.textContent='자료를 불러오는 중…';
  try{
-  if(mode==='audio'){
+  if(mode==='vfx'){
+   const {mountVfx}=await import('./vfx.mjs');
+   if(host.isConnected)await mountVfx(main,{host,notify});
+  }else if(mode==='audio'){
    const {mountAudio}=await import('./audio-ui.mjs');
    const data=hosted?await fetch('/art/audio/catalog.json').then(r=>r.json()):await api('audio');
    if(host.isConnected)mountAudio(main,{host,api,hosted,data,notify});

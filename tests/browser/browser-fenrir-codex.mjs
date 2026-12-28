@@ -9,7 +9,7 @@ export async function check(browser){
  const frame=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
  const pixels=()=>page.locator('#rig').evaluate(c=>c.toDataURL());
  try{
-  await page.goto('http://127.0.0.1:4179/mech-viewer.html?id=09-fenrir#original');
+  await page.goto('http://127.0.0.1:'+(process.env.AEGIS_STUDIO_PORT||4179)+'/mech-viewer.html?id=09-fenrir#original');
   await page.waitForSelector('fieldset:enabled');
   assert.ok(await page.isVisible('#source'));
   const angles={main:33,card:25,face:16,original:33};
@@ -42,7 +42,7 @@ export async function check(browser){
    const expected=pixels(main,528,234);
    return pixels(face,0,0).every((v,i)=>v===expected[i]);
   }));
-  await page.goto('http://127.0.0.1:4179/mech-viewer.html?id=09-fenrir#card');
+  await page.goto('http://127.0.0.1:'+(process.env.AEGIS_STUDIO_PORT||4179)+'/mech-viewer.html?id=09-fenrir#card');
   await page.waitForSelector('fieldset:enabled');
   assert.equal(await page.getAttribute('[data-image=card]','aria-pressed'),'true');
   await frame();

@@ -75,7 +75,7 @@ for(const {id:frame} of studio.units){
     const roadZ=roadDistance(phase,wheelScale[frame])+origin.z;
     const delta=roadZ-lastZ[s];
     lastZ[s]=roadZ;
-    if(i&&id==='roller2')assert.ok(delta>=-.0001,'대시 도중 역회전');
+    if(i)assert.ok(delta>=-.0001,'대시 도중 역회전');
     for(const {id:axle,radius,z} of axles){
      near(pos(axle+s).z,z*wheelScale[frame]);
      near(origin.y+pos(axle+s).applyQuaternion(rot).y,radius*wheelScale[frame]);

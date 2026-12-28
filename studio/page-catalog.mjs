@@ -50,6 +50,7 @@ function route(source){
  return '/'+source.split('/').map(encodeURIComponent).join('/');
 }
 function kindOf(source){
+ if(source==='web/pages/index.html')return 'landing';
  if(source==='studio/index.html')return 'studio';
  if(source.startsWith('godot/')&&source.endsWith('/web-index.html'))return 'template';
  return 'page';
@@ -110,7 +111,7 @@ export async function pageCatalog(root,probe){
   destinations.add(entry.url);
   add(entry,true);
  }
- const extras=html.filter(source=>!linked.has(source));
+ const extras=html.filter(source=>kindOf(source)!=='landing'&&!linked.has(source));
  const titles=await Promise.all(extras.map(source=>titleOf(join(root,source))));
  for(const [i,source] of extras.entries()){
   const status=source==='studio/index.html'?'active':/^(godot\/)?archive\//.test(source)?'archived':source.startsWith('tmp/')?'legacy':'draft';

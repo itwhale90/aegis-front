@@ -1,0 +1,69 @@
+{
+  "schema": 2,
+  "frame": "heavy",
+  "parts": {
+    "weapon": "shield",
+    "head": "heron-d@ImperialF",
+    "chest": "heron-d@ImperialF",
+    "shoulderL": "heron-d@ImperialF",
+    "shoulderR": "heron-d@ImperialF",
+    "upperL": "heron-d@D06",
+    "upperR": "heron-d@D06",
+    "forearmL": "heron-d@D06",
+    "forearmR": "heron-d@D06",
+    "handL": "heron-d@D06",
+    "handR": "heron-d@D06",
+    "waist": "heron-d@D06",
+    "thigh": "heron-d@D06",
+    "shin": "heron-d@D06",
+    "feet": "heron-d@RD01",
+    "back": "heron-d@ImperialF",
+    "jets": "heron-d@D06"
+  },
+  "colors": {
+    "crimson": "#a63545",
+    "ivory": "#928b91",
+    "steel": "#56505c",
+    "joint": "#36313f",
+    "mask": "#17141e",
+    "ion": "#ff153e",
+    "core": "#ffb49d"
+  },
+  "mark": {
+    "id": "crest-empire",
+    "side": "both",
+    "color": "#80182e",
+    "scale": 1,
+    "sides": {
+      "L": {
+        "id": "crest-empire",
+        "mode": "plate",
+        "color": null,
+        "scale": 1,
+        "x": 0,
+        "y": 0,
+        "rotation": 0
+      },
+      "R": {
+        "id": "crest-empire",
+        "mode": "plate",
+        "color": null,
+        "scale": 1,
+        "x": 0,
+        "y": 0,
+        "rotation": 0
+      }
+    },
+    "zones": {
+      "shield": {
+        "id": "crest-empire",
+        "mode": "surface",
+        "color": "#e8b9a1",
+        "scale": 1,
+        "x": 0,
+        "y": 0,
+        "rotation": 0
+      }
+    }
+  }
+}

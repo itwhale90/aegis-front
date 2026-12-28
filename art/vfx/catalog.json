@@ -1,0 +1,58 @@
+{
+  "cannon": {
+    "label": "중포 사격",
+    "clip": "attack",
+    "duration": 1.35,
+    "hits": [
+      0.46
+    ],
+    "life": 0.4,
+    "size": 46,
+    "span": 222,
+    "pan": 22,
+    "sound": "weapon2"
+  },
+  "shield": {
+    "label": "방패 차단",
+    "clip": "block",
+    "duration": 1.2,
+    "hits": [
+      0.4
+    ],
+    "life": 0.5,
+    "size": 49,
+    "span": 170,
+    "pan": 6,
+    "sound": "impact2"
+  },
+  "rifle": {
+    "label": "소총 연사",
+    "clip": "attack",
+    "duration": 1,
+    "hits": [
+      0.22,
+      0.31,
+      0.4,
+      0.49,
+      0.58
+    ],
+    "life": 0.105,
+    "size": 22,
+    "span": 170,
+    "pan": 4,
+    "sound": "weapon0"
+  },
+  "blades": {
+    "label": "쌍날 통과 베기",
+    "clip": "attack",
+    "duration": 1.45,
+    "hits": [
+      0.37931
+    ],
+    "life": 0.235,
+    "size": 42,
+    "span": 250,
+    "pan": 32,
+    "sound": "duel/pass"
+  }
+}

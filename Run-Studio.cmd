@@ -1,5 +1,5 @@
 @echo off
-call "%~dp0godot\alpha\Run-Alpha.cmd" --studio "%~1"
+call "%~dp0godot\alpha2\Run-Alpha.cmd" --studio "%~1"
 if errorlevel 1 (
   if "%~1"=="" pause
   exit /b 1

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dispatch,dispatchJSON,start,missions} from '../../godot/alpha/engine.mjs';
+import {dispatch,dispatchJSON,start,missions} from '../../godot/alpha2/engine.mjs';
 
 const cell=label=>({x:label.charCodeAt(0)-65,y:+label.slice(1)-1});
 const at=(list,label)=>list.find(p=>p.x===cell(label).x&&p.y===cell(label).y);
@@ -47,8 +47,8 @@ test('ST-P01 · opening, blocking, and a clean extraction despite enemies remain
  let p=begin();
  assert.equal(p.state.tiles.length,10);
  assert.equal(p.state.tiles[0].length,11);
- assert.equal(p.state.units.R.model,'regulus-royal');
- assert.equal(p.state.units.L.model,'rampart');
+ assert.equal(p.state.units.R.model,'scout');
+ assert.equal(p.state.units.L.model,'shield');
  assert.deepEqual(p.raw,start('ST-P01'));
  assert.equal(p.state.wave.length,2);
  p=charge(p,'F4');

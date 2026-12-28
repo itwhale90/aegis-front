@@ -1,5 +1,4 @@
 extends "res://v5/stage.gd"
-const Standard=preload("res://standard.gd")
 const Playback=preload("res://v5/playback.gd")
 const SwordRig=preload("res://sword_rig.gd")
 const TacticalRig=preload("res://tactical_rig.gd")
@@ -11,6 +10,18 @@ var loss:=false
 var burst_time:=0.0
 var went_down:=false
 var blade_samples:Array=[]
+
+# Board and story inserts share exactly the same issued GLB and sockets.
+func spawn_standard(actor:Node3D,key:String,size_factor:=1.,batch:=true):
+	var profile:Dictionary=catalog.models[key]
+	var model:Node3D=models[key].instantiate()
+	actor.add_child(model)
+	model.scale=Vector3.ONE*profile.scale*size_factor
+	var mixer:AnimationPlayer=model.find_children("*","AnimationPlayer",true,false)[0]
+	mixer.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	var rig=create_rig(actor,mixer,profile)
+	if batch and size_factor==1.:preload("res://armor.gd").batch(actor,rig,key)
+	return rig
 
 func create_rig(root:Node3D,animation:AnimationPlayer,profile:Dictionary):
 	if profile.action=="tactical":
@@ -110,16 +121,7 @@ func configure(data:Dictionary):
 		var root:=Node3D.new()
 		add_child(root)
 		actors.append(root)
-		if not models.has(key):
-			rigs.append(Standard.new(root,key,plan.before.team=="enemy"))
-			continue
-		var profile:Dictionary=catalog.models[key]
-		var model:Node3D=models[key].instantiate()
-		root.add_child(model)
-		model.scale=Vector3.ONE*profile.scale
-		var animation:AnimationPlayer=model.find_children("*","AnimationPlayer",true,false)[0]
-		animation.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-		rigs.append(create_rig(root,animation,profile))
+		rigs.append(spawn_standard(root,key,1.,false))
 	if rigs[0] is SwordRig:rigs[0].strike=move
 	mass=rigs[1].profile.weight
 	rigs[1].guarding=plan.guard

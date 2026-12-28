@@ -70,7 +70,7 @@ export async function esbuild(){
  const exe=join(dir,name);
  const caches=['.local','test-output'].flatMap(base=>['alpha','v6'].map(id=>
   resolve('../..',base,id+'-tools/node_modules/@esbuild/win32-x64/esbuild.exe')));
- for(const file of [exe,resolve('../alpha/runtime',name),...caches]){
+ for(const file of [exe,...caches]){
   if(await matches(file,hash))return file;
  }
  await install(dir,{

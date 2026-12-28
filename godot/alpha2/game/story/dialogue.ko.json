@@ -43,7 +43,7 @@
     "01_friend": {"speaker":"friend","optional":true,"text":"야, 리베르! 아까 다리 아프다며!"},
     "01_race": {"speaker":"child","optional":true,"text":"아저씨, 이번에도 제가 먼저예요!"},
     "01_laugh": {"speaker":"father","optional":true,"text":"헤르만, 이 녀석한테 또 졌나?"},
-    "01_ask": {"speaker":"child","text":"우와…… 레오니스다."},
+    "01_ask": {"speaker":"child","text":"우와…… 아버지 기체다."},
     "01_finger": {"speaker":"father","text":"리베르, 한번 타 볼래?"},
     "01_seat": {"speaker":"child","text":"저요? 저 안에요?"},
     "02_cold": {"speaker":"father","optional":true,"text":"자, 여기 앉으렴. 시동은 꺼 놨다."},
@@ -82,7 +82,7 @@
     "04_arrival": {"speaker":"guard","text":"단장님, 이번엔 왼쪽을 제게 맡겨 주십시오."},
     "04_A": {"speaker":"A","text":"승강장으로 갑니다. 저희 뒤에 한 대가 더 있어요!"},
     "04_B": {"speaker":"B","text":"사, 살려주십쇼!"},
-    "04_order": {"speaker":"father","text":"내 창이 지나간 길을 따라오시오. 갈림길까지 내가 뚫겠소."},
+    "04_order": {"speaker":"father","text":"내가 지나간 길을 따라오시오. 갈림길까지 내가 뚫겠소."},
     "04_charge": {"speaker":"father","text":"길을 열겠다."},
     "04_go": {"speaker":"guard","text":"선두차, 지금입니다!"},
     "04_three": {"speaker":"A","text":"한 번에 셋을……! 예, 갑니다!"},
@@ -110,7 +110,7 @@
     "06_ask": {"speaker":"child","text":"아버지, 안 타세요?"},
     "06_stay": {"speaker":"father","text":"저기, 아직 못 탄 사람들이 있잖니."},
     "06_teach": {"speaker":"father","text":"리베르."},
-    "06_what": {"speaker":"father","text":"다음에 레오니스 타면, 아버지가 뭘 가르쳐 준댔지?"},
+    "06_what": {"speaker":"father","text":"다음에 같이 타면, 아버지가 뭘 가르쳐 준댔지?"},
     "06_hand": {"speaker":"child","text":"조종하는 법이요. ……약속, 안 잊으셨죠?"},
     "06_promise": {"speaker":"father","text":"그래. 약속하마."},
     "06_seat": {"speaker":"child","text":"그럼 제 옆에 앉으세요."},
@@ -140,7 +140,7 @@
     "07_ours": {"speaker":"father","text":"잠깐…… 우리 쪽에서?"},
     "08_walk": {"speaker":"off","text":""},
     "08_black": {"speaker":"father","text":"……흑기사."},
-    "08_answer": {"speaker":"black","text":"레온하르트 발렌. 그 창을 들 수는 있겠나?"},
+    "08_answer": {"speaker":"black","text":"레온하르트 발렌. 아직도 검을 들 수 있겠나?"},
     "09_duel": {"speaker":"off","text":""},
     "10_father": {"speaker":"child","text":"……아버지?"},
     "10_friend": {"speaker":"child","text":"헤르만 아저씨."},
@@ -191,6 +191,6 @@
     "13_food": {"speaker":"bruno","text":"어, 풀렸네. 내려올래? 아님 밥을 여기로 갖다 줘?"},
     "13_dinner": {"speaker":"adult","text":"……오늘 저녁, 제가 하기로 했는데."},
     "13_record": {"speaker":"off","text":""},
-    "summary": {"speaker":"off","text":"민간인 대피 완료\n외부 간섭으로 멈춘 레오니스 앞에 흑기사 발터 크로이츠가 나타났다.\n로엔 공국 함락. 기사단장 레온하르트 발렌 전사.\n10년 후, 헤르만과 리베르가 사는 정비소."}
+    "summary": {"speaker":"off","text":"민간인 대피 완료\n외부 간섭으로 멈춘 기사단장기 앞에 흑기사 발터 크로이츠가 나타났다.\n로엔 공국 함락. 기사단장 레온하르트 발렌 전사.\n10년 후, 헤르만과 리베르가 사는 정비소."}
   }
 }

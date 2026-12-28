@@ -43,7 +43,7 @@ try{
  for(const p of pages){
   await page.goto(origin+p+(query[p]??''),{waitUntil:'networkidle',timeout:30000});
   if(p==='index.html'){
-   await page.click('#open-game-menu');
+   assert.equal(await page.getAttribute('#launch','href'),'https://aegis-front-alpha2.vercel.app/');
    assert.equal(await page.locator('#story-atlas-link,a[href*="tools/foundry"]').count(),0);
    assert.equal(await page.locator('a[href="studio/"]').count(),Number(hosted));
   }

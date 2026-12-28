@@ -50,4 +50,4 @@ for i,(label,direction) in enumerate(views):
 <text x="28" y="44" fill="#80e4da">0{i+1} / {label}</text>
 <image y="32" width="640" height="640" href="data:image/png;base64,{data}"/></g>""")
 svg.append('</g></svg>')
-(root/'art/warden/v/05-ortho.svg').write_text('\n'.join(svg),encoding='utf-8')
+(root/'tmp/initial-mechs/art/warden/v/05-ortho.svg').write_text('\n'.join(svg),encoding='utf-8')

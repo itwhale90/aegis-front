@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {productionFolder} from '../../scripts/mech/draft-paths.mjs';
 import {readPackages} from '../../scripts/mech/mech-packages.mjs';
 
 const packages=readPackages();
@@ -59,4 +60,14 @@ test('펜리르 GLB의 기본색은 도감의 장갑과 발광부 색상에 맞�
   const {baseColorFactor}=materials.find(m=>m.name===name).pbrMetallicRoughness;
   assert.equal(new Color().fromArray(baseColorFactor).getHex(),palette[name][band],name);
  }
+});
+
+test('벨카 제작 원본은 TMP에 보관하고 이전 ID와 도감 리소스를 유지한다',()=>{
+ for(const id of ['37-flint','38-crag','39-swift','40-spire']){
+  const dir=productionFolder(id);
+  assert.ok(dir.pathname.endsWith('/tmp/initial-mechs/velka/'+id+'/06-production/'));
+  assert.ok(readFileSync(new URL(id.slice(3)+'.blend',dir)).length>0);
+  assert.ok(packages.find(p=>p.mech.id===id).files.includes('mechs/'+id+'/04-model/model.glb'));
+ }
+ assert.throws(()=>productionFolder('../37-flint'));
 });

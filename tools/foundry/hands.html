@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>손 파츠 검수실 · AEGIS FRONT</title>
+<style>
+:root{color-scheme:dark;--ice:#7ee3e1;--line:#32435a;--ink:#a5b9d1;--gold:#ffd28a}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1420px;padding:20px clamp(12px,3vw,46px) 48px;background:radial-gradient(ellipse at 30% 0,#152334,transparent 60%),#090f19;color:#edf4ff;font:14px system-ui,sans-serif;word-break:keep-all}
+header,.row,nav,section>div,label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header,section>div{justify-content:space-between}
+small,output,b{font:600 12px ui-monospace,monospace;color:var(--ice);letter-spacing:.05em}
+h1,h2,p{margin:0}h1{font-size:26px;margin-top:3px}h2{font-size:17px}p,label,span{color:var(--ink);font-size:13px}
+nav a,button{color:inherit;padding:8px 12px;min-height:38px;cursor:pointer;font:inherit;border:1px solid var(--line);border-radius:6px;background:#172336;text-decoration:none}
+nav a:last-child{color:var(--gold)}button:hover,nav a:hover{border-color:var(--ice)}button[aria-pressed=true]{background:#14383f;color:var(--ice);border-color:var(--ice)}
+.controls{margin-top:16px;background:#0c1522f5;position:sticky;top:0;z-index:1;border:1px solid var(--line);padding:10px;border-radius:9px;justify-content:space-between}
+input{accent-color:var(--ice);width:clamp(78px,10vw,165px);margin:0}output{min-width:4ch;text-align:right}
+section{margin-top:22px}section>div{margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#poses{grid-template-columns:repeat(5,minmax(0,1fr))}
+article{min-width:0;overflow:hidden;border-radius:9px;border:1px solid var(--line);background:#111d2c}
+article:has([aria-pressed=true]){border-color:var(--ice)}
+article button{display:flex;align-items:center;gap:8px;width:100%;border:none;border-radius:0;justify-content:center}
+article [aria-pressed=true] b{color:white}
+canvas{display:block;width:100%;aspect-ratio:1;touch-action:none;cursor:grab;background:linear-gradient(#729cb30b 1px,transparent 1px) center/24px 24px,linear-gradient(90deg,#729cb30b 1px,transparent 1px) center/24px 24px,radial-gradient(ellipse,#2a4055,#0c1523 80%)}
+canvas:active{cursor:grabbing}#styles canvas{aspect-ratio:1.45}
+footer{margin-top:18px;line-height:1.65}#error{color:#ffa99d}
+@media(max-width:840px){.grid,#poses{gap:6px}.controls{position:static}#poses{grid-template-columns:repeat(3,minmax(0,1fr))}#styles canvas{aspect-ratio:1}article button{flex-direction:column;gap:3px;font-size:12px;padding:6px 1px}button,nav a{padding:7px;font-size:13px}.row{gap:5px}h1{font-size:22px}}
+@media(max-width:520px){header,section>div{align-items:start;flex-direction:column}.controls{padding:7px}#poses{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header>
+ <div><small>AEGIS FRONT　/　PARTS LAB</small><h1>손 파츠 검수실</h1></div>
+ <nav><a href="index.html">기체 제작실</a><a id="assembly" href="imperial.html?hands=A">A형 장착 비교 ↗</a></nav>
+</header>
+<div class="row controls">
+ <div class="row"><button id="side">오른손</button><button id="back">손등</button><button id="palm">손바닥</button><button id="auto" aria-pressed="false">자동 회전</button><button id="reset">초기 시점</button></div>
+ <div class="row">
+ <label>회전<input type="range" id="yaw" min="-180" max="180"><output for="yaw"></output></label>
+ <label>기울기<input type="range" id="tilt" min="-89" max="89"><output for="tilt"></output></label>
+ <label>확대<input type="range" id="zoom" min="55" max="200"><output for="zoom"></output></label>
+ </div>
+</div>
+<p id="error" role="alert"></p>
+<section>
+ <div><h2>외형 비교　<small id="poseName"></small></h2><p>외형 이름을 누르면 아래 다섯 자세에 적용됩니다.</p></div>
+ <div class="grid" id="styles"></div>
+</section>
+<section>
+ <div><h2>파지 비교　<small id="styleName"></small></h2><p>자세 이름을 누르면 위 세 외형이 함께 바뀝니다.</p></div>
+ <div class="grid" id="poses"></div>
+</section>
+<footer><p>어느 손이든 드래그하면 모든 시점이 함께 회전합니다. 휠 또는 확대 슬라이더로 관절과 손가락 사이를 확인하세요.</p></footer>
+<script type="module" src="hands.mjs"></script>
+</html>

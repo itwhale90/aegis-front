@@ -5,12 +5,15 @@ import {pageCatalog} from '../../studio/page-catalog.mjs';
 import {review} from '../../studio/local/review.mjs';
 
 const assets=[
+ 'art/vfx',
  'tools/foundry','production/parts','production/drafts/42-49-faction-concepts',
  'production/drafts/42-heron-a','production/drafts/42-heron-c','production/drafts/42-heron-d',
  'art/concepts/parts/heron-blades','art/concepts/parts/heron-flight',
  'art/mechs/empire-roller/A-frames','art/characters','art/events','art/factions','story/atlas'
 ];
 const files=[
+ 'studio/vfx.mjs','art/vfx/LICENSE','art/vfx/NOTICE',
+ ...['A','B','F'].map(id=>'art/mechs/empire-roller/'+id+'.png'),
  'studio/voice-ui.mjs','art/audio/voices/catalog.json',
  ...['A','B','C'].flatMap(cast=>['border','ruins','peace','lead'].map(id=>'art/audio/voices/'+cast+'/01_'+id+'.wav')),
  'studio/audio-ui.mjs','art/audio/catalog.json',
@@ -61,6 +64,8 @@ export async function buildStudio(root,out){
    }else if(entry.isFile()&&allowed.test(source)&&!tooling.test(source))await emit(source,target);
   }
  }
+ for(const name of ['weapon2','impact2','weapon0','duel/pass'])await emit('godot/shared/sfx/'+name+'.wav','art/vfx/sfx/'+name+'.wav');
+ for(const card of await readdir(new URL('godot/alpha2/cards/',root)))if(/^(RN|VT)-[a-z]+\.png$/.test(card))await emit('godot/alpha2/cards/'+card,'art/service/'+card);
  for(const file of files)await emit(file);
  for(const dir of assets)await tree(dir,runtime);
  for(const doc of guides){

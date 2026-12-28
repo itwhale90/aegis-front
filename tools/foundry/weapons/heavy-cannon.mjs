@@ -11,7 +11,7 @@ function windowAt(t,a,b,c,d){return ease(t,a,b)*(1-ease(t,c,d))}
 
 // Both shots use a fresh idle timeline: no surviving rifle volleys,
 // offhand releases or shoulder elevator tracks in this weapon family.
-export function mountHeavy(fit,armor){
+export function mountHeavy(fit,armor,frame){
  const {rig,clips}=fit;
  const idle=rig.animations.find(a=>a.name==='hover');
  for(const [name,label,duration,peak] of [['attack','중포 단발',1.35,.46],['beam','중포 · 관통 빔',1.75,.5]]){
@@ -23,7 +23,7 @@ export function mountHeavy(fit,armor){
   else rig.animations[rig.animations.findIndex(a=>a.name===name)]=clip;
   clips[name]={label,duration,peak,shots:[peak],muzzle:bore};
  }
- return {rig,clips,parts:heavyCannon([...armor,...fit.parts])};
+ return {rig,clips,parts:heavyCannon([...armor,...fit.parts],frame)};
 }
 
 function cycle(name,t){
@@ -33,7 +33,7 @@ function cycle(name,t){
  const aim=fire?windowAt(t,.055,at-.105,.76,.99):0;
  const load=fire?windowAt(t,.025,at-.14,.755,.99):0;
  const brace=fire?windowAt(t,.012,at-.145,.755,.99):0;
- const kick=fire?windowAt(t,at,at+.028,at+.045,at+.19):0;
+ const kick=fire?windowAt(t,at,at+.028,at+.045,at+.208):0;
  const lift=fire?windowAt(t,at+.005,at+.061,at+.065,at+.224):0;
  const sink=fire?windowAt(t,at+.046,at+.136,at+.146,at+.275):0;
  const coast=Math.max(0,Math.min(1,(t-at-.018)/.157));
@@ -83,7 +83,7 @@ export function poseHeavy({nodes,animations},frame,ground){
     root[3*i+2]-=(beam?23:18)*slide+4*lift;
     root[3*i+1]+=3*lift-6*load-2.6*sink;
    }
-   const recoil=kick*(beam?1.25:1);
+   const recoil=kick*(beam?1.25:1)*(frame==='heavy'?.89:frame==='light'?1.09:1);
    const lean=.115+.37*load+.42*drive-.23*brake-.48*lift+.06*sink-.25*flinch+.33*fold;
    const torso=turn(lean,-.22-.218*aim-.055*drive+.08*flinch,.03*flinch);
    const axis=turn(.20*(1-aim)-.12*drive-.22*brake-.21*flinch+.1*fold-(beam?.027:.145)*kick,

@@ -21,6 +21,9 @@ export const groups=[
 ].map(([id,label,members])=>({id,label,members}));
 
 export function slotOf({parent:p,name}){
+ if(p?.startsWith('Pod_'))return 'weapon';
+ if(name.startsWith('Cuisse_Visor'))return 'thigh';
+ if(p.startsWith('Support_'))return 'handR';
  if(p==='neck')return 'head';
  if(p==='Hull'||name.startsWith('Belt_'))return 'waist';
  if(p==='waist'){

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>국가별 표준기 · AEGIS FRONT</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1250px;padding:18px;background:#080f1a;color:#eaf2ff;font:14px system-ui}header,nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}h1{font-size:22px;margin:0 auto 0 0}a{color:#98daff;text-decoration:none}p,small{color:#abbcd1}nav{position:sticky;top:0;z-index:1;background:#080f1af5;padding:10px 0}button,select{cursor:pointer;font:inherit;background:#142337;border:1px solid #324861;color:inherit;border-radius:6px;padding:7px}button[aria-pressed=true]{background:#87def6;color:#061524}main{display:grid;grid-template-columns:1fr 1fr;gap:16px}article{border:1px solid #283b52;border-radius:10px;overflow:hidden}h2{font-size:15px;margin:0;padding:11px 13px;background:#142235}h2 span{float:right;font:12px system-ui;color:#adc3da}section{display:grid;grid-template-columns:1fr 1fr;background:linear-gradient(90deg,#14243d 50%,#291d2b 50%)}section a{display:block;min-width:0;text-align:center;padding-bottom:10px;color:#8cccff}section a+a{color:#ffa3a3}section a:hover{background:#ffffff0a}canvas{width:100%;display:block;image-rendering:pixelated}body.ink canvas{filter:brightness(0) invert(1)}output{color:#99d7ed;margin-left:auto}footer{padding-top:18px;color:#aabed4}em{font:11px system-ui;color:#ffd188}input{max-width:105px;accent-color:#86dbef}@media(max-width:760px){main{grid-template-columns:1fr}body{padding:10px}nav{gap:4px}button,select{font-size:12px}h1{font-size:18px}}
+</style>
+<header><h1>국가별 표준기 비교</h1><a href="index.html">기체 제작실 ↗</a></header>
+<p>기체를 선택하면 제작실에서 편집할 수 있습니다. 포격형은 좌우 12발 교차 발사, 저격형은 양손 조준 후 단발 사격을 비교하세요.</p>
+<nav><button data-angle="0">정면</button><button data-angle="33" aria-pressed="true">사선</button><button data-angle="90">측면</button><button data-angle="180">후면</button><input type="range" min="-180" max="180" value="33" aria-label="회전">
+<select aria-label="자세"><option value="hover">대기</option><option value="dash">대시</option><option value="attack">공격</option><option value="rest">중립</option></select><button id="ink" aria-pressed="false">실루엣</button><a id="filter" href="?focus=special">전용 무장만</a><button id="play" disabled>공격 재생</button><input id="time" aria-label="공격 진행" type="range" min="0" max="1000" value="500"><output>준비 중</output></nav>
+<main></main><footer>RN-01 · 로엔 공국　/　VT-01 · 발테르 제국</footer>
+<script type="module" src="issue-view.mjs"></script></html>

@@ -15,9 +15,9 @@ const {values:{graphics,frame}}=parseArgs({options:{graphics:{type:'boolean'},fr
 assert.ok(frame===undefined||['light','standard','heavy'].includes(frame),'Expected --frame=light|standard|heavy');
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const engine=process.env.GODOT??join(root,'godot/shared/runtime/Godot_v4.8-stable_win64_console.exe');
-const alpha=join(root,'godot/alpha');
+const alpha=join(root,'godot/alpha2');
 const rules=join(alpha,'runtime/rules.cjs'),catalogFile=join(alpha,'game/catalog.json');
-assert.ok(existsSync(catalogFile)&&existsSync(rules),'Prepare Alpha with godot/alpha/Build-Rules.ps1 and node godot/alpha/prepare.mjs first');
+assert.ok(existsSync(catalogFile)&&existsSync(rules),'Prepare Alpha with godot/alpha2/Build-Rules.ps1 and node godot/alpha2/prepare.mjs first');
 const catalog=JSON.parse(readFileSync(catalogFile));
 const squad=[
  ['37-flint','standard','rifle'],

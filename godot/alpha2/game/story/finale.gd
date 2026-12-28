@@ -23,15 +23,7 @@ func setup():
 	heading=hero.rotation.y
 	black=Node3D.new()
 	root.add_child(black)
-	# Provisional unmarked sword silhouette, independent of the playable roster.
-	var model:Node3D=g.fight.models.paladin.instantiate()
-	black.add_child(model)
-	var p:Dictionary=g.fight.catalog.models.paladin
-	model.scale=Vector3.ONE*p.scale*1.14
-	var mixer:AnimationPlayer=model.find_children("*","AnimationPlayer",true,false)[0]
-	mixer.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	rival=g.fight.create_rig(black,mixer,p)
-	preload("res://armor.gd").batch(black,rival,"paladin")
+	rival=g.fight.spawn_standard(black,g.hangar.issued("scout",true),1.14)
 	var ink:=StandardMaterial3D.new()
 	ink.albedo_color=Color("31334b")
 	ink.metallic=.44
@@ -41,7 +33,7 @@ func setup():
 	edge.emission_enabled=true
 	edge.emission=RED
 	for mesh in black.find_children("*","MeshInstance3D",true,false):
-		mesh.material_override=edge if "weapon" in str(mesh.get_path()).to_lower() else ink
+		mesh.material_override=edge if "edge" in str(mesh.get_path()).to_lower() else ink
 	for id in g.units:
 		if id!="R":g.units[id].hide()
 	for i in 6:
@@ -137,19 +129,15 @@ func clash(body,t:float):
 	hero.position.x+=.36*parry+.97*thrust-.29*finish
 	hero.position.y-=.22*parry+.2*fall
 	hero.rotation.x=.23-.29*parry-.36*thrust+.71*fall
-	body.blend("coil",1.-fall)
-	body.blend("strike",maxf(parry*.7,thrust))
-	# Catch the blade at the grip, then graze the far shoulder before the step inside.
-	var lance:Node3D=body.tip_nodes[body.sides.L[0]]
-	lance.global_basis=Basis(Vector3.BACK,-.86*parry)*lance.global_basis
+	body.seek("attack",lerpf(.24,.38,maxf(parry,thrust))+.62*fall)
 	black.position.x-=.7*smoothstep(.5,2.5,t)+.58*parry-.35*thrust+1.18*finish
 	black.position.z=.73*parry+.42*thrust+.39*finish
 	black.position.y-=.2*finish
 	black.rotation.z=.28*thrust
-	rival.seek("attack",.46*(parry+finish))
+	rival.seek("attack",.24+.14*(parry+finish))
 	for beat in [2.5,6.82,9.62]:
 		if time<beat and t>=beat:
-			contacts[beat]=body.tip(body.sides.L[0]) if beat==6.82 else rival.tip(rival.sides.L[0])
+			contacts[beat]=body.contact_point() if beat==6.82 else rival.contact_point()
 	view(Vector3(0,.72,6.95-.97*smoothstep(3.,10.,t)),Vector3(-.22,.89,0))
 
 func draw(h):

@@ -1,5 +1,16 @@
 tmp/*
 !tmp/18-rampart
+!tmp/initial-mechs
+tmp/initial-mechs/*
+!tmp/initial-mechs/models
+!tmp/initial-mechs/assets
+tmp/initial-mechs/assets/*
+!tmp/initial-mechs/assets/mechs-retro*.png
+!tmp/initial-mechs/assets/strider-amber-blade.png
+!tmp/initial-mechs/assets/mech-cannon-horizontal.png
+!tmp/initial-mechs/assets/tempest-idle.png
+!tmp/initial-mechs/assets/tempest.glb
+tmp/initial-mechs/velka
 .local
 archive/godot
 art/concepts/experiments
@@ -19,4 +30,9 @@ scripts/foundry
 *.py
 mechs/*/06-production
 godot/*
+!godot/shared
+!godot/shared/sfx/**
+godot/shared/runtime
+godot/shared/fonts
+
 !godot/alpha2

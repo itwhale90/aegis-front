@@ -4,7 +4,7 @@ import {plate} from '../plate.mjs';
 // channel free between the hands. The front of the recessed bore is +Z.
 export const bore=[0,3,88];
 export const handle=[17,0,12];
-export function heavyCannon(samples){
+export function heavyCannon(samples,frame='standard'){
  const materials=new Map(samples.map(p=>[p.tone,p.material]));
  const parts=[];
  function add(name,tone,points,depth,bevel=.08){
@@ -30,7 +30,8 @@ export function heavyCannon(samples){
  sleeve('Recoil','mask',40,72,5.2,5.2,2.6);
  sleeve('Piston','steel',43,50,5.7,5.8,2);
  sleeve('TipBand','joint',67,78,5.8,5.8,1.6);
- sleeve('Brake','steel',73,87,8.1,7.9,2.4);
+ const flare={light:.9,standard:1,heavy:1.13}[frame];
+ sleeve('Brake','steel',73,87,8.1*flare,7.9*flare,2.4);
  sleeve('Bore','mask',86.9,87.8,6.8,6.6,2.4);
  sleeve('Emitter','ion',87.7,bore[2],3.5,3.5,1.45);
  for(const s of [-1,1]){
@@ -42,8 +43,8 @@ export function heavyCannon(samples){
   }
   cheek('Rail'+side,'steel',s*5.9,s*2,[[46,0],[50,6],[69,6],[73,2],[70,-.5],[49,-.5]]);
   cheek('Strip'+side,'ion',s*6.15,s*.55,[[51,2],[52,4],[67,4],[66,2]]);
-  cheek('Choke'+side,'crimson',s*8.6,s*2,[[75,-1],[78,8],[86,8],[86,-1]]);
-  for(const z of [79,82])cheek('Port'+side+z,'mask',s*8.9,s*.6,[[z,1],[z+1.6,1],[z+1.6,6],[z,6]]);
+  cheek('Choke'+side,'crimson',s*8.6*flare,s*2,[[75,-1],[78,8],[86,8],[86,-1]]);
+  for(const z of [79,82])cheek('Port'+side+z,'mask',s*8.9*flare,s*.6,[[z,1],[z+1.6,1],[z+1.6,6],[z,6]]);
  }
  sleeve('Fin','ivory',13,24,6.2,1.5,.75,11);
  sleeve('Sight','mask',14,28,3.4,1.9,.7,13.5);

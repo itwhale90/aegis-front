@@ -2,7 +2,7 @@ import {fileURLToPath} from 'node:url';
 import {spawn} from 'node:child_process';
 import {readFileSync,existsSync} from 'node:fs';
 import {setTimeout as delay} from 'node:timers/promises';
-import {studioURL,studioPort,studioStatus,alphaURL,available} from './services.mjs';
+import {studioURL,studioPort,studioStatus,alpha2URL,available} from './services.mjs';
 
 process.chdir(fileURLToPath(new URL('../',import.meta.url)));
 async function ensure(url,script){
@@ -44,11 +44,11 @@ catch(error){
  process.exit(1);
 }
 try{
- const build='test-output/alpha-web/';
+ const build='test-output/alpha2-web/';
  if(existsSync(build+'latest.txt')){
   const id=readFileSync(build+'latest.txt','ascii').trim();
-  if(!/^[a-f0-9]{32}$/.test(id)||!existsSync(build+id+'/site/index.html'))throw Error('Incomplete Alpha export');
-  await ensure(alphaURL,'godot/alpha/serve-web.mjs');
-  console.log('Godot Alpha',alphaURL);
+  if(!/^[a-f0-9]{32}$/.test(id)||!existsSync(build+id+'/site/index.html'))throw Error('Incomplete Alpha 2 export');
+  await ensure(alpha2URL,'godot/alpha2/serve-web.mjs');
+  console.log('Godot Alpha 2',alpha2URL);
  }
 }catch(e){console.warn(e.message,'Native game: Run-Game.cmd')}

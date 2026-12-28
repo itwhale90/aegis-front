@@ -101,6 +101,8 @@ function lineClear(s,a,b,jump=false){
  for(let i=1;i<steps;i++){const x=Math.round(a.x+(b.x-a.x)*i/steps),y=Math.round(a.y+(b.y-a.y)*i/steps);const t=terrain(x,y,s);if(solid(t)&&(!jump||t!=='tank'))return false;}return true;
 }
 export function inShotRange(s,u,target){
+ // Standard missile carriers reposition for a new fire order instead of firing an old backup rifle.
+ if(s.missileOnly&&u.type==='tempest')return false;
  const spec=weaponFor(u);
  return distance(u,target)<=(spec.shotRange??spec.range)&&lineClear(s,u,target);
 }

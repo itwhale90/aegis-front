@@ -7,17 +7,11 @@ import {weaponRange} from '../../core/battle/planning.mjs';
 import {enemyTurn} from '../../core/battle/ai.mjs';
 import {prepareOrders} from '../../core/battle/orders.mjs';
 import {CLASSES} from '../../core/battle/data.mjs';
-import {activate,deploy,inspect,modelKey,roster} from './stages.mjs';
+import {activate,deploy,inspect} from './stages.mjs';
 import {isEscort,resolveEscort,startEscort} from './campaign/escort.mjs';
 import {sortie,resolveSortie,startSortie} from './campaign/first-sortie.mjs';
 export {missions} from './stages.mjs';
 
-function animation(model,event){
- if(!event.targetId||!['bash','melee'].includes(event.kind))return null;
- const actions=roster[model]?.actions;
- return event.bonus&&actions?.bonus?actions.bonus:actions?.default;
-}
-const point=u=>[u.x,u.y];
 const ready=u=>u?.team==='ally'&&u.hp>0&&!u.acted;
 export function start(mode='factory'){
  if(mode===sortie.scenario)return startSortie();
@@ -28,14 +22,14 @@ export function start(mode='factory'){
  }
  if(mode==='run'){
   Object.assign(s.units.e4,{x:7,y:7});
-  Object.assign(s.units.a7,{x:4,y:5});
+  Object.assign(s.units.a3,{x:4,y:5});
  }
  s.scenario=mode;
  return prepareOrders(s);
 }
 function view(s){
  const units={};
- for(const u of Object.values(s.units))units[u.id]={...u,model:modelKey(u),max:CLASSES[u.type].hp};
+ for(const u of Object.values(s.units))units[u.id]={...u,model:u.type,max:CLASSES[u.type].hp};
  const {name,tiles,heights}=mapOf(s);
  const surface=s.buildingHp||s.destroyedTanks?.length?tiles.map((r,y)=>r.map((_,x)=>terrain(x,y,s))):tiles;
  return {title:name,turn:s.turn,units,tiles:surface,heights,objective:s.objective,outcome:s.outcome,selected:s.selected,pending:s.pendingMove?.id??'',scenario:s.scenario};
@@ -51,19 +45,7 @@ function changesFor(a,b,event){
 function pack({before,state,events},snapshot){
  if(!events.length)return [];
  const a=snapshot(before),b=snapshot(state);
- return events.map(event=>{
-  const u=a.units[event.id],t=a.units[event.targetId],changes=changesFor(a,b,event);
-  const f={before:a,after:b,event,changes};
-  if(!t)return f;
-  const w=b.units[t.id];
-  const action=animation(u.model,event);
-  if(action){
-   f.fight={action,attacker:u.model,defender:t.model,guard:!!(t.guarding||event.parried),
-    before:t,after:w,cellBefore:point(t),cellAfter:point(w),event,
-    ground:b.tiles[w.y][w.x],fatal:w.hp===0};
-  }
-  return f;
- });
+ return events.map(event=>({before:a,after:b,event,changes:changesFor(a,b,event)}));
 }
 function targets(s,u,mode){
  const options=[],beam=new Map();
@@ -85,7 +67,7 @@ function targets(s,u,mode){
   if(r.events.length){
    const event=r.events[0],changes=changesFor(s,r.state,event);
    if(changes.some(h=>s.units[h.id].team!==u.team)||event.structures?.length){
-    Object.assign(o,{cmd,changes,event,action:animation(modelKey(u),event)||mode});
+    Object.assign(o,{cmd,changes,event,action:mode});
    }
   }
   options.push(o);
@@ -97,8 +79,8 @@ function menu(s){
  if(s.outcome||!u||!ready(u))return {};
  const {walk,jump}=trialOptions(s,u.id);
  const moves=[...walk,...jump].map(({x,y,steps,moveType})=>({x,y,steps,jump:moveType==='jump'}));
+ if(u.type==='tempest')return {moves,attack:[],salvo:targets(s,u,'salvo')};
  const result={moves,attack:targets(s,u,'attack')};
- if(u.type==='tempest')result.salvo=targets(s,u,'salvo');
  if(u.type==='cannon')result.beam=targets(s,u,'beam');
  return result;
 }
@@ -108,11 +90,22 @@ function resolve(state,command){
  const {op}=command;
  if(op==='inspect')return {mission:inspect(command.design)};
  const scenario=op==='deploy'||op==='reset'?command.mode:s?.scenario;
+ if(op==='restore'&&(scenario===sortie.scenario||isEscort(scenario))){
+  s=structuredClone(state);
+  for(const u of Object.values(s.units)){
+   if(u.model==='flint'&&u.team==='enemy')u.model='line';
+   if(u.model==='regulus-royal'&&u.id==='R')u.model='scout';
+   if(u.model==='rampart'&&u.id==='L')u.model='shield';
+  }
+ }
  if(scenario===sortie.scenario)return resolveSortie(s,command);
  if(isEscort(scenario))return resolveEscort(s,command);
  if(op==='deploy')s=prepareOrders(deploy(command.mode,command.squad,command.design));
  else if(op==='reset')s=start(command.mode);
- else activate(s,op==='restore');
+ else {
+  if(op==='restore')s=structuredClone(state);
+  activate(s,op==='restore');
+ }
  const id=s.selected;
  // Only the transport keeps custom map cells. Attack previews call structuredClone
  // dozens of times per selection, so do not copy an entire map into each preview.
@@ -145,7 +138,7 @@ function resolve(state,command){
     frames=pack({before:state,state:s,events:[{kind:'jump',id,from:a,to:b,path:[a,b]}]},snapshot);
    }
   }
- }else if(op==='act')run(apply(s,{...command.cmd,id}));
+ }else if(op==='act'&&!(s.units[id]?.type==='tempest'&&command.cmd?.type==='attack'))run(apply(s,{...command.cmd,id}));
  const queue=alive(s).filter(ready);
  if(!ready(s.units[s.selected])||op==='end')s={...s,selected:queue[0]?.id??s.selected};
  return {...(op==='restore'&&design?{mission:inspect(design)}:{}),raw:design?{...s,design}:s,state:snapshot(s),frames,menu:menu(s)};

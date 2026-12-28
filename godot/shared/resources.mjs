@@ -23,8 +23,7 @@ export function prepareSounds(folder, {basic=true, duel=true}={}) {
   }
 }
 
-// Keep res://v5/ stable for existing rigs and shaders. Archived V6 supplies its
-// frozen script source explicitly, while Alpha needs only shared/ and alpha/.
+// Generated rig assets retain their res://v5/ paths.
 export function prepareCombat(game, source = new URL('combat/', shared)) {
   prepareFont(new URL('font/', game));
   prepareSounds(new URL('sfx/', game));

@@ -39,7 +39,7 @@ test('기준 5fa4e86 · GLB, 도면, 일러스트, 전용 모션은 재생성하
 });
 
 test('Alpha 명단은 검증한 패키지에서 생성하고 웹 전장과 도감 공개 범위를 분리한다',()=>{
- assert.equal(rosterSourceForAlpha(models),readFileSync(new URL('../../godot/alpha/roster.mjs',import.meta.url),'utf8').replaceAll('\r\n','\n'));
+ assert.equal(rosterSourceForAlpha(models),readFileSync(new URL('../../godot/alpha2/roster.mjs',import.meta.url),'utf8').replaceAll('\r\n','\n'));
  assert.equal(get('09-fenrir').battle,undefined);
  assert.equal(models.fenrir.field.ability,'precision');
  assert.equal(readPresentation({...mech,presentation:undefined},dir),null);

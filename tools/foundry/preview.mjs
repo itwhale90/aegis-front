@@ -4,7 +4,7 @@ import {GLTFLoader} from '../../assets/three/GLTFLoader.js';
 import {inkPass} from '../../web/src/mechs/pixel-ink.mjs';
 import {fieldFrame} from '../../web/src/mechs/humanoid.mjs';
 
-export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>false,resolution=320,effects,clips,road=true,lines={outer:3,inner:2}}={}){
+export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>false,resolution=320,effects,clips,road=true,weaponFx=true,lines={outer:3,inner:2}}={}){
  const {scene,animations}=await new GLTFLoader().parseAsync(
   bytes instanceof ArrayBuffer?bytes:bytes.slice().buffer,'');
  const animate=effects?.(scene);
@@ -21,6 +21,28 @@ export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>f
   sweep?{...palette,...sweep.postPalette}:palette);
  const mixer=new T.AnimationMixer(scene);
  const camera=new T.OrthographicCamera(-1,1,1,-1,1,700);
+ // Match roller-fx and blade-fx in joint space. The weapon mount is shared
+ // by several kits, so only expose the sockets present on this loadout.
+ const sockets=new Map();
+ function socket(kind,name,point){
+  const node=scene.getObjectByName(name);
+  if(node)sockets.set(kind,{node,point});
+ }
+ if(clips?.attack?.muzzle)socket('cannon','weapon',clips.attack.muzzle);
+ else if(clips?.attack?.shots&&!clips.attack.salvo)socket('rifle','weapon',clips.attack.tip??[0,6,scene.getObjectByName('cannon')?31.53:48.35]);
+ if(clips?.attack?.cuts)socket('blades','edge'+clips.attack.side,[0,0,38]);
+ socket('shield','shieldPlate',[0,0,14]);
+ // Call after draw. Leave coordinates unclipped so offscreen flashes don't
+ // stick to the canvas edge. Direction is in screen space, with Y down.
+ function anchor(kind){
+  const mount=sockets.get(kind);
+  if(!mount||!selected)return null;
+  const {node,point}=mount;
+  const tip=node.localToWorld(new T.Vector3(...point)).project(camera);
+  const back=node.localToWorld(new T.Vector3(point[0],point[1],point[2]-1)).project(camera);
+  const dx=tip.x-back.x,dy=back.y-tip.y,length=Math.hypot(dx,dy);
+  return {x:(1+tip.x)/2,y:(1-tip.y)/2,dx:length>1e-8?dx/length:1,dy:length>1e-8?dy/length:0};
+ }
  const jets=meshes.filter(({o})=>o.name.startsWith('Jet_'));
  let selected,action;
  function sample(key,t){
@@ -43,6 +65,7 @@ export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>f
    for(let f=0;f<=(key==='rest'?0:20);f++){
     sample(key,f/20);scene.updateMatrixWorld(true);
     for(const {o} of body){
+    if(/^Pod_[LR]Round/.test(o.parent?.name))continue;
      if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
      const {min,max}=o.geometry.boundingBox;
      for(let k=0;k<8;k++){
@@ -64,6 +87,7 @@ export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>f
  function measure(bounds,key,t,basis){
   sample(key,t);scene.updateMatrixWorld(true);
   for(const {o} of body){
+    if(/^Pod_[LR]Round/.test(o.parent?.name))continue;
    if(o.name.startsWith('Jet_')&&!jetsOn())continue;
    if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
    matrix.multiplyMatrices(basis,o.matrixWorld);
@@ -76,7 +100,8 @@ export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>f
   const small=mini(),size=small?fieldFrame.size:resolution;
   const grounded=!!roller?.floor&&!small&&!frame.focus;
   if(canvas.classList?.contains('grounded')!==grounded)canvas.classList?.toggle('grounded',grounded);
-  roller?.animate(key,t,jetsOn()&&!small);
+  const showWeapon=(frame.weaponFx??weaponFx)&&!small;
+  roller?.animate(key,t,showWeapon&&jetsOn());
   for(const {o} of jets)o.visible=key!=='rest'&&jetsOn();
   const center=new T.Vector3(0,fieldFrame.centerY,0);
   if(pan)center.add(pan);
@@ -94,14 +119,14 @@ export async function preview(renderer,bytes,palette,{jetsOn=()=>true,mini=()=>f
   const cutting=sweep&&!small&&jetsOn()&&key==='attack';
   if(sweep)sweep.paint(canvas,render,cutting&&!frame.focus?t:0);
   else render(canvas.getContext('2d'));
-  if(cutting)sweep.draw(canvas,camera,t,!frame.focus);
+  if(cutting&&showWeapon)sweep.draw(canvas,camera,t,!frame.focus);
   if(!small&&!frame.focus)roller?.floor?.(canvas,camera,key,t,jetsOn());
  }
  function jointPosition(key,t,name){
   sample(key,t);
   return scene.getObjectByName(name).getWorldPosition(new T.Vector3());
  }
- return {draw,fit,measure,jointPosition,animations,count:body.length,dispose(){
+ return {draw,anchor,fit,measure,jointPosition,animations,count:body.length,dispose(){
   mixer.stopAllAction();mixer.uncacheRoot(scene);ink.dispose();
   for(const {o,gray} of meshes){o.geometry.dispose();gray.dispose()}
  }};

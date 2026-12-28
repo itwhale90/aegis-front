@@ -16,13 +16,13 @@ const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 const tasks=[
  ['test','전체 단위 검사',['--test','tests/*/*.test.mjs']],
  ['build:alpha2','Godot Alpha 2 규칙 빌드',['godot/alpha2/build-rules.mjs']],
- ['build:web','웹 게임 빌드',['scripts/build/build-vercel.mjs']],
- ['test:public','게임 단독 빌드 검사',['tests/browser/browser-public.mjs']],
- ['build:studio','게임과 Studio 통합 빌드',['scripts/build/build-vercel.mjs','--studio']],
+ ['build:web','공개 사이트 빌드',['scripts/build/build-vercel.mjs']],
+ ['test:public','공개 사이트 검사',['tests/browser/browser-public.mjs']],
+ ['build:studio','공개 사이트와 Studio 통합 빌드',['scripts/build/build-vercel.mjs','--studio']],
  ['test:hosted','통합 빌드 검사',['tests/browser/browser-public.mjs','--studio']],
  ['test:studio','로컬 Studio 화면 검사',['tests/browser/studio-hub.mjs']],
  ['test:studio:v4','자료 대조와 원본 편집 화면 검사',['tests/browser/studio-v4.mjs']],
- ['test:browser','웹 전장과 제작실 검사',['tests/browser/browser-check.mjs']]
+ ['test:browser','웹 도구와 제작실 검사',['tests/browser/browser-check.mjs']]
 ].map(([id,label,args])=>({id,label,args,command:'node '+args.join(' ')}));
 
 function git(root,...args){
@@ -34,7 +34,7 @@ function area(path){
  if(/^(mechs|production|tmp|tools\/foundry)\//.test(path))return '메카';
  if(/^(story|art)\//.test(path))return '스토리·아트';
  if(path.startsWith('godot/'))return 'Godot';
- if(/^(web|core|assets)\//.test(path))return '웹 게임';
+ if(/^(web|core|assets)\//.test(path))return '웹 도구·공용 자료';
  if(path.startsWith('studio/'))return 'Studio';
  if(path.startsWith('tests/'))return '검증';
  if(path.endsWith('.md'))return '문서';

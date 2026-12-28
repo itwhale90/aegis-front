@@ -1,5 +1,4 @@
 [
-  {"id":"game","name":"웹 전장","category":"games","source":"web/pages/index.html","url":"/","status":"active","display":"external","tags":["전투","산업단지","SRPG"]},
   {"id":"gallery","name":"전체 기체 도감","category":"mecha","source":"web/pages/mech-gallery.html","url":"/mech-gallery.html","status":"active","display":"embedded","tags":["메카","원화","디자인","이미지"]},
   {"id":"foundry","name":"기체 제작실","category":"mecha","source":"tools/foundry/index.html","url":"/tools/foundry/index.html","status":"active","display":"embedded","tags":["메카","조립","무장","부품","프레임","도색"]},
   {"id":"codex","name":"전투 기체 도감","category":"mecha","source":"web/pages/mech-codex.html","url":"/mech-codex.html","status":"active","display":"embedded","tags":["메카","전장","모션"]},

@@ -6,7 +6,7 @@ import {frames,makeFrame,poseFrame} from '../../tools/frame/humanoid-frame.mjs';
 import {attachBlender,sockets} from '../../tools/warden/warden-sockets.mjs';
 
 for(const stem of ['warden','warden-v','warden-w','warden-x'])test(stem+' Blender 워든의 부유 좌표와 장착점 23개가 프레임과 일치하고 조준 후 복귀한다',async()=>{
- const binary=await readFile(new URL('../../assets/warden/'+stem+'.glb',import.meta.url));
+ const binary=await readFile(new URL('../../tmp/initial-mechs/assets/warden/'+stem+'.glb',import.meta.url));
  const gltf=await new GLTFLoader().parseAsync(Uint8Array.from(binary).buffer,'');
  const model=makeFrame(frames.find(p=>p.id==='W'));
  poseFrame(model,1,0);
@@ -29,7 +29,7 @@ for(const stem of ['warden','warden-v','warden-w','warden-x'])test(stem+' Blende
 });
 
 test('X의 양쪽 관자와 볼 장갑은 조준해도 머리 장착점에만 남는다',async()=>{
- const binary=await readFile(new URL('../../assets/warden/warden-x.glb',import.meta.url));
+ const binary=await readFile(new URL('../../tmp/initial-mechs/assets/warden/warden-x.glb',import.meta.url));
  const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(binary).buffer,'');
  const model=makeFrame(frames.find(p=>p.id==='W'));
  attachBlender(model,scene);

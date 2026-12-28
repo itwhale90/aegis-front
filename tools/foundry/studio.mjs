@@ -1,3 +1,14 @@
+import {assembleIssue,issueRoles} from './issue.mjs';
+import {propulsionChoices} from './propulsion.mjs';
+import {footChoices} from './feet.mjs';
+import {shinChoices} from './shins.mjs';
+import {thighChoices} from './thighs.mjs';
+import {waistChoices} from './waists.mjs';
+import {handChoices as handCatalogue} from './hand-choices.mjs';
+import {armChoices} from './arms.mjs';
+import {shoulderChoices} from './shoulders.mjs';
+import {chestChoices} from './chests.mjs';
+import {headChoices} from './heads.mjs';
 import {previewFrame,cancelPreviewFrame,previewTime,previewActive} from '../../web/src/preview-frames.mjs';
 import * as T from '../../assets/three/three.module.min.js';
 import {preview,framing} from './preview.mjs';
@@ -10,6 +21,7 @@ import {repaint} from './paint-schemes.mjs';
 import {markFor,editMark} from './paint.mjs';
 import {bladeCenter,bladeSpan,cannonCenter,cannonSpan,requestedPose} from './roller-fx.mjs';
 import {spectra} from './weapons/beam-blades.mjs';
+import {addPartPicker} from './part-picker.mjs';
 import {playBladeSound,stopBladeSound,bladeSoundPhase} from './blade-sound.mjs';
 
 const $=id=>document.getElementById(id),rad=T.MathUtils.degToRad;
@@ -20,7 +32,8 @@ const pattern=example&&[...patterns,...duos].find(p=>p.id===search.get('pattern'
 const newPaint=example&&(pattern||search.get('paint')==='new');
 const rawPaint=example&&search.get('paint')==='original';
 const variant=pattern?':pattern:'+pattern.id:newPaint?':paint':rawPaint?':original':'';
-const storage='aegis-foundry:recipe:'+(legacy?'v1':example?'v2:'+example.id+variant:'v2'),history=[];
+const issue=!legacy&&!example&&search.get('issue');
+const storage='aegis-foundry:recipe:'+(issue?'issue:'+issue:legacy?'v1':example?'v2:'+example.id+variant:'v2'),history=[];
 const panel=paintPanel({modify,swatch,editor,notice,example});
 let lib,renderer,original,assembled,unit,recipe,built,reference;
 let playing=false,last=0,revision=0,animation;
@@ -146,14 +159,35 @@ function entry(section,label,control){
  row.append(name,control);$(section).append(row);return row;
 }
 function select(section,id,label,list,value,onChange){
+ if(!legacy&&/^(common-grips|part-hand[LR])$/.test(id))list=handCatalogue(list,value);
+ if(!legacy&&/^part-(arms|upper[LR]|forearm[LR])$/.test(id))list=armChoices(list,value,id.slice(5));
+ if(!legacy&&/^part-shoulder[sLR]$/.test(id))list=shoulderChoices(list,value);
+ if(!legacy&&/^part-(back|jets)$/.test(id))list=propulsionChoices(id.slice(5),list,value);
+ if(!legacy&&id==='part-feet')list=footChoices(list,value);
+ if(!legacy&&id==='part-shin')list=shinChoices(list,value);
+ if(!legacy&&id==='part-thigh')list=thighChoices(list,value);
+ if(!legacy&&id==='part-waist')list=waistChoices(list,value);
+ if(!legacy&&id==='part-chest')list=chestChoices(list,value);
+ if(!legacy&&id==='part-head')list=headChoices(list,value);
  const input=document.createElement('select');input.id=id;
  for(const choice of list){
   const option=new Option(choice.label,choice.id,false,choice.id===value);
-  if(choice.disabled){option.disabled=true;option.title=choice.disabled;option.text+=' · 호환 불가'}
+  if(choice.disabled){option.disabled=true;option.title=choice.disabled;if(choice.id)option.text+=' · 호환 불가'}
   input.add(option);
  }
  input.onchange=()=>modify(r=>onChange(r,input.value));
- return entry(section,label,input);
+ const row=entry(section,label,input);
+ if(!legacy&&(id.startsWith('part-')||id==='common-grips')){
+  const key=id==='common-grips'?'handL':id.slice(5);
+  const members=lib.groups.find(g=>g.id===key)?.members??[key];
+  addPartPicker({input,label,list,members,renderer,build:value=>{
+   const r=structuredClone(recipe);
+   const next=onChange(r,value)??r;
+   if(members.some(s=>s.startsWith('hand'))&&next.parts.weapon==='claws')next.parts.weapon='none';
+   return lib.build(next,{merge:false});
+  }});
+ }
+ return row;
 }
 function swatch(section,id,label,value,onChange){
  const picker=document.createElement('input');picker.type='color';picker.value=value;picker.id=id;
@@ -258,7 +292,7 @@ function showKit(){
   query.set('weapon',recipe.parts.weapon);
   const pose=$('motion').value;
   if(recipe.parts.weapon==='blades')query.set('spectrum',recipe.spectrum??'roen');
-  if(recipe.parts.weapon==='shield'||recipe.parts.weapon==='blades'||(built.clips?.rollingShot&&['attack','rollingShot'].includes(pose))||built.clips?.[pose]?.muzzle)query.set('pose',pose);
+  if(["sniper","missiles"].includes(recipe.parts.weapon)||recipe.parts.weapon==='shield'||recipe.parts.weapon==='blades'||(built.clips?.rollingShot&&['attack','rollingShot'].includes(pose))||built.clips?.[pose]?.muzzle)query.set('pose',pose);
  }
  const family=members=>kitChoices.find(k=>members.every(m=>recipe.parts[m]===k.key));
  const upper=active??family(['head','chest','shoulderL','shoulderR']);
@@ -300,6 +334,15 @@ function editor(){
  if(!legacy){
   $('armory').replaceChildren();
   select('armory','part-weapon','무장 · 동작',lib.options(recipe,'weapon'),recipe.parts.weapon,(r,v)=>lib.equip(r,'weapon',v));
+  const grades=[{id:'regular',label:recipe.frame==='heavy'?'일반기 · C':'일반기 · A'},{id:'elite',label:recipe.frame==='heavy'?'정예기 · C':'정예기 · B'},{id:'heavy',label:'중장갑기 · C'}];
+  if(!recipe.handGrade)grades.unshift({id:'',label:'직접 지정',disabled:'양손 · 파지에서 변경'});
+  select('armory','hand-grade',recipe.frame==='heavy'&&recipe.handGrade?'기체 등급 · 중장 C 우선':'기체 등급',grades,recipe.handGrade??'',(r,v)=>lib.autoHands(r,v));
+  const handChoices=lib.options(recipe,'handL').filter(o=>lib.options(recipe,'handR').some(v=>v.id===o.id));
+  const paired=recipe.parts.handL===recipe.parts.handR?recipe.parts.handL:'';
+  if(recipe.handGrade)handChoices.unshift({id:'auto',label:'자동 · '+handChoices.find(c=>c.id===paired).label});
+  if(!paired)handChoices.unshift({id:'',label:'좌우 개별 조합',disabled:'상세 부품에서 변경'});
+  select('armory','common-grips','양손 · 파지',handChoices,recipe.handGrade?'auto':paired,
+   (r,v)=>lib.equip(lib.equip(r,'handL',v),'handR',v));
   if(recipe.parts.weapon==='blades')select('armory','bladeSpectrum','광선 발광색',spectra,recipe.spectrum??'roen',(r,v)=>{r.spectrum=v});
   if(built.hide.length){
    $('locks').hidden=false;
@@ -481,6 +524,7 @@ function armorMarkEditor(){
 }
 
 function busy(yes){
+ $('labOpen').disabled=yes||legacy||!recipe;
  $('armory').disabled=yes;
  for(const id of ['open','save','export','reset','edit'])$(id).disabled=yes;
  for(const button of $('units').children)button.disabled=yes;
@@ -542,7 +586,7 @@ async function apply(next,record=true){
     $('motion').value=pose||'dash';selectClip();home();
     if(roller){
      if(!built.clips[$('motion').value]?.cuts)$('yaw').value=$('motion').value==='dash'?62:44;
-     $('zoom').value=({none:137,lance:76,cannon:94,spire:90})[next.parts.weapon]??100;
+     $('zoom').value=({none:137,missiles:86,sniper:88,lance:76,cannon:94,spire:90})[next.parts.weapon]??100;
     }
     if(search.has('yaw')&&Number.isFinite(+search.get('yaw')))$('yaw').value=search.get('yaw');
     play($('motion').value!=='rest');
@@ -589,7 +633,7 @@ $('export').onclick=()=>{
  download(output.bytes,'model/gltf-binary',alpha?'alpha.glb':'glb');
 };
 $('save').onclick=()=>download(JSON.stringify(recipe,null,2)+'\n','application/json','json');
-$('reset').onclick=()=>apply(legacy?unit.recipe:lib.general(unit.id,recipe.parts.weapon)).catch(error);
+$('reset').onclick=()=>apply(legacy?unit.recipe:lib.autoHands(lib.general(unit.id,recipe.parts.weapon))).catch(error);
 $('undo').onclick=()=>{
  const last=history.pop();
  apply(last,false).catch(e=>{history.push(last);busy(false);error(e)});
@@ -675,11 +719,26 @@ async function start(){
   await apply(initial);
   return;
  }
+ if(issue){
+  const initial=assembleIssue(lib,issue);
+  set('reset','표준기 복원');
+  $('reset').onclick=()=>apply(initial).catch(error);
+  const [nation,role]=issue.split('/');
+  const name=nation+'-01 '+issueRoles.find(r=>r.id===role).name;
+  document.title=name+' · 기체 제작실';
+  document.querySelector('h1').textContent=name;
+
+  const draft=localStorage.getItem(storage);
+  if(draft)try{await apply(JSON.parse(draft));return}catch(e){console.warn(e)}
+  await apply(initial);
+  return;
+ }
  if(search.get('example')==='fleet'){
   const res=await fetch(new URL('./examples/fleet.json',import.meta.url));
   await apply(await res.json());
   return;
  }
+ if(!legacy&&(search.has('imperial')||search.has('grade')||search.has('hands')))search.set('kit','heron-d');
  if(!legacy&&!search.has('kit')&&lib.rollers.some(r=>r.id===search.get('legs')))search.set('kit','heron-d');
  const requested=search.get('base'),kit=lib.kits.find(k=>k.id===search.get('kit'));
  const preset=lib.units.find(u=>u.id===requested)??lib.units[0];
@@ -689,9 +748,21 @@ async function start(){
    if(last){await apply(JSON.parse(last));return}
   }catch(e){console.warn(e)}
  }
- if(!legacy&&!requested&&!kit&&!example)await apply(lib.general(search.get('frame')??'standard',search.get('weapon')??'none'));
+ if(!legacy&&!requested&&!kit&&!example)await apply(lib.autoHands(lib.general(search.get('frame')??'standard',search.get('weapon')??'none')));
+ else if(!legacy&&kit?.id==='heron-d'&&!requested&&!search.has('hands'))await apply(lib.preset(new URLSearchParams([...search,['hands','auto']])));
  else if(!legacy)await apply(lib.preset(search));
  else await apply(kit?lib.applyKit(preset.recipe,kit.id):preset.recipe);
 }
 start().catch(e=>{console.error(e);error(e)});
 
+
+$('labOpen').hidden=legacy;
+$('labOpen').onclick=async()=>{
+ const resume=playing;
+ play(false);
+ try{
+  const {inspect}=await import('./lab.mjs');
+  await inspect(lib,renderer,structuredClone(recipe),apply);
+ }catch(e){error(e)}
+ finally{if(resume)play(true)}
+};

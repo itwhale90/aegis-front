@@ -83,14 +83,17 @@ export function bakeDash(rig,frame,axles,skating=false,grip='none'){
   input.forEach((time,i)=>{
    const t=time/duration;
    const motion=skating?skate(t):{
-    load:0,push:0,drive:ease(.04,.31,t)*(1-ease(.5,.75,t)),
+    load:0,push:0,drive:ease(.08,.31,t)*(1-ease(.5,.75,t)),
     brake:ease(.59,.79,t)*(1-ease(.8,1,t))
    };
    const {load,drive,push,brake}=motion;
    const drop=(1.9+(skating?8*load+11*drive+2*push+10*brake:drive*4.7+brake*6.8))*(frame==='heavy'?.87:1);
    const d=a.clone().add(b).add(new Vector3(s*1.4,drop,s*3));
    const surge=skating?(12*drive+4*load-12*brake)*scale:0;
-   let stride=(s*3-3)*drive+(s*3+7)*brake;
+   // Recover the compact truck while it still has road speed.
+   const remaining=1-ease(.08,.92,t);
+   const collect=ease(.56,.69,t)*Math.min(1,remaining/(1-ease(.08,.92,.69)));
+   let stride=(s*3-3)*drive+(s*3+7)*collect;
    if(skating){
     d.x+=s*(2*load+5*drive+6*brake);
     // Reserve some flexion even on the shortest heavy leg.
@@ -99,7 +102,9 @@ export function bakeDash(rig,frame,axles,skating=false,grip='none'){
      Math.min(span-d.z,13*scale*motion.lead-surge);
    }
    d.z+=stride;
-   const {up,lo}=solveLeg(a,b,d);
+   // Open the loaded knee without moving the roller contact point.
+   const flare=({light:.09,standard:.13,heavy:.17})[frame];
+   const {up,lo}=solveLeg(a,b,d,s*flare*(.6*load+.7*drive+brake));
    const rotate=(name,q)=>q.toArray(tracks[name+'/rotation'],4*i);
    if(side==='L'){
     const get=name=>new Quaternion().fromArray(tracks[name+'/rotation'],4*i);
@@ -114,18 +119,22 @@ export function bakeDash(rig,frame,axles,skating=false,grip='none'){
    }
    rotate('hip'+side,up);
    rotate('knee'+side,up.clone().invert().multiply(lo));
-   rotate('ankle'+side,lo.clone().invert());
-   if(tracks['vector'+side+'/rotation']){
-    const aim=align(new Vector3(0,-1,0),new Vector3(s*.14,-.19,-1));
-    rotate('vector'+side,lo.clone().invert().multiply(aim));
-   }
-   // Heron's calf jets share the original nozzle sampler.
-   const nozzle=tracks['nozzle'+side+'/scale'];
-   const vernier=tracks['vernier'+side+'/scale'];
-   for(let k=0;k<3;k++){
-    const j=3*i+k,factor=.001+.86*drive;
-    if(nozzle)nozzle[j]*=factor;
-    if(vernier&&vernier!==nozzle)vernier[j]*=factor;
+   // Keep both axles level. Splay on preload and braking, track straight at speed.
+   const toe={light:.07,standard:.095,heavy:.12}[frame];
+   const yaw=s*toe*(.6*load+brake)*(1-drive);
+   rotate('ankle'+side,lo.clone().invert().multiply(turn(yaw)));
+   // Exhaust is local -Y. Keep the same road-relative vector for either mount.
+   const aim=align(new Vector3(0,-1,0),new Vector3(s*(.12+.09*brake),-.32+.26*drive,-1));
+   if(tracks['vector'+side+'/rotation'])rotate('vector'+side,lo.clone().invert().multiply(aim));
+   const tip=new Quaternion().fromArray(tracks['nozzle'+side+'/rotation'],4*i);
+   rotate('jetMount'+side,up.clone().invert().multiply(aim).multiply(tip.invert()));
+   // Replace the donor flight pulse. Ignition precedes travel, then cuts on braking.
+   const kick=ease(.045,.16,t)*(1-ease(.16,.34,t));
+   const power=Math.max(kick,drive)*(1-brake);
+   const width=.001+power*(.78+.25*kick);
+   const length=.001+power*(1.22+.62*kick+.055*Math.sin(48*t));
+   for(const key of ['nozzle','vernier']){
+    tracks[key+side+'/scale']?.set([width,length,width],3*i);
    }
    for(const {id,radius} of axles){
     const angle=(roadDistance(t,scale)+stride+surge)/(scale*radius);

@@ -31,7 +31,7 @@ func play(frame:Dictionary):
 		"charge":
 			var victims:Array=[]
 			for id in e.targets:victims.append(g.units[id])
-			await lance(g.yard.point(e.to)+Vector3.UP*.31,victims,false)
+			await lance(g.yard.point(e.to)+Vector3.UP*g.lift("R"),victims,false)
 		"convoy":await convoy(e)
 		"volley":await volley(e)
 		"spawn":await drop(e)
@@ -106,11 +106,9 @@ func lance(goal:Vector3,victims:Array,entry:bool):
 		dash=clampf((age-intro)/run,0,1)
 		var brake:=smoothstep(finish,finish+.28,age)
 		var relax:=smoothstep(finish+.09,total-.07,age)
-		body.hover(g.clock)
-		body.blend("coil",coil)
-		body.blend("strike",smoothstep(.58,1.,coil))
-		body.blend("follow",brake*.68)
-		if relax>0:body.seek(body.action.clip,lerpf(.62,1.,relax))
+		# Wind up and extend the issued blades before entering the target line.
+		var phase:=.32*coil+.12*dash+.17*brake+.39*relax
+		body.seek(body.profile.clips.attack,phase)
 		actor.rotation=Vector3(.13*coil-.28*brake,lerp_angle(old,yaw,coil),-.085*sin(PI*dash))
 		actor.rotation.x*=1.-relax
 		actor.position=start.lerp(goal,dash)-dir*.25*coil*(1.-dash)+Vector3.UP*.16*sin(PI*dash)
@@ -257,7 +255,7 @@ func volley(e:Dictionary):
 					n.position+=toward*.47*block
 					n.rotation.y=lerp_angle(n.rotation.y,atan2(-ray.x,-ray.z),.45*block)
 				if not s.damage:defender.brace(recoil,s.targetId=="K")
-				else:defender.defend(age,[{"time":.34,"power":1.}])
+				else:defender.defend(age,[{"time":.34,"power":1.,"pose":"shot"}])
 			elif s.targetId=="L" and not s.damage:
 				n.rotation.y=lerp_angle(n.rotation.y,atan2(-ray.x,-ray.z),.45)
 				var body=g.rigs.L
@@ -289,7 +287,7 @@ func intercept(frame:Dictionary):
 	age=0.
 	actor=g.units.S
 	start=actor.position
-	var target:Vector3=g.yard.point(frame.event.to)+Vector3.UP*.31
+	var target:Vector3=g.yard.point(frame.event.to)+Vector3.UP*g.lift("S")
 	var cart:=rescue_cart()
 	# Depth-tested exhaust, hidden by the chassis when the camera is ahead.
 	var jets:=Node3D.new()
@@ -320,11 +318,10 @@ func intercept(frame:Dictionary):
 		var recoil:=sin(PI*smoothstep(1.62,2.17,age))
 		var settle:=smoothstep(1.84,2.65,age)
 		cart.position=door+Vector3.RIGHT*4.1*smoothstep(1.78,2.84,age)
-		body.hover(g.clock)
-		body.flight((.44*wind+.56*sin(PI*dash))*(1.-brake))
-		body.brace(brake*(1.-settle),false)
-		actor.position=start.lerp(target,dash)-dir*.23*wind*(1.-dash)+Vector3.UP*(.36*sin(PI*dash)-.14*brake*(1.-settle))+Vector3.BACK*.23*recoil
-		actor.rotation=Vector3(.26*wind*(1.-brake)-.21*recoil,lerp_angle(lerp_angle(initial,yaw,wind),PI,brake),-.14*sin(PI*dash))
+		# Match the road-bound rescue dash to the same drive clip as tactical movement.
+		body.seek(body.profile.clips.move,.22*wind+.48*dash+.30*settle)
+		actor.position=start.lerp(target,dash)-dir*.23*wind*(1.-dash)+Vector3.BACK*.23*recoil
+		actor.rotation=Vector3(-.08*recoil,lerp_angle(lerp_angle(initial,yaw,wind),PI,brake),-.045*sin(PI*dash))
 		g.rigs.e1.seek(g.rigs.e1.profile.clips.attack,smoothstep(1.22,2.19,age))
 		if age>=1.02 and not dash_sound:
 			dash_sound=true

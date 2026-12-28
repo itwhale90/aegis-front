@@ -11,7 +11,7 @@ const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,
 const errors=[];
 page.on('pageerror',e=>{console.log(e.message);errors.push(e.message)});
 page.on('console',m=>{if(m.type()==='error')errors.push(m.text());if(m.type()==='error'||m.text().includes('ALPHA '))console.log(m.text().slice(0,250))});
-const url=process.argv[2]||'http://127.0.0.1:4390/';
+const url=process.argv[2]||'http://127.0.0.1:4392/';
 const screen=name=>page.screenshot({path:out+'web-'+name+'.png'});
 const delay=n=>page.waitForTimeout(n);
 async function ready(){
@@ -27,7 +27,7 @@ const tap=async(x,y,command)=>{
  await hit;
  await delay(550);
 };
-const slot=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('aegis-front:godot-alpha:story:v1')));
+const slot=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('aegis-front:godot-alpha2:story:v1')));
 try{
  await page.goto(url);
  await ready();
@@ -87,7 +87,7 @@ try{
  await tap(967,760,'act');
  await tap(855,465,'end');
  assert.equal((await slot()).raw.cars.B.hp,3);
- assert.equal(await page.evaluate(()=>localStorage.getItem('aegis-front:godot-alpha:v1')),null);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('aegis-front:godot-alpha2:v1')),null);
  assert.deepEqual(errors,[]);
  console.log('WEB PROLOGUE PASS');
 } catch(error){
