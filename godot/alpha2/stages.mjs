@@ -1,7 +1,9 @@
+import {refreshBarrages} from '../../core/battle/rules.mjs';
 // The editor, bundled missions and user imports share the same v2 terrain vocabulary.
 import {readDesign,checkTeams} from '../../core/maps/map-design.mjs';
 import {factoryBase,MAPS} from '../../core/maps/stages.mjs';
 import {redCompanyDesign} from '../../core/maps/red-company.mjs';
+import {frontier} from './frontier.mjs';
 import {buildMap,legend} from '../../core/maps/factory-map.mjs';
 import {valid} from '../../core/battle/storage.mjs';
 import {CLASSES} from '../../core/battle/data.mjs';
@@ -115,6 +117,9 @@ reserve.name='국경 도로 방어전';
 for(const unit of Object.values(reserve.positions))delete unit.mech;
 designs.set('red-company',readDesign(reserve));
 MAPS['red-company']=buildMap(reserve);
+const crossing=draw(frontier);
+designs.set(frontier.id,crossing);
+MAPS[frontier.id]=buildMap(crossing);
 
 function metadata(id,{name,tiles,heights,objective,positions}){
  const slots=Object.values(positions);
@@ -151,6 +156,12 @@ export function activate(raw,restore=false){
     Object.entries(design.positions).some(([id,p])=>raw.units[id]?.team!==p.team)||
     legacy&&['a7','e7','e8',...(count===16?['a8']:[])].some(id=>raw.units[id]?.team!==(id[0]==='a'?'ally':'enemy')))
    throw Error('저장된 전장과 기체 배치를 확인하세요.');
+  if(!raw.classCombat)for(const u of Object.values(raw.units)){
+   if(u.withdraw){delete u.withdraw;u.acted=true;}
+   u.slow=0;
+  }
+  refreshBarrages(raw);
+  raw.classCombat=true;
   raw.missileOnly=true;
   for(const u of Object.values(raw.units)){
    delete u.mech;
@@ -166,6 +177,7 @@ export function deploy(mode='factory',squad,design){
  const d=mode==='custom'?importDesign(design):designs.get(mode);
  if(!d)throw Error('전장을 찾을 수 없습니다.');
  const s=factoryBase();
+ s.classCombat=true;
  s.missileOnly=true;
  s.scenario=s.mapId=mode;
  s.objective={...d.objective};
@@ -179,7 +191,7 @@ export function deploy(mode='factory',squad,design){
   const type=slot.type,def=CLASSES[type],facing=team==='ally'?'E':'W';
   const name=designation(type,team==='enemy');
   s.units[id]={id,x,y,team,type,name,hp:def.hp,shieldHp:def.shieldHp??0,facing,spriteSide:facing,
-   charged:type==='cannon',moved:false,acted:false,guarding:false,shield:null,slow:0};
+   charged:false,moved:false,acted:false,guarding:false,shield:null,slow:0};
  }
  s.selected=Object.values(s.units).find(u=>u.team==='ally').id;
  s.log=[d.name+' · 작전 개시'];

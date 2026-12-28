@@ -1,8 +1,9 @@
+import {configureAI} from '../../core/battle/squad-ai.mjs';
 // Independent request processor shared by the browser worker and PC host.
 // No runtime I/O, rendering or persistence logic lives in the battle rules.
 import {mapOf,terrain,key,elevationAt} from '../../core/maps/stages.mjs';
 import {buildingAt} from '../../core/maps/industrial.mjs';
-import {apply,alive,at,trialOptions,executeTrial,undoMove,directionTo,distance,inShotRange,missileTarget} from '../../core/battle/rules.mjs';
+import {apply,alive,at,trialOptions,executeTrial,undoMove,directionTo,distance,inShotRange,missileTarget,missilePlan,healthAfterDamage} from '../../core/battle/rules.mjs';
 import {weaponRange,enemyRanges} from '../../core/battle/planning.mjs';
 import {enemyTurn} from '../../core/battle/ai.mjs';
 import {prepareOrders} from '../../core/battle/orders.mjs';
@@ -32,7 +33,7 @@ function view(s){
  for(const u of Object.values(s.units))units[u.id]={...u,model:u.type,max:CLASSES[u.type].hp};
  const {name,tiles,heights}=mapOf(s);
  const surface=s.buildingHp||s.destroyedTanks?.length?tiles.map((r,y)=>r.map((_,x)=>terrain(x,y,s))):tiles;
- return {title:name,turn:s.turn,units,tiles:surface,heights,objective:s.objective,outcome:s.outcome,selected:s.selected,pending:s.pendingMove?.id??'',scenario:s.scenario};
+ return {barrages:s.barrages??[],title:name,turn:s.turn,units,tiles:surface,heights,objective:s.objective,outcome:s.outcome,selected:s.selected,pending:s.pendingMove?.id??'',scenario:s.scenario};
 }
 function changesFor(a,b,event){
  const changes=[];
@@ -57,6 +58,16 @@ function targets(s,u,mode,cells=weaponRange(s,u.id,mode)){
    if(t)cmd.target=t.id;
    // Empty direct-fire tiles still belong to the range outline.
    else if(!buildingAt(s,x,y)){options.push(o);continue;}
+  }
+  if(mode==='focus'){
+   const plan=missilePlan(s,u.id,cell,true);
+   if(!plan)continue;
+   const forecast=plan.hits.map(({id,damage})=>{
+    const v=s.units[id],w=healthAfterDamage(v,damage);
+    return {id,hp:v.hp,after:w.hp,shield:v.shieldHp??0,left:w.shieldHp};
+   });
+   options.push({...o,cmd,forecast,changes:[],action:mode,event:{kind:'focus',id:u.id,cells:plan.cells,to:plan.to,from:point(u),...(plan.structures?{structures:plan.structures}:{})}});
+   continue;
   }
   if(mode==='beam')cmd.dir=directionTo(u,cell);
   let r=cmd.dir&&beam.get(cmd.dir);
@@ -92,7 +103,7 @@ function rankMoves(result,s,forecast){
    for(const h of aim.changes){
     if(s.units[h.id]?.team!=='enemy')continue;
     const damage=h.hp-h.after+h.shield-h.left;
-    const exit=aim.cmd.type==='charge'?aim:move;
+    const exit=aim.cmd.type==='charge'?aim:aim.event?.landing??move;
     const risk=threats[key(exit.x,exit.y)]?.length??0;
     const score=[harm,risk,-damage,-Number(cover),-height,move.path.length,move.y,move.x];
     if(!best.has(h.id)||compare(score,best.get(h.id).score)<0)best.set(h.id,{score,aim});
@@ -150,11 +161,14 @@ function menu(s){
  const moves=[...walk,...jump.filter(p=>!used.has(key(p.x,p.y)))].map(({x,y,steps,moveType,path})=>({x,y,steps,jump:moveType==='jump',
   path:s.pendingMove?.jump?[point(u),{x,y}]:path.map(point)}));
  const result={moves,attack:u.type==='tempest'?[]:targets(s,u,'attack'),threats:{}};
- if(u.type==='tempest')result.salvo=targets(s,u,'salvo');
+ if(u.type==='tempest'){result.salvo=targets(s,u,'salvo');result.focus=targets(s,u,'focus');}
  if(u.type==='cannon')result.beam=targets(s,u,'beam');
  const foes=alive(s).filter(v=>v.team==='enemy');
+ result.immediate={};
  for(const foe of foes){
-  for(const tile of enemyRanges(s,foe.id).attack.keys())(result.threats[tile]??=[]).push(foe.id);
+  const ranges=enemyRanges(s,foe.id);
+  for(const tile of ranges.immediate??[])(result.immediate[tile]??=[]).push(foe.id);
+  for(const tile of ranges.attack.keys())(result.threats[tile]??=[]).push(foe.id);
  }
  const centres=new Map();
  if(result.salvo)for(const v of foes){
@@ -203,6 +217,7 @@ function resolve(state,command){
   if(op==='restore')s=structuredClone(state);
   activate(s,op==='restore');
  }
+ if(op==='deploy'||op==='reset')configureAI(s,command.ai);
  const id=s.selected;
  // Only the transport keeps custom map cells. Attack previews call structuredClone
  // dozens of times per selection, so do not copy an entire map into each preview.

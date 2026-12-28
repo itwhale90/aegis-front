@@ -88,6 +88,7 @@ func fire(x:int,y:int,e:String):
 	if g.aim.is_empty():return
 	var after=g.aim.changes.filter(func(c):return c.id==e)[0].after
 	await shot("aim")
+	await shot("role-"+g.state.selected)
 	await press("fire")
 	if g.dialog=="friendly":await press("friendly")
 	check(g.state.units[e].hp==after and not g.fighting,"preview "+e)
@@ -145,21 +146,19 @@ func red_company():
 	for i in 4:g.command("zoom_in")
 	await frames(14)
 	var scout:String=g.state.selected
-	var start:Vector3=g.yard.point(g.unit())
 	capture="red-blades"
 	await fire(6,4,"e1")
 	check(crossed and g.director.projectile_starts.size()==1,"single pass-through strike")
-	check(g.state.selected==scout and g.unit().get("withdraw",false),"forearm blades withdraw")
-	check(g.yard.point(g.unit())==start and g.units[scout].position.distance_to(start+Vector3.UP*.31)<.06,"pass returns to launch tile")
+	check(g.state.units[scout].acted and g.state.units[scout].x==7,"automatic blade landing")
+	check(g.units[scout].position.distance_to(g.yard.point(g.state.units[scout])+Vector3.UP*.31)<.1,"pass settles on exit")
 	capture=""
 	await shot("red-recover")
 	await press("camera")
 	await frames(14)
-	await press("wait")
 	await press("beam")
 	capture="red-beam"
 	await fire(6,2,"e2")
-	check(g.director.projectile_starts.size()==1 and g.state.units.e3.shieldHp==0,"beam stopped by shield")
+	check(g.director.projectile_starts.size()==1 and g.state.units.e3.shieldHp==2,"uncharged beam stops at seven")
 	capture=""
 	if g.dialog=="end":await press("close")
 	await press("reset")
@@ -212,7 +211,17 @@ func run(host):
 	check(g.preview_tile.x>=0 and g.navigation.ghost.visible,"preview")
 	await shot("path")
 	await click(pos)
-	check(g.state.pending=="a1","move")
+	check(g.state.pending=="a1" and g.show_fire_range(),"move opens weapon")
+	await shot("auto-shield")
+	await press("relocate")
+	check(not g.show_fire_range() and g.relocating,"reopen movement")
+	await click(g.board_pos({"x":5,"y":6}))
+	check(g.unit().x==5 and g.unit().y==6 and g.show_fire_range(),"reposition resets weapon")
+	await shot("shield-reposition")
+	await click(g.board_pos(g.state.units.e4))
+	check(not g.aim.is_empty(),"direct attack after move")
+	await press("back")
+	check(g.state.pending=="a1" and g.show_fire_range(),"cancel aim only")
 	await click(g.board_pos(g.unit()))
 	check(g.state.pending=="a1" and not g.unit().acted,"no accidental wait")
 	await press("back")
@@ -230,11 +239,43 @@ func run(host):
 			await press("reset")
 			await press("retry")
 			await press("pick/"+id)
+		if index==1:await shot("jump-range")
+		if index>=1:
+			var step:Dictionary=g.packet.menu.moves[0]
+			if index in [3,4]:step={"x":2 if index==3 else 3,"y":7}
+			await click(g.board_pos(step))
+			var expected:String="beam" if index==3 else "salvo" if index==4 else "attack"
+			check(g.state.pending==id and g.show_fire_range() and g.target_mode()==expected,"default weapon "+id)
+			await shot("auto-"+id)
+			if index in [3,4]:
+				var shared:={"x":2,"y":6} if index==3 else {"x":3,"y":9}
+				await click(g.board_pos(shared))
+				check(g.aim.get("action","")==expected,"shared tile auto aim "+id)
+				await press("back")
+				await press("relocate")
+				await click(g.board_pos(shared))
+				check(g.aim.is_empty() and g.unit().x==shared.x and g.unit().y==shared.y,"shared tile reassign "+id)
+			if g.state.pending!="":await press("back")
+			check(g.state.pending=="" and not g.unit().acted,"undo "+id)
 		var plans:Dictionary=g.packet.menu.plans
 		var enemy=plans.keys()[0]
 		var target=g.state.units[enemy]
 		await fire(target.x,target.y,enemy)
 		check(g.state.units[id].acted or g.state.units[id].get("withdraw",false),"attack "+id)
+	await press("reset")
+	await press("retry")
+	await press("pick/a5")
+	await press("focus")
+	await click(g.board_pos({"x":6,"y":8}))
+	check(g.aim.get("action","")=="focus" and g.aim.changes.is_empty(),"reserve only")
+	await shot("focus-aim")
+	await press("fire")
+	check(g.state.barrages.size()==1 and g.state.units.e3.hp==5,"delay damage")
+	await shot("focus-reserved")
+	await press("end")
+	await press("confirm")
+	check(g.state.turn==2 and g.state.barrages.all(func(o):return o.team!="ally"),"resolve on ally turn")
+	await shot("focus-impact")
 	for i in [1,2,3]:
 		await press("reset")
 		await press("lobby")
@@ -261,6 +302,7 @@ func run(host):
 	for y in 8:
 		map.tiles.append(["floor","floor","floor","floor","floor","floor","floor","floor"])
 		map.heights.append([0,0,0,0,0,0,0,0])
+	map.positions["e2"]={"type":"shield","team":"enemy","x":2,"y":1}
 	g.inspect_map(JSON.stringify(map))
 	await settle()
 	check(g.hangar.missions.back().id=="custom","import")
@@ -268,6 +310,17 @@ func run(host):
 	await press("deploy")
 	await press("replace")
 	check(g.yard.width==8,"custom")
+	await click(g.board_pos(map.positions.e1))
+	check(g.aim.event.get("protectedId","")=="e1" and g.aim.event.targetId=="e2","flank escort")
+	check(g.aim.event.landing.x==3 and g.aim.event.landing.y==2,"landing beyond intended target")
+	await shot("escort-landing")
+	await press("fire")
+	check(g.state.units.e1.hp==6 and g.state.units.e2.hp==5 and g.state.units.e2.shieldHp==0,"escort absorbs strike")
+	check(g.state.units.a1.x==3 and g.state.units.a1.y==2 and g.state.units.a1.acted,"pass lands and ends action")
+	if g.dialog=="end":await press("close")
+	await shot("escort-result")
+	await press("reset")
+	await press("retry")
 	await click(g.board_pos(map.objective))
 	await press("wait")
 	check(g.state.pending=="","move committed")

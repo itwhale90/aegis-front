@@ -134,7 +134,7 @@ func lobby():
 	if not in_story:hangar.show_screen("maps")
 
 func deploy(id:String,squad:Array):
-	var cmd:={"op":"deploy","mode":id,"squad":squad}
+	var cmd:={"op":"deploy","mode":id,"squad":squad,"ai":hangar.enemy_options()}
 	if id=="custom":cmd.design=custom
 	submit(cmd)
 
@@ -312,7 +312,7 @@ func _process(delta):
 					for mesh in fades[id]:
 						if mesh is MeshInstance3D:mesh.lod_bias=bias
 					distant_lod[id]=bias
-			if id==move_key or director.hits.has(id):continue
+			if id==move_key or director.hits.has(id) or director.assists.has(id):continue
 			if not Rect2(-100,-100,1640,1010).has_point(location):continue
 			var u:Dictionary=state.units[id]
 			# Only idle units are staggered. Attacks and travel use the full timeline.
@@ -388,21 +388,37 @@ func pick(cursor:Vector2)->Vector2i:
 			if Geometry2D.is_point_in_polygon(cursor,poly(x,y)):return Vector2i(x,y)
 	return result
 
+# A tentative move previews the primary weapon without locking out other
+# destinations. Explicit aiming takes priority on shared ground targets.
+var relocating:=false
+
+func after_move()->bool:
+	return state.get("pending","")!="" and not relocating and (not story.running or (not story.guided() and not packet.menu.get("attack",[]).is_empty()))
+
+func show_fire_range()->bool:
+	return mode!="move" or not aim.is_empty() or (after_move() and not preview_locked)
+
+func primary_weapon()->String:
+	if packet.menu.has("beam"):return "beam"
+	return "salvo" if packet.menu.has("salvo") else "attack"
+
 func target_mode()->String:
 	if mode!="move":return mode
+	if after_move():return primary_weapon()
 	return "salvo" if packet.menu.has("salvo") else "attack"
 
 func action_at(tile:Vector2i)->Dictionary:
 	if mode=="shield":return {}
-	# In movement mode a nearby splash target must not steal an empty
-	# destination. Explicit salvo mode permits aiming at the ground.
-	if mode=="move" and target_mode()=="salvo":
-		var enemy_here:=false
+	# Red ground aims win shared cells. Reposition mode always gives the
+	# movement path first refusal, even under a valid splash or beam.
+	if relocating and navigation.moves.has(tile):return {}
+	if mode=="move" and target_mode() in ["salvo","beam"]:
+		var occupied_by:=""
 		for u in state.units.values():
-			if u.team=="enemy" and u.hp>0 and tile==Vector2i(u.x,u.y):
-				enemy_here=true
+			if u.hp>0 and tile==Vector2i(u.x,u.y):
+				occupied_by=u.team
 				break
-		if not enemy_here:return {}
+		if occupied_by=="ally" or (not after_move() and occupied_by!="enemy"):return {}
 	for p in packet.menu.get(target_mode(),[]):
 		if p.x==tile.x and p.y==tile.y and p.has("cmd"):return p
 	return {}
@@ -412,6 +428,7 @@ var preview_tile:=Vector2i(-1,-1)
 var preview_locked:=false
 var plan:={}
 var threats:=false
+var threat_source:=""
 var inspected:=""
 
 func draw_navigation(h):
@@ -427,7 +444,7 @@ func preview_hover(tile:Vector2i):
 	if preview_locked or not aim.is_empty() or busy or dialog!="" or mode!="move":return
 	if tile==preview_tile:return
 	navigation.sync(self)
-	if not navigation.moves.has(tile) or (story.guided() and tile!=Vector2i(state.objective.x,state.objective.y)):
+	if (after_move() and not action_at(tile).is_empty()) or not navigation.moves.has(tile) or (story.guided() and tile!=Vector2i(state.objective.x,state.objective.y)):
 		reset_preview()
 		return
 	preview_tile=tile
@@ -497,6 +514,7 @@ func click_cell(tile:Vector2i,touch:=false):
 	elif preview_locked:reset_preview()
 
 func clear_aim():
+	relocating=false
 	reset_preview()
 	mode="move"
 	aim={}
@@ -513,7 +531,7 @@ func commit_attack():
 		if unit().x!=order.x or unit().y!=order.y:return
 		# Never execute a stale prediction after a move, save or story interrupt.
 		for option in packet.menu.get(expected.cmd.type,[]):
-			if option.get("cmd",{})==expected.cmd and option.get("changes",[])==expected.changes:
+			if option.get("cmd",{})==expected.cmd and option.get("changes",[])==expected.changes and option.event.get("landing")==expected.event.get("landing") and option.event.get("support")==expected.event.get("support"):
 				submit({"op":"act","cmd":option.cmd})
 				return
 		status="조준을 다시 확인하세요"
@@ -522,14 +540,28 @@ func commit_attack():
 
 func command(key:String):
 	if key not in ["settings","quality","mute","fx","vfx"]:hud.settings=false
-	if not busy and dialog=="" and key in ["attack","beam","salvo","charge","shield"]:reset_preview()
+	if not busy and dialog=="" and key in ["attack","beam","salvo","focus","charge","shield"]:reset_preview()
 	if story.running and story.command(key):return
+	if key=="isolate" and dialog=="info" and not busy and not story.running:
+		clear_aim()
+		threat_source=inspected
+		threats=true
+		dialog=""
+		return
 	if dialog!="" and key not in ["back","close","confirm","friendly","retry","lobby"]:return
 	if key=="speed":rate=(rate+1)%SPEED.size();sound.speed=pace();return
 	if key=="skip":skip=true;return
 	if busy:return
 	if key=="settings":hud.settings=not hud.settings;return
-	if key=="threats":threats=not threats;return
+	if key=="threats":
+		threats=not threats or threat_source!=""
+		threat_source=""
+		return
+	if key=="relocate" and state.pending!="":
+		var toggle:=not relocating
+		clear_aim()
+		relocating=toggle
+		return
 	if key=="move_confirm" and preview_locked and plan.is_empty():click_cell(preview_tile);return
 	if key=="info":inspected="";dialog="info";return
 	if key=="quality":choose_quality((quality+1)%3);return
@@ -569,8 +601,9 @@ func command(key:String):
 		else:goal=yard.point(unit())*Vector3(1,0,1)
 	if packet.menu.is_empty():return
 	if key=="attack" and packet.menu.has("salvo"):key="salvo"
-	if key in ["attack","beam","salvo","charge"]:
-		mode="move" if mode==key else key
+	if key in ["attack","beam","salvo","focus","charge"]:
+		relocating=false
+		mode="move" if mode==key or (after_move() and key==primary_weapon()) else key
 		aim={}
 	if key in ["wait","shield"]:submit({"op":"act","cmd":{"type":key}})
 	if key=="fire" and aim.has("cmd"):confirm_aim()
@@ -769,7 +802,8 @@ func _input(e):
 				var commit:bool=mouse_held and mouse_busy==busy and not mouse_dragged and pointer_delta(mouse_origin,e.position)<6
 				mouse_held=false
 				mouse_dragged=false
-				if commit:activate_at(e.position)
+				if commit and e.shift_pressed and mouse_pan and not story.running:inspect_cell(pick(e.position))
+				elif commit:activate_at(e.position)
 			return
 		if busy:return
 		if e.button_index==MOUSE_BUTTON_RIGHT:
@@ -820,6 +854,7 @@ func submit(cmd:Dictionary):
 	var launching:bool=cmd.op in ["deploy","restore","reset"]
 	if launching:
 		threats=false
+		threat_source=""
 		deployment=slot.deploy if cmd.op=="restore" else cmd.duplicate(true)
 		if deployment.has("design"):custom=deployment.design
 		if cmd.op=="restore":
@@ -876,12 +911,15 @@ func submit(cmd:Dictionary):
 		if story.running and frame.event.get("rescue",false):
 			if frame.event.kind=="move":await story.fx.intercept(frame)
 		elif story.running and story.fx.handles(frame.event.kind):await story.fx.play(frame)
-		elif instant:continue
+		elif instant or frame.event.kind=="focus":
+			active={}
+			continue
 		elif frame.has("fight") and cinematic:await closeup(frame)
 		else:await director.play(self,frame)
 		active={}
 	packet=result
 	state=result.state
+	if state.get("units",{}).get(threat_source,{}).get("hp",0)<=0:threat_source=""
 	sync_field()
 	if story.running:await story.present(result,cmd)
 	if launching:sample_start=Time.get_ticks_msec()
@@ -1000,6 +1038,6 @@ func transit(entry:Transform3D,pivot:Vector3,plan:Dictionary,back:bool):
 		await get_tree().process_frame
 
 func confirm_aim():
-	if aim.changes.any(func(c):return state.units[c.id].team=="ally" and c.id!=state.selected):
+	if aim.get("forecast",aim.changes).any(func(c):return state.units[c.id].team=="ally" and c.id!=state.selected):
 		dialog="friendly"
 	else:commit_attack()

@@ -57,7 +57,7 @@ test('Factory deploys six roles per nation and migrates old saves by class',()=>
 test('All maps have usable slots. JSON saves restore movement, menu, and turn state',()=>{
  const list=missions();
  assert.deepEqual(list.map(m=>[m.id,m.width,m.height]),[
-  ['factory',16,12],['dock',12,12],['ridge',20,16],['siege',24,18],['red-company',12,9]
+  ['factory',16,12],['dock',12,12],['ridge',20,16],['siege',24,18],['red-company',12,9],['frontier',24,20]
  ]);
  assert.equal(list[0].allies[0],'heronGuard');
  const siege=list.find(m=>m.id==='siege');
@@ -98,7 +98,7 @@ test('Squad replacement applies class stats, weapons, model and skill identities
  assert.match(dispatch(broken,{op:'restore'}).error,/[가-힣]/);
 });
 
-test('Red company keeps distinct tactical attacks, shield stance and skirmish movement across saves',()=>{
+test('Red company keeps distinct tactical attacks, shield stance and forced landing across saves',()=>{
  const mode='red-company';
  const shot=hit(select('a1',mode),6,4);
  assert.equal(shot.frames[0].event.bonus,1);
@@ -108,10 +108,11 @@ test('Red company keeps distinct tactical attacks, shield stance and skirmish mo
  assert.deepEqual(leap.frames.map(f=>f.event.kind),['move','jump']);
  const slash=hit(leap,6,4);
  const resumed=wire(slash.raw,{op:'restore'});
- assert.equal(resumed.state.units.a3.withdraw,true);
+ assert.equal(resumed.state.units.a3.acted,true);
+ assert.equal(resumed.state.units.a3.x,7);
  assert.equal(resumed.state.units.a2.guarding,true);
  const beam=hit(select('a4',mode),6,2,'beam');
- assert.deepEqual(beam.frames[0].event.hits.map(h=>[h.id,h.damage,h.blocked]),[['e2',3,false],['e3',4,true]]);
+ assert.deepEqual(beam.frames[0].event.hits.map(h=>[h.id,h.damage,h.blocked]),[['e2',2,false]]);
  const squad=missions().find(m=>m.id===mode).allies;
  const shield=dispatch(null,{op:'deploy',mode,squad:squad.with(0,'crag')});
  assert.equal(hit(move(shield,5,4),6,4).state.units.e1.x,7);
@@ -155,16 +156,16 @@ function compareTransport(raw,command){
 
 test('Compact frame transport preserves full results, including pre-destruction terrain',()=>{
  for(const {id} of missions())compareTransport(start(id),{op:'end'});
- const p=select('a5'),o=p.menu.salvo.find(t=>t.x===4&&t.y===8);
+ const p=select('a5'),o=p.menu.salvo.find(t=>t.x===2&&t.y===4);
  const q=compareTransport(p.raw,{op:'act',cmd:o.cmd});
- assert.equal(q.frames[0].before.tiles[8][4],'wreck');
- assert.equal(q.frames[0].after.tiles[8][4],'rubble');
+ assert.equal(q.frames[0].before.tiles[4][2],'wreck');
+ assert.equal(q.frames[0].after.tiles[4][2],'rubble');
  assert.deepEqual(wire(q.raw,{op:'restore'}).state,q.state);
 });
 
-test('Sniper height and distance stack. Snipers can also defend in melee',()=>{
+test('Sniper height bonus and close assault against snipers',()=>{
  const sniper=hit(select('a1','ridge'),9,3);
- assert.equal(sniper.frames[0].event.bonus,2);
+ assert.equal(sniper.frames[0].event.bonus,1);
  const design=template();
  design.positions.e4.type='sniper';
  const p=wire(null,{op:'deploy',mode:'custom',design,squad:['regulus','scout','line','cannon','tempest']});
@@ -193,11 +194,11 @@ test('Missile carriers target empty cells, use identical area previews and never
  assert.equal(dispatch(p.raw,{op:'act',cmd:{type:'attack',target:'e4'}}).frames.length,0);
  const salvo=hit(p,6,7,'salvo').frames[0].event;
  assert.equal(salvo.cells.length,5);
- assert.deepEqual(salvo.hits.map(h=>h.damage),[2,2]);
+ assert.deepEqual(salvo.hits.map(h=>h.damage),[1,1]);
  const turn=dispatch(start(),{op:'end'});
- assert.deepEqual(turn.frames.filter(f=>f.event.id==='e6').map(f=>f.event.kind),['salvo']);
+ assert.deepEqual(turn.frames.filter(f=>f.event.id==='e6'&&f.event.kind!=='move').map(f=>f.event.kind),['salvo']);
  const far=start();
- delete far.fireOrders.e6;
+ delete far.fireOrders;
  assert.ok(!dispatch(far,{op:'end'}).frames.some(f=>f.event.id==='e6'&&f.event.kind==='shot'));
 });
 

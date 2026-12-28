@@ -29,19 +29,53 @@ for(let i=1;i<=7;i++){await send('touchMove',{x:345-i*6,y:205-i*11},{x:485+i*6,y
 await send('touchEnd');await shot('pinch');
 await tap(530,22);await pause(900);
 await send('touchStart',{x:350,y:159});await pause(1200);await send('touchEnd');await shot('inspect');
-await tap(422,259);
+await tap(483,259);
 await tap(193,54);
 await shot('danger');
 await tap(193,54);
 await tap(282,129);
 await shot('preview');
 await tap(492,362);
+assert.deepEqual(commands,['deploy']);
+const shieldState=async()=>f.locator('canvas').evaluate(()=>{
+ const {raw}=JSON.parse(window.readAlpha());
+ const {x,y,acted}=raw.units.a1;
+ return [raw.selected,x,y,acted,raw.pendingMove?.id??null];
+});
+const initial=await shieldState();
+assert.deepEqual(initial,['a1',3,6,false,null]);
+// Tap a safe road tile. Toggling the overlay must not spend an action.
+await tap(286,124);
+await Promise.all([waitFor('move'),tap(605,366)]);
+await shot('autoRange');
+assert.deepEqual(await shieldState(),['a1',1,6,false,'a1']);
+await tap(422,325);
+await shot('relocate');
+await tap(422,325);
+// Reassign directly from the automatic attack overlay, beyond the range
+// of a fresh move from (1,6) but within the budget from (3,6).
+await tap(364,150);
+await shot('changePreview');
+assert.deepEqual(commands,['deploy','move']);
+await Promise.all([waitFor('move'),tap(605,366)]);
+await shot('changed');
+assert.deepEqual(await shieldState(),['a1',5,6,false,'a1']);
+await tap(351,162);
+await shot('directAim');
+await tap(492,362);
+await shot('aimCanceled');
+assert.deepEqual(await shieldState(),['a1',5,6,false,'a1']);
+await Promise.all([waitFor('undo'),tap(653,366)]);
+await shot('undo');
+assert.deepEqual(await shieldState(),initial);
+assert.deepEqual(commands,['deploy','move','move','undo']);
+const beforePlan=commands.length;
 await tap(351,162);
 await shot('plan');
-assert.deepEqual(commands,['deploy']);
+assert.deepEqual(commands.slice(beforePlan),[]);
 await Promise.all([waitFor('act'),tap(615,366)]);
 await shot('after');
-assert.deepEqual(commands,['deploy','move','act']);
+assert.deepEqual(commands.slice(beforePlan),['move','act']);
 assert.deepEqual(errors,[]);
 console.log('Touch navigation passed');
 }finally{await b.close()}
