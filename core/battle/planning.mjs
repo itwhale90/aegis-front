@@ -1,9 +1,9 @@
 import {fireCost} from '../maps/industrial.mjs';
 import {intention,salvoOrder} from './orders.mjs';
 import {guard,tactical,prepareCombo} from './traits.mjs';
-import {DIRS} from './data.mjs';
+import {DIRS,weaponFor} from './data.mjs';
 import {terrain,mapOf,key} from '../maps/stages.mjs';
-import {recipient,buildingShot,missilePlan,missileTarget,alive,directionTo,at,shot,inShotRange,traceBeam,moveOptions,moveBase,travelPlans,executeTrial,trialOptions,startSide} from './rules.mjs';
+import {recipient,buildingShot,missilePlan,missileTarget,alive,directionTo,at,shot,inShotRange,inside,traceBeam,moveOptions,moveBase,travelPlans,executeTrial,trialOptions,startSide} from './rules.mjs';
 import {cachedThreat,announcedBeams} from './threat-rules.mjs';
 
 export function suggestAttack(s,id,targetId){
@@ -52,7 +52,7 @@ export function preview(s,ui){
  const target=aim&&at(s,aim.x,aim.y);
  const dockDir=dockBeamDirection(s,ui,aim);
  const mode=dockDir?'beam':ui.weaponHover||(ui.dockWeapon==='beam'?null:ui.dockWeapon)||s.mode,dir=dockDir||directionFor(s,ui);
- const salvo=mode==='salvo'&&ui.aimLocked&&target?.team!==u.team?missilePlan(s,u.id,aim):null;
+ const salvo=ui.aimLocked&&((mode==='salvo'&&target?.team!==u.team)||(s.classCombat&&mode==='focus'))?missilePlan(s,u.id,aim,mode==='focus'):null;
  const hit=mode==='attack'&&target?shot(s,u.id,target.id):null;
  const beam=mode==='beam'?traceBeam(s,u.id,dir):null;
  const hoveringEnemy=ui.hover&&at(s,ui.hover.x,ui.hover.y)?.team==='enemy';
@@ -76,8 +76,9 @@ export function canFireAt(s,id,mode,cell){
  if(!unit||!cell||unit.acted||unit.hp<=0)return false;
  const target=at(s,cell.x,cell.y);
  if(mode==='attack')return target?!!shot(s,id,target.id):!!buildingShot(s,id,cell);
- if(mode==='salvo'){
-  const plan=missilePlan(s,id,cell);
+ if(mode==='salvo'||s.classCombat&&mode==='focus'){
+  const plan=missilePlan(s,id,cell,mode==='focus');
+  if(mode==='focus')return !!plan&&!s.barrages?.some(b=>b.id===id);
   return !!(plan?.structures?.length||plan?.hits.some(h=>s.units[h.id].team!==unit.team));
  }
  if(mode!=='beam'||unit.type!=='cannon')return false;
@@ -118,17 +119,58 @@ export function weaponRange(s,id,mode='attack',from=null,dir=null){
   for(const d of dir?[dir]:Object.keys(DIRS))for(const p of traceBeam(view,id,d).cells)cells.set(`${p.x},${p.y}`,p);
   return [...cells.values()];
  }
- if(mode==='salvo'&&u.type==='tempest'){
+ if((mode==='salvo'||s.classCombat&&mode==='focus')&&u.type==='tempest'){
   const cells=[],map=mapOf(s);
   for(let y=0;y<map.height;y++)for(let x=0;x<map.width;x++){
-   if(missileTarget(s,u,{x,y}))cells.push({x,y});
+   if(missileTarget(s,u,{x,y},mode==='focus'))cells.push({x,y});
   }
   return cells;
  }
  if(!['attack','move'].includes(mode))return [];
- const cells=[],{width:W,height:H}=mapOf(s);
- for(let y=0;y<H;y++)for(let x=0;x<W;x++)if((x!==u.x||y!==u.y)&&!(mapOf(s).tiles?['tank','furnace']:['wreck']).includes(terrain(x,y,s))&&inShotRange(s,u,{x,y}))cells.push({x,y});
+ const cells=[],{width:W,height:H,tiles}=mapOf(s),spec=weaponFor(u);
+ // The highest cost case is a scout checking a one-tile weapon after each
+ // possible jump. Bound the search, then let inShotRange handle sightlines.
+ const limit=(spec.shotRange??spec.range)+(s.classCombat&&u.type==='sniper'?1:0);
+ const blocked=tiles?['tank','furnace']:['wreck'];
+ for(let y=Math.max(0,u.y-limit);y<=Math.min(H-1,u.y+limit);y++){
+  const dx=limit-Math.abs(y-u.y);
+  for(let x=Math.max(0,u.x-dx);x<=Math.min(W-1,u.x+dx);x++){
+   if((x!==u.x||y!==u.y)&&!blocked.includes(terrain(x,y,s))&&inShotRange(s,u,{x,y}))cells.push({x,y});
+  }
+ }
  return cells;
+}
+
+// Enemy overlays show live danger, not the delayed 3×3 forecast. Expand
+// each legal impact centre just once, even when many routes can reach it.
+function artilleryThreat(board,unit,positions){
+ const centres=new Map(),shots=new Set();
+ for(const p of positions){
+  const actor={...unit,x:p.x,y:p.y,moved:!!p.steps.length};
+  const view={...board,units:{...board.units,[unit.id]:actor}};
+  if(unit.type==='cannon'){
+   for(const dir of Object.keys(DIRS)){
+    const {cells,stop}=traceBeam(view,unit.id,dir);
+    for(const {x,y} of cells){
+     if(stop&&stop.kind!=='shield'&&stop.x===x&&stop.y===y)continue;
+     shots.add(key(x,y));
+    }
+   }
+   for(const {x,y} of weaponRange(view,unit.id,'attack'))shots.add(key(x,y));
+  }else for(const cell of weaponRange(view,unit.id,'salvo')){
+   centres.set(key(cell.x,cell.y),cell);
+  }
+ }
+ const offsets=[[0,0],...Object.values(DIRS)];
+ for(const centre of centres.values())for(const [dx,dy] of offsets){
+  const x=centre.x+dx,y=centre.y+dy;
+  if(!inside(x,y,board))continue;
+  shots.add(key(x,y));
+  if(terrain(x,y,board)==='tank')for(const [tx,ty] of Object.values(DIRS)){
+   if(inside(x+tx,y+ty,board))shots.add(key(x+tx,y+ty));
+  }
+ }
+ return shots;
 }
 
 let enemyRangeCache={state:null,revision:null};
@@ -142,14 +184,14 @@ export function enemyRanges(s,id){
   enemyRangeCache={state:s,revision:s.revision,selected:s.selected,board:enemyBoard,plans:new Map(),enemies:alive(enemyBoard).filter(unit=>unit.team==='enemy')};
  }
  const {board,plans,enemies}=enemyRangeCache;
- const move=new Set(),attack=new Map();
+ const move=new Set(),attack=new Map(),immediate=new Set();
  for(const unit of enemies){
   if(id&&unit.id!==id)continue;
   if(!plans.has(unit.id)){
    const beam=intention(board,unit),salvo=salvoOrder(board,unit);
    const positions=beam||salvo||unit.type==='shield'&&!tactical(board)?[unit]:travelPlans(board,unit.id);
    const movement=new Set(positions.filter(p=>p.x!==unit.x||p.y!==unit.y).map(p=>key(p.x,p.y)));
-   const shots=new Set((salvo?salvo.cells:beam?beam.cells.filter(p=>!beam.stop||beam.stop.kind==='shield'||p.x!==beam.stop.x||p.y!==beam.stop.y):
+   const shots=board.classCombat&&['cannon','tempest'].includes(unit.type)?artilleryThreat(board,unit,positions):new Set((salvo?salvo.cells:beam?beam.cells.filter(p=>!beam.stop||beam.stop.kind==='shield'||p.x!==beam.stop.x||p.y!==beam.stop.y):
     positions.flatMap(from=>{
      const source={...unit,x:from.x,y:from.y};
      return weaponRange(board,unit.id,'attack',from).filter(cell=>{
@@ -158,13 +200,25 @@ export function enemyRanges(s,id){
       return recipient(board,source,aim)===aim;
      });
     })).map(p=>key(p.x,p.y)));
-   plans.set(unit.id,{movement,shots});
+   // Same vacated tile and guard state as the movement envelope. One ID
+   // per gunner regardless of how many firing positions cover a tile.
+   const direct=new Set();
+   if(board.classCombat){
+    if(['cannon','tempest'].includes(unit.type)){
+     for(const cell of artilleryThreat(board,unit,[{...unit,steps:[]}]))direct.add(cell);
+    }else for(const cell of weaponRange(board,unit.id,'attack')){
+     const aim={x:cell.x,y:cell.y,team:'ally'};
+     if(recipient(board,unit,aim)===aim)direct.add(key(cell.x,cell.y));
+    }
+   }
+   plans.set(unit.id,{movement,shots,direct});
   }
-  const {movement,shots}=plans.get(unit.id);
+  const {movement,shots,direct}=plans.get(unit.id);
+  for(const cell of direct)if(shots.has(cell))immediate.add(cell);
   for(const cell of movement)move.add(cell);
   for(const cell of shots)attack.set(cell,(attack.get(cell)??0)+1);
  }
- return {move,attack};
+ return {move,attack,...(board.classCombat?{immediate}:{})};
 }
 export function rangePreview(s,ui,from=null){
  const selected=s.units[s.selected];

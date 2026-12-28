@@ -71,6 +71,42 @@ var damage_clock:Dictionary={}
 var pass_through:=false
 var rolling_shot:=false
 var edge_traces:Array=[]
+var assists:Dictionary={}
+
+func prepare_assists(g,e:Dictionary):
+	assists.clear()
+	for helper in e.get("support",[]):
+		var gunner:Node3D=g.units[helper.id]
+		var rig=g.rigs[helper.id]
+		if not rig is TacticalRig:continue
+		var lane:Vector3=g.yard.point(e.get("pushTo",e.to))-gunner.position
+		var fire_at:=contact+.05+assists.size()*.065
+		assists[helper.id]={"start":gunner.rotation.y,"aim":atan2(lane.x,lane.z),"fire":fire_at}
+
+func animate_assists(g,t:float):
+	for id in assists:
+		var actor:Node3D=g.units[id]
+		var rig:TacticalRig=g.rigs[id]
+		var a:Dictionary=assists[id]
+		var age:float=t-a.fire
+		var turn:=smoothstep(-.25,-.035,age)*(1.-smoothstep(.12,1.-a.fire,age))
+		actor.rotation.y=lerp_angle(a.start,a.aim,turn)
+		var beat:float=rig.profile.beats.attack[0]
+		var phase:=beat*smoothstep(-.25,0.,age)+(1.-beat)*smoothstep(.0,1.-a.fire,age)
+		rig.seek(rig.profile.clips.attack,phase)
+		if age>=0. and not a.has("muzzle"):a.muzzle=rig.contact_point()
+
+func draw_assists(hud,g,t:float,id:String):
+	var point:Vector2=g.cam.unproject_position(g.units[id].position+Vector3.UP*.76)
+	for key in assists:
+		var a:Dictionary=assists[key]
+		if not a.has("muzzle"):continue
+		var age:float=t-a.fire
+		var origin:Vector2=g.cam.unproject_position(a.muzzle)
+		var tone:=ICE if g.state.units[key].team=="ally" else GOLD
+		overlay_fx(hud,"rifle",origin,age,g.distance,(point-origin).angle())
+		if age<.115:hud.edge(origin.lerp(point,smoothstep(.04,.115,age)),origin.lerp(point,minf(1.,age/.08)),tone,2.4)
+		if age>.08:spark(hud,point,tone,(age-.08)/.13,14.)
 
 func camera(cam:Camera3D):
 	if style.is_empty():return
@@ -83,7 +119,7 @@ func wave(t:float,peak:float,span:float)->float:
 
 # Fit the path once to the leading blade at contact. Continuously snapping
 # to the moving blade would cancel the slash and pull the pilot backwards.
-func flyby(actor:Node3D,origin:Vector3,forward:Vector3,strike:Vector3,t:float):
+func flyby(actor:Node3D,origin:Vector3,forward:Vector3,strike:Vector3,t:float,landing:Vector3):
 	var side:=Vector3.UP.cross(forward)
 	var lane:=side*clampf((strike-target).dot(side),-.9,.9)
 	var pull:=origin-forward*.22+lane*.26+Vector3.UP*.14
@@ -96,11 +132,11 @@ func flyby(actor:Node3D,origin:Vector3,forward:Vector3,strike:Vector3,t:float):
 		# Quadratic through the measured strike at u=.5, easing at both ends.
 		actor.position=pull.lerp(exit,u)+(strike-pull.lerp(exit,.5))*(4.*u*(1.-u))
 	else:
-		# Brake above the far shoulder, then bank out clear of the victim.
-		# The logical unit remains on the launch tile throughout.
+		# Only loop back if the far tile is blocked.
 		var back:=smoothstep(contact+.15,1.,t)
 		var bank:=sin(PI*back)
-		actor.position=exit.lerp(origin,back)+(lane+Vector3.UP*1.18)*bank
+		if landing.is_finite():actor.position=exit.lerp(landing,back)+Vector3.UP*.16*bank
+		else:actor.position=exit.lerp(origin,back)+(lane+Vector3.UP*1.18)*bank
 		actor.rotation.z=-.48*signf(lane.dot(side))*bank
 
 func play(g,frame:Dictionary):
@@ -173,8 +209,10 @@ func play(g,frame:Dictionary):
 	var reach:float=body.bash_distance(actor,target,yaw,contact) if ram else 0.
 	var strike:=target
 	var other_edge:=Vector3.ZERO
+	var landing:=Vector3.INF
+	if e.has("landing"):landing=g.yard.point(e.landing)+Vector3.UP*g.lift(e.id)
 	if blades:
-		body.start_cuts(actor,g.yard.point(e.to)+Vector3.UP*Roller.CLEARANCE,yaw,rest_yaw)
+		body.start_cuts(actor,g.yard.point(e.to)+Vector3.UP*Roller.CLEARANCE,yaw,rest_yaw,landing)
 	elif pass_through:
 		actor.rotation.y=yaw
 		body.seek(clip,contact)
@@ -213,7 +251,8 @@ func play(g,frame:Dictionary):
 					break
 		if style=="beam":delay=-.07*(1.-clampf((p-origin).length()/maxf(.1,delta.length()),0.,1.))
 		if e.has("collision") and victim!=e.get("targetId",""):delay=.14
-		damage_clock[victim]=contact+delay
+		damage_clock[victim]=.82 if victim==e.id and e.has("landing") else contact+delay
+	prepare_assists(g,e)
 	clip_seconds=duration
 	var elapsed:=0.
 	# Freeze a shield at contact and a cannon at ignition, before rollback.
@@ -261,7 +300,7 @@ func play(g,frame:Dictionary):
 			var kick:=0.
 			for beat in beats:kick=maxf(kick,wave(t,beat,.09 if beats.size()>1 else .22))
 			if pass_through and not blades:
-				flyby(actor,origin,forward,strike,t)
+				flyby(actor,origin,forward,strike,t,landing)
 				if not ignited and t>=contact-.19:
 					g.sound.extra("jet1",-10,1.48)
 					ignited=true
@@ -345,12 +384,15 @@ func play(g,frame:Dictionary):
 				# A short upward bump on discharge, followed by the target impact.
 				var pulse:=clampf((t-lock_at)/.095,0.,1.)
 				shake.y+=.105*sin(TAU*pulse)*(1.-pulse)
+		if not assists.is_empty():animate_assists(g,t)
 		if follow_move:g.ensure_visible(actor.position+Vector3.UP*.75)
 		for victim in hits:
+			if victim==e.id and e.has("landing"):continue
 			if t>=damage_clock[victim]:recoil(g,frame,victim,t,origin)
 		await g.get_tree().process_frame
 	if blade_voice and g.skip:blade_voice.stop()
 	hits.clear()
+	assists.clear()
 	if pass_through:
 		actor.rotation.z=0.0
 	edge_traces.clear()
@@ -378,7 +420,7 @@ func recoil(g,frame:Dictionary,id:String,t:float,origin:Vector3):
 	var after:Vector3=g.yard.point(v)
 	var direction:=(before-origin)*Vector3(1.,0.,1.)
 	if style=="salvo":direction=(before-target)*Vector3(1.,0.,1.)
-	var guard:bool=u.get("guarding",false) or (frame.event.get("parried",false) and id==frame.event.targetId)
+	var guard:bool=u.get("guarding",false) or (frame.event.get("protectedId","")!="" and id==frame.event.targetId) or (frame.event.get("parried",false) and id==frame.event.targetId)
 	var force:=.30 if guard else 1.
 	var travel:=smoothstep(0.,.82,p)
 	if style=="bash" and g.rigs[frame.event.id] is Roller:
@@ -590,6 +632,7 @@ func draw(hud,g):
 	var start:=cam.unproject_position(actor.position+Vector3.UP*.68)
 	var aim:=cam.unproject_position(target+Vector3.UP*.74)
 	var age:=t-contact
+	if not assists.is_empty():draw_assists(hud,g,t,e.targetId)
 	if rolling_shot and g.rigs[e.id] is Roller:g.rigs[e.id].draw_run(hud,cam,actor)
 	if style in ["shot","beam"] and g.rigs[e.id] is Roller:
 		g.rigs[e.id].draw_run(hud,cam,actor,true)

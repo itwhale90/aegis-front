@@ -5,7 +5,7 @@ import {start,dispatch,missions} from '../../godot/alpha2/engine.mjs';
 const factory=missions().find(m=>m.id==='factory');
 const select=()=>dispatch(start(),{op:'select',id:'a3'});
 
-test('RD-02 uses the existing line budget, shot preview, suppression and standing bonus',()=>{
+test('RD-02 uses the existing line budget, shot preview, no suppression and standing bonus',()=>{
  const p=select();
  assert.equal(p.state.units.a3.model,'line');
  const move=p.menu.moves.find(o=>o.x===8&&o.y===6);
@@ -22,7 +22,7 @@ test('RD-02 uses the existing line budget, shot preview, suppression and standin
   assert.equal(result.frames[0].before.units.a3.moved,moved);
   assert.deepEqual(result.frames[0].changes,preview.changes);
   assert.equal(result.frames[0].event.damage,damage);
-  assert.equal(result.state.units[target].slow,1);
+  assert.equal(result.state.units[target].slow,0);
  }
 });
 
@@ -49,10 +49,12 @@ test('RD-02 hand cannon shares Spire shot, charged beam and post-move ground tar
  const run=model=>{
   const squad=factory.allies.slice();
   squad[2]=model;
-  const p=dispatch(dispatch(null,{op:'deploy',mode:'factory',squad}).raw,{op:'select',id:'a3'});
+  const {raw}=dispatch(null,{op:'deploy',mode:'factory',squad});
+  raw.units.a3.charged=true;
+  const p=dispatch(raw,{op:'select',id:'a3'});
   const move=p.menu.moves.find(o=>o.x===6&&o.y===6);
   const q=dispatch(p.raw,{op:'move',steps:move.steps});
-  return [[p,'attack',5,7,1],[p,'beam',8,6,3],[q,'beam',8,6,2]].map(([packet,key,x,y,damage])=>{
+  return [[p,'attack',5,7,1],[p,'beam',8,6,3],[q,'beam',8,6,3]].map(([packet,key,x,y,damage])=>{
    const aim=packet.menu[key].find(o=>o.x===x&&o.y===y);
    const result=dispatch(packet.raw,{op:'act',cmd:aim.cmd});
    assert.equal(result.frames.length,1);

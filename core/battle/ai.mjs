@@ -1,5 +1,5 @@
 import {fireCost} from '../maps/industrial.mjs';
-import {alive,shot,distance,apply,startSide,outcome,travelPlans,totalHealth} from './rules.mjs';
+import {alive,shot,distance,apply,startSide,outcome,travelPlans,totalHealth,resolveBarrages} from './rules.mjs';
 import {intention,prepareOrders,salvoOrder} from './orders.mjs';
 import {tactical} from './traits.mjs';
 import {tacticalMove,leaveMelee} from './tactical-ai.mjs';
@@ -13,17 +13,25 @@ export function enemyTurn(s){
  }
  committed.outcome=outcome(committed);
  if(committed.outcome)return {state:committed,events:[],frames:[]};
- let n=startSide(committed,'enemy');const events=[],frames=[];
+ let n=committed;const events=[],frames=[];
+ function begin(team){
+  n=startSide(n,team);
+  if(n.classCombat&&!n.outcome){
+   const result=resolveBarrages(n,team);
+   n=result.state;events.push(...result.events);frames.push(...result.frames);
+  }
+ }
+ begin('enemy');
  const perform=cmd=>{const before=n,r=apply(n,cmd,true);n=r.state;events.push(...r.events);if(r.events.length)frames.push({before,state:n,events:r.events});};
  const roster=alive(n).filter(u=>u.team==='enemy');
- const priority=u=>u.type==='cannon'?0:n.fireOrders?.[u.id]?.center?1:2;
+ const priority=u=>u.type==='cannon'?0:(n.classCombat?u.type==='tempest':n.fireOrders?.[u.id]?.center)?1:2;
  if(tactical(n))roster.sort((a,b)=>priority(a)-priority(b));
  for(const {id} of roster){
   if(n.outcome)break;let u=n.units[id];if(u.hp<=0)continue;
-  if(u.type==='cannon'){perform({id,type:'beam',dir:intention(n,u).dir});continue;}
+  if(!n.classCombat&&u.type==='cannon'){perform({id,type:'beam',dir:intention(n,u).dir});continue;}
   let foes=alive(n).filter(v=>v.team==='ally').sort((a,b)=>distance(u,a)-distance(u,b));if(!foes.length)break;
   if(tactical(n)){
-   if(n.fireOrders?.[id]?.center){
+   if(!n.classCombat&&n.fireOrders?.[id]?.center){
     const order=salvoOrder(n,u);
     perform(order?{id,type:'salvo',...order.to}:{id,type:'wait'});
     continue;
@@ -31,7 +39,8 @@ export function enemyTurn(s){
    const plan=tacticalMove(n,u,foes);
    for(const step of plan?.steps??[])perform({id,...step});
    if(n.outcome||n.units[id].hp<=0)continue;
-   if(plan?.target&&shot(n,id,plan.target))perform({id,type:'attack',target:plan.target});
+   if(plan?.cmd)perform({id,...plan.cmd});
+   else if(plan?.target&&shot(n,id,plan.target))perform({id,type:'attack',target:plan.target});
    else perform({id,type:u.type==='shield'?'shield':'wait'});
    if(n.units[id].withdraw&&!n.outcome)perform(leaveMelee(n,n.units[id]));
    continue;
@@ -45,7 +54,10 @@ export function enemyTurn(s){
   perform(target?{id,type:'attack',target:target.id}:{id,type:'wait'});
  }
  for(const u of alive(n).filter(u=>u.team==='enemy'))u.slow=0;
- n.turn++;n=startSide(n,'ally');
+ // Finished operations are persisted as player snapshots. Don't start a
+ // fresh round or deliver the losing team's pending fire after a wipeout.
+ if(n.classCombat&&n.outcome)return {state:{...n,phase:'player'},events,frames};
+ n.turn++;begin('ally');
  n.outcome=outcome(n);delete n.fireOrders;prepareOrders(n);n.log=[`TURN ${n.turn} · 아군 행동`,...n.log].slice(0,30);return {state:n,events,frames};
 }
 

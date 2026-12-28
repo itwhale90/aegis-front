@@ -5,6 +5,7 @@ import {tactical} from './traits.mjs';
 // Fix a heading or a ground tile once, before player control. Never persist
 // the hit list: a moved shield, a casualty or a demolished wall changes it.
 export function prepareOrders(s){
+ if(s.classCombat){s.fireOrders={};return s;}
  if(!tactical(s)||s.outcome||s.fireOrders)return s;
  const view=startSide(s,'enemy');
  const orders={};
@@ -37,11 +38,11 @@ export function prepareOrders(s){
 }
 
 export function intention(s,u){
- if(u.type!=='cannon')return null;
+ if(s.classCombat||u.type!=='cannon')return null;
  const dir=s.fireOrders?.[u.id]?.dir??'W';
  return {dir,...traceBeam(s,u.id,dir)};
 }
 export function salvoOrder(s,u){
  const center=s.fireOrders?.[u.id]?.center;
- return u.type==='tempest'&&center?missilePlan(s,u.id,center):null;
+ return !s.classCombat&&u.type==='tempest'&&center?missilePlan(s,u.id,center):null;
 }

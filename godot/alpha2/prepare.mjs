@@ -3,10 +3,10 @@ import {designation,corps,imperialKey,issue,archiveKeys,roles} from './service.m
 import {buildCinemaSounds} from './cinema-sfx.mjs';
 import {readFileSync,writeFileSync,copyFileSync,mkdirSync,existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {profile} from './stages.mjs';
+
 import {trials} from './trials.mjs';
 import {fieldFlight} from '../../tools/foundry/frames/air-motion.mjs';
-import {mechOf,classTraits} from '../../core/battle/traits.mjs';
+
 import {start,dispatch,missions} from './engine.mjs';
 import {swordActions} from './sword-actions.mjs';
 import {prepareCombat} from '../shared/resources.mjs';
@@ -85,11 +85,19 @@ const actions=JSON.parse(readFileSync('../shared/combat/actions.json'));
 Object.assign(actions,swordActions);
 const {loadStudio}=await import('../../tools/foundry/design.mjs');
 const {assembleIssue}=await import('../../tools/foundry/issue.mjs');
+const descriptions={
+ line:['지원 사격','사거리 안의 적을 아군이 단일 공격하면 피해 +1 · 라운드당 1회, 최대 2기','정밀 사격','이동하지 않고 사격하면 피해 +1'],
+ shield:['호위','상하좌우 아군의 단일 피격을 대신 받는다. 빔은 사선에서 차단한다.','장갑 복구','방어 시 쉴드 1 회복 · 받는 피해 절반'],
+ scout:['통과 베기','공격한 적 건너편이 비어 있으면 착지한다.','도약','최대 3칸 도약 · 도약 후 손상된 적에게 피해 +1'],
+ cannon:['충전','공격을 쉬면 다음 빔이 강화된다. 이동해도 유지된다.','구조물 관통','기본 피해 2 · 7칸 / 충전 피해 3 · 9칸, 파괴한 건물 관통'],
+ tempest:['즉응 포격','2~6칸 · 중심 3, 상하좌우 1','집중 포격','3~8칸 · 다음 아군 턴에 중심 4, 주변 8칸 2 · 발사기 격파 시 취소'],
+ sniper:['고지 점령','낮은 곳의 적에게 피해 +1, 사거리 +1','정밀 사격','사거리 2~7칸 · 인접 사격 불가']
+};
 const studio=await loadStudio(),models={},traits={};
 for(const [type,{base,weapon}] of Object.entries(corps)){
- const donor=trials[base],def=mechOf(profile(base));
- const {trait,effect}=classTraits[type];
- traits[type]={name:roles[type],trait,effect:type==='tempest'?'미사일은 건물과 높은 지형을 넘어 떨어진다.':effect,unique:def.trait,extra:def.effect};
+ const donor=trials[base];
+ const [trait,effect,unique,extra]=descriptions[type];
+ traits[type]={name:roles[type],trait,effect,unique,extra};
  for(const [nation,key] of [['RN',base],['VT',imperialKey(type)]]){
   const recipe=assembleIssue(studio,nation+'/'+type);
   if(recipe.parts.weapon!==weapon)throw Error(key+' incorrect service weapon');

@@ -56,6 +56,7 @@ func load_roster(catalog:Dictionary):
 			var bonus:Dictionary=catalog.actions[model.actions.bonus]
 			loadout+=" · "+("돌진" if bonus.motion=="pass" else bonus.title)
 		if model.type=="shield":loadout+=" · 방어"
+		if model.type=="tempest":loadout="즉응 포격 · 집중 포격" + loadout.trim_prefix(weapon)
 		if model.type=="cannon":loadout+=" · 관통 빔"
 		if model.action=="tactical" and model.type=="scout":loadout+=" · 도약"
 		roster[key]={"name":model.name,"role":"전열형" if role=="기본형" else role,"weapon":weapon,"loadout":loadout}

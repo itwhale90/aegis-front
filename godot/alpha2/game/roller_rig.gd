@@ -18,6 +18,7 @@ var steer_to:=0.
 var cut_point:=Vector3.ZERO
 var flank:=Vector3.ZERO
 var cut_clock:=0.
+var cut_landing:=Vector3.INF
 const BLADE_LAUNCH:=.31
 const BLADE_CRUISE:=.45
 const BLADE_BRAKE:=.755
@@ -83,7 +84,8 @@ func burst_trail(g,actor:Node3D,t:float):
 	var clock:=.60*smoothstep(.13,.60,t)+.40*smoothstep(.60,.82,t)
 	track_wheels(g,actor,clock)
 
-func start_cuts(actor:Node3D,ground:Vector3,yaw:float,finish:float):
+func start_cuts(actor:Node3D,ground:Vector3,yaw:float,finish:float,landing:=Vector3.INF):
+	cut_landing=landing
 	# Fit the lane once, with the outer fifth of the leading edge extending
 	# through the target. The other arm trails and never steers the chassis.
 	facing=actor.rotation.y
@@ -122,7 +124,14 @@ func cut_pose(actor:Node3D,s:float,seconds:float):
 	var u:=clampf((s-BLADE_STOP)/(seconds-.02-BLADE_STOP),0.,1.)
 	var ramp_back:=.15
 	var back:=(u+.5/ramp_back*(pow(maxf(ramp_back-u,0.),2.)-pow(maxf(u-1.+ramp_back,0.),2.))-.5*ramp_back)/(1.-ramp_back)
-	actor.position=pass_position.lerp(course[0],back)+flank*.92*sin(PI*back)
+	if cut_landing.is_finite() and s>=beat:
+		# Continue past the contact key at the incoming speed, then brake
+		# directly onto the exit tile, even when the surface changes height.
+		var span:=BLADE_STOP+.16-beat
+		var progress:=clampf((s-beat)/span,0.,1.)
+		var velocity:=forward*delta.dot(forward)/(.5*ramp+beat-BLADE_CRUISE)
+		actor.position=course[1].lerp(cut_landing,smoothstep(0.,1.,progress))+velocity*span*progress*pow(1.-progress,2.)
+	else:actor.position=pass_position.lerp(course[0],back)+flank*.92*sin(PI*back)
 	var aim:=lerp_angle(facing,steer_from,smoothstep(.04,.35,s))-.74*(1.-lane)*smoothstep(.12,.32,s)
 	aim=lerp_angle(aim,steer_to,smoothstep(.76,1.025,s))
 	actor.rotation.y=lerp_angle(aim,exit_yaw,smoothstep(1.23,seconds-.01,s))

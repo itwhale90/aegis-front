@@ -310,7 +310,7 @@ func _process(delta):
 					for mesh in fades[id]:
 						if mesh is MeshInstance3D:mesh.lod_bias=bias
 					distant_lod[id]=bias
-			if id==move_key or director.hits.has(id):continue
+			if id==move_key or director.hits.has(id) or director.assists.has(id):continue
 			if not Rect2(-100,-100,1640,1010).has_point(location):continue
 			var u:Dictionary=state.units[id]
 			# Only idle units are staggered. Attacks and travel use the full timeline.
@@ -410,6 +410,7 @@ var preview_tile:=Vector2i(-1,-1)
 var preview_locked:=false
 var plan:={}
 var threats:=false
+var threat_source:=""
 var inspected:=""
 
 func draw_navigation(h):
@@ -511,7 +512,7 @@ func commit_attack():
 		if unit().x!=order.x or unit().y!=order.y:return
 		# Never execute a stale prediction after a move, save or story interrupt.
 		for option in packet.menu.get(expected.cmd.type,[]):
-			if option.get("cmd",{})==expected.cmd and option.get("changes",[])==expected.changes:
+			if option.get("cmd",{})==expected.cmd and option.get("changes",[])==expected.changes and option.event.get("landing")==expected.event.get("landing") and option.event.get("support")==expected.event.get("support"):
 				submit({"op":"act","cmd":option.cmd})
 				return
 		status="조준을 다시 확인하세요"
@@ -520,14 +521,23 @@ func commit_attack():
 
 func command(key:String):
 	if key not in ["settings","quality","mute","fx","vfx"]:hud.settings=false
-	if not busy and dialog=="" and key in ["attack","beam","salvo","charge","shield"]:reset_preview()
+	if not busy and dialog=="" and key in ["attack","beam","salvo","focus","charge","shield"]:reset_preview()
 	if story.running and story.command(key):return
+	if key=="isolate" and dialog=="info" and not busy and not story.running:
+		clear_aim()
+		threat_source=inspected
+		threats=true
+		dialog=""
+		return
 	if dialog!="" and key not in ["back","close","confirm","friendly","retry","lobby"]:return
 	if key=="speed":rate=(rate+1)%SPEED.size();sound.speed=pace();return
 	if key=="skip":skip=true;return
 	if busy:return
 	if key=="settings":hud.settings=not hud.settings;return
-	if key=="threats":threats=not threats;return
+	if key=="threats":
+		threats=not threats or threat_source!=""
+		threat_source=""
+		return
 	if key=="move_confirm" and preview_locked and plan.is_empty():click_cell(preview_tile);return
 	if key=="info":inspected="";dialog="info";return
 	if key=="quality":choose_quality((quality+1)%3);return
@@ -567,7 +577,7 @@ func command(key:String):
 		else:goal=yard.point(unit())*Vector3(1,0,1)
 	if packet.menu.is_empty():return
 	if key=="attack" and packet.menu.has("salvo"):key="salvo"
-	if key in ["attack","beam","salvo","charge"]:
+	if key in ["attack","beam","salvo","focus","charge"]:
 		mode="move" if mode==key else key
 		aim={}
 	if key in ["wait","shield"]:submit({"op":"act","cmd":{"type":key}})
@@ -767,7 +777,8 @@ func _input(e):
 				var commit:bool=mouse_held and mouse_busy==busy and not mouse_dragged and pointer_delta(mouse_origin,e.position)<6
 				mouse_held=false
 				mouse_dragged=false
-				if commit:activate_at(e.position)
+				if commit and e.shift_pressed and mouse_pan and not story.running:inspect_cell(pick(e.position))
+				elif commit:activate_at(e.position)
 			return
 		if busy:return
 		if e.button_index==MOUSE_BUTTON_RIGHT:
@@ -818,6 +829,7 @@ func submit(cmd:Dictionary):
 	var launching:bool=cmd.op in ["deploy","restore","reset"]
 	if launching:
 		threats=false
+		threat_source=""
 		deployment=slot.deploy if cmd.op=="restore" else cmd.duplicate(true)
 		if deployment.has("design"):custom=deployment.design
 		if cmd.op=="restore":
@@ -874,12 +886,15 @@ func submit(cmd:Dictionary):
 		if story.running and frame.event.get("rescue",false):
 			if frame.event.kind=="move":await story.fx.intercept(frame)
 		elif story.running and story.fx.handles(frame.event.kind):await story.fx.play(frame)
-		elif instant:continue
+		elif instant or frame.event.kind=="focus":
+			active={}
+			continue
 		elif frame.has("fight") and cinematic:await closeup(frame)
 		else:await director.play(self,frame)
 		active={}
 	packet=result
 	state=result.state
+	if state.get("units",{}).get(threat_source,{}).get("hp",0)<=0:threat_source=""
 	sync_field()
 	if story.running:await story.present(result,cmd)
 	if launching:sample_start=Time.get_ticks_msec()
@@ -998,6 +1013,6 @@ func transit(entry:Transform3D,pivot:Vector3,plan:Dictionary,back:bool):
 		await get_tree().process_frame
 
 func confirm_aim():
-	if aim.changes.any(func(c):return state.units[c.id].team=="ally" and c.id!=state.selected):
+	if aim.get("forecast",aim.changes).any(func(c):return state.units[c.id].team=="ally" and c.id!=state.selected):
 		dialog="friendly"
 	else:commit_attack()
