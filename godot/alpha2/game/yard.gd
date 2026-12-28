@@ -20,6 +20,8 @@ var height:=0
 var shadow:DirectionalLight3D
 var economy:=false
 var roen=preload("res://story/roen.gd").new()
+var foundry:=false
+var deck=preload("res://foundry_deck.gd").new()
 var district:=""
 var cars:={}
 
@@ -76,6 +78,7 @@ func _ready():
 func set_quality(light:bool):
 	economy=light
 	shadow.shadow_enabled=not light
+	if is_instance_valid(air):air.set_quality(light)
 	if district!="":roen.weather(light)
 	for flame in flames:flame[0].visible=not light or flame[4]
 
@@ -87,6 +90,13 @@ func surround():
 	var rz:=ceili(sy/4.5)+6
 	backdrop=Node3D.new()
 	add_child(backdrop)
+	if foundry:
+		metal.shader=preload("res://foundry_steel.gdshader")
+		air=preload("res://foundry_air.gd").new()
+		backdrop.add_child(air)
+		air.setup(economy)
+		preload("res://foundry_border.gd").new().build(self,sx,sy)
+		return
 	rng.seed=511
 	box(Vector3(0,-2,0),Vector3(2*sx+108,1,2*sy+108),"1d2c3a")
 	for side in [-1,1]:
@@ -113,16 +123,74 @@ func box(p:Vector3,size:Vector3,color:String,lit:=false,yaw:=0.0,pitch:=0.0):
 	if pitch!=0.:basis=basis*Basis(Vector3.RIGHT,pitch)
 	batches[lit].append([Transform3D(basis.scaled_local(size),p),Color(color) if OS.has_feature("web") else Color(color).srgb_to_linear()])
 
+var conduits:Array=[]
+var tube:CylinderMesh
+var open_pipe:CylinderMesh
+var building_meshes:Dictionary={}
+var metal:=ShaderMaterial.new()
+var air:Node3D
+
+
+func pipe(p:Vector3,axis:Vector3,length:float,radius:float,tint:String):
+	if tube==null:
+		tube=CylinderMesh.new()
+		tube.radial_segments=8
+		tube.rings=0
+		tube.top_radius=1.
+		tube.bottom_radius=1.
+		tube.height=1.
+		open_pipe=tube.duplicate()
+		open_pipe.cap_top=false
+		open_pipe.cap_bottom=false
+	var basis:=Basis(Quaternion(Vector3.UP,axis.normalized()))
+	conduits.append([Transform3D(basis.scaled_local(Vector3(radius,length,radius)),p),Color(tint) if OS.has_feature("web") else Color(tint).srgb_to_linear()])
+
+# Static kits share geometry, while each building can still retract or be destroyed.
+func foundry_building(kind:String,node:Node3D,pos:Vector3):
+	if not building_meshes.has(kind):
+		preload("res://foundry_structures.gd").new().build(self,kind,Vector3.ZERO)
+		var st:=SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var base:=0
+		if not unit_box:unit_box=BoxMesh.new()
+		for group in [batches.get(false,[]),batches.get(true,[]),conduits]:
+			if group.is_empty():continue
+			var mesh:Mesh=tube if is_same(group,conduits) else unit_box
+			var arrays:=mesh.surface_get_arrays(0)
+			for spec in group:
+				var xf:Transform3D=spec[0]
+				var normal:=xf.basis.inverse().transposed()
+				var tint:Color=spec[1]
+				if not OS.has_feature("web"):tint=tint.lerp(tint.linear_to_srgb(),.36)
+				var lamp:=is_same(group,batches.get(true))
+				for j in arrays[Mesh.ARRAY_VERTEX].size():
+					st.set_normal((normal*arrays[Mesh.ARRAY_NORMAL][j]).normalized())
+					st.set_color(tint)
+					st.set_uv(Vector2(float(lamp)*2.,0.))
+					st.add_vertex(xf*arrays[Mesh.ARRAY_VERTEX][j])
+				for j in arrays[Mesh.ARRAY_INDEX]:st.add_index(base+j)
+				base+=arrays[Mesh.ARRAY_VERTEX].size()
+		st.set_material(metal)
+		building_meshes[kind]=st.commit()
+		conduits.clear()
+		batches.clear()
+	var visual:=MeshInstance3D.new()
+	visual.mesh=building_meshes[kind]
+	if (roundi(pos.x)+roundi(pos.z))%2:visual.rotation.y=PI
+	node.add_child(visual)
+
 func flush(parent:Node3D):
-	for lit in batches:
+	if not conduits.is_empty():batches["tube"]=conduits
+	for key in batches:
+		var lit:bool=key is bool and key
 		var multi:=MultiMesh.new()
 		multi.transform_format=MultiMesh.TRANSFORM_3D
 		multi.use_colors=true
 		if compact_yard and unit_box==null:unit_box=BoxMesh.new()
-		multi.mesh=unit_box if compact_yard else BoxMesh.new()
-		multi.instance_count=batches[lit].size()
+		multi.mesh=open_pipe if key is String else unit_box if compact_yard else BoxMesh.new()
+		multi.instance_count=batches[key].size()
 		for i in multi.instance_count:
-			var spec:Array=batches[lit][i]
+			var spec:Array=batches[key][i]
 			multi.set_instance_transform(i,spec[0])
 			multi.set_instance_color(i,spec[1])
 		var node:=MultiMeshInstance3D.new()
@@ -137,15 +205,19 @@ func flush(parent:Node3D):
 				mat.albedo_color=Color(1.75,1.75,1.75)
 			if compact_yard:surfaces[lit]=mat
 		if lit:node.cast_shadow=0
-		node.material_override=mat
+		node.material_override=metal if foundry and not lit and (key is String or parent==backdrop) else mat
 		parent.add_child(node)
 	batches.clear()
+	conduits.clear()
 
 func building(kind:String,pos:Vector3):
 	var node:=Node3D.new()
 	node.position=pos
 	factory.add_child(node)
 	blocks[node]=pos
+	if foundry:
+		foundry_building(kind,node,pos)
+		return
 	var h:=1.62 if kind=="depot" else 2.57
 	box(Vector3.UP*h*.5,Vector3(1.8,h,1.74),"263547")
 	for side in [-1,1]:
@@ -165,7 +237,8 @@ func building(kind:String,pos:Vector3):
 func build(s:Dictionary):
 	var place:String=s.get("scenario","")
 	if place not in ["ST-P00","ST-P01","ST-P02"]:place=""
-	var stamp:=str(hash([s.tiles,s.heights,place]))
+	var use_deck:bool=s.get("scenario","")=="frontier"
+	var stamp:=str(hash([s.tiles,s.heights,place,use_deck]))
 	if stamp==map_key:return
 	map_key=stamp
 	if factory:factory.free()
@@ -178,7 +251,8 @@ func build(s:Dictionary):
 	rng.seed=74
 	tiles=s.tiles
 	heights=s.heights
-	if height!=tiles.size() or width!=tiles[0].size() or district!=place:
+	if height!=tiles.size() or width!=tiles[0].size() or district!=place or foundry!=use_deck:
+		foundry=use_deck
 		sync_cars({})
 		district=place
 		height=s.tiles.size()
@@ -193,59 +267,61 @@ func build(s:Dictionary):
 	if district!="":
 		roen.street(self,s.cars)
 		return
+	if foundry:deck.build(self)
 	for y in height:
 		for x in width:
 			var p:=cell(x,y)
 			var tile:String=tiles[y][x]
-			var deep:=1.3+p.y
-			var road:=tile=="road"
-			var pit:=tile=="furnace"
-			box(p-Vector3.UP*(deep*.5+.065),Vector3(2.248,deep,2.248),"384757")
-			if pit:
-				box(p-Vector3.UP*.056,Vector3(2.22,.05,2.22),"e74108",true)
-				for n in 24:box(p+Vector3(rng.randf_range(-.94,.94),-.022,rng.randf_range(-.96,.96)),Vector3(.23,.024,.13),"ffb522",true)
-			else:
-				var color:String=["74838e","82919b","7b8995"][(x*3+y*7+x*y)%3]
-				if road:color="374657"
-				if tile=="high":color="7f8d9c"
-				box(p-Vector3.UP*.045,Vector3(2.222,.09,2.222),color)
-				if not road:
+			if not foundry:
+				var deep:=1.3+p.y
+				var road:=tile=="road"
+				var pit:=tile=="furnace"
+				box(p-Vector3.UP*(deep*.5+.065),Vector3(2.248,deep,2.248),"384757")
+				if pit:
+					box(p-Vector3.UP*.056,Vector3(2.22,.05,2.22),"e74108",true)
+					for n in 24:box(p+Vector3(rng.randf_range(-.94,.94),-.022,rng.randf_range(-.96,.96)),Vector3(.23,.024,.13),"ffb522",true)
+				else:
+					var color:String=["74838e","82919b","7b8995"][(x*3+y*7+x*y)%3]
+					if road:color="374657"
+					if tile=="high":color="7f8d9c"
+					box(p-Vector3.UP*.045,Vector3(2.222,.09,2.222),color)
+					if not road:
+						for side in [-1,1]:
+							box(p+Vector3(.96*side,.003,.97),Vector3(.06,.008,.06),"384957")
+					if (x+3*y)%7==0 and not road:
+						for i in 6:box(p+Vector3(i*.09-.25,.004,.75),Vector3(.055,.008,.23),"4a5a69")
+				if road:
+					var horizontal:bool=(x>0 and tiles[y][x-1]=="road") or (x+1<width and tiles[y][x+1]=="road")
+					var vertical:bool=(y>0 and tiles[y-1][x]=="road") or (y+1<height and tiles[y+1][x]=="road")
 					for side in [-1,1]:
-						box(p+Vector3(.96*side,.003,.97),Vector3(.06,.008,.06),"384957")
-				if (x+3*y)%7==0 and not road:
-					for i in 6:box(p+Vector3(i*.09-.25,.004,.75),Vector3(.055,.008,.23),"4a5a69")
-			if road:
-				var horizontal:bool=(x>0 and tiles[y][x-1]=="road") or (x+1<width and tiles[y][x+1]=="road")
-				var vertical:bool=(y>0 and tiles[y-1][x]=="road") or (y+1<height and tiles[y+1][x]=="road")
-				for side in [-1,1]:
-					if horizontal and vertical:
-						box(p+Vector3(side*.92,.01,.0),Vector3(.31,.01,.055),"dadac4")
-						box(p+Vector3(0,.01,side*.92),Vector3(.055,.01,.31),"dadac4")
-					elif vertical:
-						box(p+Vector3(.94*side,.005,0),Vector3(.048,.01,2.24),"deb260")
-						box(p+Vector3(0,.005,side*.55),Vector3(.046,.012,.68),"dadac4")
-					else:
-						box(p+Vector3(0,.005,.94*side),Vector3(2.24,.01,.048),"deb260")
-						box(p+Vector3(side*.55,.005,0),Vector3(.68,.012,.046),"dadac4")
-			if s.scenario=="ST-01-01":
-				# Yellow chevrons on the service pit. Exit stripes face out of the yard.
-				if y==4 and x in [4,5]:
-					for side in [-1,1]:
-						for n in 6:box(p+Vector3(.31*n-.78,.024,.77*side),Vector3(.135,.024,.33),"ffc35f",false,-.41)
-				if s.exits.any(func(q):return q.x==x and q.y==y):
-					for n in 6:
-						var offset:=Vector3(.33*n-.83,.024,.93)
-						if x==0:offset=Vector3(-.93,.024,offset.x)
-						box(p+offset,Vector3(.18,.025,.22),"60e8d0",true,.32)
-			if tile in ["stairs","grate"]:
-				for k in 9:box(p+Vector3(0,.02,k*.235-.94),Vector3(1.87,.066,.145),"536572")
-			if tile=="high" or pit:
-				for d in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
-					var xx:int=x+d.x
-					var yy:int=y+d.y
-					if xx>=0 and xx<width and yy>=0 and yy<height and (tiles[yy][xx]==tile or not pit and heights[yy][xx]>=heights[y][x]):continue
-					for k in 10:
-						box(p+Vector3(d.x*1.035+d.y*(k-4.5)*.217,.028,d.y*1.035+d.x*(k-4.5)*.217),Vector3(.175,.066,.2),"192334" if k%2 else "ffb634",false,.24)
+						if horizontal and vertical:
+							box(p+Vector3(side*.92,.01,.0),Vector3(.31,.01,.055),"dadac4")
+							box(p+Vector3(0,.01,side*.92),Vector3(.055,.01,.31),"dadac4")
+						elif vertical:
+							box(p+Vector3(.94*side,.005,0),Vector3(.048,.01,2.24),"deb260")
+							box(p+Vector3(0,.005,side*.55),Vector3(.046,.012,.68),"dadac4")
+						else:
+							box(p+Vector3(0,.005,.94*side),Vector3(2.24,.01,.048),"deb260")
+							box(p+Vector3(side*.55,.005,0),Vector3(.68,.012,.046),"dadac4")
+				if s.scenario=="ST-01-01":
+					# Yellow chevrons on the service pit. Exit stripes face out of the yard.
+					if y==4 and x in [4,5]:
+						for side in [-1,1]:
+							for n in 6:box(p+Vector3(.31*n-.78,.024,.77*side),Vector3(.135,.024,.33),"ffc35f",false,-.41)
+					if s.exits.any(func(q):return q.x==x and q.y==y):
+						for n in 6:
+							var offset:=Vector3(.33*n-.83,.024,.93)
+							if x==0:offset=Vector3(-.93,.024,offset.x)
+							box(p+offset,Vector3(.18,.025,.22),"60e8d0",true,.32)
+				if tile in ["stairs","grate"]:
+					for k in 9:box(p+Vector3(0,.02,k*.235-.94),Vector3(1.87,.066,.145),"536572")
+				if tile=="high" or pit:
+					for d in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+						var xx:int=x+d.x
+						var yy:int=y+d.y
+						if xx>=0 and xx<width and yy>=0 and yy<height and (tiles[yy][xx]==tile or not pit and heights[yy][xx]>=heights[y][x]):continue
+						for k in 10:
+							box(p+Vector3(d.x*1.035+d.y*(k-4.5)*.217,.028,d.y*1.035+d.x*(k-4.5)*.217),Vector3(.175,.066,.2),"192334" if k%2 else "ffb634",false,.24)
 			var prop:=tile in ["cover","tank","rubble","wreck"]
 			var origin:=p
 			# Keep movable props independent without splitting the static ground at every prop.

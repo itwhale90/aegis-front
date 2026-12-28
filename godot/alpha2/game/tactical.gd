@@ -258,6 +258,16 @@ func play(g,frame:Dictionary):
 	var beam_fx:Node3D=null
 	if style=="beam":
 		beam_fx=BeamFx.new()
+		# The ray can continue past the final hit into an empty cell.
+		var contacts:Array=e.get("structures",[]).duplicate()
+		for hit in e.get("hits",[]):contacts.append(frame.before.units[hit.id])
+		if e.get("stop")!=null:contacts.append(e.stop)
+		beam_fx.has_contact=not contacts.is_empty()
+		for cell in contacts:
+			var offset:Vector3=g.yard.point(cell)-origin
+			beam_fx.contact_fraction=maxf(beam_fx.contact_fraction,clampf(Vector2(offset.x,offset.z).length()/maxf(.01,Vector2(delta.x,delta.z).length()),0.,1.))
+		beam_fx.charged=frame.before.units[e.id].get("charged",false)
+		beam_fx.economy=g.yard.economy
 		g.add_child(beam_fx)
 	var elapsed:=0.
 	# Freeze a shield at contact and a cannon at ignition, before rollback.
@@ -368,10 +378,10 @@ func play(g,frame:Dictionary):
 				released+=1
 		if t>=contact and not struck and not blades:
 			struck=true
-			if style=="beam":
+			if style=="beam" and beam_fx.has_contact:
 				g.sound.extra("eteru_impact_lightning_1",-9.)
 				g.sound.extra("eteru_impact_seismic_1",-16.)
-			elif attack:g.sound.extra("impact2" if heavy else "impact0",-5)
+			elif attack and style!="beam":g.sound.extra("impact2" if heavy else "impact0",-5)
 			elif not frame.changes.is_empty():g.sound.extra("impact1",-7)
 		if beam_fx:
 			var bore:Vector3=body.contact_point(true) if body is TacticalRig else projectile_starts[0] if not projectile_starts.is_empty() else origin+Vector3.UP*.76
@@ -765,9 +775,10 @@ func draw(hud,g):
 				# The air front detaches at ignition even as the beam follows the bore.
 				var initial:=cam.unproject_position(projectile_starts[i])
 				muzzle_wave(hud,initial,(bolt-initial).normalized(),c,(t-launch)/.105)
-			var tip:=origin.lerp(bolt,clampf((t-launch)/maxf(.001,contact-launch),0.,1.) if handheld else minf(1.,life*(5.6 if style=="beam" else 2.0)))
-			var tail:=origin.lerp(bolt,smoothstep(.25,1.,life) if style!="beam" else 0.)
-			var w:=11. if style=="beam" else 6. if style=="sniper" or handheld else 3.5
+			if style=="beam":continue # BeamFx owns the world-space ray.
+			var tip:=origin.lerp(bolt,clampf((t-launch)/maxf(.001,contact-launch),0.,1.) if handheld else minf(1.,life*2.0))
+			var tail:=origin.lerp(bolt,smoothstep(.25,1.,life))
+			var w:=6. if style=="sniper" or handheld else 3.5
 			hud.draw_line(tail,tip,Color(c,.28*(1.-life)),w*1.9,true)
 			hud.draw_line(tail,tip,Color(c,1.-life*life),w,true)
 			hud.draw_line(tail,tip,Color(WHITE,1.-life),w*.4,true)

@@ -1,6 +1,10 @@
 extends Node3D
 # Three-dimensional muzzle, beam and armour contact, driven by tactical.gd.
 # All positions are world positions; the beam stays on the moving gun socket.
+var contact_fraction:=0.0
+var has_contact:=false
+var charged:=false
+var economy:=false
 var layers:Array[MeshInstance3D]=[]
 var muzzle:MeshInstance3D
 var impact:MeshInstance3D
@@ -26,6 +30,8 @@ func material(color:Color)->StandardMaterial3D:
 func sphere(radius:float,color:Color)->MeshInstance3D:
 	var node:=MeshInstance3D.new()
 	var mesh:=SphereMesh.new()
+	mesh.radial_segments=12
+	mesh.rings=6
 	mesh.radius=radius
 	mesh.height=radius*2.0
 	node.mesh=mesh
@@ -37,6 +43,8 @@ func _ready():
 	for entry in [[.23,OUTER],[.095,MID],[.032,CORE]]:
 		var node:=MeshInstance3D.new()
 		var mesh:=CylinderMesh.new()
+		mesh.radial_segments=10
+		mesh.rings=1
 		mesh.top_radius=entry[0]
 		mesh.bottom_radius=entry[0]
 		mesh.height=1.0
@@ -49,20 +57,26 @@ func _ready():
 	for i in 2:
 		var ring:=MeshInstance3D.new()
 		var torus:=TorusMesh.new()
+		torus.rings=24
+		torus.ring_segments=6
 		torus.inner_radius=.85
 		torus.outer_radius=1.0
 		ring.mesh=torus
 		ring.material_override=material(MID if i==0 else OUTER)
 		add_child(ring)
 		rings.append(ring)
-	for i in 24:
+	var chip:=PrismMesh.new()
+	chip.size=Vector3(.025,.075,.16)
+	for i in (10 if economy else 24):
 		var shard:=MeshInstance3D.new()
-		var mesh:=PrismMesh.new()
-		mesh.size=Vector3(.025,.075,.16)
-		shard.mesh=mesh
-		shard.material_override=material(CORE if i%3==0 else MID)
+		shard.mesh=chip
+		shard.material_override=layers[2 if i%3==0 else 1].material_override
 		add_child(shard)
 		shards.append(shard)
+	for node in get_children():
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.visible=false
+	if economy:return
 	light=OmniLight3D.new()
 	light.light_color=Color(.25,.76,1.)
 	light.omni_range=4.5
@@ -70,6 +84,7 @@ func _ready():
 	add_child(light)
 
 func sample(t:float,launch:float,hit:float,port:Vector3,end:Vector3):
+	var power:=1.45 if charged else 1.0
 	var axis:=end-port
 	var length:=maxf(axis.length(),.01)
 	var direction:=axis/length
@@ -80,7 +95,7 @@ func sample(t:float,launch:float,hit:float,port:Vector3,end:Vector3):
 	var live:=t>=launch and hold>0.
 	muzzle.visible=charging>0. or live
 	muzzle.global_position=port
-	muzzle.scale=Vector3.ONE*(.4+1.45*charging+(.55 if live else 0.))
+	muzzle.scale=Vector3.ONE*power*(.4+1.45*charging+(.55 if live else 0.))
 	var tip:=port+axis*flight
 	for i in layers.size():
 		var node:=layers[i]
@@ -88,12 +103,19 @@ func sample(t:float,launch:float,hit:float,port:Vector3,end:Vector3):
 		if not live:continue
 		node.global_position=(port+tip)*.5
 		node.quaternion=orient
-		node.scale=Vector3(1.+.14*sin(t*190.+i*1.9),maxf(.01,port.distance_to(tip)),1.+.14*sin(t*190.+i*1.9))*hold
+		var radius:float=power*(1.+.14*sin(t*190.+i*1.9))*hold
+		node.scale=Vector3(radius,maxf(.01,port.distance_to(tip)),radius)
+	if light:
+		light.global_position=tip
+		light.light_energy=power*(2.2*charging if t<launch else 3.7*hold)
+	if not has_contact:return
+	end=port+axis*contact_fraction
 	impact.visible=t>=hit and hold>0.
 	impact.global_position=end
-	impact.scale=Vector3.ONE*(1.5+3.6*smoothstep(hit,hit+.20,t))*hold
-	light.global_position=tip if t<hit else end
-	light.light_energy=(2.2*charging if t<launch else 3.7*hold)
+	impact.scale=Vector3.ONE*power*(1.5+3.6*smoothstep(hit,hit+.20,t))*hold
+	if light:
+		light.global_position=tip if t<hit else end
+		light.light_energy=power*(2.2*charging if t<launch else 3.7*hold)
 	for i in rings.size():
 		var ring:=rings[i]
 		var age:float=t-hit-i*.055
@@ -101,7 +123,7 @@ func sample(t:float,launch:float,hit:float,port:Vector3,end:Vector3):
 		if not ring.visible:continue
 		ring.global_position=end
 		ring.quaternion=orient
-		ring.scale=Vector3.ONE*(.13+age*10.)
+		ring.scale=Vector3.ONE*(.13+age*10.)*sqrt(power)
 	for i in shards.size():
 		var shard:=shards[i]
 		var age:float=t-hit-(i%3)*.009
