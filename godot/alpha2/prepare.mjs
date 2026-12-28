@@ -1,3 +1,4 @@
+import {gameSkin} from '../../tools/foundry/game-skin.mjs';
 import {designation,corps,imperialKey,issue,archiveKeys,roles} from './service.mjs';
 import {buildCinemaSounds} from './cinema-sfx.mjs';
 import {readFileSync,writeFileSync,copyFileSync,mkdirSync,existsSync} from 'node:fs';
@@ -92,7 +93,10 @@ for(const [type,{base,weapon}] of Object.entries(corps)){
  for(const [nation,key] of [['RN',base],['VT',imperialKey(type)]]){
   const recipe=assembleIssue(studio,nation+'/'+type);
   if(recipe.parts.weapon!==weapon)throw Error(key+' incorrect service weapon');
-  const {bytes,info,clips}=studio.build(recipe);
+  const original=studio.build(recipe);
+  if(process.argv.includes('--baseline'))writeFileSync('game/models/'+key+'_base.glb',original.bytes);
+  const {info,clips}=original;
+  const bytes=gameSkin(original.bytes);
   const target='game/models/'+key+'.glb';
   for(const name of Object.values(donor.clips))if(!info.animations.some(a=>a.name===name))throw Error(key+' missing clip '+name);
   const sockets={...donor.sockets,jets:donor.sockets.jets.map(j=>({...j,node:j.node.replace('vernier','booster')}))};

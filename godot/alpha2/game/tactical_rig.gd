@@ -1,7 +1,12 @@
 extends "res://v5/rig.gd"
 
+var links:Array=[]
 func seek(id:String,t:float):
 	super.seek(id,t)
+	if links.is_empty() and joints.waist.has_method("pull"):
+		for joint in joints.values():
+			if joint.has_method("pull"):links.append(joint)
+	for link in links:link.pull()
 	# After each launch the tactical arc owns the projectile. Restore
 	# all rounds and the stowed pod angle even on a skipped attack.
 	if profile.get("type","")=="tempest":
@@ -15,6 +20,7 @@ func seek(id:String,t:float):
 				var round_node:Node3D=joints[pod+"Round"+str(i)]
 				var beat:float=profile.beats.attack[i*2+(1 if side=="R" else 0)]
 				round_node.visible=not firing or t<beat or t>.91
+				if not round_node.visible:round_node.scale=Vector3.ONE*.0001
 				if not firing:
 					round_node.position.z=15.
 					round_node.scale=Vector3.ONE

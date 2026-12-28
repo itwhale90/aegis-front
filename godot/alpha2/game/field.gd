@@ -62,8 +62,11 @@ var inspector
 var story:=preload("res://story/story_director.gd").new()
 var story_review:="--review-story" in OS.get_cmdline_user_args()
 var roller_review:="--review-roller" in OS.get_cmdline_user_args()
-var review:=story_review or roller_review or "--review" in OS.get_cmdline_user_args()
+var benchmark_original:="--baseline" in OS.get_cmdline_user_args()
+var bench_issue:="--bench-issue" in OS.get_cmdline_user_args()
+var review:=bench_issue or story_review or roller_review or "--review" in OS.get_cmdline_user_args()
 var tick:=0
+var distant_lod:={}
 var web:=OS.has_feature("web")
 
 func _ready():
@@ -106,7 +109,8 @@ func _ready():
 				story.studio_scene.call_deferred(arg.trim_prefix("--studio-scene="))
 				break
 	if review:
-		if story_review:inspector=preload("res://story/run_review.gd").new()
+		if bench_issue:inspector=preload("res://benchmark_issue.gd").new()
+		elif story_review:inspector=preload("res://story/run_review.gd").new()
 		elif roller_review:inspector=preload("res://roller_review.gd").new()
 		else:inspector=preload("res://review.gd").new()
 		inspector.call_deferred("run",self)
@@ -190,6 +194,7 @@ func sync_field():
 			units.erase(id)
 			rigs.erase(id)
 			fades.erase(id)
+			distant_lod.erase(id)
 	for id in state.units:
 		var u:Dictionary=state.units[id]
 		# Only the presentation snapshot changes. Saves and battle rules keep their IDs.
@@ -204,6 +209,7 @@ func sync_field():
 			actor.set_meta("model",u.model)
 			units[id]=actor
 			rigs[id]=fight.spawn_standard(actor,u.model,1.,not review or "--unbatched" not in OS.get_cmdline_user_args())
+			distant_lod.erase(id)
 			fades[id]=actor.find_children("*","GeometryInstance3D",true,false)
 		var node:Node3D=units[id]
 		node.visible=u.hp>0
@@ -261,10 +267,24 @@ func _process(delta):
 			if not units[id].visible:continue
 			var location:=cam.unproject_position(units[id].global_position)
 			projected.append(location)
+			# Use imported mesh LOD only for distant, unselected idle armor.
+			# Leave separate luminous blade surfaces at their authored bias.
+			if not benchmark_original and not rigs[id].profile.get("passThrough",false):
+				var far_idle:bool=distance>68 and id!=state.selected and id!=move_key and not director.hits.has(id) and active.is_empty()
+				if distant_lod.get(id,false)!=far_idle:
+					for mesh in fades[id]:
+						if mesh is MeshInstance3D:mesh.lod_bias=.75 if far_idle else 1.
+					distant_lod[id]=far_idle
 			if id==move_key or director.hits.has(id):continue
 			if not Rect2(-100,-100,1640,1010).has_point(location):continue
 			var u:Dictionary=state.units[id]
-			if (tick+int(id.hash()%5))%(4 if yard.economy or distance>75 else 2)==0:rigs[id].hover(clock+float(id.hash()%100)*.13)
+			# Only idle units are staggered. Attacks and travel use the full timeline.
+			var stride:=4 if yard.economy or distance>75 else 2
+			if not benchmark_original and id!=state.selected:
+				if distance>75:stride=6
+				elif distance>48:stride=4 if yard.economy else 3
+			if (tick+int(id.hash()%5))%stride!=0:continue
+			rigs[id].hover(clock+float(id.hash()%100)*.13)
 			if (u.guarding or u.get("bladeGuard",false)) and rigs[id] is Rig and rigs[id].profile.has("guard"):
 				var guard:Dictionary=rigs[id].profile.guard
 				rigs[id].seek(guard.clip,guard.peak)

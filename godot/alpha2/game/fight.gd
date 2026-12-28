@@ -16,6 +16,7 @@ func spawn_standard(actor:Node3D,key:String,size_factor:=1.,batch:=true):
 	var profile:Dictionary=catalog.models[key]
 	var model:Node3D=models[key].instantiate()
 	actor.add_child(model)
+	preload("res://bone_link.gd").attach(model,profile)
 	model.scale=Vector3.ONE*profile.scale*size_factor
 	var mixer:AnimationPlayer=model.find_children("*","AnimationPlayer",true,false)[0]
 	mixer.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -93,7 +94,9 @@ func _ready():
 	fx.cam=cam
 	add_child(fx)
 	add_child(debris)
-	for key in catalog.models:models[key]=load(catalog.models[key].file)
+	var baseline:="--baseline" in OS.get_cmdline_user_args() and not OS.has_feature("web")
+	for key in catalog.models:
+		models[key]=load("res://models/"+key+"_base.glb" if baseline else catalog.models[key].file)
 
 func configure(data:Dictionary):
 	clear_effects()

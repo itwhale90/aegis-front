@@ -1,3 +1,4 @@
+import {gameSkin} from './game-skin.mjs';
 import {assembleIssue,issueRoles} from './issue.mjs';
 import {propulsionChoices} from './propulsion.mjs';
 import {footChoices} from './feet.mjs';
@@ -628,6 +629,11 @@ function download(content,type,extension){
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }
 $('export').onclick=()=>{
+ if($('format').value==='game'){
+  const bytes=gameSkin(built.bytes);
+  download(bytes,'model/gltf-binary','game.glb');
+  return;
+ }
  const alpha=$('format').value==='alpha';
  const output=alpha?lib.build(recipe,{merge:false}):built;
  download(output.bytes,'model/gltf-binary',alpha?'alpha.glb':'glb');

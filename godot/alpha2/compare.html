@@ -1,0 +1,32 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>표준기 렌더링 비교 · AEGIS FRONT</title>
+<style>
+*{box-sizing:border-box}body{background:#08111d;color:#e5efff;font:15px system-ui;max-width:1200px;margin:auto;padding:22px}h1{font-size:clamp(21px,3vw,32px);margin:6px 0}small,a{color:#87deee}a{float:right}p{color:#afc5d9;line-height:1.6}nav,footer{display:flex;gap:6px;align-items:center;flex-wrap:wrap}button{background:#12243a;border:1px solid #354965;color:inherit;border-radius:6px;font:inherit;padding:7px 12px;cursor:pointer}button[aria-pressed=true]{background:#8ee7d5;color:#08111d}figure{position:relative;margin:12px 0;background:#142339;aspect-ratio:16/9;overflow:hidden}img{width:100%;position:absolute;inset:0}#old{clip-path:inset(0 calc(100% - var(--x)) 0 0)}i{position:absolute;inset:0 auto 0 var(--x);border-left:1px solid white}input{accent-color:#82e1d3;flex:1;min-width:100px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:9px 6px;text-align:right;border-bottom:1px solid #253753}td:first-child,th:first-child{text-align:left}td:nth-child(3){color:#8ee7d5}h2{margin-top:32px;font-size:19px}@media(max-width:600px){body{padding:10px;font-size:13px}button{padding:5px 7px}}
+</style>
+<a href="/tools/foundry/">제작실 ↗</a><small>AEGIS FRONT　/　GODOT</small>
+<h1>표준기 12대 · 원본과 경량 모델</h1>
+<p>같은 시점에서 촬영한 Godot 화면입니다. 경계선을 움직이거나 아래 버튼으로 한 화면씩 비교하세요.</p>
+<nav></nav><figure style="--x:50%"><img id="light" alt="경량 모델"><img id="old" alt="원본 모델"><i></i></figure>
+<footer><button id="before">원본만</button>원본<input aria-label="원본 표시 비율" type="range" value="50">경량<button id="after">경량만</button></footer>
+<h2>폐쇄된 군수 산업단지 · 6 대 6</h2>
+<p id="device"></p>
+<table><thead><tr><th>측정 항목</th><th>원본</th><th>경량</th><th>변화</th></tr></thead><tbody></tbody></table>
+<p>메시와 표면은 기체 12대 합계입니다. 나머지는 전장 전체를 기준으로 측정했습니다. 각 실행에서 60프레임 예열 후 120프레임씩 3회 측정한 대기 상태의 중앙값입니다. GPU 메모리와 정적 메모리는 예열 직후 측정했습니다. 실기기 성능은 달라질 수 있습니다.</p>
+<script type="module">
+const q=s=>document.querySelector(s);
+for(const [id,name] of Object.entries({attack:'공격',hover:'대기',dash:'이동',field:'전장',salvo:'포격',sniper:'저격'})){
+ const btn=document.createElement('button');btn.textContent=name;q('nav').append(btn);
+ btn.onclick=()=>{q('#light').src='review/bench-optimized-'+id+'.png';q('#old').src='review/bench-baseline-'+id+'.png';for(const b of q('nav').children)b.setAttribute('aria-pressed',b===btn)};
+}
+q('nav button').click();
+const slider=q('input');slider.oninput=()=>q('figure').style.setProperty('--x',slider.value+'%');
+q('#before').onclick=()=>{slider.value=100;slider.oninput()};q('#after').onclick=()=>{slider.value=0;slider.oninput()};
+try{
+const pair=await Promise.all(['baseline','optimized'].map(async id=>(await fetch('review/bench-'+id+'.json')).json()));
+q('#device').textContent=pair[0].adapter+' · '+pair[0].resolution+' · 고화질 · 수직 동기화 해제';
+for(const [k,name] of Object.entries({meshes:'메시',surfaces:'표면',calls:'드로우콜',median_ms:'프레임 시간 (ms)',p95_ms:'상위 5% 경계 (ms)',fps:'FPS',primitives:'렌더링 프리미티브',static_bytes:'정적 메모리 (MiB)',video_bytes:'GPU 메모리 (MiB)'})){
+ const [a,b]=pair.map(r=>(r[k]??r.rounds.map(v=>v[k]).sort((a,b)=>a-b)[1])/(k.endsWith('_bytes')?1048576:1));
+ const row=q('tbody').insertRow();for(const v of [name,a,b,(b>a?'+':'')+((b/a-1)*100).toFixed(1)+'%'])row.insertCell().textContent=v.toLocaleString('ko-KR',{maximumFractionDigits:2});
+}
+}catch{q('#device').textContent='로컬 비교 측정을 먼저 실행하세요.'}
+</script></html>

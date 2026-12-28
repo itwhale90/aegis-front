@@ -16,18 +16,28 @@ function runGodot(engine,logName,args){
 }
 
 const mode=process.argv[2]||'';
+const benchmark=mode==='--bench-issue';
 const studio=/^--studio-scene=(0[1-9]|1[0-3])$/.test(mode);
 try{
- if(!studio&&!['','--check','--review-story','--review-roller'].includes(mode))throw Error('Usage: Run-Alpha.cmd [--check | --review-story | --review-roller | --studio-scene=01..13]');
+ if(!benchmark&&!studio&&!['','--check','--review-story','--review-roller'].includes(mode))throw Error('Usage: Run-Alpha.cmd [--bench-issue | --check | --review-story | --review-roller | --studio-scene=01..13]');
  console.log('[1/4] Node.js '+process.version+' / Godot 4.8');
  const {gui,consoleExe}=await godot();
  console.log('[2/4] Building battle rules and assets');
  run(process.execPath,['build-rules.mjs']);
  // The native worker path in catalog.json must point to this PC, even after moving the repo.
- run(process.execPath,['prepare.mjs']);
+ run(process.execPath,['prepare.mjs',...(benchmark?['--baseline']:[])]);
  console.log('[3/4] Importing Godot resources');
  runGodot(consoleExe,'import',['--headless','--import']);
- if(mode&&!studio){
+ if(benchmark){
+  console.log('[4/4] Comparing both versions of the same deployment');
+  for(const variant of ['baseline','optimized']){
+   const result=runGodot(consoleExe,'bench-'+variant,['--resolution','1280x720','--disable-vsync',
+    '--audio-driver','Dummy','--fixed-fps','30','--quit-after','2200','--','--bench-issue',
+    ...(variant==='baseline'?['--baseline']:[])]);
+   if(!result.includes('ISSUE_BENCH '))throw Error('Benchmark did not finish: '+variant);
+  }
+  console.log('http://127.0.0.1:4179/godot/alpha2/compare.html');
+ }else if(mode&&!studio){
   console.log('[4/4] Verifying Alpha');
   run(process.execPath,['verify-alpha.mjs']);
   const checks=mode==='--check'?['--review-story','--review-roller']:[mode];

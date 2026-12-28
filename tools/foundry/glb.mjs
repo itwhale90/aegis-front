@@ -2,7 +2,7 @@
 // joint-local triangle parts. No renderer, DOM, Node, or glTF exporter needed.
 const MAGIC=0x46546c67, JSON_CHUNK=0x4e4f534a, BIN=0x004e4942;
 const components={5126:Float32Array,5123:Uint16Array,5125:Uint32Array,5121:Uint8Array};
-const widths={SCALAR:1,VEC3:3,VEC4:4};
+const widths={SCALAR:1,VEC3:3,VEC4:4,MAT4:16};
 const align=n=>Math.ceil(n/4)*4;
 function check(ok,message){
  if(!ok)throw Error('Foundry GLB · '+message);
@@ -122,7 +122,7 @@ function sceneParts(nodes,roots,parts,compare){
  }
  return roots.flatMap(i=>visit(nodes[i]));
 }
-export function pack(data,{merge=true,sceneOrder=false}={}){
+export function pack(data,{merge=true,sceneOrder=false,skin=null}={}){
  const nodes=structuredClone(data.nodes),joints=new Map(nodes.map((n,i)=>[n.name,i]));
  check(joints.size===nodes.length&&nodes.every(n=>n.name&&n.mesh==null),'expected unique named joints');
  const children=new Set(nodes.flatMap(n=>n.children??[]));
@@ -135,7 +135,7 @@ export function pack(data,{merge=true,sceneOrder=false}={}){
   const width=widths[type],count=values.length/width;
   check(count>0&&Number.isInteger(count),'invalid '+type+' accessor');
   const bufferView=g.bufferViews.push({buffer:0,byteOffset:size,byteLength:values.byteLength,target})-1;
-  const componentType=values instanceof Float32Array?5126:values instanceof Uint16Array?5123:5125;
+  const componentType=values instanceof Uint8Array?5121:values instanceof Float32Array?5126:values instanceof Uint16Array?5123:5125;
   const accessor={bufferView,componentType,count,type};
   if(bounds){
    const min=Array(width).fill(Infinity),max=Array(width).fill(-Infinity);
@@ -153,7 +153,8 @@ export function pack(data,{merge=true,sceneOrder=false}={}){
  }
  const compare=(a,b)=>a.name.toLowerCase()<b.name.toLowerCase()?-1:a.name.toLowerCase()>b.name.toLowerCase()?1:0;
  const input=sceneOrder?sceneParts(nodes,roots,data.parts,compare):data.parts??[];
- for(const {parent,name,material,pieces} of groupParts(input,g.materials,merge)){
+ if(skin)skin(g,input,joints,append);
+ else for(const {parent,name,material,pieces} of groupParts(input,g.materials,merge)){
   const joint=nodes[joints.get(parent)];
   check(joint,'missing parent '+parent);
   const {positions,normals,indices}=combine(pieces);
@@ -174,7 +175,7 @@ export function pack(data,{merge=true,sceneOrder=false}={}){
   }
   (joint.children??=[]).push(nodes.push(node)-1);
  }
- if(sceneOrder)for(const n of nodes)n.children?.sort((a,b)=>compare(nodes[a],nodes[b]));
+ if(sceneOrder&&!skin)for(const n of nodes)n.children?.sort((a,b)=>compare(nodes[a],nodes[b]));
  // Each 60 Hz clip shares one timeline among all tracks. Store it once.
  const times=new Map();
  for(const a of data.animations??[]){
