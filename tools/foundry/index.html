@@ -1,31 +1,20 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" class="industrial index">
 <head>
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <title>기체 제작실 · AEGIS FRONT</title>
  <link rel="stylesheet" href="studio.css">
-</head>
+<link rel="stylesheet" href="industrial.css"></head>
 <body>
 <header>
  <div class="brand">
-  <svg width="42" height="42" viewBox="0 0 44 44" fill="currentColor" aria-hidden="true"><path d="M2 6h37L25 20h-8l7-7H2zm0 10h11l8 8 8-8h10L21 34zm0 14h6l13 8 13-8h6L21 43z"/></svg>
-  <div><small>AEGIS FRONT &nbsp; / &nbsp; DEV</small><h1>기체 제작실</h1></div>
-  <button id="labOpen" disabled>부품 연구실 ↗</button>
-  <a href="issue.html">국가별 표준기 ↗</a> <a href="issue.html?focus=special">전용 무장 ↗</a>
-  <a id="lineup" href="examples/index.html">조합 시안 3종 ↗</a>
-  <a href="hands.html">손 파츠 검수실 ↗</a>
-  <a href="imperial.html">발테르 제국군 3종 ↗</a>
-  <a href="frames/idle.html">헤론 대기 자세 A–D ↗</a>
-  <a href="frames/air.html">헤론 부유 기동 3D ↗</a>
-  <a href="rifle/index.html?compare=hybrid&amp;clip=attack&amp;yaw=65">소총 파지 비교 ↗</a>
-  <a href="flight/index.html">비행 자세 A–D ↗</a>
-  <a id="paintGallery" href="examples/index.html?paint=compare">도색 비교 ↗</a>
-  <a href="examples/patterns.html">배색 8종 ↗</a>
-  <a href="examples/patterns.html?set=duo">투톤 A–F ↗</a>
-  <a href="frames/run.html">전장 기동 비교 ↗</a>
-  <a id="frames" href="frames/index.html">공용 프레임 비교실 →</a>
-  <a id="mode" href="?legacy=1">구 제작실</a>
+  <h1>기체 제작실</h1>
+  <a href="issue.html">표준기 도감</a>
+  <button id="labOpen" disabled>부품 검수</button>
+  <a href="hands.html">손 검수</a>
+  <a id="frames" href="frames/index.html">체형 비교</a>
+  <a id="mode" href="?legacy=1">이전 설계</a>
  </div>
  <nav>
   <button id="open">설계 불러오기</button><input hidden id="upload" type="file" accept=".json,application/json">
@@ -93,7 +82,7 @@
       <div class="kit-heading"><strong>일반형 · 헤론 D06</strong><button id="roenFinish">로엔 도색</button></div>
       <div id="sections" role="group" aria-label="헤론 D06 모듈 장착"></div>
       <div id="shoulderPlates" role="group" aria-label="어깨 국장판"></div>
-      <div class="kit-heading lowerLinks"><button id="roller">롤러 RD-01</button><button id="roller2">후륜 RD-02</button><a href="frames/legs.html" id="legStudies">하체 6종 비교 ↗</a></div>
+      <div class="kit-heading lowerLinks"><button id="roller">롤러 RD-01</button><button id="roller2">후륜 RD-02</button></div>
      </div>
      <div class="kits" role="group" aria-labelledby="kitLabel">
       <div class="kit-heading"><strong id="kitLabel">외장 세트</strong><button id="plain" hidden title="현재 무장을 유지하고 기존 SD-02 기본 외장과 배색 복원">이전 기본형</button><span id="kitName" aria-live="polite"></span></div>

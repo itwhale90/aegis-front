@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" class="industrial hands">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>손 파츠 검수실 · AEGIS FRONT</title>
@@ -27,10 +27,10 @@ canvas:active{cursor:grabbing}#styles canvas{aspect-ratio:1.45}
 footer{margin-top:18px;line-height:1.65}#error{color:#ffa99d}
 @media(max-width:840px){.grid,#poses{gap:6px}.controls{position:static}#poses{grid-template-columns:repeat(3,minmax(0,1fr))}#styles canvas{aspect-ratio:1}article button{flex-direction:column;gap:3px;font-size:12px;padding:6px 1px}button,nav a{padding:7px;font-size:13px}.row{gap:5px}h1{font-size:22px}}
 @media(max-width:520px){header,section>div{align-items:start;flex-direction:column}.controls{padding:7px}#poses{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style>
+</style><link rel="stylesheet" href="industrial.css">
 <header>
  <div><small>AEGIS FRONT　/　PARTS LAB</small><h1>손 파츠 검수실</h1></div>
- <nav><a href="index.html">기체 제작실</a><a id="assembly" href="imperial.html?hands=A">A형 장착 비교 ↗</a></nav>
+ <nav><a href="index.html">기체 제작실</a><a id="assembly" href="index.html?imperial=A&hands=A">A형 장착 비교 ↗</a></nav>
 </header>
 <div class="row controls">
  <div class="row"><button id="side">오른손</button><button id="back">손등</button><button id="palm">손바닥</button><button id="auto" aria-pressed="false">자동 회전</button><button id="reset">초기 시점</button></div>

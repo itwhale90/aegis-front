@@ -96,7 +96,7 @@ const dossier=(()=>{
       </div></section>
       <div class="row"><h2>문양과 장비</h2><small>문양·배색 확정</small>${documentButton('world/03_국가와세력.md','국가 설정')}</div>
       <div class="uniform panel"><div><p>${f.equipment}</p><p>${f.uniform}</p>
-        <div class="links">${key==='roen'?out(art+'factions/white-wing.svg','백익기사단 · R 깃털')+out(art+'characters/drafts/duchy/uniforms.html','제복 시안'):''}${documentButton('guidelines/캐릭터아트가이드.md','복식 원문')}</div></div>
+        <div class="links">${key==='roen'?out(art+'factions/white-wing.svg','백익기사단 · R 깃털')+out(ranks,'계급별 제복'):''}${documentButton('guidelines/캐릭터아트가이드.md','복식 원문')}</div></div>
         ${key==='roen'?`<a href="${ranks}" target="_blank" rel="noopener"><img src="${ranks}" alt="로엔 기사단 계급별 제복 원화 확대"></a>`:''}
       </div>
       <div class="row"><h2>소속 인물</h2><small>${roster.length}명 · 후보 포함</small><a href="#cast/${key}">관계도 ↗</a></div>

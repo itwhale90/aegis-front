@@ -65,9 +65,9 @@ try{
  }
  await frame.locator('#loading').waitFor({state:'hidden'});
  await shot('mech');
- for(const id of ['heron-air','heron-idle']){
+ for(const id of ['issue']){
   await nav('mecha');await click(item(id));
-  await frame.locator('#grid[aria-busy="false"]').waitFor({timeout:30000});
+  await frame.locator('canvas').first().waitFor({timeout:30000});await frame.locator('#play').click();
   const key=pages.find(p=>p.id===id).url;
   const panel=page.locator('iframe[src="'+key+'"]');
   const time=page.frameLocator('iframe[src="'+key+'"]').locator('#time');
@@ -81,11 +81,11 @@ try{
   await click('#tabs '+href(key));
   await page.waitForFunction(([url,t])=>document.querySelector('iframe[src="'+url+'"]').contentDocument.querySelector('#time').value!==t,[key,paused]);
   assert.equal(await panel.getAttribute('data-paused'),'false');
-  if(id==='heron-air')await shot('air');
+  await shot('issue');
   await click('#tabs .selected button');
  }
  console.log('PASS tabs, unsaved edits, scene and unit keys, 3D pause and resume');
- await nav('tools');await click(item('mech-detail'));await frame.locator('#sheet canvas').first().waitFor();
+ await nav('mecha');await click(item('hands'));await frame.locator('canvas').first().waitFor();
  await nav('world');await click(item('cast'));await frame.locator('.net-node').first().waitFor();
  await page.keyboard.press('Control+k');await page.fill('#lib-query','약속');
  await page.waitForSelector('.lib-result mark');
@@ -123,9 +123,9 @@ try{
  await click('#modes a[href="#library/new"]');
  await page.waitForSelector('#modes a[href="#library/new"][aria-current="true"]');
  assert.ok(!(await page.locator('#results').innerText()).includes('템플릿'));
- await nav('games');await page.waitForSelector('#alpha2');
+ await click('a.gold[href="#games"]');await page.waitForSelector('#alpha2');
  assert.equal(await page.getAttribute('#alpha2','href'),(await get('alpha2')).ready?'http://127.0.0.1:4392/':'https://aegis-front-alpha2.vercel.app/');
- await page.route('**/studio/alpha2.json',r=>r.fulfill({json:{ready:false}}));await nav('home');await nav('games');await click('#how');
+ await page.route('**/studio/alpha2.json',r=>r.fulfill({json:{ready:false}}));await nav('home');await click('a.gold[href="#games"]');await click('#how');
  await page.keyboard.press('Escape');await page.unroute('**/studio/alpha2.json');
  assert.equal(await page.evaluate(()=>localStorage.getItem('aegis-front:v1')),'studio-save-sentinel');
  await nav('home');await page.waitForSelector('#quick a');await click('#help');await page.waitForSelector('dialog[open]');await page.keyboard.press('Escape');

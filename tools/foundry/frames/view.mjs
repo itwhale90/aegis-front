@@ -159,7 +159,7 @@ function draw(){
  pressed('[data-yaw]','yaw',+$('pitch').value===elevation($('yaw').value)?$('yaw').value:'');
 }
 function caption(){
- $('run').href='run.html?frame='+$('frame').value+'&weapon='+(weapon==='rifle'?'rifle':'none');
+ $('run').href='../index.html?frame='+$('frame').value+'&weapon='+(weapon==='rifle'?'rifle':'none');
  const study=mode==='plates';
  $('plateFocus').hidden=!study;
  $('legacyLabel').hidden=study;

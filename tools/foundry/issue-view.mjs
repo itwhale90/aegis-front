@@ -1,4 +1,6 @@
+import {previewFrame,cancelPreviewFrame,previewTime} from '../../web/src/preview-frames.mjs';
 import {WebGLRenderer,Box3,Matrix4,Euler,Vector3} from '../../assets/three/three.module.min.js';
+import {gameSkin} from './game-skin.mjs';
 import {preview} from './preview.mjs';
 import {loadStudio} from './design.mjs';
 import {issueRoles,nations,assembleIssue} from './issue.mjs';
@@ -14,13 +16,13 @@ function tick(now){
  phase=Math.min(1,(now-start)/2100);
  time.value=Math.round(phase*1000);
  draw();
- if(phase===1)stop();else requestAnimationFrame(tick);
+ if(phase===1)stop();else previewFrame(tick);
 }
 play.onclick=()=>{
  if(running)return stop();
  if(pose.value!=='attack'||phase===1||phase===null)phase=0;
  pose.value='attack';running=true;play.textContent='일시 정지';
- start=performance.now()-phase*2100;requestAnimationFrame(tick);
+ start=previewTime()-phase*2100;previewFrame(tick);
 };
 time.oninput=()=>{stop();pose.value='attack';phase=time.value/1000;queue()};
 function draw(){
@@ -53,22 +55,33 @@ function draw(){
   const center=box.getCenter(new Vector3()).applyMatrix4(basis);
   center.y-=58;
 
-  for(const {view,canvas,t} of shots.slice(i,i+2))view.draw(canvas,key,t,yaw,.14,span,{focus:true},center);
+  for(const {view,canvas,t} of shots.slice(i,i+2))if(canvas.getClientRects().length)view.draw(canvas,key,t,yaw,.14,span,{focus:true},center);
  }
- status.textContent=angle.value+'° · '+models.length+(special?'/4':'/12');
+ status.textContent=angle.value+'°';
 }
 let pending=0;
-function queue(){cancelAnimationFrame(pending);pending=requestAnimationFrame(draw)}
+function queue(){cancelPreviewFrame(pending);pending=previewFrame(draw)}
 angle.oninput=queue;pose.onchange=()=>{stop();phase=null;time.value=500;queue()};
 for(const b of document.querySelectorAll('[data-angle]'))b.onclick=()=>{angle.value=b.dataset.angle;queue()};
 q('#ink').onclick=e=>e.target.setAttribute('aria-pressed',document.body.classList.toggle('ink'));
+const country=q('#nation'),job=q('#role');
+function filter(){
+ for(const card of document.querySelectorAll('main article')){
+  card.hidden=!!job.value&&card.dataset.role!==job.value;
+  for(const unit of card.querySelectorAll('[data-country]'))unit.hidden=!!country.value&&country.value!==unit.dataset.country;
+ }
+ queue();
+}
+country.onchange=job.onchange=filter;
 async function init(){
  const lib=await loadStudio(),renderer=new WebGLRenderer({alpha:true});
  for(const role of issueRoles){
   if(special&&!role.specialist)continue;
   const card=document.createElement('article');
+  job.add(new Option(role.name,role.id));
+  card.dataset.role=role.id;
   const frame={light:'경량',standard:'표준',heavy:'중장'}[role.frame];
-  card.innerHTML='<h2>'+role.name+(role.specialist?' <em>신규</em>':'')+'<span>'+frame+' · '+role.label+'</span></h2><section></section>';
+  card.innerHTML='<h2>'+role.name+'<span>'+frame+' · '+role.label+'</span></h2><section></section>';
   q('main').append(card);
   for(const nation of nations){
    const code=nation+'/'+role.id,r=assembleIssue(lib,code);
@@ -78,10 +91,24 @@ async function init(){
    link.setAttribute('aria-label',nation+'-01 '+role.name+' 편집');
    link.href='index.html?issue='+encodeURIComponent(code);
    link.append(canvas,nation+'-01 '+(nation==='RN'?'로엔':'발테르')+' ↗');
-   card.querySelector('section').append(link);
+   const unit=document.createElement('div'),parts=document.createElement('a'),save=document.createElement('button');
+   unit.dataset.country=nation;
+   parts.href=link.href+'&inspect=parts';
+   parts.textContent='부품 검수';
+   save.textContent='GLB ↓';
+   save.setAttribute('aria-label',nation+'-01 '+role.name+' 게임용 GLB 저장');
+   save.onclick=()=>{
+    const file=document.createElement('a');
+    file.download=nation+'-01-'+role.id+'.glb';
+    file.href=URL.createObjectURL(new Blob([gameSkin(bytes)],{type:'model/gltf-binary'}));
+    file.click();
+    setTimeout(()=>URL.revokeObjectURL(file.href),30000);
+   };
+   unit.append(link,parts,save);
+   card.querySelector('section').append(unit);
    models.push({canvas,view,clips,weapon:role.weapon});
   }
-  queue();
+  filter();
   await new Promise(requestAnimationFrame);
  }
  play.disabled=false;

@@ -127,7 +127,7 @@ try{
  const field=key=>page.locator(visible+'[data-key="'+key+'"]');
  const select=key=>page.locator(visible+'button[data-id="'+key+'"]').click();
  await page.goto(base+'#home',{waitUntil:'networkidle'});
- await page.locator('#production .production-line').waitFor();await shot('home');
+ await page.locator('#production [href="#review"]').waitFor();await shot('home');
  await page.locator('#production [href="#review"]').click();
  await page.locator('.v2-tab[data-tab=scene]').waitFor();
  await page.locator('.v2-art img').first().evaluate(i=>i.decode());

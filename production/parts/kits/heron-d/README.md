@@ -6,7 +6,7 @@
 
 ## 부유 기동 비교
 
-[3D 동시 재생](http://127.0.0.1:4179/tools/foundry/frames/air.html) · [순항 측면 비교](http://127.0.0.1:4179/tools/foundry/frames/air.html?beat=3&yaw=90&pitch=0) · [2D 시안](http://127.0.0.1:4179/tools/foundry/frames/air-poses.html)
+이전 비교 시안은 Git da7fb66에 보존했다. 현재 자세는 [제작실](../../../../tools/foundry/index.html?kit=heron-d)에서 검수한다.
 
 제작실 원본과 세 시안을 2.2초 주기로 맞췄다. B는 소총을 양손으로 받치고 상체를 낮춘 뒤 양발로 역추진한다. C는 급가속과 제동 때 보조 손을 뻗고 순항 때 다시 소총을 잡는다. B+D+B는 B와 같은 출발·제동 사이에 D의 비대칭 활공을 넣는다. 접힌 다리의 분사는 짧게 아래로 향한다.
 
@@ -39,7 +39,6 @@ D06의 작은 센서 헤드는 [별도 부품](head.glb)이다. 일반형 제작
 세 체형은 SD-02 공용 28점을 유지한다. [체형 맞춤 코드](../../../../tools/foundry/frames/heron.mjs)에서 종아리 추진기와 거치대를 함께 교체하고 분사 방향을 무릎 좌표로 변환한다. 비무장 손은 D06 중립 손가락 자세를 사용한다. 무장 동작은 제작실 공용 모션을 따른다. 소총은 기존 플린트의 B → C를 사용한다.
 
 ## D05에서 이어받은 세 모듈
-
 
 [3D 파츠 검토실](../../../drafts/42-heron-d/02-blueprint/model.html) · [조립 예시](../../../drafts/42-heron-d/06-production/build.py) · [검수 기록](../../../drafts/42-heron-d/06-production/부위별%20검수.md)
 
@@ -76,12 +75,9 @@ node --test tests/studio/foundry-heron.test.mjs
 
 각 GLB는 원점과 부모 관절을 보존한다. 중립에서 몸통은 정지하므로 기본 자세를 쓰고 팔과 다리만 rest 클립을 재생한다. 나머지 동작은 같은 이름과 시간으로 재생한다. 게임용으로 통합할 때는 조립본 GLB 한 개를 사용한다. 구 제작실은 기존 SD-01 부품만 사용한다.
 
-
 ## 국장판과 하체 선택
 
 [기체 제작실](../../../../tools/foundry/index.html?kit=heron-d)에서 A 기본형과 B 확대형, C 백익형을 어깨 부품으로 고른다. B는 12° 장착면에서 폭과 높이를 120%로 키운다. C는 24° 장착면과 이중 익판을 쓴다. 세부 조정에서 좌우 연동을 해제하면 한쪽씩 조합할 수 있다.
-
-[하체 비교](../../../../tools/foundry/frames/legs.html)에서 같은 상체로 6종을 돌려 본다. A 기본 이족과 B 롤러 대시는 제작실에서 장착한다. C 역관절과 D 6륜 차륜, E 무한궤도, F 호버는 외형 검토용 정적 GLB다. D~F는 공용 골반의 위치를 유지하고 접지면을 15 U로 올렸다.
 
 [RD-01 세 체형 대시](../../../../tools/foundry/frames/index.html?kit=heron-d&legs=roller&pose=dash&yaw=90)에서 발목 자세와 제동을 비교한다. 제작실의 롤러 대시 버튼은 허리를 유지하고 허벅지부터 종아리 추진기까지 헤론 세트를 장착한다. 발만 바꾸려면 세부 조정에서 발을 교체한다. 기존 부유와 비행 동작은 유지된다. 롤러 전용 dash 클립은 가속과 제동을 포함하며 도로 표시는 검수용이다.
 
@@ -108,8 +104,6 @@ node --test tests/studio/foundry-heron.test.mjs
 
 #### 전장 기동 비교
 
-[폐쇄된 군수 산업단지](../../../../tools/foundry/frames/run.html) 중앙 도로에서 D06 부유형과 RD-02가 동시에 출발한다. 부유형은 웹 전열기의 이동 시간과 가감속을 따르고, 후륜형은 비교용으로 평균 속도를 125%로 잡았다. 동일 속도에서는 두 기체의 이동 곡선까지 일치시킨다. 이펙트와 카메라를 바꿔도 이동 거리는 유지된다. 7칸과 10칸은 장거리 동작 검수용이며 전투의 이동력과 별개다.
-
 #### Godot Alpha 2 전장
 
 [실행과 검수](../../../../godot/alpha2/README.md) · [RD-02 내보내기](../../../../scripts/mech/build-heron-rd.mjs)
@@ -129,8 +123,6 @@ node --test tests/studio/foundry-heron.test.mjs
 | 검증 | [체형 비교](../../../../tools/foundry/frames/index.html?kit=heron-d&legs=roller2&weapon=shield&pose=attack&yaw=90)에서 접지와 손목을 보고 Alpha 2에서 용광로 밀치기, 피해 1회, 방어 유지를 확인한다. |
 
 #### 헤론 대기 자세 비교
-
-[대기 자세 비교실](../../../../tools/foundry/frames/idle.html)에서 기존 자세와 A 경계, B 전투 준비, C 중장갑, D 출발 준비를 같은 시점으로 비교한다. 윗줄은 롤러, 아랫줄은 부유형이다. 제목을 누르면 기존 자세와 해당 시안만 남는다. 체형, 무장, RD-01과 RD-02를 전환할 수 있다.
 
 [건프라 자세 설명](https://www.sanyodo.co.jp/news/gds_gunpla_10)에서 팔과 다리의 하중 배분, 특정 사선에서만 맞아 보이는 자세의 한계를 참고했다. [스코프독의 차륜 구조 설명](https://hjweb.jp/article/1431136/)을 참고해 헤론에서는 바퀴가 접지한 채 무릎과 골반이 하중을 받도록 했다. 각도와 보폭은 헤론의 관절 길이를 기준으로 정했다.
 

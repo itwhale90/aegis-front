@@ -114,7 +114,7 @@ export async function pageCatalog(root,probe){
  const extras=html.filter(source=>kindOf(source)!=='landing'&&!linked.has(source));
  const titles=await Promise.all(extras.map(source=>titleOf(join(root,source))));
  for(const [i,source] of extras.entries()){
-  const status=source==='studio/index.html'?'active':/^(godot\/)?archive\//.test(source)?'archived':source.startsWith('tmp/')?'legacy':'draft';
+  const status=source==='studio/index.html'?'active':/^(godot\/)?archive\//.test(source)?'archived':/^(production\/drafts\/|art\/(concepts|characters\/(drafts|face-study|style-study)|mechs\/empire-roller|factions\/)|tools\/foundry\/(flight\/|rifle\/|examples\/|imperial\.html)|web\/pages\/(flight-lab|impact-lab|mech-lineup|mech-detail)\.html)/.test(source)?'archived':source.startsWith('tmp/')?'legacy':'draft';
   const parts=source.split('/');
   const name=titles[i]||(parts.at(-1)==='index.html'&&parts.length>1?parts.at(-2):parts.at(-1).slice(0,-5));
   add({id:'file:'+source,name,source,url:route(source),category:'library',status,display:'external',tags:[]},false);

@@ -1,13 +1,13 @@
 import {icon} from './icons.mjs';
 import {createLibrary} from './library.mjs';
 import {targetsFor} from './targets.mjs';
-import {workspaces,mountWorkspace,projectSummary} from './workbench.mjs';
+import {workspaces,available,mountWorkspace,projectSummary} from './workbench.mjs';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 const groups={
- home:['대시보드','home'],favorites:['즐겨찾기','star'],recent:['최근 작업','history'],
- games:['게임 실행','play'],mecha:['메카','cube'],characters:['캐릭터','person'],world:['세계관','world'],
- story:['시나리오','story'],combat:['전투 시스템','hit'],maps:['전장 · 맵','grid'],
+ home:['홈','home'],favorites:['즐겨찾기','star'],recent:['최근 작업','history'],
+ games:['게임 실행','play'],mecha:['기체','cube'],characters:['캐릭터','person'],world:['세계관','world'],
+ story:['시나리오','story'],combat:['전투 시스템','hit'],maps:['전장','grid'],
  tools:['제작 도구','units'],docs:['기획문서','doc'],library:['전체 자료','folder']
 };
 for(const tool of workspaces)groups[tool.category]=[tool.name,tool.icon];
@@ -22,8 +22,45 @@ function notify(text){
  timer=setTimeout(()=>$('#notice').hidden=true,2800);
 }
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
-$('nav').innerHTML=Object.entries(groups).map(([id,[name,key]])=>
- ({games:'<small>작업 영역</small>',tools:'<small>자료 관리</small>',review:'<small>제작 관리</small>'}[id]||'')+'<a href="#'+id+'">'+icon(key)+name+'</a>').join('');
+function navigation(){
+ const visible=new Set(available(hosted).map(p=>p.category));
+ const sections=[
+  ['', ['home','favorites','recent']],
+  ['제작',['mecha','maps','combat','characters','world','story']],
+  ['연구실',['script','audio','vfx']],
+  ['관리',['games','review','editor','ops','tools','docs','library']]
+ ];
+ $('nav').innerHTML=sections.map(([title,ids])=>{
+  const links=ids.filter(id=>visible.has(id)||['home','favorites','recent','games','tools','docs','library'].includes(id)||pages.some(p=>p.registered&&p.category===id&&!archived(p)));
+  return (title&&links.length?'<small>'+title+'</small>':'')+links.map(id=>'<a href="#'+id+'">'+icon(groups[id][1])+groups[id][0].replace(' 연구실','')+'</a>').join('');
+ }).join('');
+}
+const retired=new Map([
+ ['/tools/foundry/examples/index.html','foundry'],
+ ['/tools/foundry/examples/patterns.html','foundry'],
+ ['/mech-detail.html','gallery'],
+ ['/mech-lineup.html','issue'],
+ ['/tools/foundry/flight/index.html','foundry'],
+ ['/tools/foundry/rifle/index.html','foundry'],
+ ['/tools/foundry/frames/legs.html','foundry'],
+ ['/tools/foundry/frames/run.html','foundry'],
+ ['/tools/foundry/frames/idle.html','foundry'],
+ ['/tools/foundry/frames/air.html','foundry'],
+ ['/tools/foundry/frames/air-poses.html','foundry'],
+ ['/art/concepts/parts/heron-blades/index.html','foundry'],
+ ['/production/drafts/42-heron-d/02-blueprint/index.html','foundry'],
+ ['/production/drafts/42-heron-d/02-blueprint/model.html','foundry'],
+ ['/production/drafts/42-49-faction-concepts/index.html','issue'],
+ ['/art/mechs/empire-roller/A-frames/index.html','issue'],
+ ['/art/characters/drafts/index.html','atlas'],
+ ['/impact-lab.html','@vfx'],
+ ['/flight-lab.html','foundry'],
+ ['/terrain-lab.html','map-editor']
+]);
+function migrate(key){
+ const id=retired.get(key.split(/[?#]/)[0]);
+ return id?.startsWith('@')?id:id?page(id)?.url||key:key;
+}
 const body=document.body;
 const narrow=matchMedia('(max-width:820px), (max-height:500px) and (max-width:1100px)');
 $('#menu').onclick=()=>body.classList.toggle(narrow.matches?'drawer':'compact');
@@ -69,16 +106,15 @@ const rows=(keys,empty='조건에 맞는 자료가 없습니다.')=>keys.length?
 function visit(k){state.recent=[k,...state.recent.filter(x=>x!==k)].slice(0,30);save()}
 function home(){
  projectSummary($('#production'),hosted);
- const links=[['foundry','/mechs/05-regulus/03-illustration/main.png'],['gallery','/mechs/09-fenrir/03-illustration/main.png'],['map-editor','/studio/terrain.svg'],['atlas','/art/characters/portraits/01-hero.png']];
+ const links=[['foundry','/mechs/05-regulus/03-illustration/main.png'],['gallery',hosted?'/art/service/RN-line.png':'/godot/alpha2/cards/RN-line.png'],['map-editor','/studio/terrain.svg'],['atlas','/art/characters/portraits/01-hero.png']];
  $('#quick').innerHTML=links.map(([id,img])=>{
   const p=page(id);return p?'<a href="'+dest(p.url)+'"><img alt="" src="'+img+'"><b>'+esc(p.name)+'</b>'+icon('next')+'</a>':'';
  }).join('');
- $('#sceneLinks').innerHTML='<a href="'+dest(page('prologue')?.url)+'">'+icon('book')+' 프롤로그 열기</a><a href="#games">Alpha 2 '+icon('next')+'</a>';
+ $('#sceneLinks').innerHTML='<a href="'+dest(page('prologue')?.url)+'">'+icon('book')+' 프롤로그 열기</a>';
  $('#recentList').innerHTML=rows(state.recent.slice(0,4),'열어 본 도구와 문서가 여기에 표시됩니다.');
  $('#saved').innerHTML=state.stars.length?'<h2>즐겨찾기</h2>'+rows(state.stars.slice(0,5)):'';
- const registered=pages.filter(p=>p.registered);
- $('#stats').innerHTML=[['등록 화면',registered.length,'registered'],['문서',docs.length,'docs'],['미등록',pages.filter(unlisted).length,'new'],['확인 필요',issues.length||pages.filter(bad).length,'issues']].map(([n,v,f])=>'<a href="#library/'+f+'">'+n+'<b>'+v+'</b></a>').join('');
- $('#inventory').textContent='HTML 파일 '+new Set(pages.filter(p=>p.health!=='missing').map(p=>p.source)).size+'개 · 내장 화면 '+registered.filter(p=>p.display==='embedded').length+'개 · 보관 '+pages.filter(archived).length+'개';
+ $('#recentList').closest('section').hidden=!state.recent.length;
+ $('#saved').hidden=!state.stars.length;
  connect();
 }
 const modes={all:'전체',registered:'등록 화면',pages:'웹페이지',docs:'문서',new:'미등록',archive:'보관',template:'템플릿',issues:'확인 필요'};
@@ -92,41 +128,38 @@ function results(){
  if(section==='favorites')keys=state.stars;
  else if(section==='recent')keys=state.recent;
  else if(section==='docs')keys=docs.map(d=>'/'+d).sort((a,b)=>Number(b.startsWith('/기획문서/'))-Number(a.startsWith('/기획문서/'))||a.localeCompare(b,'ko'));
- else if(section==='library')keys=[...entries.keys()].filter(k=>match[filter](info(k)));
+ else if(section==='library')keys=[...entries.keys()].filter(k=>match[filter](info(k))&&(info(k).kind!=='workspace'||available(hosted).includes(info(k))));
  else keys=pages.filter(p=>p.registered&&!archived(p)&&(section==='tools'||p.category===section)).map(toKey);
- if(section==='tools')keys.unshift(...workspaces.map(toKey));
+ if(section==='tools')keys.unshift(...available(hosted).map(toKey));
  if(section==='story')keys.push(...docs.filter(p=>p.includes('통합대본')).map(p=>'/'+p));
  if(section==='world')keys.push(...pages.filter(p=>['cast','prologue','portraits'].includes(p.id)).map(toKey));
  keys=[...new Set(keys)].filter(k=>[info(k).name,k,info(k).source,...info(k).tags||[]].join(' ').toLowerCase().includes(query.toLowerCase()));
  const warnings=section==='library'&&filter==='issues'?issues.filter(i=>i.toLowerCase().includes(query.toLowerCase())):[];
- $('#count').textContent=(warnings.length||keys.length)+'개';
- $('#results').innerHTML=warnings.map(i=>'<p class="warn">'+esc(i)+'</p>').join('')+(warnings.length&&!keys.length?'':rows(keys,section==='favorites'?'목록의 별을 눌러 자주 쓰는 자료를 고정하세요.':undefined));
+ $('#results').innerHTML=warnings.map(i=>'<p class="warn">'+esc(i)+'</p>').join('')+(warnings.length&&!keys.length?'':rows(keys,section==='favorites'?'즐겨찾기가 없습니다.':undefined));
 }
 const alphaWeb='https://aegis-front-alpha2.vercel.app/';
 async function connect(){
  if(hosted===undefined)return;
  const host=$('#versions');
  if(hosted){
-  $('#connections').textContent='Godot Alpha 2 ›';
-  if(host)host.innerHTML='<div><b>Godot Alpha 2</b><p>웹 테스트</p><a id="alpha2" class="gold" target="_blank" rel="noopener" href="'+alphaWeb+'">웹 실행 ↗</a></div>';
+  $('#connections').hidden=true;
+  if(host)host.innerHTML='<div><b>AEGIS FRONT</b> <a id="alpha2" class="gold" target="_blank" rel="noopener" href="'+alphaWeb+'">웹 실행 ↗</a></div>';
   return;
  }
  const ready=await fetch('/studio/alpha2.json',{cache:'no-store'}).then(r=>r.json()).then(x=>x.ready).catch(()=>false);
- $('#connections').innerHTML='<span class="'+(ready?'ready':'offline')+'">Alpha 2 웹 '+(ready?'연결됨':'오프라인')+'</span>';
+ $('#connections').innerHTML='<span class="'+(ready?'ready':'offline')+'">로컬 웹 '+(ready?'연결됨':'오프라인')+'</span>';
  if(!host?.isConnected)return;
- host.innerHTML='<div><b>Godot Alpha 2</b><p>PC · Run-Game.cmd</p>'+(ready?'<a id="alpha2" class="gold" target="_blank" rel="noopener" href="http://127.0.0.1:4392/">웹 실행 ↗</a>':'<a id="alpha2" class="gold" target="_blank" rel="noopener" href="'+alphaWeb+'">웹 실행 · 배포본 ↗</a> <button id="how">로컬 웹 실행 안내</button>')+'</div>';
+ host.innerHTML='<div><b>AEGIS FRONT</b><p>PC · Run-Game.cmd</p>'+(ready?'<a id="alpha2" class="gold" target="_blank" rel="noopener" href="http://127.0.0.1:4392/">웹 실행 ↗</a>':'<a id="alpha2" class="gold" target="_blank" rel="noopener" href="'+alphaWeb+'">웹 실행 · 배포본 ↗</a> <button id="how">로컬 웹 실행 안내</button>')+'</div>';
  host.querySelector('#how')?.addEventListener('click',()=>$('#guide').showModal());
 }
 window.addEventListener('focus',()=>{if(!hosted&&(section==='games'||section==='home'))connect()});
 function listing(){
  const all=section==='library';
- $('#listing').innerHTML='<div class="heading"><h1>'+groups[section][0]+' <small id="count"></small></h1><button class="reload">'+icon('refresh')+'다시 확인</button></div>'+
+ $('#listing').innerHTML='<div class="heading"><h1>'+groups[section][0]+'</h1><button class="reload">'+icon('refresh')+'다시 확인</button></div>'+
  (section==='games'?'<section id="versions">연결 확인 중…</section>':'')+
  (all?'<div id="modes">'+Object.entries(modes).map(([k,v])=>'<a href="#library/'+k+'" aria-current="'+(filter===k)+'">'+v+'</a>').join('')+'</div>':'')+
- '<input type="search" id="search" placeholder="이 목록에서 제목, 경로, 태그 검색" aria-label="목록 검색">'+
- (all?'<p class="hint">↗ 화면은 독립 실행합니다. HTML 파일 하나에 여러 진입점이 있을 수 있습니다. 미등록에서 보관본과 빌드 템플릿은 제외합니다.</p>':'')+
- (section==='games'?'<p class="hint">웹 실행은 새 창에서 열립니다. PC판과 웹판의 저장 데이터는 별개입니다.</p>':'')+
- (section==='tools'||section==='mecha'||section==='maps'?'<p class="hint">↗ 표시는 자체 렌더링이나 전투 입력을 사용하는 화면으로 새 창에서 실행합니다.</p>':'')+'<div id="results"></div>';
+ '<input type="search" id="search" placeholder="검색" aria-label="목록 검색">'+
+ '<div id="results"></div>';
  $('#search').hidden=section==='games';
  $('#search').value=query;$('#search').oninput=e=>{query=e.target.value;results()};
  results();if(section==='games')connect();
@@ -246,6 +279,9 @@ function route(){
  if(raw.startsWith('open/')){
   try{[current,hash='']=raw.slice(5).split('#').map(decodeURIComponent)}catch{current=''}
  }
+ if(current&&migrate(current)!==current){
+  current=migrate(current);hash='';history.replaceState(null,'',dest(current));
+ }
  if(current==='/'){
   current='';raw='games';history.replaceState(null,'','#games');
  }
@@ -320,8 +356,13 @@ async function refresh(first=false){
   const gallery=await fetch('/assets/special-mechs/gallery.json').then(r=>r.json()).catch(()=>({}));
   ({pages,docs,issues}=data);
   hosted=data.hosted===true;
+  navigation();
+  if(first){
+   const excluded=workspaces.filter(p=>!available(hosted).includes(p)).map(toKey);
+   for(const list of ['recent','stars','tabs'])state[list]=[...new Set(state[list].map(migrate))].filter(k=>!excluded.includes(k));
+  }
   body.classList.toggle('hosted',hosted);
-  $('.local').textContent=hosted?'공개 테스트':'LOCAL';
+  $('.local').textContent='';
   $('#localGuide').hidden=hosted;
   $('#webGuide').hidden=!hosted;
   targets=targetsFor(pages,gallery.entries||[]);
@@ -330,7 +371,7 @@ async function refresh(first=false){
   for(const path of docs)entries.set('/'+path,{name:filename(path),source:path,category:'docs',type:'doc'});
   library?.destroy();
   const searchable=new Map(pages.map(p=>[p.url,p]));
-  for(const p of workspaces)searchable.set(p.url,p);
+  for(const p of available(hosted))searchable.set(p.url,p);
   for(const [key,p] of targets.targets)searchable.set(key,p);
   for(const [key,p] of targets.targets)if(entries.has(key))entries.set(key,p);
   library=createLibrary({hosted,docs,pages:[...searchable.values()],resolve:targets.match,openPage,openDoc:(path,h)=>navigate(dest('/'+path)+(h||'')),openAsset:url=>window.open(url,'_blank','noopener')});

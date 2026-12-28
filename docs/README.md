@@ -1,5 +1,7 @@
 # 개발과 검증 기록
 
+[Studio D 정리 및 배포 기준](검증/Studio-D.md)
+
 [Studio V4 개발·검증 기록](<검증/Studio V4.md>) · [V1](<검증/Studio V1.md>) · [실행](http://127.0.0.1:4179/studio/) · [운영툴 기획서](<../기획문서/05_UI/17_AEGIS FRONT STUDIO 통합 운영툴 기획서.md>)
 
 [프로젝트](../README.md) · [기획문서](../기획문서/README.md) · [기체 제작](../mechs/README.md) · [세계관 원본](../story/README.md)

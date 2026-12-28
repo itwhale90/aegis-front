@@ -1,3 +1,4 @@
+import {corps} from '../../godot/alpha2/service.mjs';
 import {readFile,readdir,stat} from 'node:fs/promises';
 import {join} from 'node:path';
 import {trials,sources,airKits} from '../../godot/alpha2/trials.mjs';
@@ -132,7 +133,6 @@ async function machines(root,prepare,gallery,campaign,hosted){
   const def=trial??roster[key];
   const home='mechs/'+def.id+'/';
   const meta=trial?null:await jsonAt(root,home+'mech.json');
-  const match=prepare.match(new RegExp("\\b"+base+":\\s*'([a-z0-9-]+/v\\d+)'"));
   const art=trial?(hosted?'art/service/':alpha+'cards/')+'RN-'+def.type+'.png':home+meta.images.find(i=>i.id==='main').file;
   const model=air?'':trial&&!sources[base]?'tools/foundry/weapons/specialists.mjs':trial?sources[base].replace(/^\.\.\/\.\.\//,'')+'.glb':home+meta.model;
   const motion=trial?(air?'web/src/mechs/sd-flight.mjs':'tools/foundry/frames/roller-combat.mjs'):home+'05-motion/motion.mjs';
@@ -143,9 +143,9 @@ async function machines(root,prepare,gallery,campaign,hosted){
   const tool=trial&&!air?'/tools/foundry/index.html?issue=RN/'+def.type:trial?'/tools/foundry/index.html?kit=heron-d&frame=standard&legs='+(air?'base':'roller2')+'&weapon='+weapon:'/'+catalog?.detailPage;
   const paths=[trial?alpha+'cards/RN-'+def.type+'.png':art,model,motion,...(weapon==='blades'?['tools/foundry/weapons/beam-blades.mjs']:[])].filter(Boolean);
   const files=await Promise.all(paths.map(async path=>({path,found:await exists(root,path)})));
-  const stages=Object.entries(campaign.stages).filter(([,s])=>Object.values(s.crew).some(c=>c.model===key)).map(([id])=>id);
+  const stages=Object.entries(campaign.stages).filter(([,s])=>Object.values(s.crew).some(c=>(corps[c.model]?.base??c.model)===key)).map(([id])=>id);
   const output=alpha+'game/models/'+key+'.glb';
-  rows.push({id:def.id,key,name:def.name,trial:!!trial,art,version:trial?match?.[1].split('/')[1].toUpperCase():meta.version,
+  rows.push({id:def.id,key,name:def.name,trial:!!trial,art,version:trial?(air?'부유형':def.name.split(' ')[0]):meta.version,
    tool:trial||catalog?.detailPage?tool:null,web:catalog?.id,viewer:!!catalog?.detailPage,stages,files,evidence,
    built:hosted?null:await exists(root,output),generated:!!trial,
    motion:trial?Object.values(def.clips):Object.values(def.actions),
@@ -168,7 +168,7 @@ async function people(root,pilots,campaign,scenes){
   const pilot=pilots[id],face=pilot?.portrait?pilot.portrait+'.png':portraits.find(p=>p.startsWith(file.slice(0,2)+'-')&&p.endsWith('.png'));
   const rides=[];
   for(const [stage,s] of Object.entries(campaign.stages)){
-   for(const seat of Object.values(s.crew))if(seat.pilot===id)rides.push({stage,mech:seat.mech,model:seat.model,role:seat.role});
+   for(const seat of Object.values(s.crew))if(seat.pilot===id)rides.push({stage,mech:seat.mech,model:corps[seat.model]?.base??seat.model,role:seat.role});
   }
   const appears=scenes.filter(s=>s.rows.some(r=>r.source?.who===name.split(' ')[0]||r.source?.who===name)).map(s=>s.id);
   people.push({id,name,path,face:face?'art/characters/portraits/'+face:'',trait:pilot?.trait,rides,appears});

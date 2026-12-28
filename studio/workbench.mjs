@@ -23,18 +23,9 @@ async function api(action,data){
  if(!token)token=(await request('session')).session;
  return request(action,data,token);
 }
+export const available=hosted=>workspaces.filter(p=>!hosted||['review','vfx','audio'].includes(p.category));
 export function projectSummary(host,hosted){
- host.innerHTML=workspaces.map(p=>'<a href="#'+p.category+'">'+icon(p.icon)+'<span><b>'+p.name+'</b><small>'+(hosted&&!['review','audio','vfx'].includes(p.category)?'로컬 PC 전용':p.source)+'</small></span>'+icon('next')+'</a>').join('');
- if(hosted)return;
- const line=document.createElement('a');
- line.href='#ops';line.className='production-line';
- line.textContent='작업 폴더 확인 중…';host.append(line);
- api('overview').then(({git,jobs})=>{
-  const current=jobs[0],label={running:'진행 중',failed:'실패',success:'성공',interrupted:'중단'};
-  line.textContent=git.error?'Git 기록 확인 필요':git.branch+' · '+git.head.slice(0,7)+'   /   변경 '+git.total+'건'+
-   (git.areas.length?'   ·   '+git.areas.slice(0,3).map(a=>a.area+' '+a.count).join('   ·   '):'');
-  if(current)line.textContent+='   /   최근 실행   '+current.label+' · '+label[current.status];
- }).catch(e=>line.textContent=e.message);
+ host.innerHTML=available(hosted).map(p=>'<a href="#'+p.category+'">'+icon(p.icon)+'<span><b>'+p.name+'</b></span>'+icon('next')+'</a>').join('');
 }
 export async function mountWorkspace(host,mode,options){
  const {hosted,open,notify}=options;

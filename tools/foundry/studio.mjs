@@ -268,7 +268,6 @@ function showKit(){
   for(const b of $('shoulderPlates').children)pressed(b,mounted&&b.dataset.plate===plate?.key);
   const lower=lib.groupChoices(recipe,'legs').current;
   for(const {id,key} of lib.rollers)pressed($(id),lower===key);
-  $('legStudies').href='frames/legs.html?frame='+recipe.frame+'&plate='+(plate?.id??'A')+(recipe.parts.feet===lib.rollers[1].key?'&legs=roller2':'');
   for(const [i,{members}] of lib.generalSections.entries()){
    const button=$('sections').children[i];
    button.disabled=members.every(id=>recipe.parts[id]===lib.generalKey);
@@ -550,7 +549,7 @@ async function apply(next,record=true){
   if(switchUnit){
    if(legacy)base=await model(ref.bytes,lib.basePalette);
    else{
-    const source=lib.build(newPaint?{...example.original,frame:next.frame,parts:next.parts}:
+    const source=lib.build(issue?assembleIssue(lib,issue):newPaint?{...example.original,frame:next.frame,parts:next.parts}:
      lib.general(ref.id,next.parts.weapon));
     base=await model(source.bytes,source.palette,source.clips);
     ref.clips=result.clips;
@@ -568,16 +567,16 @@ async function apply(next,record=true){
    original?.dispose();original=base;unit=ref;
    setupKits();
    for(const button of $('units').children)pressed(button,button.dataset.base===unit.id);
-   set('origin',newPaint?'기존 도색':unit.name+(legacy?' '+unit.version:' · D06 일반형'));
+   set('origin',issue?'표준 사양':newPaint?'기존 도색':unit.name+(legacy?' '+unit.version:' · D06 일반형'));
    if(legacy)$('drawing').src=unit.art;
-   set('role',legacy?unit.role:lib.options(next,'weapon').find(w=>w.id===next.parts.weapon).label);
+   set('role',issue?issueRoles.find(r=>r.id===issue.split('/')[1]).label:legacy?unit.role:lib.options(next,'weapon').find(w=>w.id===next.parts.weapon).label);
    set('sourceCount',original.count+' meshes');
    const rifle=!legacy&&next.parts.weapon==='rifle';
    const roller=!!result.clips?.dash;
    const heavy=!!unit.clips.beam?.muzzle;
    $('jets').parentElement.lastChild.textContent=roller||heavy||result.clips?.attack?.cuts||unit.clips.rollingShot||next.parts.weapon==='shield'?'효과':'분사';
    const grip=heavy?' · 양손 중포':unit.clips.rollingShot?' · 정지 B / 이동 C':rifle?' · 소총 B → C':'';
-   set('chassis',unit.frame+' 프레임'+(legacy?'':' · C 중장갑 대기'+(roller?' · 롤러 대시':' · B+D+B 부유 / C 도약'))+grip);
+   set('chassis',issue?unit.name+' · '+(roller?'롤러 대시':'부유'):unit.frame+' 프레임'+(legacy?'':' · C 중장갑 대기'+(roller?' · 롤러 대시':' · B+D+B 부유 / C 도약'))+grip);
    const motions=fresh.animations.map(a=>a.name).filter(name=>name!=='rollingShot');
    if(unit.clips.rollingShot)motions.splice(motions.indexOf('attack')+1,0,'rollingShot');
    $('motion').replaceChildren(new Option('중립','rest'),...motions.map(name=>new Option(unit.clips[name]?.label??name,name)));
@@ -675,7 +674,6 @@ async function start(){
    $('studies').append(link);
   }
   if(example){
-   set('lineup','← 조합 시안 3종');
    set('mode','내 제작실');$('mode').href='index.html';
    document.title=example.name+' · 기체 제작실';
   }
@@ -759,7 +757,7 @@ async function start(){
  else if(!legacy)await apply(lib.preset(search));
  else await apply(kit?lib.applyKit(preset.recipe,kit.id):preset.recipe);
 }
-start().catch(e=>{console.error(e);error(e)});
+start().then(()=>{if(search.get("inspect")==="parts") $("labOpen").click()}).catch(e=>{console.error(e);error(e)});
 
 
 $('labOpen').hidden=legacy;

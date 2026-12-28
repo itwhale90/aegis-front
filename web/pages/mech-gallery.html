@@ -5,7 +5,7 @@
  <script type="module" src="web/src/gallery/mech-gallery.mjs"></script>
 </head>
 <body><main>
- <header class="heading"><span>AEGIS FRONT / DESIGN ARCHIVE</span><h1>기체 이미지 도감</h1><p>처음의 디자인부터 게임용 기본 이미지까지, 지금까지 만든 기체를 한곳에서.</p><nav><a href="./">← 전장으로</a><a href="mech-lineup.html?unit=velka">벨카 연방 4종 →</a><a href="mech-lineup.html">기체 비교실 →</a><a href="mech-codex.html">전장 기체 동작 도감 →</a><a href="assets/special-mechs/game-ready/soldier-sets.html">국가별 병사 4세트 →</a></nav></header>
+ <header class="heading"><span>AEGIS FRONT / DESIGN ARCHIVE</span><h1>기체 이미지 도감</h1><nav><a href="./">← 전장으로</a><!-- studio-only --><a href="tools/foundry/issue.html">표준기 도감 →</a><!-- /studio-only --><a href="mech-codex.html">전장 기체 동작 도감 →</a><a href="assets/special-mechs/game-ready/soldier-sets.html">국가별 병사 4세트 →</a></nav></header>
  <section class="controls" aria-label="이미지 찾기"><label class="search">기체 검색<input type="search" id="search" placeholder="이름, 번호, 무장 검색" autocomplete="off"></label><label class="compact-toggle"><input id="compact" type="checkbox"> 축소 보기</label><div id="filters" role="group" aria-label="이미지 분류"></div><p id="count" role="status">이미지 목록을 불러오고 있습니다.</p></section>
  <section id="gallery" aria-label="기체 이미지 목록"></section><p id="empty" hidden>일치하는 기체가 없습니다. 검색어나 분류를 바꿔 주세요.</p><p id="error" role="alert" hidden>목록을 불러오지 못했습니다. <button id="retry">다시 불러오기</button></p>
  <footer>체크무늬는 투명 배경입니다. 도감에는 개발 중인 기체도 포함됩니다.</footer>

@@ -15,6 +15,7 @@ for(const privatePath of excluded){
  assert.ok(!existsSync(resolve(root,privatePath)),'Private input in dist: '+privatePath);
 }
 if(hosted){
+ for(const path of ['production/drafts','tools/foundry/frames/air.html','tools/foundry/examples/index.html','art/concepts','art/characters/style-study'])assert.ok(!existsSync(resolve(root,path)),path);
  const catalog=JSON.parse(readFileSync(resolve(root,'studio/pages.json')));
  assert.ok(catalog.hosted);
  assert.deepEqual(catalog.issues,[]);
@@ -39,7 +40,7 @@ try{
   }
   return route.fulfill({path:f,...(/\.m?js$/.test(f)?{contentType:'text/javascript'}:/\.html$/.test(f)?{contentType:'text/html; charset=utf-8'}:{})});
  });
- if(hosted)query['mech-detail.html']='?draft=18-rampart';
+
  for(const p of pages){
   await page.goto(origin+p+(query[p]??''),{waitUntil:'networkidle',timeout:30000});
   if(p==='index.html'){
@@ -56,7 +57,7 @@ try{
     await page.goto(origin+'studio/#'+mode);
     await page.locator('.pane:not([hidden]) .wb-card h2').filter({hasText:'로컬 PC'}).waitFor();
    }
-   await page.locator('nav a[href="#games"]').click();
+   await page.locator('a.gold[href="#games"]').click();
    assert.equal(await page.locator('#alpha2').getAttribute('href'),'https://aegis-front-alpha2.vercel.app/');
    await page.goto(origin+'studio/#open/'+encodeURIComponent('/기획문서/05_UI/17_AEGIS FRONT STUDIO 통합 운영툴 기획서.md'));
    await page.locator('.pane:not([hidden]) h1').filter({hasText:'통합 운영툴'}).waitFor();

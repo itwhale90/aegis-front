@@ -1,0 +1,39 @@
+.industrial {
+ --ink:#111418;--panel:#1a1e23;--line:#40474e;--muted:#bfc6cc;
+ --accent:#ff873c;--warn:#81edfa;color-scheme:dark;
+}
+.industrial body{background:var(--ink);color:#ebe7df}
+.industrial header{padding:8px 0 14px;border-bottom:1px solid var(--line)}
+.industrial h1{font-size:21px;letter-spacing:-.04em;color:#ebe7df;white-space:nowrap}
+.industrial h1:before{content:'';display:inline-block;background:#ff761c;width:8px;height:1em;vertical-align:-.08em;transform:skew(-13deg);margin:0 10px 0 3px}
+.industrial :is(header a,.brand a,nav a){color:#ebe7df;margin:0;display:inline-flex;align-items:center;min-height:36px;text-decoration:none;font-weight:600}
+.industrial :is(button,select,figure,article,aside,fieldset,details,.controls,.panel,.stage){border-radius:0;border-color:#3c4349}
+.industrial :is(button,select){min-height:36px}
+.industrial :is(button:not([style]),select){background:#23282e}
+.industrial button:is([aria-pressed=true],.primary,#labOpen){color:#111418;background:#ff832d;border-color:#ff832d}
+.industrial :is(button,select):enabled:hover{border-color:#ff832d}
+.industrial a:hover{color:#ff913f}
+.industrial :is(input,progress){accent-color:#ff832d}
+.industrial :is(figure,article,aside,.panel,.controls){background:#1a1e23}
+.industrial .stage{background:radial-gradient(ellipse,#303842,#151a20 80%)}
+.industrial :is(output,small){color:#96e4eb}
+.issue nav{background:#111418f9;border-bottom:1px solid #42484d;margin-bottom:14px}
+.issue h2{background:#ebe7df;color:#15191d;border-left:6px solid #ff761c}
+.issue h2 span{color:#30363a}
+.issue section{display:flex;background:transparent}
+.issue [data-country]{flex:1;min-width:0;text-align:center;padding-bottom:8px;background:radial-gradient(ellipse at 50% 33%,#2f465a,#181e25)}
+.issue [data-country=VT]{background:radial-gradient(ellipse at 50% 33%,#553939,#201c20)}
+.issue [data-country=VT] a:first-child{color:#ffaea3}
+.issue [data-country] a:nth-child(2){display:inline-block;color:#ebe7df;font-size:13px;padding:10px 8px;margin-right:4px}
+.issue [data-country] a:hover{color:#ffab76}
+.issue [hidden]{display:none}
+.issue main:has(article[hidden]) article:not([hidden]){grid-column:1/-1;width:min(820px,100%);margin:auto}
+.issue #play{background:#ff832d;color:#111418;font-weight:700}
+@media(max-width:700px){
+ .industrial .brand h1{width:100%}
+ .industrial header{margin-bottom:6px}
+ .industrial .brand a{margin:0;padding:2px}
+ .issue nav{gap:5px}
+ .issue input{width:75px}
+ .issue [data-country] a:nth-child(2){padding:10px 4px}
+}

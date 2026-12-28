@@ -1,4 +1,6 @@
-# 제작실과 비교 시안
+# 기체 제작 도구
+
+[국가별 표준기](foundry/issue.html)에서 양국 12대를 비교하고 [제작실](foundry/index.html)에서 조립한다. [손 파츠 검수](foundry/hands.html)와 [체형 검수](foundry/frames/index.html)를 지원한다. 아래 외장·도색·비행 시안은 로컬 회귀 검사용이다.
 
 [Run-Studio.cmd](../Run-Studio.cmd)로 [제작 도구](http://127.0.0.1:4179/studio/#tools)를 연다. `npm start`로도 같은 주소를 이용할 수 있다. [부품과 초안](../production/README.md)은 제작 화면과 분리한다.
 

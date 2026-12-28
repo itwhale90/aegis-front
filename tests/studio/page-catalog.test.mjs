@@ -100,7 +100,7 @@ test('Studio flags archived index aliases shadowed by the live web root',async t
  assert.equal(pages.some(p=>p.url==='/'),false);
 });
 
-test('Studio production registry resolves local pages and keeps Heron motion comparisons in tabs',async()=>{
+test('Studio production registry resolves local pages and excludes retired studies',async()=>{
  const root=fileURLToPath(new URL('../../',import.meta.url));
  const registry=JSON.parse(await readFile(join(root,'studio/pages.json'),'utf8'));
  const {pages,issues}=await pageCatalog(root);
@@ -111,8 +111,9 @@ test('Studio production registry resolves local pages and keeps Heron motion com
   assert.equal(p.health,'ok',p.source);
   assert.equal(p.kind,'page');
  }
- for(const filename of ['air','air-poses','idle']){
-  const page=live.find(p=>p.url==='/tools/foundry/frames/'+filename+'.html');
+ assert.ok(!live.some(p=>p.source.startsWith('production/drafts/')));
+ for(const filename of ['issue','hands']){
+  const page=live.find(p=>p.url==='/tools/foundry/'+filename+'.html');
   assert.equal(page?.category,'mecha');
   assert.equal(page?.display,'embedded');
  }

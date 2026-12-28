@@ -1,3 +1,4 @@
+import {previewFrame} from '../../web/src/preview-frames.mjs';
 import * as T from '../../assets/three/three.module.min.js';
 import {handParts} from '../../production/parts/kits/heron-d/hands.mjs';
 
@@ -60,7 +61,7 @@ function refresh(){
    c.code=code;
   }
  }
- $('assembly').href='imperial.html?role=A&hands='+style+'&focus=grip'+side;
+ $('assembly').href='index.html?imperial=A&hands='+style+'&focus=grip'+side;
  $('assembly').textContent=style+'형 장착 비교 ↗';
  $('poseName').textContent=pose+' · '+poses[pose];
  $('styleName').textContent=style+' · '+styles[style];
@@ -120,7 +121,7 @@ function loop(now){
   if(auto)orient(angle+Math.min(100,now-last)*.032,+$('tilt').value);
   draw();dirty=false;last=now;
  }
- requestAnimationFrame(loop);
+ previewFrame(loop);
 }
 try{
  renderer=new T.WebGLRenderer({alpha:true,antialias:true});

@@ -6,8 +6,8 @@ import {fileURLToPath} from 'node:url';
 // Game only by default. The test site explicitly opts into the Studio overlay.
 const studio=process.argv.includes('--studio');
 const pages=[
- 'index.html','map-editor.html','impact-lab.html','flight-lab.html',
- 'mech-codex.html','mech-gallery.html','mech-lineup.html','mech-viewer.html',
+ 'index.html','map-editor.html',
+ 'mech-codex.html','mech-gallery.html','mech-viewer.html',
  'mech-check.html','tempest-3d.html','assets/special-mechs/game-ready/soldier-sets.html'
 ];
 const root=new URL('../../',import.meta.url);
@@ -16,9 +16,8 @@ const {entries}=JSON.parse(await readFile(new URL(catalog,root),'utf8'));
 const runtime=[
  'core','web/src','art/backdrops','assets/pixelfx','assets/roster','assets/three',catalog,
  ...initialRuntime,'tools/mechs/tempest-view.mjs',
- 'tools/motion/flight-lab.mjs','tools/motion/flight-study.mjs','tools/motion/flight-lab.css',
  'tools/mech-viewer/viewer.mjs','tools/mech-viewer/viewer.css','tools/mech-viewer/finish-panel.mjs',
- 'tools/mech-viewer/check.mjs','tools/mech-viewer/lineup.mjs',
+ 'tools/mech-viewer/check.mjs',
  ...entries.flatMap(entry=>entry.variants.flatMap(v=>[v.file,v.metadata].filter(Boolean))),
  // The comparison page loads joint coordinates separately from the final SVG.
  ...packages.flatMap(({files,mech})=>[...files,'mechs/'+mech.id+'/02-blueprint/final.json'])
@@ -38,7 +37,7 @@ await mkdir(dist);
 for(const file of new Set(runtime)){
  const target=new URL(file,dist);
  if(!target.href.startsWith(dist.href))throw Error('Outside web output: '+file);
- await cp(new URL(archivedSource(file),root),target,{recursive:true,filter:source=>!source.endsWith('.html')});
+ await cp(new URL(archivedSource(file),root),target,{recursive:true,filter:source=>!source.endsWith('.html')&&!source.endsWith('impact-lab.mjs')});
 }
 // Keep the archive out of dist. Inline the three archived implementations
 // at their public module paths, replacing the development re-exports.
