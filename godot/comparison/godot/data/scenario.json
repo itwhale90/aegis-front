@@ -1,0 +1,23 @@
+{
+  "id": "regulus-engine-comparison-v1",
+  "width": 6,
+  "height": 5,
+  "tileSize": 1.4,
+  "start": [1, 3],
+  "target": [4, 2],
+  "obstacles": [[2, 1], [2, 2], [3, 1]],
+  "move": 3,
+  "playerHp": 6,
+  "targetHp": 6,
+  "damage": 2,
+  "incomingDamage": 1,
+  "attackRange": 1,
+  "moveSeconds": 1.1,
+  "attackSeconds": 1.6,
+  "attackContact": 0.44,
+  "hitSeconds": 1.5,
+  "hitContact": 0.28,
+  "demoDestination": [3, 2],
+  "modelScale": 0.012,
+  "cameraSize": 11.2
+}
