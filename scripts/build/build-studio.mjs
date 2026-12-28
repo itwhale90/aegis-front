@@ -2,6 +2,7 @@
 import {copyFile,mkdir,readFile,readdir,writeFile,access} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {pageCatalog} from '../../studio/page-catalog.mjs';
+import {review} from '../../studio/local/review.mjs';
 
 const assets=[
  'tools/foundry','production/parts','production/drafts/42-49-faction-concepts',
@@ -10,6 +11,13 @@ const assets=[
  'art/mechs/empire-roller/A-frames','art/characters','art/events','art/factions','story/atlas'
 ];
 const files=[
+ 'studio/audio-ui.mjs','art/audio/catalog.json',
+ ...JSON.parse(await readFile(new URL('../../art/audio/catalog.json',import.meta.url),'utf8')).items
+  .flatMap(item=>[item.src,item.original]).filter(Boolean).map(path=>{
+   if(!/^\/art\/audio\/(original|prologue)\/[a-z0-9_-]+\.wav$/.test(path))throw Error(path);
+   return path.slice(1);
+  }),
+ 'studio/workbench.css','studio/workbench.mjs','studio/review.mjs','studio/review.css',
  'mechs/09-fenrir/03-illustration/main.png',
  ...['index.html','crest.svg','terrain.svg','studio.css','library.css','studio.mjs','library.mjs','targets.mjs','reader.mjs','icons.mjs'].map(f=>'studio/'+f),
  'tools/detail-review.mjs','tools/field/terrain-lab.mjs','tools/field/terrain-study.mjs',
@@ -68,6 +76,7 @@ export async function buildStudio(root,out){
   await access(new URL(path==='/'?'index.html':path.slice(1),out));
  }
  docs.sort((a,b)=>a.localeCompare(b,'ko'));
+ await writeFile(new URL('studio/review.json',out),JSON.stringify(await review(fileURLToPath(root),{hosted:true})));
  await writeFile(new URL('studio/pages.json',out),JSON.stringify({hosted:true,pages:live,docs,issues}));
  console.log('Studio test site:',live.filter(p=>p.registered).length,'registered,',docs.length,'documents');
 }

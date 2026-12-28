@@ -18,4 +18,5 @@ scripts/foundry
 *.blend
 *.py
 mechs/*/06-production
-godot
+godot/*
+!godot/alpha2

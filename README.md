@@ -12,7 +12,9 @@
 | --- | --- |
 | [Run-Game.cmd](Run-Game.cmd) | 개발 중인 Godot Alpha를 PC에서 실행합니다. 기존 [Run-Alpha.cmd](godot/alpha/Run-Alpha.cmd)와 같은 게임과 저장을 사용합니다. |
 | [Run-Alpha2.cmd](Run-Alpha2.cmd) | [Godot Alpha 2](godot/alpha2/README.md)에서 프롤로그부터 리베르의 첫 출격과 결과까지 플레이합니다. 기존 Alpha와 저장을 구분합니다. |
-| [Run-Studio.cmd](Run-Studio.cmd) | [AEGIS FRONT STUDIO](http://127.0.0.1:4179/studio/)를 열고 제작 도구, 전장, 검수실, 세계관과 문서를 연결합니다. |
+| [Run-Studio.cmd](Run-Studio.cmd) | [AEGIS FRONT STUDIO V4](http://127.0.0.1:4179/studio/)에서 제작 도구, 전장, 검수실, 세계관과 문서를 엽니다. |
+
+[자료 대조](http://127.0.0.1:4179/studio/#review)에서 원화와 기체, 인물, 대본과 장면을 확인합니다. 로컬 PC에서는 [원본 편집](http://127.0.0.1:4179/studio/#editor)으로 Alpha 2 데이터를 저장·복원하고 [빌드 · 검증](http://127.0.0.1:4179/studio/#ops)에서 검사와 인계 자료 생성을 실행합니다. [지원 범위와 검증 기록](<docs/검증/Studio V4.md>)을 확인하세요.
 
 Studio는 기존 웹 전장과 같은 4179 포트를 사용합니다. [Alpha 웹 빌드](godot/alpha/README.md)가 있으면 4390 포트에서 함께 실행합니다. 로컬 웹 빌드가 없으면 알파 버튼에 배포본임을 표시합니다. PC 버전은 별도 실행기로 시작합니다. 처음 실행할 때 필요한 도구를 설치하려면 인터넷 연결이 필요할 수 있습니다.
 
@@ -49,6 +51,7 @@ Node.js 22.13 이상에서 프로젝트 폴더를 열고 `npm start`를 실행�
 
 - `npm test` — 전투 규칙, 저장 복원, 카메라 계산 등 `tests/*/*.test.mjs` 실행
 - `Run-Studio.cmd --check`로 브라우저를 띄우지 않고 서버를 준비한 뒤 `npm run test:studio`로 홈 화면, 제작 도구, 문서와 이전 시안 링크를 검사합니다.
+- `npm run test:studio:v4`로 자료 대조, 편집과 복원, Git 조회와 좁은 화면을 검사합니다. 저장·복원은 격리된 복사본에서 실행합니다.
 - `node tests/browser/browser-check.mjs` — 로컬 서버를 켠 뒤 산업단지, 이전 저장, 제작실, 기록실, 도감, 에디터와 전투 조작을 검사합니다. 설치된 Playwright 모듈 또는 `PLAYWRIGHT_PATH`에 지정한 `index.mjs`와 전용 Chromium을 사용합니다. 전용 브라우저 캐시는 `PLAYWRIGHT_BROWSERS_PATH`, `.local/pw`, 이전 설치 경로, Playwright 기본값 순으로 찾습니다.
 - `godot\alpha\Run-Alpha.cmd --check` — Alpha 첫 실행, 전투 판정과 프롤로그를 검증합니다. `--review-story`는 그래픽 창에서 실행하고 검수 화면을 저장합니다.
 - `node scripts/build/build-vercel.mjs` — 웹 본편의 공개 목록으로 `dist/`를 다시 만듭니다. 이 폴더에는 원본이나 배포 연결 정보를 보관하지 마세요. `npm run test:public`으로 공개본을 검증합니다. Alpha 웹 빌드는 [별도 절차](godot/alpha/README.md)를 따릅니다.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Aegis Front 음향"
+  short_description: "SynthDive로 효과음과 국가·인물 테마를 제작하고 장면에서 검수합니다"
+  default_prompt: "$aegis-audio로 이 장면의 음향을 제작하고 검수해 주세요."

@@ -1,0 +1,84 @@
+{
+  "items": [
+    {
+      "id": "boots",
+      "name": "군화 행진",
+      "kind": "sfx",
+      "scene": "01 · 제국 방송",
+      "original": "/art/audio/original/boots.wav",
+      "src": "/art/audio/prologue/boots.wav",
+      "db": 0,
+      "base": -6
+    },
+    {
+      "id": "tune",
+      "name": "라디오 수신",
+      "kind": "sfx",
+      "scene": "01 · 제국 방송",
+      "original": "/art/audio/original/tune.wav",
+      "src": "/art/audio/prologue/tune.wav",
+      "db": 0,
+      "base": -12
+    },
+    {
+      "id": "cinders",
+      "name": "폐허의 잔불",
+      "kind": "sfx",
+      "scene": "01 · 폐허",
+      "original": "/art/audio/original/cinders.wav",
+      "src": "/art/audio/prologue/cinders.wav",
+      "db": 0,
+      "base": -12
+    },
+    {
+      "id": "salute",
+      "name": "전군 발맞춤",
+      "kind": "sfx",
+      "scene": "01 · 전군 복창",
+      "original": "/art/audio/original/salute.wav",
+      "src": "/art/audio/prologue/salute.wav",
+      "db": 0,
+      "base": -7
+    },
+    {
+      "id": "column",
+      "name": "메카 군단 진군",
+      "kind": "sfx",
+      "scene": "01 · 서부 국경",
+      "original": "/art/audio/original/column.wav",
+      "src": "/art/audio/prologue/column.wav",
+      "db": 0,
+      "base": -6
+    },
+    {
+      "id": "switch",
+      "name": "전원 스위치",
+      "kind": "sfx",
+      "scene": "01 · 기사단 당직실",
+      "original": "/art/audio/original/switch.wav",
+      "src": "/art/audio/prologue/switch.wav",
+      "db": 0,
+      "base": -6
+    },
+    {
+      "id": "empire",
+      "name": "발테르 · 사라지는 국경",
+      "kind": "bgm",
+      "scene": "01 · 황제 연설",
+      "original": null,
+      "src": "/art/audio/prologue/empire.wav",
+      "db": 0,
+      "base": -15
+    },
+    {
+      "id": "roen",
+      "name": "로엔 · 남겨 둔 자리",
+      "kind": "bgm",
+      "scene": "01 · 낡은 지도 / 11 · 10년 후",
+      "original": null,
+      "src": "/art/audio/prologue/roen.wav",
+      "db": 0,
+      "base": -16
+    }
+  ]
+}

@@ -16,8 +16,9 @@ function runGodot(engine,logName,args){
 }
 
 const mode=process.argv[2]||'';
+const studio=/^--studio-scene=(0[1-9]|1[0-3])$/.test(mode);
 try{
- if(!['','--check','--review-story','--review-roller'].includes(mode))throw Error('Usage: Run-Alpha.cmd [--check | --review-story | --review-roller]');
+ if(!studio&&!['','--check','--review-story','--review-roller'].includes(mode))throw Error('Usage: Run-Alpha.cmd [--check | --review-story | --review-roller | --studio-scene=01..13]');
  console.log('[1/4] Node.js '+process.version+' / Godot 4.8');
  const {gui,consoleExe}=await godot();
  console.log('[2/4] Building battle rules and assets');
@@ -26,7 +27,7 @@ try{
  run(process.execPath,['prepare.mjs']);
  console.log('[3/4] Importing Godot resources');
  runGodot(consoleExe,'import',['--headless','--import']);
- if(mode){
+ if(mode&&!studio){
   console.log('[4/4] Verifying Alpha');
   run(process.execPath,['verify-alpha.mjs']);
   const checks=mode==='--check'?['--review-story','--review-roller']:[mode];
@@ -40,7 +41,7 @@ try{
   }
  }else{
   console.log('[4/4] Starting Aegis Front');
-  const game=spawn(gui,['--path','game'],{detached:true,stdio:'ignore'});
+  const game=spawn(gui,['--path','game',...(studio?['--',mode]:[])],{detached:true,stdio:'ignore'});
   await once(game,'spawn');
   game.unref();
  }

@@ -5,7 +5,7 @@ if(!/^[1-9]\d{0,4}$/.test(port)||Number(port)>65535||['4390','4392'].includes(po
  throw Error('AEGIS_STUDIO_PORT에는 Alpha 포트 4390, 4392를 제외한 1~65535 사이의 숫자를 입력하세요.');
 export const studioPort=Number(port);
 export const studioURL='http://127.0.0.1:'+port+'/studio/';
-export const studioHealth={app:'aegis-front-studio',api:1};
+export const studioHealth={app:'aegis-front-studio',api:7};
 export const alphaURL='http://127.0.0.1:4390/';
 export const alpha2URL='http://127.0.0.1:4392/';
 

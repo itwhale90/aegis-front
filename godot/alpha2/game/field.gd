@@ -101,6 +101,11 @@ func _ready():
 	yard.hide()
 	hud.hide()
 	if web:choose_quality(0)
+	if not web and not review:
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--studio-scene="):
+				story.studio_scene.call_deferred(arg.trim_prefix("--studio-scene="))
+				break
 	if review:
 		if story_review:inspector=preload("res://story/run_review.gd").new()
 		elif roller_review:inspector=preload("res://roller_review.gd").new()

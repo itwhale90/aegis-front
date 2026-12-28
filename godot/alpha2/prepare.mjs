@@ -54,7 +54,7 @@ for(const scene of Object.keys(campaign.scenes)){
 }
 // Only approved prologue art. Never ship story drafts or the internal atlas.
 mkdirSync('game/production/story',{recursive:true});
-for(const name of ['CG-01','CG-02','CG-02B','CG-03A','CG-03B','CG-04','CG-08'])
+for(const name of ['CG-00A','CG-00B','CG-00C','CG-01','CG-02','CG-02B','CG-03A','CG-03B','CG-04','CG-08'])
  sync('../../art/events/prologue/'+name+'.png','game/production/story/'+name+'.png');
 for(const name of ['CG-05A','CG-05','CG-05C'])
  sync('../../art/events/prologue/v02/'+name+'.png','game/production/story/'+name+'.png');
@@ -62,6 +62,8 @@ for(const name of ['02-father','01-hero','03-mentor','04-pilot','05-guardian','0
  sync('../../art/characters/portraits/'+name+'.png','game/production/story/'+name+'.png');
 prepareCombat(new URL('./game/',import.meta.url));
 buildCinemaSounds();
+sync('../../art/audio/catalog.json','game/sfx/catalog.json');
+for(const id of ['empire','roen'])sync('../../art/audio/prologue/'+id+'.wav','game/sfx/'+id+'.wav');
 sync('../../art/backdrops/hangar.png','game/art/hangar.png');
 for(const key of ['line','scout','shield','tempest','cannon'])sync('../../assets/roster/'+key+'.png','game/art/'+key+'.png');
 const actions=JSON.parse(readFileSync('../shared/combat/actions.json'));

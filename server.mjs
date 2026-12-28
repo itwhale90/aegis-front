@@ -4,17 +4,19 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {alphaURL,alpha2URL,available,studioHealth,studioPort,studioURL} from './studio/services.mjs';
 import {pageCatalog} from './studio/page-catalog.mjs';
+import {createStudioAPI} from './studio/local/api.mjs';
 
 const root=await realpath(fileURLToPath(new URL('.',import.meta.url)));
+const studioAPI=createStudioAPI(root,studioPort);
 const archive='archive/web-prototypes';
-const types={'.html':'text/html; charset=utf-8','.md':'text/plain; charset=utf-8','.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.json':'application/json','.glb':'model/gltf-binary','.woff2':'font/woff2'};
+const types={'.wav':'audio/wav','.html':'text/html; charset=utf-8','.md':'text/plain; charset=utf-8','.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.json':'application/json','.glb':'model/gltf-binary','.woff2':'font/woff2'};
 const invalid=name=>name.split(/[\\/]/).some(part=>part.startsWith('.')||part.includes(':'));
 // Check both the request and the resolved file, including Windows aliases.
 async function localFile(name){
  if(path.isAbsolute(name))throw Error();
  const file=await realpath(path.resolve(root,name));
  const relative=path.relative(root,file);
- if(path.isAbsolute(relative)||invalid(relative))throw Error();
+ if(path.isAbsolute(relative)||invalid(relative)||/^(?:studio[\\/]local|test-output[\\/]studio-v4)(?:[\\/]|$)/i.test(relative))throw Error();
  return readFile(file);
 }
 async function catalog(){
@@ -47,6 +49,9 @@ http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   const pathname=decodeURIComponent(url.pathname);
   if(invalid(pathname)||pathname.includes('\\'))throw Error();
+  if(pathname.startsWith('/studio/api/'))return await studioAPI(req,res,pathname.slice('/studio/api/'.length));
+  if(!['GET','HEAD'].includes(req.method))throw Error();
+  if(/^\/studio(?:\/|$)/.test(pathname))res.setHeader('Content-Security-Policy',"frame-ancestors 'self'");
   const redirect=legacy(pathname);
   if(redirect){res.writeHead(302,{Location:encodeURI(redirect)+url.search}).end();return}
   const file=pathname==='/'?'index.html':pathname==='/studio/'?'studio/index.html':pathname.slice(1);

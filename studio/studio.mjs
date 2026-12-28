@@ -1,6 +1,7 @@
 import {icon} from './icons.mjs';
 import {createLibrary} from './library.mjs';
 import {targetsFor} from './targets.mjs';
+import {workspaces,mountWorkspace,projectSummary} from './workbench.mjs';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 const groups={
@@ -9,6 +10,7 @@ const groups={
  story:['시나리오','story'],combat:['전투 시스템','hit'],maps:['전장 · 맵','grid'],
  tools:['제작 도구','units'],docs:['기획문서','doc'],library:['전체 자료','folder']
 };
+for(const tool of workspaces)groups[tool.category]=[tool.name,tool.icon];
 const storage='aegis-studio:v1';
 let state={};
 try{state=JSON.parse(localStorage.getItem(storage))||{}}catch{}
@@ -21,7 +23,7 @@ function notify(text){
 }
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
 $('nav').innerHTML=Object.entries(groups).map(([id,[name,key]])=>
- ({games:'<small>작업 영역</small>',tools:'<small>자료 관리</small>'}[id]||'')+'<a href="#'+id+'">'+icon(key)+name+'</a>').join('');
+ ({games:'<small>작업 영역</small>',tools:'<small>자료 관리</small>',review:'<small>제작 관리</small>'}[id]||'')+'<a href="#'+id+'">'+icon(key)+name+'</a>').join('');
 const body=document.body;
 const narrow=matchMedia('(max-width:820px), (max-height:500px) and (max-width:1100px)');
 $('#menu').onclick=()=>body.classList.toggle(narrow.matches?'drawer':'compact');
@@ -51,7 +53,7 @@ const info=k=>entries.get(k)||targets.match(k)||{name:filename(k),source:k,healt
 const bad=p=>['missing','conflict','invalid'].includes(p.health);
 const archived=p=>p.kind==='page'&&['legacy','archived'].includes(p.status);
 const unlisted=p=>p.kind==='page'&&!p.registered&&!archived(p);
-const label=p=>bad(p)?'연결 확인 필요':p.kind==='studio'?'현재 화면':p.kind==='template'?'빌드 템플릿':p.type==='doc'?'문서':
+const label=p=>bad(p)?'연결 확인 필요':p.kind==='workspace'?'제작 관리':p.kind==='studio'?'현재 화면':p.kind==='template'?'빌드 템플릿':p.type==='doc'?'문서':
  p.registered?({draft:'제작 중',review:'검토',legacy:'이전',archived:'보관'}[p.status]||groups[p.category]?.[0]||'도구'):
  ['archived','legacy'].includes(p.status)?'보관 · 미등록':'미등록';
 const star=k=>'<button class="star" data-star="'+esc(k)+'" aria-label="즐겨찾기 전환" aria-pressed="'+state.stars.includes(k)+'">'+icon('star')+'</button>';
@@ -66,6 +68,7 @@ function entry(k){
 const rows=(keys,empty='조건에 맞는 자료가 없습니다.')=>keys.length?keys.map(entry).join(''):'<p class="empty">'+empty+'</p>';
 function visit(k){state.recent=[k,...state.recent.filter(x=>x!==k)].slice(0,30);save()}
 function home(){
+ projectSummary($('#production'),hosted);
  const links=[['foundry','/mechs/05-regulus/03-illustration/main.png'],['gallery','/mechs/09-fenrir/03-illustration/main.png'],['map-editor','/studio/terrain.svg'],['atlas','/art/characters/portraits/01-hero.png']];
  $('#quick').innerHTML=links.map(([id,img])=>{
   const p=page(id);return p?'<a href="'+dest(p.url)+'"><img alt="" src="'+img+'"><b>'+esc(p.name)+'</b>'+icon('next')+'</a>':'';
@@ -90,6 +93,7 @@ function results(){
  else if(section==='docs')keys=docs.map(d=>'/'+d).sort((a,b)=>Number(b.startsWith('/기획문서/'))-Number(a.startsWith('/기획문서/'))||a.localeCompare(b,'ko'));
  else if(section==='library')keys=[...entries.keys()].filter(k=>match[filter](info(k)));
  else keys=pages.filter(p=>p.registered&&!archived(p)&&(section==='tools'||p.category===section)).map(toKey);
+ if(section==='tools')keys.unshift(...workspaces.map(toKey));
  if(section==='story')keys.push(...docs.filter(p=>p.includes('통합대본')).map(p=>'/'+p));
  if(section==='world')keys.push(...pages.filter(p=>['cast','prologue','portraits'].includes(p.id)).map(toKey));
  keys=[...new Set(keys)].filter(k=>[info(k).name,k,info(k).source,...info(k).tags||[]].join(' ').toLowerCase().includes(query.toLowerCase()));
@@ -170,7 +174,7 @@ function actions(){
  $('#actions').innerHTML='<strong>'+esc(p.name)+'</strong>'+star(current)+'<small id="activity"></small>'+
  '<button id="copy" title="Studio 주소 복사">'+icon('copy')+'<span>주소 복사</span></button>'+
  '<button id="wide" title="넓게 보기 전환">'+icon('wide')+'<span>'+(body.classList.contains('wide')?'원래 크기':'넓게 보기')+'</span></button>'+
- (bad(p)||['template','studio'].includes(p.kind)?'':'<a target="_blank" rel="noopener" title="새 창" href="'+esc(current)+'">'+icon('out')+'<span>새 창</span></a>');
+ (bad(p)||['template','studio'].includes(p.kind)?'':'<a target="_blank" rel="noopener" title="새 창" href="'+esc(p.kind==='workspace'?dest(current):current)+'">'+icon('out')+'<span>새 창</span></a>');
  indicate(current);
  $('#wide').onclick=()=>{body.classList.toggle('wide');actions()};
  $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);notify('작업 주소를 복사했습니다.')}catch{notify('브라우저 주소창에서 복사하세요.')}};
@@ -209,7 +213,8 @@ function mount(k,hash){
  if(bad(p)||['studio','template'].includes(p.kind)||p.display==='external'){
   const reason=p.health==='conflict'?'주소가 중복되었습니다':bad(p)?'화면을 찾지 못했습니다':p.display==='external'&&p.kind==='page'?'새 창에서 여는 화면입니다':'Studio 안에서 실행할 수 없는 자료입니다';
   panel.innerHTML='<div class="failure"><h2>'+reason+'</h2><p>'+esc(k)+'</p><button class="reload">목록 갱신 후 재시도</button></div>';
- }else if(p.type==='doc')library.mount(panel,p.source,hash);
+ }else if(p.kind==='workspace')mountWorkspace(panel,p.category,{hosted,open:key=>navigate(dest(key)),notify});
+ else if(p.type==='doc')library.mount(panel,p.source,hash);
  else{
   const frame=document.createElement('iframe');
   frame.title=p.name;frame.src=p.url;frame.allow='fullscreen';
@@ -243,6 +248,7 @@ function route(){
  if(raw.startsWith('open/')){
   try{[current,hash='']=raw.slice(5).split('#').map(decodeURIComponent)}catch{current=''}
  }
+ if(workspaces.some(p=>p.category===raw))current='@'+raw;
  if(current){
   section=info(current).category||'library';
   if(!state.tabs.includes(current))state.tabs.push(current);
@@ -251,6 +257,7 @@ function route(){
    previous.remove();panes.delete(current);
   }
   if(!panes.has(current))mount(current,hash);
+  else if(info(current).kind==='workspace')panes.get(current).onReturn?.();
   else if(hash)library.jump(panes.get(current),hash);
   visit(current);actions();
  }else{
@@ -262,11 +269,12 @@ function route(){
   $('#browse').scrollTop=0;
  }
  for(const [k,panel] of panes){
+  if(!panel.hidden&&k!==current)panel.onLeave?.();
   panel.hidden=k!==current;
   const frame=panel.querySelector('iframe');if(frame)visible(frame);
  }
  $('#browse').hidden=!!current;$('#work').hidden=!current;
- for(const a of document.querySelectorAll('nav a'))a.setAttribute('aria-current',a.hash==='#'+section?'page':'false');
+ for(const a of document.querySelectorAll('#rail nav a'))a.setAttribute('aria-current',a.hash==='#'+section?'page':'false');
  document.title=(current?info(current).name:groups[section][0])+' · AEGIS FRONT STUDIO';
  state.active=location.hash||'#home';save();tabs();
 }
@@ -278,11 +286,19 @@ function openPage(p){
  navigate(dest(toKey(p)));
 }
 function close(k){
+ const panel=panes.get(k);
+ if(panel?.dataset.dirty&&!confirm('저장하지 않은 변경을 버리고 편집 탭을 닫을까요?'))return;
+ panel?.dispose?.();
  const idx=state.tabs.indexOf(k);
  state.tabs.splice(idx,1);panes.get(k)?.remove();panes.delete(k);save();
  if(current===k)navigate(state.tabs.length?dest(state.tabs[Math.max(0,idx-1)]):'#home');
  else tabs();
 }
+window.addEventListener('beforeunload',event=>{
+ if([...panes.values()].some(p=>p.dataset.dirty)){
+  event.preventDefault();event.returnValue=true;
+ }
+});
 document.addEventListener('click',e=>{
  const b=e.target.closest('button,a');if(!b)return;
  if(b.closest('nav')||b.matches('.brand'))body.classList.remove('drawer');
@@ -309,9 +325,11 @@ async function refresh(first=false){
   $('#webGuide').hidden=!hosted;
   targets=targetsFor(pages,gallery.entries||[]);
   entries=new Map(pages.map(p=>[toKey(p),p]));
+  for(const p of workspaces)entries.set(p.url,p);
   for(const path of docs)entries.set('/'+path,{name:filename(path),source:path,category:'docs',type:'doc'});
   library?.destroy();
   const searchable=new Map(pages.map(p=>[p.url,p]));
+  for(const p of workspaces)searchable.set(p.url,p);
   for(const [key,p] of targets.targets)searchable.set(key,p);
   for(const [key,p] of targets.targets)if(entries.has(key))entries.set(key,p);
   library=createLibrary({hosted,docs,pages:[...searchable.values()],resolve:targets.match,openPage,openDoc:(path,h)=>navigate(dest('/'+path)+(h||'')),openAsset:url=>window.open(url,'_blank','noopener')});

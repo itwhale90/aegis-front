@@ -9,7 +9,7 @@ const root=resolve('dist');
 const hosted=process.argv.includes('--studio');
 const pages=readdirSync(root,{recursive:true}).filter(f=>f.endsWith('.html')).map(f=>f.replaceAll('\\','/'));
 for(const name of ['index.html','mech-gallery.html','map-editor.html'])assert.ok(pages.includes(name),name);
-const excluded=['story/secrets','studio/launch.mjs','studio/services.mjs','studio/alpha.json','server.mjs','archive','tmp','.local','test-output','godot','.git','에이전트'];
+const excluded=['story/secrets','studio/local','studio/api','studio/editor-ui.mjs','studio/ops-ui.mjs','studio/launch.mjs','studio/services.mjs','studio/alpha.json','server.mjs','archive','tmp','.local','test-output','godot','.git','에이전트'];
 if(!hosted)excluded.push('studio','production','docs','기획문서','story','tools/foundry','art/characters','art/events');
 for(const privatePath of excluded){
  assert.ok(!existsSync(resolve(root,privatePath)),'Private input in dist: '+privatePath);
@@ -49,6 +49,13 @@ try{
   }
   if(p==='studio/index.html'){
    await page.locator('body.hosted #quick a').first().waitFor();
+   await page.goto(origin+'studio/#review');
+   await page.locator('.v2-tab[data-tab=scene]').click();
+   await page.locator('.v2-stage').waitFor();
+   for(const mode of ['editor','ops']){
+    await page.goto(origin+'studio/#'+mode);
+    await page.locator('.pane:not([hidden]) .wb-card h2').filter({hasText:'로컬 PC'}).waitFor();
+   }
    await page.locator('nav a[href="#games"]').click();
    assert.equal(await page.locator('#alpha2').getAttribute('href'),'https://aegis-front-alpha2.vercel.app/');
    await page.goto(origin+'studio/#open/'+encodeURIComponent('/기획문서/05_UI/17_AEGIS FRONT STUDIO 통합 운영툴 기획서.md'));

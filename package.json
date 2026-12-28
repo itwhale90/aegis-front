@@ -9,6 +9,7 @@
     "test:hosted": "node tests/browser/browser-public.mjs --studio",
     "test:public": "node tests/browser/browser-public.mjs",
     "test:studio": "node tests/browser/studio-hub.mjs",
+    "test:studio:v4": "node tests/browser/studio-v4.mjs",
     "test:browser": "node tests/browser/browser-check.mjs",
     "foundry:split": "node scripts/foundry/foundry-split.mjs",
     "foundry:build": "node scripts/foundry/foundry-build.mjs",

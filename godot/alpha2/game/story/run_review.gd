@@ -80,6 +80,9 @@ func chapter():
 	for i in 90:
 		if not talk.blocking:break
 		var id:String=talk.line_ids[talk.index]
+		if shots and not g.sound.muted and id in ["01_ruins","01_watch","01_map","11_pin"]:
+			var expected:="empire" if id=="01_ruins" else "" if id=="01_watch" else "roen"
+			check(g.sound.theme==expected and g.sound.score.playing==(expected!=""),"score "+id)
 		if id=="13_record":
 			await frames(45)
 			await shot(id)
@@ -98,7 +101,7 @@ func chapter():
 			await shot("gauge")
 		if not shots and id=="02_link":await frames(48)
 		if not shots and id=="09_duel":await frames(329)
-		if shots and id in ["02_link","03_stop","05_request","06_ask","06_what","06_promise","07_lock","08_walk","08_answer","09_duel","10_father","11_years","11_lib","12_lift","12_repair","13_glove"] and not captured.has(id):
+		if shots and id in ["01_border","01_ruins","01_lead","01_watch","01_chorus","01_map","01_realm","11_keep","02_link","03_stop","05_request","06_ask","06_what","06_promise","07_lock","08_walk","08_answer","09_duel","10_father","11_years","11_lib","12_lift","12_repair","13_glove"] and not captured.has(id):
 			await frames({"02_link":45,"07_lock":96,"08_walk":104,"09_duel":76}.get(id,44))
 			await shot(id)
 			if id=="09_duel":

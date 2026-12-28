@@ -1,4 +1,5 @@
 const icons={
+ audio:'M3 10v4M7 6v12M12 3v18M17 7v10M21 10v4',
  play:'M6 4v16l14-8z',target:'M2 12h5m10 0h5M12 2v5m0 10v5M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M11 12h2',
  next:'m9 5 7 7-7 7',back:'m15 5-7 7 7 7',out:'M6 18 18 6M6 6h12v12',close:'M5 5l14 14M5 19 19 5',
  info:'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M12 11v5m0-9v.5',

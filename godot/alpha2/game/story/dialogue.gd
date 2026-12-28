@@ -49,6 +49,37 @@ func setup(g):
 	font.variation_opentype={TextServerManager.get_primary_interface().name_to_tag("weight"):590}
 	library=JSON.parse_string(FileAccess.get_file_as_string("res://story/dialogue.ko.json"))
 	cues=JSON.parse_string(FileAccess.get_file_as_string("res://story/sequence.json"))
+	_resolve_script()
+
+# Keep the stored shot indices stable for Studio. Resolve once so that direct
+# scene entry, checkpoints and normal playback all see the same line order.
+func _resolve_script():
+	var inserts:={}
+	for shot in cues.get("inserts",[]):
+		if not inserts.has(shot.before):inserts[shot.before]=[]
+		inserts[shot.before].append(shot)
+	for scene_id in cues.scenes:
+		var resolved:=[]
+		for base in cues.scenes[scene_id]:
+			var group:Array=inserts.get(base.lines[0],[]).duplicate()
+			group.append(base)
+			for shot in group:
+				var enabled:=[]
+				for key in shot.lines:
+					var line:Dictionary=library.lines.get(key,{})
+					if line.is_empty() or (line.get("optional",false) and line.text.strip_edges().is_empty()):continue
+					enabled.append(key)
+				if enabled.is_empty():continue
+				shot.lines=enabled
+				resolved.append(shot)
+		cues.scenes[scene_id]=resolved
+	if not library.lines.get("01_realm",{}).get("text","").strip_edges().is_empty():
+		var ending:Array=cues.scenes.ending
+		var loss:=ending.find_custom(func(shot):return shot.lines.has("11_loss"))
+		if loss>=0:
+			var card=ending.pop_at(loss)
+			var after:=ending.find_custom(func(shot):return shot.lines.has("11_shoes"))
+			ending.insert(after+1 if after>=0 else loss,card)
 
 func _image(id:String)->Texture2D:
 	if id.is_empty():return null
@@ -63,6 +94,7 @@ func clear_radio():
 	queue_redraw()
 
 func reset():
+	game.sound.score_cue("")
 	history=[]
 	clear_radio()
 	scene=""
@@ -95,6 +127,14 @@ func _remember(id:String):
 		if history.size()>200:history.pop_front()
 
 func _begin():
+	var key:String=line_ids[index]
+	var track:=""
+	if key in ["01_ruins","01_peace","01_lead","01_chorus","01_realm"]:
+		track="empire"
+	elif (scene=="intro" and (key.begins_with("01_") or key.begins_with("02_")) and key not in ["01_border","01_watch","02_west","02_duty","02_again","02_back"]) or key in ["11_pin","11_fix","11_wrong","11_keep","11_lib","11_loud","11_reply","11_dinner","11_all","11_try","11_last","11_brake"]:
+		track="roen"
+	game.sound.score_cue(track)
+	if game.sound.bed.stream in [game.sound.samples.boots,game.sound.samples.cinders,game.sound.samples.salute,game.sound.samples.column]:game.sound.bed.stop()
 	promise_hold=0.
 	age=0.
 	revealed=0.
@@ -103,6 +143,7 @@ func _begin():
 	queue_redraw()
 
 func _finish():
+	game.sound.score_cue("")
 	promise_hold=0.
 	game.sound.bed.stop()
 	var done:=scene
@@ -210,6 +251,7 @@ func cutin(id:String):
 
 func _process(dt:float):
 	game.sound.bed.stream_paused=modal!="" or concealed
+	game.sound.score.stream_paused=modal!="" or concealed
 	if modal!="" or concealed:return
 	if scene!="" and promise_hold>0.:
 		promise_hold+=dt
@@ -223,8 +265,11 @@ func _process(dt:float):
 		var beat:Dictionary=shots[index]
 		for cue in beat.get("sounds",[]):
 			if before<=cue[0] and shot_age>cue[0]:game.sound.extra(cue[1],cue[2],cue[3])
+		if line_ids[index]=="01_border" and age<1.1:
+			queue_redraw()
+			return
 		var count:int=library.lines[line_ids[index]].text.length()
-		revealed=count if RATES[speed]==0 or shots[index].mode=="title" else minf(count,revealed+dt*RATES[speed])
+		revealed=count if RATES[speed]==0 or shots[index].mode in ["title","call","reply"] else minf(count,revealed+dt*RATES[speed])
 		var hold:=float(beat.get("seconds",0.))
 		if hold>0.:
 			if age>=hold:_advance()
@@ -344,6 +389,27 @@ func _draw_scene():
 			draw_rect(r,Color("ae6167"),false,2.)
 			draw_rect(Rect2(47,487,366,56),Color("0a0e19ed"))
 			_text(48,524,364,"흑기사  ·  "+library.speakers.black.name,27,PALE,HORIZONTAL_ALIGNMENT_CENTER)
+	elif image and shot.mode in ["ruins","call","reply","march"]:
+		var p:=smoothstep(0.,4.1,shot_age)
+		var zoom:=1.17
+		var focus:=Vector2(.15+.7*p,.46)
+		var shake:=0.
+		if shot.mode=="march":
+			zoom=lerpf(1.83,1.04,p)
+			focus=Vector2(.12+.42*p,.86)
+			shake=sin(shot_age*66.)*8.*exp(-12.*fmod(shot_age,.94))*maxf(0.,1.-shot_age/4.)
+		elif shot.mode=="call":
+			zoom=lerpf(1.45,1.15,p)
+			focus=Vector2(.5,.68-.55*p)
+		elif shot.mode=="reply":
+			zoom=1.015
+			focus=Vector2(.5,.5)
+		draw_texture_rect(image,Rect2((1.-zoom)*SCREEN.size*focus+Vector2(0,shake),SCREEN.size*zoom),false)
+		if shot.mode=="ruins":
+			_draw_atlas("ruins")
+		if shot.mode in ["call","reply"] and not concealed:_motto(shot.mode,words)
+	elif shot.mode in ["conquest","paper","worn"]:
+		_draw_atlas(shot.mode)
 	elif shot.mode=="hailen":
 		_draw_hailen(words)
 	elif image:
@@ -366,7 +432,9 @@ func _draw_scene():
 		elif shot.mode in ["garage","record"]:_draw_garage(shot,line)
 		elif shot.mode=="rail":_draw_rail(shot.get("west",false))
 		elif shot.mode=="shoes":_draw_shoes()
-	if not shot.get("live",false) and shot.mode!="window":draw_rect(SCREEN,Color(0,0,0,1.-smoothstep(0.,.42,shot_age)))
+	# The relay continues the close-up already shown during the link pulse.
+	var continued:bool=line_ids[index]=="02_echo" and index>0 and line_ids[index-1]=="02_link"
+	if not continued and not shot.get("live",false) and shot.mode!="window":draw_rect(SCREEN,Color(0,0,0,1.-smoothstep(0.,.42,shot_age)))
 	if concealed:return
 	draw_rect(Rect2(0,0,1440,84),Color("030c1bc0"))
 	if shot.label!="":
@@ -377,7 +445,7 @@ func _draw_scene():
 	_button("auto",994,13,100,"자동",true,automatic)
 	_button("hide",1102,13,116,"창 숨김")
 	if scene!="summary":_button("skip",1226,13,170,"건너뛰기")
-	if shot.mode in ["lock","hailen"] or words.is_empty():return
+	if shot.mode in ["lock","hailen","call","reply"] or words.is_empty():return
 	if shot.mode=="title":
 		var lines:=fragment.split("\n")
 		var center_y:=405-(lines.size()-1)*36
@@ -566,3 +634,88 @@ func _draw_shoes():
 			draw_line(Vector2(20,y),Vector2(-18,y-10),Color("805247"),4.)
 	draw_set_transform(Vector2.ZERO,0.,Vector2.ONE)
 	draw_rect(SCREEN,Color(0,0,0,smoothstep(4.75,5.95,age)))
+
+# Coastlines follow the planning atlas. The former frontiers are illustrative.
+var atlas_regions:Array=[]
+var atlas_provinces:Array=[]
+
+func _draw_atlas(mode:String):
+	if atlas_regions.is_empty():
+		atlas_regions=[PackedVector2Array([Vector2(68,248),Vector2(125,216),Vector2(102,177),Vector2(178,145),Vector2(239,167),Vector2(320,117),Vector2(388,128),Vector2(414,150),Vector2(507,116),Vector2(564,149),Vector2(625,119),Vector2(690,160),Vector2(789,130),Vector2(826,154),Vector2(906,127),Vector2(984,159),Vector2(1001,193),Vector2(1055,223),Vector2(1018,248),Vector2(962,239),Vector2(918,251),Vector2(891,224),Vector2(858,244),Vector2(822,234),Vector2(796,267),Vector2(808,303),Vector2(787,334),Vector2(816,358),Vector2(861,347),Vector2(909,365),Vector2(949,355),Vector2(982,369),Vector2(944,423),Vector2(896,415),Vector2(862,439),Vector2(803,426),Vector2(767,452),Vector2(726,432),Vector2(702,469),Vector2(723,509),Vector2(620,545),Vector2(563,522),Vector2(476,537),Vector2(419,512),Vector2(376,525),Vector2(296,479),Vector2(221,483),Vector2(195,445),Vector2(112,418),Vector2(119,386),Vector2(69,349),Vector2(102,300)]),
+			PackedVector2Array([Vector2(918,251),Vector2(891,224),Vector2(858,244),Vector2(822,234),Vector2(796,267),Vector2(808,303),Vector2(787,334),Vector2(816,358),Vector2(861,347),Vector2(909,365),Vector2(899,334),Vector2(919,306),Vector2(904,279)]),
+			PackedVector2Array([Vector2(918,251),Vector2(962,239),Vector2(1018,248),Vector2(1055,223),Vector2(1077,267),Vector2(1053,301),Vector2(1077,322),Vector2(1020,338),Vector2(982,369),Vector2(949,355),Vector2(909,365),Vector2(899,334),Vector2(919,306),Vector2(904,279)]),
+			PackedVector2Array([Vector2(944,423),Vector2(896,415),Vector2(862,439),Vector2(803,426),Vector2(767,452),Vector2(726,432),Vector2(702,469),Vector2(723,509),Vector2(757,500),Vector2(803,525),Vector2(843,505),Vector2(896,509),Vector2(932,477),Vector2(907,457)])]
+		for i in 4:
+			var x:=float(i*270)
+			var strip:=PackedVector2Array([Vector2(x,0),Vector2(x+270,0),Vector2(x+310,260),Vector2(x+250,390),Vector2(x+270,600),Vector2(x,600),Vector2(x-20,390),Vector2(x+40,260)])
+			atlas_provinces.append(Geometry2D.intersect_polygons(atlas_regions[0],strip))
+	var paper:=mode in ["paper","worn"]
+	var ink:=Color("463c32") if paper else PALE
+	var red:=Color("9e3643")
+	if mode!="ruins":draw_rect(SCREEN,Color("201918") if paper else INK)
+	draw_set_transform(Vector2(148,26))
+	if paper:
+		draw_rect(Rect2(-48,68,1240,530),Color("b99a71") if mode=="worn" else Color("dac49d"))
+		if mode=="worn":draw_colored_polygon(PackedVector2Array([Vector2(1124,68),Vector2(1192,68),Vector2(1192,134)]),Color("201918"))
+		for x in [-24,1168]:
+			if mode=="worn" and x==1168:
+				draw_circle(Vector2(1146,115),3,ink)
+				draw_colored_polygon(PackedVector2Array([Vector2(1124,68),Vector2(1192,134),Vector2(1124,134)]),Color("edcf99"))
+			else:draw_circle(Vector2(x,90),8,Color("743d2e"))
+	if mode!="ruins":
+		for x in range(-24,1192,38):
+			draw_line(Vector2(x,80),Vector2(x,580),Color(ink,.075))
+		for y in range(86,588,38):
+			draw_line(Vector2(-36,y),Vector2(1180,y),Color(ink,.075))
+	var t:=0.
+	if mode=="conquest":t=1.25+.58*smoothstep(.1,1.4,age) if line_ids[index]=="01_peace" else .76*smoothstep(.7,2.35,age)
+	if mode=="ruins":
+		t=.76+.49*smoothstep(.1,3.6,age)
+		var opacity:=.34*(1.-smoothstep(.4,1.55,age)+smoothstep(2.1,3.65,age))
+		if opacity>.001:
+			draw_colored_polygon(atlas_regions[0],Color(red,opacity))
+			for i in range(1,4):
+				var fade:=smoothstep(.26+(i-1)*.51,.75+(i-1)*.51,t)
+				for region in atlas_provinces[i]:
+					draw_colored_polygon(region,Color(INK,opacity*(1.-fade)))
+					draw_polyline(region,Color(PALE,opacity*(1.-fade)),2.,true)
+				draw_polyline(atlas_regions[i],Color(PALE,opacity),2.,true)
+			draw_polyline(atlas_regions[0],Color(GOLD,opacity),2.,true)
+		draw_set_transform(Vector2.ZERO)
+		return
+	draw_colored_polygon(atlas_regions[0],red)
+	for i in range(1,4):
+		var fade:=smoothstep(.26+(i-1)*.51,.75+(i-1)*.51,t)
+		for poly in atlas_provinces[i]:
+			draw_colored_polygon(poly,Color(["","57708a","528079","826388"][i]).lerp(red,fade))
+			draw_polyline(poly,Color(ink,.48*(1.-fade)),2.)
+		var pos:Vector2=[Vector2.ZERO,Vector2(397,399),Vector2(674,258),Vector2(876,193)][i]
+		draw_line(pos,pos-Vector2(0,44),Color(PALE,1.-fade),3.)
+		draw_colored_polygon(PackedVector2Array([pos+Vector2(0,-44),pos+Vector2(34,-35),pos+Vector2(0,-25)]),Color(GOLD,1.-fade))
+	for i in 4:
+		var poly:PackedVector2Array=atlas_regions[i]
+		if i>0:draw_colored_polygon(poly,Color(["","2666a8","337568","976837"][i]))
+		draw_polyline(poly+PackedVector2Array([poly[0]]),Color(ink,.62),2.,true)
+	_text(49,283,272,"발테르 제국",26,PALE,HORIZONTAL_ALIGNMENT_CENTER)
+	_text(788,305,130,"로엔",26,PALE,HORIZONTAL_ALIGNMENT_CENTER)
+	if line_ids[index]=="01_peace" or paper:
+		draw_circle(Vector2(855,292),85+3*sin(shot_age*3),Color("ffdd86"),false,3.,true)
+	if paper:
+		for x in [270,578,886]:
+			draw_line(Vector2(x,68),Vector2(x,598),Color("47342835"),4.)
+			draw_line(Vector2(x+3,68),Vector2(x+3,598),Color("fff3cd42"),2.)
+	draw_set_transform(Vector2.ZERO)
+
+func _motto(mode:String,words:String):
+	if mode in ["call","reply"]:
+		var red:=Color("d74948")
+		var chorus:=mode=="reply"
+		draw_rect(SCREEN,Color("11091785"))
+		var size_px:=76 if chorus else 55
+		while size_px>24 and font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,size_px).x>1320:size_px-=1
+		_text(40,493,1360,"제국군 전원" if chorus else "발테르 황제",28,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+		_text(40,592,1360,words,size_px,PALE,HORIZONTAL_ALIGNMENT_CENTER)
+		if chorus:
+			for i in 3:
+				var width:=460.*smoothstep(0.,.28,shot_age)
+				draw_line(Vector2(720-width,624+i*7),Vector2(720+width,624+i*7),red,3.)

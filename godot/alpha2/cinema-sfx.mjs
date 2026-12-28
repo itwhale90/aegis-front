@@ -55,4 +55,11 @@ export function buildCinemaSounds(){
   return city+engine+alarm;
  });
  render('rain',2,(t,h)=>ramp(t*12)*ramp((2-t)*5)*(.36*air+.32*body+.05*h+.055*exp(-85*(t%.173))*wave(1080*t)));
+
+ // SynthDive renders are shipped so game builds need no Python runtime.
+ for(const id of ['boots','tune','cinders','salute','column','switch']){
+  const wav=readFileSync('../../art/audio/prologue/'+id+'.wav');
+  const dest='game/sfx/'+id+'.wav';
+  if(!existsSync(dest)||!readFileSync(dest).equals(wav))writeFileSync(dest,wav);
+ }
 }

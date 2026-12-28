@@ -1,0 +1,65 @@
+{
+  "format": 1,
+  "project": "AEGIS FRONT",
+  "scope": "Godot Alpha 2 도입부와 10년 뒤 지도 회상. 나머지 전투음은 미검토.",
+  "references": {
+    "boots": {
+      "context": "prologue/context.json",
+      "role": "boots",
+      "version": "B"
+    },
+    "tune": {
+      "context": "prologue/context.json",
+      "role": "tune",
+      "version": "B"
+    },
+    "cinders": {
+      "context": "prologue/context.json",
+      "role": "cinders",
+      "version": "B"
+    },
+    "salute": {
+      "context": "prologue/context.json",
+      "role": "salute",
+      "version": "B"
+    },
+    "column": {
+      "context": "prologue/context.json",
+      "role": "column",
+      "version": "B"
+    },
+    "switch": {
+      "context": "prologue/context.json",
+      "role": "switch",
+      "version": "B"
+    },
+    "empire": {
+      "context": "prologue/context.json",
+      "role": "empire",
+      "version": "B"
+    },
+    "roen": {
+      "context": "prologue/context.json",
+      "role": "roen",
+      "version": "B"
+    }
+  },
+  "decisions": [
+    {
+      "scope": "향후 효과음과 BGM",
+      "request": "앞으로 효과음과 BGM을 제작할 때는 SynthDive 기반의 스킬을 사용하도록 하고, Studio에 사운드 연구실도 추가해줘.",
+      "rule": "aegis-audio와 SynthDive로 제작. 개별 음원의 채택 여부는 별도."
+    }
+  ],
+  "observations": [
+    "boots와 column은 여러 접촉을 좌우로 분산한다. 군화는 540 ms, 군단은 940 ms 간격이다.",
+    "empire와 roen은 둘 다 D를 중심으로 합성 패드를 쓴다. 제국은 낮은 맥동, 로엔은 뜯는 음과 높고 긴 응답으로 구별한다."
+  ],
+  "proposals": [
+    "제국의 강박과 메카 접지음을 혼동하면 저음의 시작을 먼저 늦춰 비교한다.",
+    "로엔의 종소리가 접속 신호처럼 들리면 02_link 장면에서 종 성부만 약하게 바꿔 비교한다."
+  ],
+  "checks": [
+    "프롤로그 배치와 검수 조건은 prologue/context.json 참조. 최초 청취자의 주관 평가는 미정."
+  ]
+}

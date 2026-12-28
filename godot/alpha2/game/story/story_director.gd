@@ -75,6 +75,43 @@ func practice():
 	slot={"schema":1,"stage":"workshop","index":0,"seen":{},"history":[]}
 	enter()
 
+# Studio enters the same dialogue and battle controllers as a normal run.
+# The preview flag isolates this session from the player's checkpoint.
+func studio_scene(id:String):
+	var scenes:={"01":"intro","02":"intro","03":"intro","05":"after","06":"after",
+		"07":"ending","08":"ending","09":"ending","10":"ending","11":"ending",
+		"12":"workshop","13":"rescue"}
+	if id!="04" and not scenes.has(id):return
+	previous=slot
+	preview=true
+	running=true
+	slot={"schema":1,"index":0,"seen":{},"history":[],"results":{}}
+	g.get_window().title="AEGIS FRONT · Studio "+id+" · 검수용 (저장 안 함)"
+	g.hangar.hide()
+	talk.reset()
+	print("STUDIO SCENE ",id)
+	if id=="04":
+		want_entrance=true
+		g.deploy(FIRST,[])
+		return
+	var stage:String=scenes[id]
+	if id in ["07","08","09"]:
+		# Build the actual final battlefield for live 3D cuts.
+		await g.submit({"op":"deploy","mode":LAST,"squad":[]})
+		if not running:return
+		g.hud.hide()
+		talk.clear_radio()
+		finale.setup()
+	if stage=="rescue":bind_crew(SORTIE)
+	var index:=0
+	for shot in talk.cues.scenes[stage]:
+		for key in shot.lines:
+			if key.begins_with(id+"_"):
+				talk.play_scene(stage,index)
+				return
+			index+=1
+	g.lobby()
+
 func can_resume()->bool:
 	return not slot.is_empty() and slot.stage!="done"
 
@@ -137,6 +174,7 @@ func leave():
 	if can_resume():write()
 	report.hide()
 	if preview:
+		if not g.web:g.get_window().title=ProjectSettings.get_setting("application/config/name")
 		slot=previous
 		previous={}
 		preview=false
@@ -160,6 +198,10 @@ func _finished(scene:String):
 	if scene in ["ending","summary"]:
 		slot.epilogue={"evacuated":true,"commander":"fallen","years":10,"location":"workshop"}
 	if next=="report":
+		if preview and not slot.results.has(SORTIE):
+			# Scene 13 can be previewed without inventing first-sortie results.
+			g.lobby()
+			return
 		bind_crew(SORTIE)
 		slot.stage=next
 		write()

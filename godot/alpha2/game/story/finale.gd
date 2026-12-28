@@ -91,9 +91,9 @@ func update():
 	hero.rotation=Vector3(0,-PI*.5,0)
 	hero.position=CENTER
 	if lock:
-		if id=="07_west":
+		if id in ["07_signal","07_west"]:
 			hero.position=start
-			hero.rotation.y=lerp_angle(heading,-PI*.5,smoothstep(0,1.4,t))
+			hero.rotation.y=heading if id=="07_signal" else lerp_angle(heading,-PI*.5,smoothstep(0,1.4,t))
 			view(start+Vector3(-3.2,2.,4.4),start+Vector3.UP*.6)
 		else:
 			var f:=smoothstep(0.,5.,t) if id=="07_lock" else 1.

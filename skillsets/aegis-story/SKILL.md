@@ -13,6 +13,22 @@ description: Aegis Front의 세계관, 인물 설정과 관계, 대사, 스테�
 - 인물은 `story/characters/README.md`에서 ID를 찾아 개별 문서와 관계를 확인한다. 동명이인, 시점별 나이와 소속, 상대별 호칭에 주의한다. 일러스트 후보나 시연용 기체만 보고 배역을 정하지 않는다.
 - 공개용 글과 대사는 `story/secrets/정보공개시점.md`에서 해당 장면 직전까지 화자가 아는 사실과 관객에게 보여줄 수 있는 사실을 구분한다. 공개 여부가 미정이면 직접 언급과 간접 암시를 모두 피한다. 제작진 메모를 공개 원고에 붙이지 않는다.
 
+## 대본 작업 분담
+
+도입부와 전환 장면을 기획하거나 전개가 급하다는 피드백을 받으면 [초회 플레이 검수](references/first-play.md)를 적용한다. 처음 보는 사람이 화면만 보고 다음 행동의 이유를 설명할 수 있는지 먼저 확인한다.
+
+프로젝트의 `skillsets/`에서 아래 요청에 해당하는 지침만 읽는다. 하나의 장면을 처음부터 작성할 때는 장면 전환과 전술 조건을 정한 뒤 대사를 쓰고 감수한다. 선택 근거는 [외부 스킬 검토](references/writing-sources.md)를 참고한다.
+
+| 질문 | 사용할 지침 |
+|---|---|
+| 이 장면을 거친 두 사람의 관계가 어떻게 달라지는가? | [aegis-scene](../aegis-scene/SKILL.md) |
+| 어떤 행동에 반응하는 무전이며 플레이어는 무엇을 할 수 있는가? | [aegis-game-narrative](../aegis-game-narrative/SKILL.md) |
+| 이 사람이 지금 이 상대에게 한국어로 어떻게 말하는가? | [aegis-dialogue](../aegis-dialogue/SKILL.md) |
+| 어느 국가·인물의 테마와 효과음이 어느 순간에 들려야 하는가? | [aegis-audio](../aegis-audio/SKILL.md) |
+| 원문과 달라진 이유가 타당하며 게임에서 읽히는가? | [aegis-story-review](../aegis-story-review/SKILL.md) |
+
+프롤로그 비교 작업은 현재 게임의 `godot/alpha2/game/story/dialogue.ko.json`과 통합 대본을 각각 보존한다. 별도 `story/drafts/prologue-v2.json`의 `lines[id]`에는 발화만, `notes[id]`에는 연출 의도와 제안을 넣는다. Studio에서 수정한 `story/guidelines/voices.json`의 `voices[speaker]`는 작성 기준이며, 설계서 저장만으로 기존 대사가 바뀌었다고 간주하지 않는다. 다음 장은 별도 초안 경로를 확인한다.
+
 ## 요청에 맞게 작업하기
 
 - **제안** — 기존 사실과 새 가정을 구분하고 후보별로 어떤 선택이나 갈등이 생기는지 짧은 장면으로 보여준다. 저장 요청이 있으면 미채택 아이디어를 `story/drafts/`에 둔다.
