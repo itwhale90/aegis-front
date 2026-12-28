@@ -17,7 +17,15 @@ export function reachable(s,id,jump=false){
  if(u.withdraw&&jump)return [];
  const limit=u.withdraw?1:Math.max(1,(jump?3:CLASSES[u.type].move)-(u.slow||0));
  const {width:W,height:H}=mapOf(s);
- if(jump)return Array.from({length:W*H},(_,i)=>({x:i%W,y:Math.floor(i/W)})).filter(p=>distance(u,p)<=limit&&distance(u,p)>0&&!blocked(terrain(p.x,p.y,s))&&(!mapOf(s).tiles||lineClear(s,u,p,true))&&!(terrain(p.x,p.y,s)==='fire'&&totalHealth(u)<=1+(s.pendingMove?.id===id?fireCost(s,s.pendingMove.path):0))&&!at(s,p.x,p.y)&&elevationAt(s,p.x,p.y)-elevationAt(s,u.x,u.y)<=2);
+ if(jump){
+  // Preserve row-major tie breaks without scanning the whole map for every walk.
+  const cells=[];
+  for(let y=Math.max(0,u.y-limit);y<=Math.min(H-1,u.y+limit);y++){
+   const span=limit-Math.abs(y-u.y);
+   for(let x=Math.max(0,u.x-span);x<=Math.min(W-1,u.x+span);x++)if(x!==u.x||y!==u.y)cells.push({x,y});
+  }
+  return cells.filter(p=>!blocked(terrain(p.x,p.y,s))&&(!mapOf(s).tiles||lineClear(s,u,p,true))&&!(terrain(p.x,p.y,s)==='fire'&&totalHealth(u)<=1+(s.pendingMove?.id===id?fireCost(s,s.pendingMove.path):0))&&!at(s,p.x,p.y)&&elevationAt(s,p.x,p.y)-elevationAt(s,u.x,u.y)<=2);
+ }
  // A friendly cell is a legal intermediate node, never a destination.
  const friends=new Set(),foes=new Set();
  for(const v of alive(s))(v.team===u.team?friends:foes).add(key(v.x,v.y));

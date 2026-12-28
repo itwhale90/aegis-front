@@ -1,10 +1,11 @@
+import {commandPost,squadMove} from './squad-ai.mjs';
 import {fireCost} from '../maps/industrial.mjs';
 import {alive,shot,distance,apply,startSide,outcome,travelPlans,totalHealth,resolveBarrages} from './rules.mjs';
 import {intention,prepareOrders,salvoOrder} from './orders.mjs';
 import {tactical} from './traits.mjs';
 import {tacticalMove,leaveMelee} from './tactical-ai.mjs';
 export {intention};
-export function enemyTurn(s){
+export function enemyTurn(s,{legacy=false}={}){
  const committed=structuredClone(s);delete committed.pendingMove;
  for(const u of alive(committed))if(u.team==='ally'){
   // Expire only the previous turn's suppression, before a new volley lands.
@@ -25,7 +26,8 @@ export function enemyTurn(s){
  const perform=cmd=>{const before=n,r=apply(n,cmd,true);n=r.state;events.push(...r.events);if(r.events.length)frames.push({before,state:n,events:r.events});};
  const roster=alive(n).filter(u=>u.team==='enemy');
  const priority=u=>u.type==='cannon'?0:(n.classCombat?u.type==='tempest':n.fireOrders?.[u.id]?.center)?1:2;
- if(tactical(n))roster.sort((a,b)=>priority(a)-priority(b));
+ const post=!legacy&&n.classCombat&&tactical(n)?commandPost(n,roster):null;
+ if(!post&&tactical(n))roster.sort((a,b)=>priority(a)-priority(b));
  for(const {id} of roster){
   if(n.outcome)break;let u=n.units[id];if(u.hp<=0)continue;
   if(!n.classCombat&&u.type==='cannon'){perform({id,type:'beam',dir:intention(n,u).dir});continue;}
@@ -36,7 +38,7 @@ export function enemyTurn(s){
     perform(order?{id,type:'salvo',...order.to}:{id,type:'wait'});
     continue;
    }
-   const plan=tacticalMove(n,u,foes);
+   const plan=post?squadMove(n,u,foes,post):tacticalMove(n,u,foes);
    for(const step of plan?.steps??[])perform({id,...step});
    if(n.outcome||n.units[id].hp<=0)continue;
    if(plan?.cmd)perform({id,...plan.cmd});

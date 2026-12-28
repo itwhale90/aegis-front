@@ -22,6 +22,14 @@ var art:Dictionary={}
 var hits:Dictionary={}
 var missions:Array=[]
 var selected:=0
+var ai_level:=1
+var ai_style:=0
+const LEVELS:=["easy","normal","hard"]
+const STYLES:=["doctrine","assault","defense","flank","battery","survival","lastStand"]
+
+func enemy_options()->Dictionary:
+	return {"difficulty":LEVELS[ai_level],"stance":STYLES[ai_style]}
+
 var squads:Dictionary={}
 var slot:=0
 var roster:Dictionary={}
@@ -133,6 +141,8 @@ func activate(key:String):
 		"maps":show_screen("maps")
 		"edit":show_screen("edit")
 		"import":game.import_map()
+		"ai_level":ai_level=(ai_level+1)%LEVELS.size()
+		"ai_style":ai_style=(ai_style+1)%STYLES.size()
 		"map":
 			selected=index
 			slot=0
@@ -223,6 +233,8 @@ func _draw():
 		var m:Dictionary=missions[selected]
 		var team:Array=squads[m.id]
 		banner("전장 선택" if screen=="maps" else "기체 편성")
+		button("ai_style",Rect2(582,10,300,77),"적 전술 · "+["교범","강습","수비","포위","화력","생존","결사"][ai_style])
+		button("ai_level",Rect2(900,10,304,77),"난이도 · "+["쉬움","보통","어려움"][ai_level])
 		button("back",Rect2(1224,10,178,77),"뒤로")
 		draw_line(Vector2(38,100),Vector2(1402,100),EDGE,2)
 		if screen=="maps":maps(m,team)

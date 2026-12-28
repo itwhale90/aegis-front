@@ -132,7 +132,7 @@ func lobby():
 	if not in_story:hangar.show_screen("maps")
 
 func deploy(id:String,squad:Array):
-	var cmd:={"op":"deploy","mode":id,"squad":squad}
+	var cmd:={"op":"deploy","mode":id,"squad":squad,"ai":hangar.enemy_options()}
 	if id=="custom":cmd.design=custom
 	submit(cmd)
 

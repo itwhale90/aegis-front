@@ -1,3 +1,4 @@
+import {configureAI} from '../../core/battle/squad-ai.mjs';
 // Independent request processor shared by the browser worker and PC host.
 // No runtime I/O, rendering or persistence logic lives in the battle rules.
 import {mapOf,terrain,key,elevationAt} from '../../core/maps/stages.mjs';
@@ -216,6 +217,7 @@ function resolve(state,command){
   if(op==='restore')s=structuredClone(state);
   activate(s,op==='restore');
  }
+ if(op==='deploy'||op==='reset')configureAI(s,command.ai);
  const id=s.selected;
  // Only the transport keeps custom map cells. Attack previews call structuredClone
  // dozens of times per selection, so do not copy an entire map into each preview.
