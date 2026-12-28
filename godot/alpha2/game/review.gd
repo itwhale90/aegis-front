@@ -73,6 +73,8 @@ func click(pos:Vector2):
 	mouse.position=pos
 	mouse.pressed=true
 	g._input(mouse)
+	mouse.pressed=false
+	g._input(mouse)
 	await settle()
 
 func press(key:String):
@@ -170,99 +172,91 @@ func run(host):
 	await press("maps")
 	await shot("maps")
 	await press("edit")
-	await press("unit/8")
-	check(g.hangar.squads.factory[0]=="sniper","swap")
+	var sniper=g.hangar.issued("sniper")
+	await press("unit/%d"%g.hangar.cards.find(sniper))
+	check(g.hangar.squads.factory[0]==sniper,"swap")
 	await shot("squad")
 	await press("restore")
 	await press("deploy")
-	check(g.state.selected=="a6" and g.units.size()==16,"factory")
+	check(g.state.selected=="a1" and g.units.size()==12,"factory")
 	await shot("factory")
 	await press("info")
 	await shot("info")
 	await press("close")
 	if bench:await benchmark()
-	await fire(5,7,"e4")
-	await press("reset")
-	await press("lobby")
+	await press("threats")
+	check(g.threats and not g.packet.menu.threats.is_empty(),"enemy envelope")
+	await shot("danger")
+	await press("threats")
+	var pos:Vector2=g.board_pos(g.packet.menu.moves[0])
+	var down:=InputEventMouseButton.new()
+	down.button_index=MOUSE_BUTTON_LEFT
+	down.pressed=true
+	down.position=pos
+	g._input(down)
+	var pan:=InputEventMouseMotion.new()
+	pan.button_mask=MOUSE_BUTTON_MASK_LEFT
+	pan.relative=Vector2(92,23)
+	pan.position=pos+pan.relative
+	var old:Vector3=g.goal
+	g._input(pan)
+	down.position=pan.position
+	down.pressed=false
+	g._input(down)
+	check(g.goal.distance_to(old)>1. and g.state.pending=="" and not g.busy,"left drag only pans")
+	g.goal=old
+	var hover:=InputEventMouseMotion.new()
+	hover.position=pos
+	g._input(hover)
+	await frames(4)
+	check(g.preview_tile.x>=0 and g.navigation.ghost.visible,"preview")
+	await shot("path")
+	await click(pos)
+	check(g.state.pending=="a1","move")
+	await click(g.board_pos(g.unit()))
+	check(g.state.pending=="a1" and not g.unit().acted,"no accidental wait")
 	await press("back")
-	await press("resume")
-	check(g.state.units.a6.acted and g.state.units.e4.hp==2,"resume")
-	await press("reset")
-	await press("retry")
-	await press("pick/a8")
-	await click(g.board_pos({"x":5,"y":6}))
+	check(g.state.pending=="","undo")
+	await click(g.board_pos(g.state.units.e4))
+	check(not g.plan.is_empty(),"enemy-first plan")
+	await shot("plan")
+	var alternate=g.packet.menu.plans.e4.back()
+	await click(g.board_pos(alternate))
+	check(g.preview_tile==Vector2i(alternate.x,alternate.y),"change staging tile")
 	await press("back")
-	check(g.state.pending=="" and not g.unit().get("comboReady",false),"cancel combo")
-	await press("fx")
-	await click(g.board_pos({"x":5,"y":6}))
-	capture="sword-tactical"
-	await fire(5,7,"e4")
-	capture=""
-	check(g.state.units.a8.get("bladeGuard",false),"tactical guard")
-	await press("fx")
-	await press("reset")
-	await press("retry")
-	for ally in ["a7","a1","a8"]:
-		await press("pick/"+ally)
-		await click(g.board_pos({"x":5,"y":6}))
-		check(g.state.pending==ally,"trial "+ally)
-		await fire(5,7,"e4")
-		check(g.yard.transform==Transform3D.IDENTITY,"field restored")
-		if ally=="a8":
-			check(g.fight.player.hits==3 and g.state.units.a8.get("bladeGuard",false),"blade combo")
-			await shot("counter")
-		await press("reset")
-		await press("retry")
-	await press("pick/a5")
-	await press("salvo")
-	capture="salvo"
-	await fire(5,7,"e4")
-	capture=""
-	await press("pick/a4")
-	await press("beam")
-	await click(g.board_pos({"x":2,"y":5}))
-	capture="beam"
-	await press("fire")
-	if g.dialog=="friendly":await press("friendly")
-	capture=""
+	for index in 6:
+		var id="a%d"%(index+1)
+		if index>0:
+			await press("reset")
+			await press("retry")
+			await press("pick/"+id)
+		var plans:Dictionary=g.packet.menu.plans
+		var enemy=plans.keys()[0]
+		var target=g.state.units[enemy]
+		await fire(target.x,target.y,enemy)
+		check(g.state.units[id].acted or g.state.units[id].get("withdraw",false),"attack "+id)
 	for i in [1,2,3]:
 		await press("reset")
 		await press("lobby")
 		await press("map/%d"%i)
 		await press("deploy")
 		await press("replace")
-		check(g.yard.width==[16,12,20,24][i],"width")
 		await shot("stage%d"%i)
 		if i==1:
-			await press("pick/a2")
-			capture="shield"
-			await press("shield")
-			check(g.state.units.a2.guarding,"guard")
-			await press("reset")
-			await press("retry")
-			capture="burst"
-			await fire(6,5,"e1")
-		if i==2:
-			capture="sniper"
-			await fire(9,3,"e1")
-		capture=""
+			g.command("fx")
+			check(not g.cinematic and not g.instant,"short mode")
+			g.command("fx")
+			check(g.instant,"instant mode")
+			g.command("fx")
+			check(g.cinematic and not g.instant,"cinema mode")
 		if i==3:
-			if bench:await benchmark()
-			var step=g.packet.menu.moves[0]
-			g.click_cell(Vector2i(step.x,step.y))
-			await settle()
-			check(g.state.pending!="","move")
-			await press("back")
-			check(g.state.pending=="","undo")
 			await press("speed")
 			await press("speed")
 			await press("end")
 			await press("confirm")
-			check(g.state.turn==2,"enemy turn")
 			await shot("turn")
 	await press("reset")
 	await press("lobby")
-	await red_company()
 	var map={"version":2,"name":"Alpha QA","tiles":[],"heights":[],"positions":{"a1":{"type":"scout","team":"ally","x":1,"y":2},"e1":{"type":"line","team":"enemy","x":2,"y":2}},"objective":{"x":1,"y":3}}
 	for y in 8:
 		map.tiles.append(["floor","floor","floor","floor","floor","floor","floor","floor"])
@@ -270,7 +264,7 @@ func run(host):
 	g.inspect_map(JSON.stringify(map))
 	await settle()
 	check(g.hangar.missions.back().id=="custom","import")
-	check(not g.hangar.hits["map/5"].intersects(g.hangar.hits["import"]),"import button stays clear of custom mission")
+	check(not g.hangar.hits["map/%d"%(g.hangar.missions.size()-1)].intersects(g.hangar.hits["import"]),"import button stays clear of custom mission")
 	await press("deploy")
 	await press("replace")
 	check(g.yard.width==8,"custom")

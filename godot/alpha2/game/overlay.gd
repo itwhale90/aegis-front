@@ -58,14 +58,31 @@ func button(k:String,x,y,w,h,label:String,c:=TEXT,on:=false):
 			draw_polyline(PackedVector2Array([p+Vector2(-5,-8),p+Vector2(2,0),p+Vector2(-5,8)]),ink,3,true)
 
 func lock_target(g):
-	var target:Vector2=g.board_pos(g.aim)
-	var start:Vector2=g.board_pos(g.unit())
+	var e:Dictionary=g.aim.event
+	var source:Dictionary=g.unit() if g.plan.is_empty() else g.plan
+	var contact:Dictionary=g.aim
+	if e.get("protectedId","")!="" and g.state.units.has(e.targetId):contact=g.state.units[e.targetId]
+	if e.kind=="beam" and not e.get("cells",[]).is_empty():contact=e.cells.back()
+	var target:Vector2=g.board_pos(contact)
+	var start:Vector2=g.board_pos(source)
 	var radius:=clampf(1620./g.distance,27,54)
 	start.y-=radius*.66
 	target.y-=radius*.66
 	var dir:=start.direction_to(target)
 	if target.distance_to(start)>radius*2:
-		edge(start+dir*radius*.55,target-dir*radius,GOLD,2.3)
+		var a:=start+dir*radius*.55
+		var b:=target-dir*radius
+		if e.kind=="salvo":
+			var prev:=a
+			for i in range(1,21):
+				var t:=i*.05
+				var next:=a.lerp(b,t)+Vector2.UP*4.*t*(1.-t)*minf(104.,a.distance_to(b)*.28)
+				edge(prev,next,GOLD,2.)
+				prev=next
+		elif source.get("type",g.unit().type)=="sniper":
+			draw_dashed_line(a,b,TEXT,2.2,9.,true,true)
+			draw_arc(target,radius*.62,0,TAU,48,GOLD,1.8,true)
+		else:edge(a,b,GOLD,3.4 if e.kind=="beam" else 2.3)
 	draw_arc(target,radius,0,TAU,64,Color("101215a0"),4,true)
 	draw_arc(target,radius,0,TAU,64,TEXT,1.4,true)
 	for j in 4:
@@ -74,12 +91,16 @@ func lock_target(g):
 		edge(target+v*(radius-6),target+v*(radius+8),TEXT,1.7)
 		draw_arc(target,radius+6,a+.2,a+1.05,18,GOLD,3.6,true)
 
-func bar(x:float,y:float,u:Dictionary,c:Color,width:float):
+func bar(x:float,y:float,u:Dictionary,c:Color,width:float,change:Dictionary={}):
 	var step:=width/int(u.max)
+	var after:int=change.get("after",u.hp)
+	var shield:int=change.get("left",u.get("shieldHp",0))
 	for i in int(u.max):
-		draw_rect(Rect2(x+i*step,y,step-1,7),c if i<u.hp else LINE)
+		var loss:bool=i>=after and i<u.hp
+		draw_rect(Rect2(x+i*step,y,step-1,7),GOLD if loss else c if i<u.hp else LINE)
+		if loss:draw_line(Vector2(x+i*step,y+7),Vector2(x+(i+1)*step-1,y),DARK,1.6)
 	for i in int(u.get("shieldHp",0)):
-		draw_rect(Rect2(x+i*step,y-5,step-1,4),Color("78abff"))
+		draw_rect(Rect2(x+i*step,y-5,step-1,4),GOLD if i>=shield else Color("78abff"))
 
 func edge(p:Vector2,q:Vector2,c:Color,size:float):
 	draw_line(p,q,Color(0,.03,.1,.64),size+1.8,true)
@@ -89,14 +110,16 @@ func ring(p:Vector2,r:float,c:Color):
 	for i in 21:path.append(p+Vector2(cos(i*PI/10)*r,sin(i*PI/10)*r*.43))
 	draw_polyline(path,Color(0,.03,.1,.64),3.5,true)
 	draw_polyline(path,c,1.7,true)
-func boundary(cells:Array,c:Color):
+func boundary(cells:Array,c:Color,dashed:=false):
 	var region:={}
 	for tile in cells:region[Vector2i(tile.x,tile.y)]=tile
 	for cell in region:
 		var v:PackedVector2Array=game.poly(cell.x,cell.y)
 		var dirs:=[Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]
 		for i in 4:
-			if not region.has(cell+dirs[i]):edge(v[i],v[(i+1)%4],c,1.55)
+			if region.has(cell+dirs[i]):continue
+			if dashed:draw_dashed_line(v[i],v[(i+1)%4],c,2.,6.,true,true)
+			else:edge(v[i],v[(i+1)%4],c,1.55)
 		if c==CYAN:draw_circle(game.board_pos(region[cell]),2.2,CYAN)
 func mark(p,c:Color):
 	var v:PackedVector2Array=game.poly(p.x,p.y)
@@ -106,21 +129,27 @@ func render_field():
 	var g=game
 	var s:Dictionary=g.state
 	var ready:bool=not g.busy and not g.packet.menu.is_empty() and g.dialog==""
+	var losses:={}
 	if ready:
 		if g.mode=="move" and g.aim.is_empty():
 			var walks:Array=g.packet.menu.moves.filter(func(m):return not m.jump)
 			var jumps:Array=g.packet.menu.moves.filter(func(m):return m.jump)
-			if not jumps.is_empty():boundary(jumps+walks,Color("dbb670ad"))
+			if not jumps.is_empty():boundary(jumps+walks,Color("dbb6ffbb"),true)
 			boundary(walks,CYAN)
-		if g.mode!="shield" and (g.mode!="move" or not g.aim.is_empty()):boundary(g.packet.menu.get(g.target_mode(),[]),RED)
+		if g.mode!="shield" and g.plan.is_empty() and (g.mode!="move" or not g.aim.is_empty()):boundary(g.packet.menu.get(g.target_mode(),[]),GOLD)
+		g.draw_navigation(self)
 		mark(g.unit(),GOLD)
 		if not g.aim.is_empty():
 			var e:Dictionary=g.aim.event
-			for p in e.get("cells",[g.aim]):
+			for change in g.aim.changes:losses[change.id]=change
+			var impact:Dictionary=s.units[e.targetId] if e.get("protectedId","")!="" else g.aim
+			for p in e.get("cells",[impact]):
 				draw_colored_polygon(g.poly(p.x,p.y),Color(1,.24,.1,.28))
-			if g.mode!="shield":mark(g.aim,RED)
-			if e.has("pushTo"):mark(e.pushTo,GOLD)
-		elif g.hovered.x>=0:mark(g.hovered,TEAL)
+			if g.mode!="shield":mark(impact,RED)
+			if e.has("pushTo"):
+				mark(e.pushTo,GOLD)
+				mission.arrow(self,g.board_pos(impact),g.board_pos(e.pushTo),GOLD)
+		elif g.hovered.x>=0 and g.preview_tile.x<0:mark(g.hovered,TEAL)
 	if g.story.running:mission.board(self,g)
 	else:
 		var goal:Vector2=g.board_pos(s.objective)
@@ -143,8 +172,9 @@ func render_field():
 				draw_polyline(arc,c,1.7,true)
 		else:ring(base,840./g.distance,c)
 		var pos:Vector2=g.cam.unproject_position(n.position+Vector3.UP*1.7)
-		panel(pos.x-18,pos.y-6,36,11,DARK)
-		bar(pos.x-16,pos.y-4,u,c,33)
+		var half:=32 if losses.has(id) else 18
+		panel(pos.x-half,pos.y-6,half*2,11,DARK)
+		bar(pos.x-half+2,pos.y-4,u,c,half*2-3,losses.get(id,{}))
 		if u.guarding:text(pos.x+19,pos.y+4,55,"방어",CYAN,13)
 		elif u.get("bladeGuard",false):text(pos.x+19,pos.y+4,64,"검방",GOLD,13)
 		elif u.acted and u.team=="ally":text(pos.x+19,pos.y+5,18,"•",TEXT,15)
@@ -154,17 +184,21 @@ func render_field():
 		var labels:Array[Rect2]=[]
 		for change in g.aim.changes:
 			var pos:Vector2=g.board_pos(s.units[change.id])
+			var friendly:bool=s.units[change.id].team=="ally"
 			var label:="체력 %d → %d"%[change.hp,change.after]
+			if change.after<=0:label+="  격파"
+			if friendly:label="아군  "+label
 			if change.shield!=change.left:label="실드 %d → %d   "%[change.shield,change.left]+label
 			var w:=FONT.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x+42
-			var box:=Rect2(clampf(pos.x-w/2,4,1436-w),clampf(pos.y+14,84,660),w,39)
+			var ceiling:=617 if g.story.running else 664
+			var box:=Rect2(clampf(pos.x-w/2,4,1436-w),clampf(pos.y+14,151 if settings else 84,ceiling),w,39)
 			for attempt in 16:
 				if not overlaps_label(box,labels):break
 				box.position.y+=41
-				if box.position.y>664:box.position.y=85
+				if box.position.y>ceiling:box.position.y=151 if settings else 85
 			labels.append(box)
 			slab(box,DARK)
-			center(box.position.x,box.position.y+28,w,label,GOLD,25)
+			center(box.position.x,box.position.y+28,w,label,RED if friendly else GOLD,25)
 
 func overlaps_label(box:Rect2,labels:Array[Rect2])->bool:
 	for other in labels:
@@ -255,8 +289,10 @@ func _draw():
 	if not g.packet.menu.is_empty():
 		var u:Dictionary=g.unit()
 		if not g.aim.is_empty():
-			button("fire",995,720,256,80,"공격 확정",GOLD,true)
+			button("fire",995,720,256,80,"공격 확정" if g.plan.is_empty() else "이동 공격",GOLD,true)
 			button("back",788,720,205,80,"조준 취소")
+		elif g.preview_locked:
+			move_buttons(g)
 		else:
 			if not u.get("withdraw",false):
 				var weapon:String=roster[u.model].weapon
@@ -272,12 +308,14 @@ func _draw():
 	if not g.aim.is_empty():
 		var hint:String=g.fight.catalog.actions[g.aim.action].title if g.fight.catalog.actions.has(g.aim.action) else {"beam":"관통 빔","salvo":"미사일 일제사격"}.get(g.mode,roster[g.unit().model].weapon)
 		var e:Dictionary=g.aim.event
-		if e.has("collision"):hint+="   /   충돌"
+		if e.get("protectedId","")!="":hint+="   /   공격 차단"
+		elif e.has("collision"):hint+="   /   충돌"
 		elif e.has("pushTo"):hint+="   /   용광로" if s.tiles[e.pushTo.y][e.pushTo.x]=="furnace" else "   /   한 칸 밀침"
 		elif e.has("anchored"):hint+="   /   밀치기 무효"
 		elif e.has("targetId") and s.units[e.targetId].guarding:hint+="   /   방어"
 		if e.get("parried",false):hint+="   /   검방 −1"
 		if e.get("stop"):hint+="   /   빔 차단"
+		if e.get("kind","")=="salvo":hint+="   /   %d기 피격"%g.aim.changes.size()
 		for wall in e.get("structures",[]):
 			var pos:Vector2=g.board_pos(wall)
 			panel(pos.x-71,pos.y+10,142,29,GOLD)
@@ -285,7 +323,9 @@ func _draw():
 		var model:String=g.unit().model
 		if faces.has(model):draw_texture_rect(faces[model],Rect2(18,716,88,88),false)
 		text(120,771,250,g.hangar.unit_name(g.unit()),GOLD,28)
-		text(383,769,400,hint,TEXT,23)
+		var sz:=23
+		while sz>16 and FONT.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x>397:sz-=1
+		text(383,769,400,hint,TEXT,sz)
 	if g.status!="" and not settings:
 		panel(430,89,580,45,RED)
 		center(430,119,580,g.status,RED,19)
@@ -293,12 +333,14 @@ func _draw():
 		hits={}
 		draw_rect(Rect2(0,0,1440,810),Color(0,.02,.06,.65))
 		if g.dialog=="info":
-			var u:Dictionary=g.unit()
+			var u:Dictionary=g.state.units.get(g.inspected,g.unit())
 			var info:Dictionary=g.fight.catalog.traits[u.model]
 			panel(265,217,910,376,LINE)
 			draw_rect(Rect2(265,217,910,5),GOLD)
 			draw_texture_rect(faces[u.model],Rect2(301,246,75,75),false)
-			text(400,291,600,((("발테르 제국군  " if u.team=="enemy" else "로엔 공국군  ") if u.model in g.fight.catalog.models and g.fight.catalog.models[u.model].action=="tactical" else "")+g.hangar.unit_name(u))+"    /    "+info.name+"    ·    체력 %d / %d"%[u.hp,u.max],TEXT,27)
+			var title:String=("발테르 제국군" if u.team=="enemy" else "로엔 공국군")+"   "+g.hangar.unit_name(u)
+			text(400,291,507,title,TEXT,27)
+			text(920,291,220,"체력 %d / %d"%[u.hp,u.max],GOLD,26,HORIZONTAL_ALIGNMENT_RIGHT)
 			text(304,352,830,"병종   +   "+info.trait,CYAN,21)
 			text(304,388,830,info.effect,TEXT,18)
 			text(304,441,830,"고유   +   "+info.unique,GOLD,21)
@@ -322,7 +364,19 @@ func _draw():
 			button("close",527,428,176,51,"돌아가기")
 			button("confirm",737,428,176,51,"턴 종료",TEAL,true)
 
+func move_buttons(g):
+	var x:=785 if not g.story.running else 730
+	var y:=720 if not g.story.running else 730
+	var height:=80 if not g.story.running else 58
+	var label:="이동 확정"
+	for m in g.packet.menu.get("moves",[]):
+		if Vector2i(m.x,m.y)==g.preview_tile and m.get("jump",false):label="도약 확정"
+	button("back",x,y,178,height,"취소")
+	button("move_confirm",x+188,y,257,height,label,CYAN,true)
+
 func toolbar(g):
+	if not g.story.running and g.packet.menu.has("threats"):
+		button("threats",173,82,142,60,"적 범위",RED,g.threats)
 	button("settings",548,10,117,66,"설정",TEXT,settings)
 	button("left",672,10,96,66,"좌회전")
 	button("right",773,10,96,66,"우회전")
@@ -338,4 +392,4 @@ func toolbar(g):
 		button("quality",584,82,190,68,"화질 · "+quality)
 		button("vfx",778,82,196,68,"효과 · "+["기존","원본","픽셀","혼합"][g.director.fx_index])
 		button("mute",978,82,188,68,"소리 끔" if g.sound.muted else "소리 켬")
-		button("fx",1170,82,256,68,"핵심 연출" if g.cinematic else "간편 연출")
+		button("fx",1170,82,256,68,"핵심 연출" if g.cinematic else ("연출 생략" if g.instant else "간편 연출"))

@@ -133,6 +133,7 @@ func hint(g)->String:
 	if g.status!="":return g.status
 	if not g.story.hints:return ""
 	if g.packet.menu.is_empty():return "전원 행동 완료"
+	if g.preview_locked:return "이동 확정 후에도 공격 전까지 취소할 수 있습니다"
 	if not g.aim.is_empty():
 		if g.mode=="shield":return "좌우 인접 아군 대신 피격   ·   사격 피해 2 감소" if s.selected=="K" else "방어   ·   사격 피해 1 감소"
 		if g.aim.event.get("bonus",false):return "사선 절단 발동   ·   베기 피해 2 → 3"
@@ -140,7 +141,7 @@ func hint(g)->String:
 		return ""
 	if g.mode=="attack":
 		return "인접한 적을 눌러 조준" if g.packet.menu.attack.any(func(t):return t.has("event")) else "인접한 적이 없습니다   ·   취소 후 이동하세요"
-	if s.pending!="":return "현재 칸을 다시 누르면 대기   ·   취소로 이동 복귀"
+	if s.pending!="":return "위치를 지키려면 대기   ·   취소로 이동 복귀"
 	if s.selected=="L":return "2칸 이상 이동하면 베기 피해가 3으로 증가합니다"
 	if s.selected=="K":return "방패를 펼치면 좌우 한 칸의 아군을 대신 지킵니다"
 	if s.turn==1:return "01은 이동과 방어만 가능합니다   ·   집결선으로 철수"
@@ -158,9 +159,10 @@ func actions(h,g,ui):
 		h.text(268,767,970,"두 칸 이동해 들것이 지나갈 길을 확보하세요." if first else "사선을 막아 들것을 보호하세요.",h.TEXT,21)
 		h.button("fire",1202,730,209,58,"D5  이동" if first else "G4  엄호",BLUE if first else ORANGE,true)
 		return
-	if not g.aim.is_empty():
+	if g.preview_locked:h.move_buttons(g)
+	elif not g.aim.is_empty():
 		var guard:bool=g.mode=="shield"
-		h.button("fire",865,730,202,58,"방어 확정" if guard else "공격 확정",BLUE if guard else ORANGE,true)
+		h.button("fire",865,730,202,58,"방어 확정" if guard else ("공격 확정" if g.plan.is_empty() else "이동 공격"),BLUE if guard else ORANGE,true)
 		h.button("back",1075,730,130,58,"취소")
 	elif not menu.is_empty():
 		if s.selected=="S":h.center(725,766,128,"무장 잠금",h.DIM,17)
@@ -185,7 +187,7 @@ func draw(h,g,ui):
 	if g.busy:return
 	if g.dialog=="":actions(h,g,ui)
 	elif g.dialog in ["pending","reset"]:ui.modal(h,g)
-	else:modal(h,g,active)
+	elif not ui.enemy_info(h,g):modal(h,g,g.inspected if g.inspected in CREW else active)
 
 func modal(h,g,id:String):
 	var s:Dictionary=g.state

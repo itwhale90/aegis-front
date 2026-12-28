@@ -29,11 +29,13 @@ const tap=async(x,y,command)=>{
 };
 const slot=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('aegis-front:godot-alpha2:story:v1')));
 // Projection of the starting camera onto a flat 11×8 yard in game coordinates.
-const tile=(col,row,command)=>{
+const tile=async(col,row,command)=>{
  const x=(col.charCodeAt(0)-70)*2.25,z=(row-4.5)*2.25;
  const lateral=x*Math.cos(.10)-z*Math.sin(.10),front=x*Math.sin(.10)+z*Math.cos(.10);
  const scale=405/Math.tan(16*Math.PI/180)/(33.5-.746*front);
- return tap(720+lateral*scale,405+(.666*front-.014*33.5)*scale,command);
+ const xPos=720+lateral*scale,yPos=405+(.666*front-.014*33.5)*scale;
+ if(command==='move' && !['D5','G4'].includes(col+row))await tap(xPos,yPos);
+ return tap(xPos,yPos,command);
 };
 try{
  await page.goto(url);
@@ -46,7 +48,7 @@ try{
  await screen('danger');
  await tile('G',4,'move');
  assert.equal(await slot(),null);
- await tap(1360,49);
+ await tap(1250,42);
  await tap(859,435);
  await tap(250,475);
  assert.equal((await slot()).stage,'intro');

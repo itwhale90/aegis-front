@@ -32,6 +32,7 @@ var goal:=Vector3.ZERO
 var clock:=0.0
 var rate:=0
 var cinematic:=true
+var instant:=false
 var fighting:=false
 var blend:=0.0
 var active:={}
@@ -72,10 +73,9 @@ var distant_lod:={}
 var web:=OS.has_feature("web")
 
 func _ready():
-	if web:
-		Input.emulate_mouse_from_touch=false
-		get_viewport().size_changed.connect(clear_touch)
-		get_window().focus_exited.connect(clear_touch)
+	Input.emulate_mouse_from_touch=false
+	get_viewport().size_changed.connect(clear_touch)
+	get_window().focus_exited.connect(clear_touch)
 	add_child(yard)
 	add_child(sound)
 	fight.sound=sound
@@ -236,6 +236,35 @@ func update_camera():
 	cam.position-=cam.basis.y*camera_lift(distance)
 	cam.fov=32
 
+# Follow only a mech approaching the edge of the unobscured play area.
+# Project onto the same height plane so tall terrain does not pull the view sideways.
+func ensure_visible(point:Vector3):
+	var pixel:=cam.unproject_position(point)
+	var safe:=Rect2(52,105,1336,573) if desired>=default_distance*.95 else Rect2(132,133,1176,490)
+	if safe.has_point(pixel) and not cam.is_position_behind(point):return
+	if cam.is_position_behind(point):
+		goal=point*Vector3(1,0,1)
+		return
+	var resting:=pixel.clamp(Vector2(218,202),Vector2(1222,546))
+	var ray:=cam.project_ray_normal(resting)
+	if ray.y<-.01:
+		var on_plane:=cam.position+ray*((point.y-cam.position.y)/ray.y)
+		goal=(focus+point-on_plane)*Vector3(1,0,1)
+
+func camera_controls(delta:float):
+	if can_tap and touch_pan and Time.get_ticks_msec()-touch_started>=460:
+		can_tap=false
+		touch_pan=false
+		inspect_cell(pick(tap_origin))
+	if dialog=="" and not hud.settings:
+		var axis:=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
+		if axis.length_squared()>0:
+			perf.interaction()
+			reset_hover()
+			goal+=Vector3(axis.x,0,axis.y).normalized().rotated(Vector3.UP,angle)*minf(delta,.05)*distance*.54
+	var limit:=Vector3(yard.width,0,yard.height)*1.125
+	goal=goal.clamp(-limit,limit)
+
 func _process(delta):
 	if story.report.visible:return
 	if hangar.visible:
@@ -259,12 +288,8 @@ func _process(delta):
 		var w:=1-exp(-delta*10)
 		angle=lerpf(angle,target_angle,w)
 		distance=lerpf(distance,desired,w)
-		if not busy:
-			var axis:=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
-			goal+=Vector3(axis.x,0,axis.y).rotated(Vector3.UP,angle)*delta*16
-			var limit:=Vector3(yard.width,0,yard.height)*1.125
-			goal=goal.clamp(-limit,limit)
-		focus=focus.lerp(goal,w)
+		if not busy:camera_controls(delta)
+		focus=focus.lerp(goal,1.-exp(-delta*32.) if mouse_dragged or (touch_pan and not can_tap) else w)
 		update_camera()
 		director.camera(cam)
 		var projected:=PackedVector2Array()
@@ -300,6 +325,7 @@ func _process(delta):
 				rigs[id].seek(guard.clip,guard.peak)
 			if not rigs[id] is Roller:
 				units[id].position.y=yard.point(u).y+.31+.046*sin(clock*3+float(id.hash()%100))
+		if preview_tile.x>=0:projected.append(board_pos({"x":preview_tile.x,"y":preview_tile.y}))
 		for car in yard.cars.values():
 			if car.visible:projected.append(cam.unproject_position(car.position+Vector3.UP*.6))
 		for n in yard.blocks:
@@ -314,7 +340,11 @@ func _process(delta):
 	hud.queue_redraw()
 
 func pace()->float:return SPEED[rate]
-func dt()->float:return (1./30 if review else minf(.10,get_process_delta_time()))*pace()
+func dt()->float:
+	var speed:=pace()
+	if not cinematic and not story.running and not active.is_empty() and state.units.get(active.event.get("id",""),{}).get("team")=="enemy":
+		speed=minf(2.5,speed*1.45)
+	return (1./30 if review else minf(.10,get_process_delta_time()))*speed
 func unit()->Dictionary:return state.units[state.selected]
 func board_pos(p)->Vector2:return cam.unproject_position(yard.to_global(yard.point(p)))
 func reset_view():
@@ -332,7 +362,7 @@ func poly(x:int,y:int)->PackedVector2Array:
 func pick(cursor:Vector2)->Vector2i:
 	# On a steep street the mech in the next row covers the braking tile.
 	# Prefer the highlighted destination and the centre of navigable cells.
-	if story.running:
+	if story.running or (mode=="move" and not packet.menu.is_empty()):
 		if mode=="move":
 			for option in packet.menu.get("attack",[]):
 				if option.has("cmd") and Geometry2D.is_point_in_polygon(cursor,poly(option.x,option.y)):
@@ -375,42 +405,131 @@ func action_at(tile:Vector2i)->Dictionary:
 		if p.x==tile.x and p.y==tile.y and p.has("cmd"):return p
 	return {}
 
-func click_cell(tile:Vector2i):
-	if story.talk.blocking:return
-	if busy or dialog!="" or state.outcome or tile.x<0:return
+var navigation:=preload("res://navigation.gd").new()
+var preview_tile:=Vector2i(-1,-1)
+var preview_locked:=false
+var plan:={}
+var threats:=false
+var inspected:=""
+
+func draw_navigation(h):
+	navigation.draw(self,h)
+
+func reset_preview():
+	preview_tile=Vector2i(-1,-1)
+	preview_locked=false
+	plan={}
+	navigation.hide()
+
+func preview_hover(tile:Vector2i):
+	if preview_locked or not aim.is_empty() or busy or dialog!="" or mode!="move":return
+	if tile==preview_tile:return
+	navigation.sync(self)
+	if not navigation.moves.has(tile) or (story.guided() and tile!=Vector2i(state.objective.x,state.objective.y)):
+		reset_preview()
+		return
+	preview_tile=tile
+	navigation.show_at(self,navigation.moves[tile])
+
+func inspect_cell(tile:Vector2i):
+	if busy or dialog!="" or story.guided():return
+	for u in state.units.values():
+		if u.hp>0 and tile==Vector2i(u.x,u.y):
+			inspected=u.id
+			dialog="info"
+			return
+
+func choose_plan(id:String,option:Dictionary):
+	reset_preview()
+	plan=option.duplicate()
+	plan.enemy=id
+	aim=option.aim
+	preview_locked=false
+	preview_tile=Vector2i(option.x,option.y)
+	navigation.show_at(self,option)
+
+func click_cell(tile:Vector2i,touch:=false):
+	if story.talk.blocking or busy or dialog!="" or state.outcome or tile.x<0:return
 	if story.guided() and tile!=Vector2i(state.objective.x,state.objective.y):return
+	navigation.sync(self)
+	var menu:Dictionary=packet.menu
+	if not plan.is_empty():
+		var enemy:Dictionary=state.units[plan.enemy]
+		if tile==Vector2i(enemy.x,enemy.y) or tile==Vector2i(aim.x,aim.y):
+			confirm_aim()
+			return
+		for option in menu.plans[plan.enemy]:
+			if tile==Vector2i(option.x,option.y):
+				choose_plan(plan.enemy,option)
+				return
+		clear_aim()
+		return
 	var target:=action_at(tile)
 	if not target.is_empty():
 		if aim.get("cmd",{})==target.cmd:confirm_aim()
-		else:aim=target
+		else:
+			reset_preview()
+			aim=target
 		return
 	for u in state.units.values():
-		if u.hp<=0 or tile!=Vector2i(u.x,u.y) or u.team!="ally":continue
+		if u.hp<=0 or tile!=Vector2i(u.x,u.y):continue
+		if u.team=="enemy":
+			var options:Array=menu.get("plans",{}).get(u.id,[])
+			if mode=="move" and not options.is_empty() and not story.guided():
+				choose_plan(u.id,options[0])
+			elif not aim.is_empty():clear_aim()
+			else:inspect_cell(tile)
+			return
 		if u.id!=state.selected and not u.acted:submit({"op":"select","id":u.id})
-		elif u.id==state.selected and state.pending==u.id and aim.is_empty() and mode=="move":submit({"op":"act","cmd":{"type":"wait"}})
 		else:clear_aim()
 		return
-	if mode=="move":
-		for p in packet.menu.get("moves",[]):
-			if tile==Vector2i(p.x,p.y):
-				submit({"op":"move","steps":p.steps})
-				return
-	if not aim.is_empty():clear_aim()
+	if not aim.is_empty():
+		clear_aim()
+		return
+	if mode=="move" and navigation.moves.has(tile):
+		if touch and not story.guided() and (not preview_locked or preview_tile!=tile):
+			reset_preview()
+			preview_hover(tile)
+			preview_locked=true
+		else:submit({"op":"move","steps":navigation.moves[tile].steps})
+	elif preview_locked:reset_preview()
 
 func clear_aim():
+	reset_preview()
 	mode="move"
 	aim={}
 	status=""
 
+func commit_attack():
+	if aim.is_empty() or busy:return
+	var expected:Dictionary=aim
+	if not plan.is_empty():
+		var order:=plan
+		var actor:String=state.selected
+		await submit({"op":"move","steps":order.steps})
+		if busy or dialog!="" or state.selected!=actor or state.outcome or story.talk.blocking:return
+		if unit().x!=order.x or unit().y!=order.y:return
+		# Never execute a stale prediction after a move, save or story interrupt.
+		for option in packet.menu.get(expected.cmd.type,[]):
+			if option.get("cmd",{})==expected.cmd and option.get("changes",[])==expected.changes:
+				submit({"op":"act","cmd":option.cmd})
+				return
+		status="조준을 다시 확인하세요"
+		return
+	submit({"op":"act","cmd":expected.cmd})
+
 func command(key:String):
 	if key not in ["settings","quality","mute","fx","vfx"]:hud.settings=false
+	if not busy and dialog=="" and key in ["attack","beam","salvo","charge","shield"]:reset_preview()
 	if story.running and story.command(key):return
 	if dialog!="" and key not in ["back","close","confirm","friendly","retry","lobby"]:return
 	if key=="speed":rate=(rate+1)%SPEED.size();sound.speed=pace();return
 	if key=="skip":skip=true;return
 	if busy:return
 	if key=="settings":hud.settings=not hud.settings;return
-	if key=="info":dialog="info";return
+	if key=="threats":threats=not threats;return
+	if key=="move_confirm" and preview_locked and plan.is_empty():click_cell(preview_tile);return
+	if key=="info":inspected="";dialog="info";return
 	if key=="quality":choose_quality((quality+1)%3);return
 	if key=="vfx":director.choose_fx((director.fx_index+1)%director.FX_MODES.size());return
 	if key=="lobby":lobby();return
@@ -419,12 +538,12 @@ func command(key:String):
 	if key=="next":page+=1;return
 	if key=="close":dialog="";return
 	if key=="end" or key=="reset":dialog=key;return
-	if key=="friendly":submit({"op":"act","cmd":aim.cmd});return
+	if key=="friendly":dialog="";commit_attack();return
 	if key=="confirm":submit({"op":"end"});return
 	if key=="back":
 		if dialog!="":
 			if dialog!="result":dialog=""
-		elif not aim.is_empty() or mode!="move":clear_aim()
+		elif preview_locked or not aim.is_empty() or mode!="move":clear_aim()
 		elif state.pending!="":submit({"op":"undo"})
 		return
 	if dialog!="":return
@@ -434,13 +553,18 @@ func command(key:String):
 		return
 	if key=="left":target_angle-=PI/4
 	if key=="right":target_angle+=PI/4
-	if key=="fx":cinematic=not cinematic
+	if key=="fx":
+		if cinematic:cinematic=false
+		elif not instant:instant=true
+		else:
+			instant=false
+			cinematic=true
 	if key=="mute":sound.muted=not sound.muted;sound.stop_all()
 	if key.begins_with("pick/"):
 		var id:=key.get_slice("/",1)
 		if state.units[id].acted or state.units[id].hp<=0:return
 		if id!=state.selected:submit({"op":"select","id":id})
-		else:goal=yard.point(unit())*Vector3(1,0,1);desired=27
+		else:goal=yard.point(unit())*Vector3(1,0,1)
 	if packet.menu.is_empty():return
 	if key=="attack" and packet.menu.has("salvo"):key="salvo"
 	if key in ["attack","beam","salvo","charge"]:
@@ -449,24 +573,60 @@ func command(key:String):
 	if key in ["wait","shield"]:submit({"op":"act","cmd":{"type":key}})
 	if key=="fire" and aim.has("cmd"):confirm_aim()
 
-# Touch commits on release only. A second contact cancels the whole tap.
+# A drag consumes the gesture even when the pointer returns to its origin.
 var contacts:Dictionary={}
 var tap_origin:=Vector2.ZERO
 var can_tap:=false
+var touch_pan:=false
+var touch_started:=0
 var pinch_span:=0.0
 var pinch_distance:=0.0
 var pinch_anchor:=Vector3.ZERO
+var pinch_heading:=0.0
+var pinch_turn:=0.0
+var pan_anchor:=Vector3.ZERO
+var mouse_origin:=Vector2.ZERO
+var mouse_held:=false
+var mouse_pan:=false
+var mouse_dragged:=false
+var right_held:=false
+var mouse_busy:=false
+var touch_busy:=false
 
 func clear_touch():
 	contacts.clear()
 	can_tap=false
+	touch_pan=false
 	pinch_span=0.
+	mouse_held=false
+	mouse_dragged=false
+	right_held=false
+	reset_hover()
+
+func reset_hover():
+	if hovered.x>=0:
+		hovered=Vector2i(-1,-1)
+		preview_hover(hovered)
+
+func pointer_delta(from:Vector2,to:Vector2)->float:
+	return ((to-from)*get_viewport().get_screen_transform().get_scale()).length()
+
+func over_field(pos:Vector2)->bool:
+	if dialog!="" or hud.settings or busy or story.report.visible or story.talk.blocking or hangar.visible:return false
+	if not Rect2(0,0,1440,810).has_point(pos):return false
+	for key in hud.hits:
+		if hud.hits[key].has_point(pos):return false
+	return story.running or pos.y<711
 
 func ground_offset(cursor:Vector2,zoom:float)->Vector3:
-	# Offset from the camera focus to the point below the fingers on the ground.
 	var eye:=cam.basis.z*zoom-cam.basis.y*camera_lift(zoom)
 	var ray:=cam.project_ray_normal(cursor)
 	return (eye-ray*eye.y/minf(-.01,ray.y))*Vector3(1,0,1)
+
+func pan_to(anchor:Vector3,cursor:Vector2):
+	perf.interaction()
+	reset_hover()
+	goal=anchor-ground_offset(cursor,desired).rotated(Vector3.UP,target_angle-angle)
 
 func touch_input(e):
 	if e is InputEventScreenTouch:
@@ -476,33 +636,52 @@ func touch_input(e):
 		if not e.pressed:
 			if not contacts.has(e.index):return
 			contacts.erase(e.index)
-			var commit:bool=can_tap and contacts.is_empty() and e.position.distance_to(tap_origin)<22
+			var commit:bool=can_tap and contacts.is_empty() and pointer_delta(tap_origin,e.position)<12 and touch_busy==busy
 			can_tap=false
+			touch_pan=false
 			pinch_span=0.
-			if commit:activate_at(e.position)
+			if commit:activate_at(e.position,true)
 			return
+		reset_hover()
 		contacts[e.index]=e.position
 		can_tap=contacts.size()==1
 		tap_origin=e.position
+		if can_tap:
+			touch_busy=busy
+			touch_started=Time.get_ticks_msec()
+			touch_pan=over_field(e.position)
+			if touch_pan:pan_anchor=focus+ground_offset(e.position,distance)
 		pinch_span=0.
 	elif contacts.has(e.index):
 		contacts[e.index]=e.position
-		if e.position.distance_to(tap_origin)>=22:can_tap=false
-	if story.report.visible or story.talk.blocking or hangar.visible or contacts.size()!=2 or busy or dialog!="":return
+		if pointer_delta(tap_origin,e.position)>=12:can_tap=false
+	else:return
+	if not touch_pan or busy or dialog!="":return
+	if contacts.size()==1:
+		if not can_tap:pan_to(pan_anchor,e.position)
+		return
+	if contacts.size()!=2:return
 	var points:=contacts.values()
 	var a:Vector2=points[0]
 	var b:Vector2=points[1]
 	var center:=(a+b)*.5
 	var span:=maxf(20.,a.distance_to(b))
+	var heading:=(b-a).angle()
 	if pinch_span==0.:
 		pinch_span=span
 		pinch_distance=distance
 		pinch_anchor=focus+ground_offset(center,distance)
+		pinch_turn=0.
 	else:
+		pinch_turn+=wrapf(heading-pinch_heading,-PI,PI)
+		if absf(pinch_turn)>deg_to_rad(31):
+			target_angle+=signf(pinch_turn)*PI/4
+			pinch_turn-=signf(pinch_turn)*PI/4
 		desired=clampf(pinch_distance*pinch_span/span,MIN_DISTANCE,max_distance)
-		goal=pinch_anchor-ground_offset(center,desired)
+		pan_to(pinch_anchor,center)
+	pinch_heading=heading
 
-func activate_at(pos:Vector2):
+func activate_at(pos:Vector2,touch:=false):
 	if perf.tap(pos):return
 	if story.report.visible:
 		story.report.tap(pos)
@@ -518,7 +697,7 @@ func activate_at(pos:Vector2):
 	if hud.settings:
 		hud.settings=false
 		return
-	if not busy and dialog=="" and (story.running or pos.y<711):click_cell(pick(pos))
+	if not busy and dialog=="" and (story.running or pos.y<711):click_cell(pick(pos),touch)
 
 func _input(e):
 	if e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouseButton or e is InputEventKey:perf.interaction()
@@ -526,7 +705,7 @@ func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_F3:
 		profile=not profile
 		return
-	if web and (e is InputEventScreenTouch or e is InputEventScreenDrag):
+	if e is InputEventScreenTouch or e is InputEventScreenDrag:
 		touch_input(e)
 		return
 	if story.report.visible:
@@ -545,30 +724,66 @@ func _input(e):
 		if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_ESCAPE:hangar.back()
 		return
 	if e is InputEventKey and e.pressed and not e.echo:
-		var keys={KEY_Q:"left",KEY_E:"right",KEY_ESCAPE:"back",KEY_R:"reset",KEY_C:"camera",KEY_M:"mute",KEY_TAB:"speed",KEY_V:"fx",KEY_ENTER:"fire",KEY_SPACE:"skip" if busy else "wait"}
+		if e.keycode==KEY_ENTER and preview_locked:
+			command("move_confirm")
+			return
+		if e.keycode==KEY_SPACE:
+			if busy:command("skip")
+			elif dialog=="" and state.units.has(state.selected):goal=yard.point(unit())*Vector3(1,0,1)
+			return
+		var keys={KEY_Q:"left",KEY_E:"right",KEY_ESCAPE:"back",KEY_R:"reset",KEY_C:"camera",KEY_M:"mute",KEY_TAB:"speed",KEY_V:"fx",KEY_ENTER:"fire",KEY_X:"wait"}
 		if e.keycode==KEY_F:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_WINDOWED else DisplayServer.WINDOW_MODE_WINDOWED)
 		if keys.has(e.keycode):command(keys[e.keycode])
-	if e is InputEventMouseMotion and not busy and dialog=="":
-		if e.button_mask&MOUSE_BUTTON_MASK_RIGHT:
+	if e is InputEventMouseMotion and not busy:
+		if right_held and e.button_mask&MOUSE_BUTTON_MASK_RIGHT:
+			reset_hover()
 			drag_distance+=e.relative.length()
 			drag+=e.relative.x
-			if absf(drag)>49:target_angle+=sign(drag)*PI/4;drag=0
-		elif e.button_mask&MOUSE_BUTTON_MASK_MIDDLE:
-			goal-=Vector3(e.relative.x,0,e.relative.y*1.5).rotated(Vector3.UP,angle)*distance*.00072
-		else:hovered=pick(e.position)
-	if e is InputEventMouseButton and not e.pressed and e.button_index==MOUSE_BUTTON_RIGHT and drag_distance<5:command("back")
-	if e is InputEventMouseButton and e.pressed:
+			if absf(drag)>49 and dialog=="":target_angle+=signf(drag)*PI/4;drag=0
+		elif e.button_mask&MOUSE_BUTTON_MASK_MIDDLE and dialog=="":
+			reset_hover()
+			perf.interaction()
+			goal+=ground_offset(e.position-e.relative,desired)-ground_offset(e.position,desired)
+		elif mouse_held and e.button_mask&MOUSE_BUTTON_MASK_LEFT:
+			if pointer_delta(mouse_origin,e.position)>=6:mouse_dragged=true
+			if mouse_pan and mouse_dragged and dialog=="":pan_to(pan_anchor,e.position)
+		elif over_field(e.position):
+			var tile:=pick(e.position)
+			if tile!=hovered:
+				hovered=tile
+				preview_hover(hovered)
+		else:reset_hover()
+	if e is InputEventMouseButton:
 		if e.button_index==MOUSE_BUTTON_LEFT:
-			activate_at(e.position)
+			if e.pressed:
+				mouse_origin=e.position
+				mouse_held=true
+				mouse_busy=busy
+				mouse_dragged=false
+				mouse_pan=over_field(e.position)
+				if mouse_pan:pan_anchor=focus+ground_offset(e.position,distance)
+			else:
+				var commit:bool=mouse_held and mouse_busy==busy and not mouse_dragged and pointer_delta(mouse_origin,e.position)<6
+				mouse_held=false
+				mouse_dragged=false
+				if commit:activate_at(e.position)
 			return
 		if busy:return
-		if e.button_index==MOUSE_BUTTON_RIGHT:drag=0;drag_distance=0
-		if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		if e.button_index==MOUSE_BUTTON_RIGHT:
+			if e.pressed:
+				mouse_held=false
+				drag=0
+				drag_distance=0
+				right_held=true
+			else:
+				if right_held and drag_distance<5:command("back")
+				right_held=false
+		if e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] and dialog=="":
+			reset_hover()
 			var before:=desired
 			desired=clampf(desired*(.86 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.163),MIN_DISTANCE,max_distance)
-			var tile:=pick(e.position)
-			if tile.x>=0:goal=goal.lerp(yard.cell(tile.x,tile.y)*Vector3(1,0,1),1-desired/before)
+			goal+=ground_offset(e.position,before)-ground_offset(e.position,desired)
 
 func submit(cmd:Dictionary):
 	if busy:return
@@ -602,6 +817,7 @@ func submit(cmd:Dictionary):
 	var previous:String=state.selected
 	var launching:bool=cmd.op in ["deploy","restore","reset"]
 	if launching:
+		threats=false
 		deployment=slot.deploy if cmd.op=="restore" else cmd.duplicate(true)
 		if deployment.has("design"):custom=deployment.design
 		if cmd.op=="restore":
@@ -658,6 +874,7 @@ func submit(cmd:Dictionary):
 		if story.running and frame.event.get("rescue",false):
 			if frame.event.kind=="move":await story.fx.intercept(frame)
 		elif story.running and story.fx.handles(frame.event.kind):await story.fx.play(frame)
+		elif instant:continue
 		elif frame.has("fight") and cinematic:await closeup(frame)
 		else:await director.play(self,frame)
 		active={}
@@ -671,8 +888,8 @@ func submit(cmd:Dictionary):
 	busy=false
 	if (launching or state.selected!=previous) and state.units.has(state.selected):
 		page=floori(float(state.units.values().filter(func(u):return u.team=="ally").find(unit()))/hud.PAGE)
-		if not launching and not state.outcome and desired<default_distance*.85:
-			goal=yard.point(unit())*Vector3(1,0,1)
+		if not launching and not state.outcome:
+			ensure_visible(yard.point(unit())+Vector3.UP*.75)
 	if packet.menu.is_empty() and not state.outcome:dialog="end"
 	if state.outcome:dialog="result"
 	print("ALPHA ",cmd.op," map=",state.scenario," turn=",int(state.turn)," selected=",state.selected," frames=",result.frames.size()," skip=",skip)
@@ -783,4 +1000,4 @@ func transit(entry:Transform3D,pivot:Vector3,plan:Dictionary,back:bool):
 func confirm_aim():
 	if aim.changes.any(func(c):return state.units[c.id].team=="ally" and c.id!=state.selected):
 		dialog="friendly"
-	else:submit({"op":"act","cmd":aim.cmd})
+	else:commit_attack()

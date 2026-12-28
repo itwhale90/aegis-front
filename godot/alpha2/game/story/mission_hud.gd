@@ -166,6 +166,7 @@ func tip(g)->String:
 	if g.status!="":return g.status
 	if s.scenario==GATE:return tutorial.hint(g) if g.story.hints else ""
 	if m.is_empty():return "턴 종료 시 피난차 이동"
+	if g.preview_locked:return "이동 확정 후에도 공격 전까지 취소할 수 있습니다"
 	if not g.aim.is_empty():
 		if g.mode=="shield":return "방패 전개   ·   이번 턴 사격 피해 −2"
 		if g.mode=="charge":return "%d기 격파   ·   %s 정지"%[g.aim.changes.size(),cell(g.aim)]
@@ -179,9 +180,9 @@ func tip(g)->String:
 		if s.shots.any(func(r):return r.targetId=="L" and r.protectedId!=""):return "차량 엄호 중   ·   방패를 펼치면 받는 피해도 줄어듭니다"
 		if s.pending=="":return "파란 칸으로 이동해 피난차를 노리는 사선을 막으세요"
 	if s.selected=="R" and s.turn==2:
-		if not m.attack.is_empty():return "사거리 안의 적을 두 번 눌러 쌍날 베기"
+		if not m.attack.is_empty():return "사거리 안의 적 선택 후 쌍날 베기 확정"
 		return "적과 일직선으로 1~2칸 거리에 이동하세요   ·   쌍날 베기 준비"
-	if s.pending!="":return "다른 칸을 눌러 재이동   ·   현재 칸을 다시 누르면 대기"
+	if s.pending!="":return "다른 칸으로 재이동   ·   위치를 지키려면 대기"
 	if s.turn==1:return "파란 선 안에서 이동   ·   공격 전까지 취소 가능"
 	if warning(g)=="":return "피난차가 모두 도착하면 적이 남아 있어도 승리합니다"
 	return warning(g)
@@ -231,8 +232,9 @@ func draw(h,g):
 		else:h.bar(x+60,771,u,BLUE,99)
 		x+=184
 	if gate:tutorial.bar(h,g)
+	elif g.preview_locked:h.move_buttons(g)
 	elif not g.aim.is_empty():
-		h.button("fire",865,730,202,58,"방패 전개 확정" if g.mode=="shield" else "공격 확정",BLUE if g.mode=="shield" else ORANGE,true)
+		h.button("fire",865,730,202,58,"방패 전개 확정" if g.mode=="shield" else ("공격 확정" if g.plan.is_empty() else "이동 공격"),BLUE if g.mode=="shield" else ORANGE,true)
 		h.button("back",1075,730,130,58,"조준 취소")
 	else:
 		var lead:bool=s.selected=="R"
@@ -248,24 +250,42 @@ func draw(h,g):
 	h.button("end",1256,730,155,58,"턴 종료")
 	hint_strip(h,tip(g))
 
+func enemy_info(h,g)->bool:
+	if g.dialog!="info":return false
+	var u:Dictionary=g.state.units.get(g.inspected,{})
+	if u.get("team","")!="enemy":return false
+	h.hits.clear()
+	h.draw_rect(Rect2(0,0,1440,810),Color("030b17a2"))
+	h.panel(423,270,594,276,h.LINE,PANEL)
+	h.center(435,334,570,g.hangar.unit_name(u),RED,28)
+	h.center(435,383,570,"체력 %d / %d"%[u.hp,u.max],PAPER,23)
+	for shot in g.state.shots:
+		if shot.id!=u.id:continue
+		h.center(435,423,570,"사선에 대상 없음" if shot.targetId=="" else "사격 예정   ·   피해 %d"%shot.damage,GOLD,20)
+		break
+	h.button("close",604,463,232,56,"닫기",ORANGE,true)
+	return true
+
 func modal(h,g):
+	if enemy_info(h,g):return
 	h.hits.clear()
 	var s:Dictionary=g.state
 	var dialog:String=g.dialog
 	var victory:bool=s.outcome=="win"
+	var inspected:String=g.inspected if s.units.has(g.inspected) else s.selected
 	h.draw_rect(Rect2(0,0,1440,810),Color("030b17a2"))
 	h.panel(423,270,594,276,h.LINE,PANEL)
 	var title:="작전 메뉴"
 	var sub:="%s    /    %d 턴"%[s.title,s.turn]
 	if dialog=="info" and s.scenario==GATE:
-		var rifle:bool=s.selected=="S"
+		var rifle:bool=inspected=="S"
 		title="공국 병사   /   전열형   ·   이동 4" if rifle else "공국 기사   /   방어형   ·   이동 3"
 		sub="직선 1~2칸 사격   ·   피해 2" if rifle else "인접 밀치기   ·   피해 2 + 잔해 충돌 1"
 		h.center(430,405,580,"엄폐하면 첫 사격 피해를 2 줄입니다." if rifle else "실드 2가 먼저 소모됩니다. 사선을 막아 시민을 보호하세요.",GOLD,18)
 		h.button("close",604,463,232,56,"닫기",ORANGE,true)
 	elif dialog=="info":
-		var r:bool=s.selected=="R"
-		var pilot:Dictionary=g.story.pilots[s.selected]
+		var r:bool=inspected=="R"
+		var pilot:Dictionary=g.story.pilots[inspected]
 		title="%s  ·  %s   /   %s   ·   이동 %d"%[pilot.name,pilot.mech,pilot.role,5 if r else 3]
 		sub="쌍날 베기   ·   직선 1~2칸의 첫 적을 격파" if r else "방패 타격   ·   인접한 적 한 기 격파"
 		h.center(430,398,580,"전용 돌진   ·   2~6칸 사이의 적을 뚫고 빈칸에 정지" if r else "방패 전개   ·   다음 적 사격을 한 발당 2씩 경감",GOLD,19)

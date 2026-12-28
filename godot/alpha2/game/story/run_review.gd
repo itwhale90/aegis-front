@@ -63,6 +63,8 @@ func tap(pos:Vector2):
 	event.button_index=MOUSE_BUTTON_LEFT
 	event.pressed=true
 	g._input(event)
+	event.pressed=false
+	g._input(event)
 	await settle()
 
 func tile(col:String,row:int):
@@ -176,6 +178,10 @@ func run(host):
 	await shot("gate")
 	await press("tips")
 	await press("tips")
+	await tile("E",3)
+	check(not g.plan.is_empty() and g.hud.hits.has("fire"),"gate move attack plan")
+	await shot("gate-plan")
+	await press("back")
 	await tile("E",5)
 	await tile("E",3)
 	await shot("rifle")

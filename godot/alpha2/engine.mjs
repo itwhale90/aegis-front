@@ -1,9 +1,9 @@
 // Independent request processor shared by the browser worker and PC host.
 // No runtime I/O, rendering or persistence logic lives in the battle rules.
-import {mapOf,terrain} from '../../core/maps/stages.mjs';
+import {mapOf,terrain,key,elevationAt} from '../../core/maps/stages.mjs';
 import {buildingAt} from '../../core/maps/industrial.mjs';
-import {apply,alive,at,trialOptions,executeTrial,undoMove,directionTo} from '../../core/battle/rules.mjs';
-import {weaponRange} from '../../core/battle/planning.mjs';
+import {apply,alive,at,trialOptions,executeTrial,undoMove,directionTo,distance,inShotRange,missileTarget} from '../../core/battle/rules.mjs';
+import {weaponRange,enemyRanges} from '../../core/battle/planning.mjs';
 import {enemyTurn} from '../../core/battle/ai.mjs';
 import {prepareOrders} from '../../core/battle/orders.mjs';
 import {CLASSES} from '../../core/battle/data.mjs';
@@ -47,9 +47,9 @@ function pack({before,state,events},snapshot){
  const a=snapshot(before),b=snapshot(state);
  return events.map(event=>({before:a,after:b,event,changes:changesFor(a,b,event)}));
 }
-function targets(s,u,mode){
+function targets(s,u,mode,cells=weaponRange(s,u.id,mode)){
  const options=[],beam=new Map();
- for(const cell of weaponRange(s,u.id,mode)){
+ for(const cell of cells){
   const {x,y}=cell,o={x,y},cmd={id:u.id,type:mode,x,y};
   if(mode==='attack'){
    const t=at(s,x,y);
@@ -74,15 +74,112 @@ function targets(s,u,mode){
  }
  return options;
 }
+const point=({x,y})=>({x,y});
+// A destination can have several valid missile centres or charge exits.
+// Keep one exact, executable forecast per tile and victim, never a guessed hit.
+function rankMoves(result,s,forecast){
+ const plans={},threats=result.threats;
+ for(const move of result.moves){
+  move.targets=[];
+  const preview=forecast(move);
+  if(!preview)continue;
+  const {aims,height=0,cover=false}=preview;
+  const best=new Map();
+  for(const aim of aims){
+   if(!aim.cmd)continue;
+   const friends=aim.changes.filter(h=>s.units[h.id]?.team==='ally');
+   const harm=friends.reduce((sum,h)=>sum+h.hp-h.after+h.shield-h.left,0);
+   for(const h of aim.changes){
+    if(s.units[h.id]?.team!=='enemy')continue;
+    const damage=h.hp-h.after+h.shield-h.left;
+    const exit=aim.cmd.type==='charge'?aim:move;
+    const risk=threats[key(exit.x,exit.y)]?.length??0;
+    const score=[harm,risk,-damage,-Number(cover),-height,move.path.length,move.y,move.x];
+    if(!best.has(h.id)||compare(score,best.get(h.id).score)<0)best.set(h.id,{score,aim});
+   }
+  }
+  for(const [id,{score,aim}] of best){
+   move.targets.push(id);
+   (plans[id]??=[]).push({...point(move),steps:move.steps,aim,score});
+  }
+ }
+ for(const rows of Object.values(plans)){
+  rows.sort((a,b)=>compare(a.score,b.score));
+  for(const row of rows)delete row.score;
+ }
+ result.plans=plans;
+ return result;
+}
+function compare(a,b){
+ for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];
+ return 0;
+}
+function storyMenu(packet,resolveStage){
+ const {raw,state,menu}=packet;
+ if(!menu.moves)return packet;
+ const threats=menu.threats={};
+ for(const {id,from,to,aim=to} of state.shots){
+  const dx=aim.x-from.x,dy=aim.y-from.y,n=Math.max(Math.abs(dx),Math.abs(dy));
+  for(let i=1;i<=n;i++){
+   const tile=key(from.x+Math.round(dx*i/n),from.y+Math.round(dy*i/n));
+   (threats[tile]??=[]).push(id);
+  }
+ }
+ // Use the scenario's own resolver. In particular the guided rescue cannot
+ // become a combined attack or bypass an escort's blocked landing cell.
+ rankMoves(menu,state,move=>{
+  const next=resolveStage(raw,{op:'move',steps:move.steps});
+  move.path=next.frames[0]?.event.path??[];
+  const id=state.selected;
+  if(next.state.selected!==id||raw.phase==='clear'||raw.phase==='intercept')return;
+  const ids=next.state.shots.filter(shot=>shot.targetId===id).map(shot=>shot.id);
+  const tile=key(move.x,move.y);
+  if(ids.length)threats[tile]=ids;
+  else delete threats[tile];
+  return {aims:[...(next.menu.attack??[]),...(next.menu.charge??[])]};
+ });
+ return packet;
+}
 function menu(s){
  const u=s.units[s.selected];
  if(s.outcome||!u||!ready(u))return {};
  const {walk,jump}=trialOptions(s,u.id);
- const moves=[...walk,...jump].map(({x,y,steps,moveType})=>({x,y,steps,jump:moveType==='jump'}));
- if(u.type==='tempest')return {moves,attack:[],salvo:targets(s,u,'salvo')};
- const result={moves,attack:targets(s,u,'attack')};
+ // Match the single selectable route per tile in the field. A short walk
+ // must not show a second jump outline or a round trip to the actor's feet.
+ const used=new Set([key(u.x,u.y),...walk.map(p=>key(p.x,p.y))]);
+ const moves=[...walk,...jump.filter(p=>!used.has(key(p.x,p.y)))].map(({x,y,steps,moveType,path})=>({x,y,steps,jump:moveType==='jump',
+  path:s.pendingMove?.jump?[point(u),{x,y}]:path.map(point)}));
+ const result={moves,attack:u.type==='tempest'?[]:targets(s,u,'attack'),threats:{}};
+ if(u.type==='tempest')result.salvo=targets(s,u,'salvo');
  if(u.type==='cannon')result.beam=targets(s,u,'beam');
- return result;
+ const foes=alive(s).filter(v=>v.team==='enemy');
+ for(const foe of foes){
+  for(const tile of enemyRanges(s,foe.id).attack.keys())(result.threats[tile]??=[]).push(foe.id);
+ }
+ const centres=new Map();
+ if(result.salvo)for(const v of foes){
+  for(const [dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){
+   const x=v.x+dx,y=v.y+dy;
+   centres.set(key(x,y),{x,y});
+  }
+ }
+ return rankMoves(result,s,move=>{
+  if(u.withdraw)return;
+  // Reject unreachable pairs before pathfinding or cloning. Only attack
+  // candidates need the full trial state (combos, jump, fire and interception).
+  const actor={...u,...point(move)};
+  const direct=result.salvo?[]:foes.filter(v=>inShotRange(s,actor,v));
+  const beam=result.beam&&foes.some(v=>v.x===move.x||v.y===move.y);
+  const salvo=result.salvo&&[...centres.values()].filter(v=>distance(actor,v)<=CLASSES.tempest.salvoRange);
+  if(!direct.length&&!beam&&!salvo?.length)return;
+  const next=executeTrial(s,u.id,move.steps).state;
+  const source=next.units[u.id];
+  if(!ready(source)||source.x!==move.x||source.y!==move.y||next.outcome)return;
+  const aims=targets(next,source,'attack',direct);
+  if(beam)aims.push(...targets(next,source,'beam'));
+  if(salvo)aims.push(...targets(next,source,'salvo',salvo.filter(v=>missileTarget(next,source,v))));
+  return {aims,height:elevationAt(s,move.x,move.y),cover:terrain(move.x,move.y,s)==='cover'};
+ });
 }
 
 function resolve(state,command){
@@ -98,8 +195,8 @@ function resolve(state,command){
    if(u.model==='rampart'&&u.id==='L')u.model='shield';
   }
  }
- if(scenario===sortie.scenario)return resolveSortie(s,command);
- if(isEscort(scenario))return resolveEscort(s,command);
+ if(scenario===sortie.scenario)return storyMenu(resolveSortie(s,command),resolveSortie);
+ if(isEscort(scenario))return storyMenu(resolveEscort(s,command),resolveEscort);
  if(op==='deploy')s=prepareOrders(deploy(command.mode,command.squad,command.design));
  else if(op==='reset')s=start(command.mode);
  else {
@@ -140,6 +237,7 @@ function resolve(state,command){
   }
  }else if(op==='act'&&!(s.units[id]?.type==='tempest'&&command.cmd?.type==='attack'))run(apply(s,{...command.cmd,id}));
  const queue=alive(s).filter(ready);
+ if(op==='act'&&s.units[id])queue.sort((a,b)=>distance(s.units[id],a)-distance(s.units[id],b));
  if(!ready(s.units[s.selected])||op==='end')s={...s,selected:queue[0]?.id??s.selected};
  return {...(op==='restore'&&design?{mission:inspect(design)}:{}),raw:design?{...s,design}:s,state:snapshot(s),frames,menu:menu(s)};
 }

@@ -188,7 +188,8 @@ func play(g,frame:Dictionary):
 	var track:bool=g.cinematic and attack
 	g.move_key=e.id
 	g.progress=0.
-	if (g.desired<40 or track) and (not g.story.running or g.desired<g.default_distance*.86):
+	var follow_move:bool=moving and frame.before.units[e.id].team=="ally"
+	if not follow_move and (g.desired<40 or track) and (not g.story.running or g.desired<g.default_distance*.86):
 		g.goal=midpoint if g.desired<40 else home.lerp(midpoint,.48)
 		if track:g.desired=maxf(zoom,delta.length()*2.25)
 	if first_steps:
@@ -344,6 +345,7 @@ func play(g,frame:Dictionary):
 				# A short upward bump on discharge, followed by the target impact.
 				var pulse:=clampf((t-lock_at)/.095,0.,1.)
 				shake.y+=.105*sin(TAU*pulse)*(1.-pulse)
+		if follow_move:g.ensure_visible(actor.position+Vector3.UP*.75)
 		for victim in hits:
 			if t>=damage_clock[victim]:recoil(g,frame,victim,t,origin)
 		await g.get_tree().process_frame
@@ -357,7 +359,7 @@ func play(g,frame:Dictionary):
 	g.move_key=""
 	if air:air.restore_waist(body)
 	air=null
-	g.goal=home
+	if not follow_move:g.goal=home
 	g.desired=zoom
 	shake=Vector2.ZERO
 	push_in=0.
