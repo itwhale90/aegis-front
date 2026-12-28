@@ -52,12 +52,16 @@ func outline(tiles:Array)->Array:
 	return edges
 
 func envelope(g,h,edges:Array,dashed:bool):
+	var aiming:bool=not g.aim.is_empty()
+	var ink:Color=h.DANGER_SOFT if dashed else h.DANGER
+	if aiming:ink.a*=.38
 	for pair in edges:
 		var cell:Vector2i=pair[0]
 		var v:PackedVector2Array=g.poly(cell.x,cell.y)
 		for i in pair[1]:
-			if dashed:h.draw_dashed_line(v[i],v[(i+1)%4],Color("ff9385c0"),1.6,5.)
-			else:h.edge(v[i],v[(i+1)%4],Color("ff6159ee"),2.3)
+			if dashed:h.draw_dashed_line(v[i],v[(i+1)%4],ink,1.6,5.)
+			elif aiming:h.draw_line(v[i],v[(i+1)%4],ink,1.6,true)
+			else:h.edge(v[i],v[(i+1)%4],ink,2.3)
 
 func hide():
 	if is_instance_valid(ghost):ghost.hide()
@@ -88,18 +92,23 @@ func show_at(g,m):
 
 func draw(g,h):
 	sync(g)
-	if g.threats and g.aim.is_empty():
+	var aiming:bool=not g.aim.is_empty()
+	if g.threats:
 		envelope(g,h,danger,true)
 		envelope(g,h,immediate,false)
-		if filtered_id!="":h.mark(g.state.units[filtered_id],h.RED)
+		if filtered_id!="" and not aiming:h.mark(g.state.units[filtered_id],h.DANGER)
 		for cell in overlap:
 			var v:PackedVector2Array=g.poly(cell.x,cell.y)
 			for f in [.33,.67]:
-				h.edge(v[0].lerp(v[1],f),v[3].lerp(v[2],f),Color("ff615977"),1.6)
+				h.draw_line(v[0].lerp(v[1],f),v[3].lerp(v[2],f),Color(h.DANGER,.18 if aiming else .6),1.7,true)
 	if not g.plan.is_empty():
-		for option in packet_key.plans[g.plan.enemy]:h.mark(option,Color("ffad57a0"))
+		for option in packet_key.plans[g.plan.enemy]:
+			var alternate:Dictionary=moves.get(Vector2i(option.x,option.y),{})
+			h.mark(option,Color(h.JUMP if alternate.get("jump",false) else h.WALK,.65))
 	var m:Dictionary=moves.get(g.preview_tile,{})
 	if m.is_empty():return
+	var tile_color:Color=h.JUMP if m.jump else h.WALK
+	h.draw_colored_polygon(g.poly(m.x,m.y),Color(tile_color,.35 if aiming else .23))
 	var points:Array=m.get("path",[])
 	if points.size()<2:points=[g.unit(),m]
 	for i in range(1,points.size()):
@@ -107,10 +116,12 @@ func draw(g,h):
 		var b:Vector2=g.board_pos(points[i])
 		var dir:=a.direction_to(b)
 		var p:=a.lerp(b,.65)
-		if m.jump:h.draw_dashed_line(a,b,Color("dbb6ff"),3,7)
+		# Only the final segment of a combined move is airborne.
+		if m.jump and i==points.size()-1:h.draw_dashed_line(a,b,h.JUMP,3,7.)
 		else:h.edge(a,b,h.TEXT,2.4)
 		for side in [-1,1]:h.edge(p,p-dir*7+dir.orthogonal()*4*side,h.TEXT,2)
 	h.mark(m,h.TEXT)
+	# A pass-through attack can end on a different tile than the approach.
 	var exit_cell:Dictionary=g.aim.get("event",{}).get("landing",m)
 	var dest:Vector2=g.board_pos(exit_cell)
 	var key:="%d,%d"%[exit_cell.x,exit_cell.y]
@@ -124,7 +135,12 @@ func draw(g,h):
 		var enemy:Dictionary=g.state.units[id]
 		var origin:Vector2=g.board_pos(enemy)
 		var direct:bool=now.has(id)
-		var ink:=Color("ff6159df") if direct else Color("ff998aba")
+		var ink:Color=h.DANGER if direct else h.DANGER_SOFT
+		# Keep the aim clear of threat lines, especially after a blade pass.
+		if aiming:
+			if g.threats and id!=g.plan.get("enemy",""):
+				h.draw_circle(origin+Vector2.UP*60.,4.,Color(ink,.65))
+			continue
 		if direct:stationary+=1
 		else:mobile+=1
 		if g.story.running:h.draw_dashed_line(origin,dest,ink,1.8,7.)
@@ -133,7 +149,8 @@ func draw(g,h):
 		if not g.story.running:
 			var head:=origin+Vector2.UP*60.
 			h.draw_colored_polygon(PackedVector2Array([head+Vector2(-7,-7),head+Vector2(7,-7),head]),ink)
-	if not g.story.running and g.aim.is_empty() and stationary+mobile>0:
+	if aiming:return
+	if not g.story.running and stationary+mobile>0:
 		var counts:=PackedStringArray()
 		if stationary:counts.append("즉시 %d기"%stationary)
 		if mobile:counts.append("이동 후 %d기"%mobile)
@@ -141,6 +158,6 @@ func draw(g,h):
 		var x:=clampf(dest.x-width*.5,8,1432-width)
 		var y:=dest.y+33 if dest.y<620 else dest.y-114
 		h.slab(Rect2(x,y,width,38),h.DARK)
-		h.center(x,y+27,width,"  /  ".join(counts),h.RED,21)
+		h.center(x,y+27,width,"  /  ".join(counts),h.DANGER,21)
 	for id in m.get("targets",[]):
-		if g.state.units.has(id):h.mark(g.state.units[id],h.GOLD)
+		if g.state.units.has(id):h.mark(g.state.units[id],h.RED)

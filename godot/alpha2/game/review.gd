@@ -211,7 +211,17 @@ func run(host):
 	check(g.preview_tile.x>=0 and g.navigation.ghost.visible,"preview")
 	await shot("path")
 	await click(pos)
-	check(g.state.pending=="a1","move")
+	check(g.state.pending=="a1" and g.show_fire_range(),"move opens weapon")
+	await shot("auto-shield")
+	await press("relocate")
+	check(not g.show_fire_range() and g.relocating,"reopen movement")
+	await click(g.board_pos({"x":5,"y":6}))
+	check(g.unit().x==5 and g.unit().y==6 and g.show_fire_range(),"reposition resets weapon")
+	await shot("shield-reposition")
+	await click(g.board_pos(g.state.units.e4))
+	check(not g.aim.is_empty(),"direct attack after move")
+	await press("back")
+	check(g.state.pending=="a1" and g.show_fire_range(),"cancel aim only")
 	await click(g.board_pos(g.unit()))
 	check(g.state.pending=="a1" and not g.unit().acted,"no accidental wait")
 	await press("back")
@@ -229,6 +239,24 @@ func run(host):
 			await press("reset")
 			await press("retry")
 			await press("pick/"+id)
+		if index==1:await shot("jump-range")
+		if index>=1:
+			var step:Dictionary=g.packet.menu.moves[0]
+			if index in [3,4]:step={"x":2 if index==3 else 3,"y":7}
+			await click(g.board_pos(step))
+			var expected:String="beam" if index==3 else "salvo" if index==4 else "attack"
+			check(g.state.pending==id and g.show_fire_range() and g.target_mode()==expected,"default weapon "+id)
+			await shot("auto-"+id)
+			if index in [3,4]:
+				var shared:={"x":2,"y":6} if index==3 else {"x":3,"y":9}
+				await click(g.board_pos(shared))
+				check(g.aim.get("action","")==expected,"shared tile auto aim "+id)
+				await press("back")
+				await press("relocate")
+				await click(g.board_pos(shared))
+				check(g.aim.is_empty() and g.unit().x==shared.x and g.unit().y==shared.y,"shared tile reassign "+id)
+			if g.state.pending!="":await press("back")
+			check(g.state.pending=="" and not g.unit().acted,"undo "+id)
 		var plans:Dictionary=g.packet.menu.plans
 		var enemy=plans.keys()[0]
 		var target=g.state.units[enemy]
