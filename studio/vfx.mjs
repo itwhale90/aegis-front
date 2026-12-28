@@ -1,10 +1,11 @@
+import {mountComparison} from './vfx-compare.mjs';
 import {loadStudio} from '../tools/foundry/design.mjs';
 import {preview} from '../tools/foundry/preview.mjs';
 import {Vector3,WebGLRenderer} from '../assets/three/three.module.min.js';
 import {mountEteruLab} from './eteru-lab.mjs';
 import {mountGodotBeam} from './godot-beam.mjs';
 
-const styles={legacy:'기존',original:'원본',pixel:'픽셀 · 기본',hybrid:'하이브리드'};
+const styles={legacy:'기존',original:'원본',pixel:'픽셀',hybrid:'하이브리드',plus:'픽셀+'};
 const modes=Object.keys(styles);
 const ranges={size:['크기',10,80,'%'],gain:['광량',20,160,'%'],life:['지속',50,180,'%'],delay:['시차',-100,100,'ms']};
 const swatches={base:'무장 기본색',roen:'로엔 · 청록',empire:'발테르 · 진홍',knight:'흑기사단 · 자주'};
@@ -12,16 +13,16 @@ const canvas=()=>document.createElement('canvas');
 export async function mountVfx(main,{host,notify}){
  let dead=false,view,renderer,raf,revision=0,playing=false,frame=0,last=0,phase=0,solo='',config,id,data,images,sound;
  const stop=()=>{cancelAnimationFrame(raf);last=0;sound?.pause()};
- let studies,beam;
- host.onLeave=()=>{stop();studies?.pause();beam?.pause()};
- host.dispose=()=>{dead=true;stop();studies?.dispose();beam?.dispose();view?.dispose();renderer?.dispose();renderer?.forceContextLoss()};
+ let studies,beam,comparison;
+ host.onLeave=()=>{stop();comparison?.stop();studies?.pause();beam?.pause()};
+ host.dispose=()=>{dead=true;stop();comparison?.dispose();studies?.dispose();beam?.dispose();view?.dispose();renderer?.dispose();renderer?.forceContextLoss()};
  const [lib,catalog]=await Promise.all([loadStudio(),fetch('/art/vfx/catalog.json').then(r=>r.json())]);
  if(dead)return;
  const options=o=>Object.entries(o).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');
  main.innerHTML=`<div class="fxlab">
  <div class="fxbar"><h1>이펙트 연구실</h1><small>HERON D06　/　ROLLER</small><button id="eteru-jump">Eteru 연출 · 사운드 보기 ↓</button><output id="perf"></output></div>
- <div class="fxbar">${Object.entries(catalog).map(([k,d])=>'<button data-weapon="'+k+'">'+d.label+'</button>').join('')}
- <select id="solo" aria-label="비교 방식"><option value="">4종 비교</option>${options(styles)}</select></div>
+ <section id="atlas-preview"></section><h2>기체 시연</h2><div class="fxbar">${Object.entries(catalog).map(([k,d])=>'<button data-weapon="'+k+'">'+d.label+'</button>').join('')}
+ <select id="solo" aria-label="비교 방식"><option value="">전체 비교</option>${options(styles)}</select></div>
  <div id="fx-compare">
  <div class="fxgrid">${modes.map(k=>'<button data-mode="'+k+'"><b>'+styles[k]+'</b><canvas></canvas><span>⤢</span></button>').join('')}</div>
  <div class="fxbar"><button id="play">▶ 재생</button><button id="hit">타격 순간</button>
@@ -34,6 +35,7 @@ export async function mountVfx(main,{host,notify}){
  <div class="fxranges">${Object.entries(ranges).map(([k,[label,min,max]])=>'<label>'+label+'<output></output><input type="range" id="'+k+'" min="'+min+'" max="'+max+'"></label>').join('')}</div>
  <p>기존은 제작실 효과입니다. 원본은 Eteru 수식을 이식한 기본판이며 픽셀과 하이브리드는 같은 장면의 표현을 바꿉니다. 화면을 누르면 확대됩니다.</p>
  <div class="fxbar" id="download"></div></div><details id="capture" hidden><summary>Godot 전장 캡처 보기</summary><div id="godot-beam-preview"></div></details><div id="fx-studies"></div></div>`;
+ comparison=mountComparison(main.querySelector("#atlas-preview"),notify);
  studies=mountEteruLab(main.querySelector('#fx-studies'));
  beam=mountGodotBeam(main.querySelector('#godot-beam-preview'));
  main.querySelector('#eteru-jump').onclick=()=>main.querySelector('#fx-studies').scrollIntoView({behavior:'smooth',block:'start'});
@@ -71,12 +73,12 @@ export async function mountVfx(main,{host,notify}){
     const elapsed=(phase-hit)*data.duration-config.delay/1000;
     const t=elapsed/(data.life*config.life/100);
     if(t>=1||elapsed<(id==='beam'?-.4:-.15))continue;
-    const d=n*config.size/100,shield=id==='shield',pixel=mode==='pixel';
+    const d=n*config.size/100,shield=id==='shield',pixel=mode==='pixel'||mode==='plus';
     g.save();g.translate(Math.round(anchor.x*n),Math.round(anchor.y*n));
     g.rotate(Math.atan2(anchor.dy,anchor.dx));
     const hue={base:0,roen:176,empire:350,knight:303}[config.tone];
     if(hue||config.gain!==100)g.filter='brightness('+config.gain+'%)'+(hue?' hue-rotate('+(hue-(shield||id==='beam'?194:id==='blades'?172:29))+'deg)':'');
-    const cell=images[mode].naturalWidth/4;
+    const cell=images[mode].width/4;
     g.imageSmoothingEnabled=!pixel;
     if(id==='beam'){
      const charge=Math.min(1,1+elapsed/.4),fade=1-Math.max(0,(t-.52)/.48);
@@ -154,13 +156,19 @@ export async function mountVfx(main,{host,notify}){
   const next={};
   await Promise.all(modes.slice(1).map(async mode=>{
    const img=next[mode]=new Image();img.src='/art/vfx/'+k+'-'+mode+'.png';await img.decode();
+   if(mode==='plus'&&['shield','blades','beam'].includes(k)){
+    const sheet=canvas();sheet.width=sheet.height=img.width;
+    const ctx=sheet.getContext('2d');ctx.drawImage(img,0,0);
+    ctx.globalCompositeOperation='source-atop';ctx.fillStyle=k==='blades'?'#39ffcb99':'#49ddff99';
+    ctx.fillRect(0,0,img.width,img.height);next[mode]=sheet;
+   }
   }));
   if(dead||token!==revision)return;
   const {bytes,palette,clips}=lib.build(lib.preset(new URLSearchParams('kit=heron-d&legs=roller2&hands=A&weapon='+(k==='beam'?'cannon':k))));
   const model=await preview(renderer,bytes,palette,{clips,resolution:n,lines:{outer:2,inner:1}});
   if(dead||token!==revision){model.dispose();return}
   view=model;images=next;
-  $('download').innerHTML=modes.slice(1).map(m=>'<a download href="'+images[m].src+'">'+styles[m]+' PNG ↓</a>').join('')+'<a href="/art/vfx/NOTICE" target="_blank">Eteru · Apache 2.0</a>';
+  $('download').innerHTML=modes.slice(1).map(m=>'<a download href="'+(images[m].src||"/art/vfx/"+id+"-"+m+".png")+'">'+styles[m]+' PNG ↓</a>').join('')+'<a href="/art/vfx/NOTICE" target="_blank">Eteru · Apache 2.0</a>';
   peak();
  }
  main.querySelectorAll('[data-weapon]').forEach(btn=>btn.onclick=()=>load(btn.dataset.weapon).catch(e=>notify(e.message)));

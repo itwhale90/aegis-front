@@ -26,45 +26,63 @@ var contact:=.45
 var push_in:=0.
 var shake:=Vector2.ZERO
 var projectile_starts:Array[Vector3]=[]
-const FX_MODES=["legacy","original","pixel","hybrid"]
+const FX_MODES=["legacy","original","pixel","hybrid","plus"]
 const FX_LIFE={"cannon":.4,"shield":.5,"rifle":.105,"blades":.235}
 var fx_index:=0
 var sheets:Dictionary={}
 var clip_seconds:=1.
 
+var compact_fx:=OS.has_feature("web") or OS.has_feature("mobile")
+
+func set_eco(light:bool):
+	var compact:bool=light or OS.has_feature("web") or OS.has_feature("mobile")
+	if compact==compact_fx:return
+	compact_fx=compact
+	if enhanced():choose_fx(fx_index)
+
 func _init():
-	var mode:="pixel"
+	var mode:="plus"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--vfx="):mode=arg.trim_prefix("--vfx=")
 	choose_fx(FX_MODES.find(mode))
+
+const PLUS_LIFE={"cannon":.33,"shield":.43,"rifle":.105,"blades":.21,"beam":.28,"sniper":.19,"missile":.28,"impact":.19,"smoke":.42,"blast":.58,"dust":.26,"jet":.22}
+func enhanced()->bool:
+	return fx_index==4
 
 func choose_fx(index:int):
 	sheets.clear()
 	fx_index=0
 	if index<=0:return
-	for key in FX_LIFE:
-		var path:="res://art/vfx-%s-%s.png"%[key,FX_MODES[index]]
+	for key in (PLUS_LIFE if index==4 else FX_LIFE):
+		var compact:bool=index==4 and compact_fx and key in ["cannon","shield","blades","beam","sniper","missile","blast"]
+		var path:="res://art/vfx-%s-%s.png"%[key,"compact" if compact else FX_MODES[index]]
 		if not ResourceLoader.exists(path):
 			sheets.clear()
 			push_warning("Missing VFX atlas "+path)
+			if index==4:choose_fx(2)
 			return
 		sheets[key]=load(path)
 	fx_index=index
 
-func overlay_fx(hud,key:String,point:Vector2,age:float,distance:float,angle:=0.):
-	var lifetime:float=FX_LIFE[key]
+func overlay_fx(hud,key:String,point:Vector2,age:float,distance:float,angle:=0.,scale:=1.,tint:=Color.WHITE):
+	var lifetime:float=PLUS_LIFE[key] if enhanced() else FX_LIFE[key]
 	var seconds:=age*clip_seconds
 	if fx_index==0 or seconds<0 or seconds>=lifetime:return
 	var cell:=floori(seconds/lifetime*16.)
 	var texture:Texture2D=sheets[key]
 	var size:=texture.get_size()/4.
 	var radius:=clampf(2300./distance,38.,107.)
+	if enhanced():
+		radius*=scale
+		if key=="shield":tint=ICE
 	var target_size:=Vector2.ONE*radius*(.44 if key=="rifle" else .95 if key=="blades" else 1.)
+	if enhanced() and not hud.get_viewport_rect().grow(target_size.x*1.42).has_point(point):return
 	if angle!=0.:
 		hud.draw_set_transform(point,angle)
 		point=Vector2.ZERO
 	hud.draw_texture_rect_region(texture,Rect2(point-target_size,2.*target_size),
-		Rect2(Vector2(cell%4,floori(cell/4.))*size,size),Color(1.,1.,1.,.74 if key=="shield" else 1.))
+		Rect2(Vector2(cell%4,floori(cell/4.))*size,size),tint*Color(1.,1.,1.,.74 if key=="shield" else 1.))
 	if angle!=0.:hud.draw_set_transform(Vector2.ZERO,0.)
 
 var beats:Array=[]
@@ -386,6 +404,25 @@ func play(g,frame:Dictionary):
 		if beam_fx:
 			var bore:Vector3=body.contact_point(true) if body is TacticalRig else projectile_starts[0] if not projectile_starts.is_empty() else origin+Vector3.UP*.76
 			beam_fx.sample(t,float(beats[0]),contact,bore,target+Vector3.UP*.52)
+		if enhanced() and attack and g.yard.foundry and not projectile_starts.is_empty():
+			var port0:=projectile_starts[0]
+			var flash:=wave(t,contact,.16)
+			var end_point:=target
+			if style=="salvo" and not e.get("cells",[]).is_empty():
+				# Follow the latest landing without stacking one light per rocket.
+				var landed:=0
+				for j in projectile_starts.size():
+					if t<contact+beats[j]-beats[0]:break
+					landed=j
+				end_point=g.yard.point(e.cells[landed%e.cells.size()])
+				port0=end_point
+				flash=wave(t,contact+beats[landed]-beats[0],.14)
+			elif style!="beam":
+				port0=target.lerp(port0,1.-smoothstep(contact-.06,contact,t))
+				end_point=port0
+				flash=maxf(flash,wave(t,float(beats[0]),.08))
+			elif beam_fx.charged:flash*=1.45
+			light_yard(g.yard,port0,end_point,ICE if style in ["beam","sniper"] else GOLD,flash)
 		if track:
 			push_in=(3.0 if heavy else 1.65)*smoothstep(0.,contact,t)*(1.-smoothstep(contact+.09,1.,t))
 			var kick_cam:=wave(t,contact+.04,.15)*(.14 if heavy else .075)
@@ -412,6 +449,7 @@ func play(g,frame:Dictionary):
 			if t>=damage_clock[victim]:recoil(g,frame,victim,t,origin)
 		await g.get_tree().process_frame
 	if blade_voice and g.skip:blade_voice.stop()
+	if g.yard.foundry:light_yard(g.yard,Vector3.ZERO,Vector3.ZERO,WHITE,0.)
 	if beam_fx:beam_fx.queue_free()
 	hits.clear()
 	assists.clear()
@@ -429,6 +467,14 @@ func play(g,frame:Dictionary):
 	push_in=0.
 	camera(g.cam)
 	style=""
+
+func light_yard(yard,a:Vector3,b:Vector3,c:Color,power:float):
+	if not yard.deck.surface:return
+	var ends:=Vector4(a.x,a.z,b.x,b.z)
+	var light:=Vector3(c.r,c.g,c.b)*power*.72
+	for mat in [yard.deck.surface.surface_get_material(0),yard.metal]:
+		mat.set_shader_parameter("shot_path",ends)
+		mat.set_shader_parameter("radiance",light)
 
 func recoil(g,frame:Dictionary,id:String,t:float,origin:Vector3):
 	var u:Dictionary=frame.before.units[id]
@@ -674,6 +720,7 @@ func draw(hud,g):
 		if g.rigs[e.id] is Standard and g.state.scenario=="ST-01-01" and g.state.phase=="clear":return
 		if g.rigs[e.id] is Roller and not air:g.rigs[e.id].draw_run(hud,cam,actor)
 		else:draw_jets(hud,cam,actor,g.rigs[e.id],t)
+		if enhanced():preload("res://movement_fx.gd").draw(hud,g,actor,g.rigs[e.id],t,sheets,air!=null,style=="jump")
 	elif style=="shield":
 		if g.rigs[e.id] is Roller:start=cam.unproject_position(g.rigs[e.id].contact_point())
 		var extent:=smoothstep(.02,.47,t)
@@ -702,7 +749,9 @@ func draw(hud,g):
 		var cut:=projectile_starts[0]
 		var center:=cam.unproject_position(cut)
 		var direction:=cam.unproject_position(cut+actor.global_basis.z)-center
-		overlay_fx(hud,"blades",center,t-float(beats[0]),g.distance,direction.angle())
+		overlay_fx(hud,"blades",center,t-float(beats[0]),g.distance,direction.angle(),.87,Color(g.rigs[e.id].profile.jet) if enhanced() else Color.WHITE)
+		if enhanced() and not g.yard.economy:
+			overlay_fx(hud,"blades",center,t-float(beats[0])-.047,g.distance,direction.angle()+1.25,.64,Color(g.rigs[e.id].profile.jet))
 	if pass_through and g.rigs[e.id] is Roller:
 		draw_cuts(hud,cam,actor,g.rigs[e.id],t)
 	elif pass_through:
@@ -740,6 +789,8 @@ func draw(hud,g):
 			if f>=0. and f<=1.:
 				missile(hud,port,q,f,1 if i%2 else -1,tint,clampf(27./g.distance,.43,1.))
 				if f<.19:hud.draw_circle(port,7.*(1.-f/.19),Color(tint,.8))
+			if enhanced() and f>=1. and (not g.yard.economy or i%2==0):
+				overlay_fx(hud,"missile",q,t-float(beats[i])-contact+float(beats[0]),g.distance,0.,.64 if i%3 else .80)
 			if f>1. and f<1.26:
 				spark(hud,q,GOLD,(f-1.)/.26,20.)
 				hud.draw_arc(q,3.+78.*(f-1.),0.,TAU,16,Color(GOLD,1.-(f-1.)/.26),2.)
@@ -762,10 +813,18 @@ func draw(hud,g):
 				origin=cam.unproject_position(g.rigs[e.id].contact_point(true))
 			var launch:float=beats[i]
 			if handheld and style!="beam":overlay_fx(hud,"cannon",origin,t-launch,g.distance)
-			elif style=="sniper":overlay_fx(hud,"rifle",origin,t-launch,g.distance,(aim-origin).angle())
+			elif style=="sniper":overlay_fx(hud,"sniper" if enhanced() else "rifle",origin,t-launch,g.distance,(aim-origin).angle(),.76)
+			elif enhanced() and style=="beam":
+				var charged:bool=frame.before.units[e.id].get("charged",false)
+				overlay_fx(hud,"beam",origin,t-launch,g.distance,(aim-origin).angle(),.86 if charged else .59,ICE)
+			elif enhanced() and style=="burst":
+				overlay_fx(hud,"rifle",origin,t-launch,g.distance,(aim-origin).angle(),.93 if i%2 else 1.1)
 			elif style=="burst" and g.rigs[e.id] is TacticalRig and g.rigs[e.id].profile.clips.has("rollingShot"):
 				var bore:=cam.unproject_position(g.rigs[e.id].contact_point())
 				overlay_fx(hud,"rifle",bore,t-launch,g.distance,(aim-bore).angle())
+			if enhanced() and i==beats.size()-1 and not g.yard.economy and style!="beam":
+				var drift:float=(t-launch)*clip_seconds
+				overlay_fx(hud,"smoke",origin+Vector2(9,-43)*drift,t-launch-.06,g.distance,0.,.47,Color(.83,.84,.87,.58))
 			var life:=(t-launch)/((.24 if handheld else .39) if style=="beam" else .2 if style=="sniper" else .12)
 			if life<0. or life>1.:continue
 			var c:=GOLD if style in ["shot","burst"] else VIOLET if style=="beam" else ICE
@@ -790,6 +849,8 @@ func draw(hud,g):
 				hud.draw_circle(origin,10.*bloom,Color(GOLD,.34*bloom))
 				hud.draw_colored_polygon(PackedVector2Array([origin-axis*2.,origin+side,origin+axis*21.*bloom,origin-side]),Color(GOLD,bloom))
 				hud.draw_line(origin,origin+axis*12.*bloom,WHITE,3.,true)
+			if enhanced() and style=="sniper" and life<.56 and not g.yard.economy:
+				muzzle_wave(hud,origin.lerp(bolt,.64),(bolt-origin).normalized(),ICE,(life-.24)/.32)
 			if style=="burst" and life>.6:spark(hud,bolt,GOLD,(life-.6)/.4,9.)
 	for change in frame.changes:
 		var id:String=change.id
@@ -802,6 +863,19 @@ func draw(hud,g):
 		var c:=ICE if protected_hit else GOLD
 		if protected_hit and g.rigs[id] is Roller and g.rigs[id].profile.has("guard"):
 			overlay_fx(hud,"shield",cam.unproject_position(g.rigs[id].contact_point()),t-hit_at,g.distance)
+		if enhanced() and loss>0:
+			var axis:=(pos-start).angle()
+			if not protected_hit:overlay_fx(hud,"impact",pos,t-hit_at,g.distance,axis,.63 if style=="burst" else .84)
+			if change.after==0 and d>=.12:
+				# Stretch the secondary explosion to fit even the last missile's remaining clip.
+				var phase:=clampf((d-.12)/.88,0.,1.)
+				overlay_fx(hud,"blast",pos,phase*.58/clip_seconds,g.distance,0.,1.08)
+				if not g.yard.economy:
+					overlay_fx(hud,"smoke",pos+Vector2(9,-26)*phase,(phase-.26)*.57/clip_seconds,g.distance,0.,.85,Color(.51,.48,.46,.85))
+					for j in 5:
+						var ray:=Vector2.from_angle(axis+2.4*j)
+						var shard:=pos+ray*sqrt(phase)*38.+Vector2.DOWN*23.*phase*phase
+						hud.draw_line(shard,shard+ray*5.,Color(.32,.24,.21,1.-phase),3.)
 		if protected_hit and d<.55:
 			hud.draw_arc(pos,22.+12.*d,0.,TAU,6,Color(ICE,1.-d/.55),3.,true)
 		spark(hud,pos,c,d*1.6,33. if change.after==0 else 21.)
@@ -812,5 +886,6 @@ func draw(hud,g):
 	if age>=0.:
 		for wall in e.get("structures",[]):
 			var place:=cam.unproject_position(g.yard.point(wall)+Vector3.UP)
+			if enhanced():overlay_fx(hud,"blast" if wall.after==0 else "impact",place,age,g.distance,0.,.85)
 			spark(hud,place,GOLD,age/(1.-contact),46. if wall.after==0 else 28.)
 			hud.center(place.x-45.,place.y-38.-age*44.,90.,"파괴" if wall.after==0 else "−%d"%int(wall.hp-wall.after),GOLD,18)

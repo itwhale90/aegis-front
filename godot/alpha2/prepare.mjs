@@ -84,6 +84,11 @@ for(const effect of ['cannon','shield','rifle','blades']) for(const mode of ['or
  const atlas=effect+'-'+mode+'.png';
  sync('../../art/vfx/'+atlas,'game/art/vfx-'+atlas);
 }
+for(const effect of 'cannon shield rifle blades beam sniper missile impact smoke blast dust jet'.split(' ')){
+ if('cannon shield blades beam sniper missile blast'.split(' ').includes(effect))sync('../../art/vfx/'+effect+'-compact.png','game/art/vfx-'+effect+'-compact.png');
+ const atlas=effect+'-plus.png';
+ sync('../../art/vfx/'+atlas,'game/art/vfx-'+atlas);
+}
 const actions=JSON.parse(readFileSync('../shared/combat/actions.json'));
 Object.assign(actions,swordActions);
 const {loadStudio}=await import('../../tools/foundry/design.mjs');

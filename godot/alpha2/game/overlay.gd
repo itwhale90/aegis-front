@@ -508,6 +508,6 @@ func toolbar(g):
 		var quality:String=["자동","고화질","절전"][g.quality]
 		if g.quality==0 and g.yard.economy:quality+=" 절전"
 		button("quality",584,82,190,68,"화질 · "+quality)
-		button("vfx",778,82,196,68,"효과 · "+["기존","원본","픽셀","혼합"][g.director.fx_index])
+		button("vfx",778,82,196,68,"효과 · "+["기존","원본","픽셀","혼합","픽셀+"][g.director.fx_index])
 		button("mute",978,82,188,68,"소리 끔" if g.sound.muted else "소리 켬")
 		button("fx",1170,82,256,68,"핵심 연출" if g.cinematic else ("연출 생략" if g.instant else "간편 연출"))

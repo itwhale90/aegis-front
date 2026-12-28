@@ -165,6 +165,7 @@
 .fxlab input[type=range]{accent-color:#bfc2c5;padding:0}
 .fxlab button[aria-pressed=true]{background:#8ce6ff;color:#171a1d}
 .fxgrid,.fxranges{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.fxgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
 .fxgrid button[data-mode]{position:relative;display:block;padding:0;overflow:hidden;background:radial-gradient(ellipse at 50% 60%,#373a3d,#121518 78%);height:auto;min-width:0;width:100%;color:#dceafa}
 .fxgrid button[hidden]{display:none}.fxgrid canvas{width:100%;display:block;image-rendering:pixelated}
 .fxgrid:not(.single){max-width: max(520px,150vh);margin:auto}.fxgrid b,.fxgrid span{position:absolute;top:9px;left:10px;font-size:12px}.fxgrid span{left:auto;right:10px}
@@ -188,3 +189,10 @@
  #production a{justify-content:flex-start;padding:9px;font-size:13px;gap:6px}
  .hosted #production a:first-child{grid-column:1/-1}
 }
+.plus-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.plus-grid figure{margin:0;position:relative;background:radial-gradient(#29323c,#10151a);border:1px solid #45525d}
+.plus-grid figcaption{position:absolute;top:5px;left:8px;font-size:12px;color:#ddd}
+.plus-grid figure+figure figcaption{color:#ffad60}
+.plus-grid canvas{display:block;width:100%;image-rendering:pixelated}
+.fxlab [data-ui=color]{padding:0;width:36px;height:26px;vertical-align:middle}
+@container(max-width:530px){.plus-grid figcaption{font-size:10px}.plus-grid canvas{margin-top:17px}}

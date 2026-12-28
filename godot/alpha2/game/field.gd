@@ -170,6 +170,7 @@ func set_scale_3d(light:bool):
 	viewport.scaling_3d_scale=.74 if light else 1.
 	viewport.msaa_3d=Viewport.MSAA_DISABLED if web or light else Viewport.MSAA_2X
 	yard.set_quality(light)
+	director.set_eco(light)
 
 func choose_quality(index:int):
 	quality=index

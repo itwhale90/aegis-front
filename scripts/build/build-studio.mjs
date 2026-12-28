@@ -8,7 +8,7 @@ const assets=['art/vfx','tools/foundry','production/parts','art/characters/portr
 const files=[
  ...['00A','00B','00C','01','02','02B','03A','03B','04','05','05A','05B','08'].map(id=>'art/events/prologue/CG-'+id+'.png'),
  ...['05','05A','05B','05C'].map(id=>'art/events/prologue/v02/CG-'+id+'.png'),
- 'studio/vfx.mjs','studio/eteru-lab.mjs','studio/godot-beam.mjs','art/vfx/LICENSE','art/vfx/NOTICE',
+ 'studio/vfx.mjs','studio/vfx-compare.mjs','studio/eteru-lab.mjs','studio/godot-beam.mjs','art/vfx/LICENSE','art/vfx/NOTICE',
  'art/vfx/eteru-audio/LICENSE.txt','art/vfx/eteru-audio/NOTICE.txt',
  'art/vfx/eteru-previews/LICENSE.txt','art/vfx/eteru-previews/NOTICE.txt',
  'art/characters/drafts/duchy/ranks.png',

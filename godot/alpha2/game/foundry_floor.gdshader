@@ -3,7 +3,14 @@ render_mode specular_schlick_ggx;
 uniform sampler2D deck : source_color, filter_linear_mipmap, repeat_disable;
 varying vec2 location;
 varying float warmth;
+uniform vec4 shot_path;
+uniform vec3 radiance;
+varying vec3 bounce;
 void vertex(){
+	vec2 vfx=(MODEL_MATRIX*vec4(VERTEX,1.)).xz-shot_path.xy;
+	vec2 span=shot_path.zw-shot_path.xy;
+	vfx-=span*clamp(dot(span,vfx)/max(.001,dot(span,span)),0.,1.);
+	bounce=radiance/(1.+dot(vfx,vfx)*.55);
 	location=VERTEX.xz;
 	vec2 d=abs(location)-vec2(4.5,5.625);
 	d.y=abs(abs(location.y)-5.625)-3.375;
@@ -31,5 +38,5 @@ void fragment(){
 	METALLIC=steel*.45;
 	ROUGHNESS=clamp(.82-steel*.41+.13*dust-scratch*.12,.29,.91);
 	vec3 molten=vec3(.76,.065,.003)+vec3(.42,.46,.066)*smoothstep(.06,.59,base.g+.065*flicker);
-	EMISSION=mix(reflection,molten,pit);
+	EMISSION=bounce+mix(reflection,molten,pit);
 }
